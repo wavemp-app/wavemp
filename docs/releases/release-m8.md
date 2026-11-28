@@ -5,7 +5,7 @@ The eighth milestone of WaveMP is about how WaveMP feels in everyday use. Long l
 ## Upgrading
 
 - **What an update keeps.** Updating from an earlier release, for example the release of M7, keeps your library and everything attached to it. The first scan after the update reads all audio files once more (to find the compilation flag, see [Fixes](#fixes)) and forms the albums of compilations again; the favorites of all profiles, the cover rule, an online cover and the date added of every album go with its songs to the album they belong to now.
-- **If you ran WaveMP 1.0.128, 1.0.129 or 1.0.130.** These versions formed the albums of compilations again without carrying their favorites, cover rules and online covers over. This release cannot bring back what was lost there. If you want it back, restore an export of the database made before you updated to one of these versions (a daily export in `/data/backups` or your own copy, see [Backup & Restore](../../README.md#backup--restore)) and then start this version, which forms the albums again and keeps their data. Everything changed since that export, such as new plays, ratings and playlists, is lost by the restore; otherwise, mark the favorites and set the cover rules again.
+- **If you ran WaveMP 1.0.128, 1.0.129 or 1.0.130.** These versions formed the albums of compilations again without carrying their favorites, cover rules and online covers over. This release cannot bring back what was lost there. If you want it back, restore an export of the database made before you updated to one of these versions (a daily export in `/data/backups` or your own copy, see [Backup & Restore](https://github.com/wavemp-app/wavemp/blob/v1.0.143/README.md#backup--restore)) and then start this version, which forms the albums again and keeps their data. Everything changed since that export, such as new plays, ratings and playlists, is lost by the restore; otherwise, mark the favorites and set the cover rules again.
 
 ## Library
 
@@ -69,7 +69,7 @@ Every browser, tab and installed app that opens WaveMP with your profile is now 
 - **Move the music.** Choose a device in the list, and the song goes on there at the same position while the device before stops. **This device** brings the music back.
 - **Name your devices.** **Settings > Devices** gives your devices names you recognize and forgets the ones you no longer use.
 
-A device only sees and controls the devices of its own profile. Behind a reverse proxy, the devices work best with WebSockets passed on; the [README](../../README.md#reverse-proxy) shows the settings for nginx and Caddy.
+A device only sees and controls the devices of its own profile. Behind a reverse proxy, the devices work best with WebSockets passed on; the [README](https://github.com/wavemp-app/wavemp/blob/v1.0.143/README.md#reverse-proxy) shows the settings for nginx and Caddy.
 
 ### Music in the background on iPhone and iPad
 
@@ -121,7 +121,7 @@ A compact dark player: the transport sits on top with one green display for the 
 
 | Classic 9x | Skinned |
 |---|---|
-| ![Home in the theme Classic 9x](../../assets/screenshots/themes/classic-9x-light-home.png) | ![Home in the theme Skinned, with the green display at the top](../../assets/screenshots/themes/skinned-dark-home.png) |
+| ![Home in the theme Classic 9x](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.143/assets/screenshots/themes/classic-9x-light-home.png) | ![Home in the theme Skinned, with the green display at the top](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.143/assets/screenshots/themes/skinned-dark-home.png) |
 
 ### Daylight
 
@@ -133,7 +133,7 @@ Uploaded themes that break a security rule of this version, an unsafe construct 
 
 ### Theme API
 
-The theme API goes from version 5 to version 8: version 6 makes playlist covers a grid of tiles, version 7 moves the controls of the visualization below the picture, and version 8 turns group headings into buttons and groups the tiles of albums and artists. It also gains parts for the quick jump, own albums and organizing, devices and remote control, artist pictures, the lyrics lookup, the full-screen player on phones and the docked queue, variables for animations and touch targets, and layout options with which a theme can move the breadcrumb into the header, dock the queue and offer the view options. All shipped themes are styled for the new parts. Uploaded themes written for version 5 to 7 are still accepted; [THEMING.md](../../THEMING.md) describes what changed in each version.
+The theme API goes from version 5 to version 8: version 6 makes playlist covers a grid of tiles, version 7 moves the controls of the visualization below the picture, and version 8 turns group headings into buttons and groups the tiles of albums and artists. It also gains parts for the quick jump, own albums and organizing, devices and remote control, artist pictures, the lyrics lookup, the full-screen player on phones and the docked queue, variables for animations and touch targets, and layout options with which a theme can move the breadcrumb into the header, dock the queue and offer the view options. All shipped themes are styled for the new parts. Uploaded themes written for version 5 to 7 are still accepted; [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.143/THEMING.md) describes what changed in each version.
 
 ## Fixes
 
@@ -151,7 +151,7 @@ The theme API goes from version 5 to version 8: version 6 makes playlist covers 
 
 - **Groups of lists.** `GET /api/v1/tracks/groups`, `GET /api/v1/albums/groups` and `GET /api/v1/artists/groups` return the groups of a list (kind, position, count and the album, artist, letter or year) with the same filters and sort order as the list.
 - **Own albums and organizing.** `/api/v1/own-albums` lists, creates, changes and deletes own albums with their songs and cover. `/api/v1/organize` checks the media folders (`availability`), previews templates (`template-preview`), creates previews (`preview`), applies them (`apply`), undoes runs (`undo/{id}`) and lists the log (`operations`, with their items and `cancel`). `GET` and `PATCH /api/v1/settings/organizing` read and change the layout template. The reorganization runs as the job `library-organize`.
-- **Devices.** `GET /api/v1/me/devices` lists the devices of a profile, `PATCH` and `DELETE /api/v1/me/devices/{deviceId}` rename and forget one, and `POST /api/v1/me/device-hub-tickets` hands out a short-lived ticket for the real-time connection. The connection is a SignalR hub at `/api/v1/hubs/devices`; its messages are described in [asyncapi.yaml](../../asyncapi.yaml), next to the OpenAPI document.
+- **Devices.** `GET /api/v1/me/devices` lists the devices of a profile, `PATCH` and `DELETE /api/v1/me/devices/{deviceId}` rename and forget one, and `POST /api/v1/me/device-hub-tickets` hands out a short-lived ticket for the real-time connection. The connection is a SignalR hub at `/api/v1/hubs/devices`; its messages are described in [asyncapi.yaml](https://github.com/wavemp-app/wavemp/blob/v1.0.143/asyncapi.yaml), next to the OpenAPI document.
 - **Artist pictures.** Every artist names its `picture`. `GET /api/v1/artists/{id}/picture` delivers it; `.../uploaded-picture` uploads and removes a picture; `.../musicbrainz-matches`, `.../online-picture-candidates` (with a `preview` of each) and `.../online-picture` find, preview and take over a picture from the internet. `GET` and `PATCH /api/v1/settings/artist-pictures` configure the names of artist pictures, the online lookup and the fanart.tv key, which is never returned.
 - **Lyrics lookup.** `GET /api/v1/lyrics-lookups/summary` and `DELETE /api/v1/lyrics-lookups` count and forget the results without lyrics; `GET` and `DELETE /api/v1/tracks/{id}/lyrics/lookup` do the same for one song.
 - **Visualizations.** `PATCH /api/v1/me/settings` takes `colorScheme`, `intensity` (`Normal` or `Reduced`) and `milkdropSpeed` (10 to 100) in the group `visualization`.
@@ -160,7 +160,7 @@ The theme API goes from version 5 to version 8: version 6 makes playlist covers 
 - **Themes.** `status` of a theme can now be `Blocked`.
 - **Subsonic.** `getMusicFolders` lists one music folder per media folder that is switched on, and `musicFolderId` narrows `getIndexes`, `getArtists`, `getAlbumList2`, `getRandomSongs`, `search3` and `getStarred2`. `getPlaylists` lists the smart playlists with ids starting with `sp-` and `readonly` set to true; `getPlaylist` and `getCoverArt` understand these ids, `updatePlaylist` refuses them and `deletePlaylist` deletes the smart playlist.
 - **New error codes:** `artist.picture_not_found`, `artist.picture_too_large`, `artist.picture_unsupported_format`, `artist.picture_unreadable`, `artist.picture_lookup_disabled`, `artist.picture_lookup_unavailable`, `artist.picture_candidate_not_found`, `lyrics.lookup_not_found`, `lyrics.lookup_found_lyrics`, `device.not_found`, `device.online` and the codes of organizing, which start with `organize.`.
-- **New settings:** `ArtistPictures__MaxUploadBytes`, `ArtistPictures__MaxDownloadBytes`, `ArtistPictures__MaxJsonBytes`, `ArtistPictures__LookupCacheDuration`, `ArtistPictures__RequestTimeout`, `Organizing__PreviewLifetime`, `Organizing__PreviewRetention` and `Organizing__MaxCoverBytes`; the [README](../../README.md#settings) describes them.
+- **New settings:** `ArtistPictures__MaxUploadBytes`, `ArtistPictures__MaxDownloadBytes`, `ArtistPictures__MaxJsonBytes`, `ArtistPictures__LookupCacheDuration`, `ArtistPictures__RequestTimeout`, `Organizing__PreviewLifetime`, `Organizing__PreviewRetention` and `Organizing__MaxCoverBytes`; the [README](https://github.com/wavemp-app/wavemp/blob/v1.0.143/README.md#settings) describes them.
 
 All new endpoints and codes are described in the OpenAPI document.
 
@@ -169,7 +169,7 @@ All new endpoints and codes are described in the OpenAPI document.
 - **The first scan takes longer.** It reads all audio files once more to find the compilation flag and forms the albums of compilations again, see [Upgrading](#upgrading).
 - **Milkdrop is slower.** The Milkdrop presets now move at 50 % of their original speed by default. Set **Settings > Milkdrop speed** to 100 % for the earlier pace.
 - **Uploaded themes.** Themes written for an earlier theme API version still load, but may look wrong in playlist covers, the controls of the visualization and the group headings and tiles of the library; check them and upload a new version. A theme that breaks a security rule is blocked, see [Uploaded themes](#uploaded-themes).
-- **Reverse proxy.** The devices of a profile keep a real-time connection to `/api/v1/hubs/devices`. It works behind every proxy, but is quickest with WebSockets passed on; for nginx, also turn off buffering for this path, see [Reverse proxy](../../README.md#reverse-proxy).
+- **Reverse proxy.** The devices of a profile keep a real-time connection to `/api/v1/hubs/devices`. It works behind every proxy, but is quickest with WebSockets passed on; for nginx, also turn off buffering for this path, see [Reverse proxy](https://github.com/wavemp-app/wavemp/blob/v1.0.143/README.md#reverse-proxy).
 - **Back up the new folders.** Uploaded and online artist pictures live in `/data/artist-pictures`, and the covers of own albums in `/data/own-album-covers`. If your backup leaves out single folders of `/data`, add these.
 - **Remote control is off.** Every device starts without remote control; turn on **Allow remote control** on each device you want to control, after every reload.
 
