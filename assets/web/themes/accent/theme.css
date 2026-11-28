@@ -2449,6 +2449,135 @@ a[data-part='breadcrumb-link']:hover {
     }
 }
 
+/* --- Scrollbars ------------------------------------------------------------------------------- */
+
+/*
+ * Slim scrollbars that float on the panes, with a mouse only (touch devices keep the overlay
+ * scrollbars of the system): 12 px wide and clear, a hairline of a thumb with round ends that
+ * widens to a rounded bar under the pointer and darkens while pressed, small solid arrows at
+ * both ends and a frosted track that shows only under the pointer. The arrows are triangles of
+ * conic gradients. Firefox only knows the two colors of scrollbar-color and a thin bar; Chrome
+ * and Safari would ignore the parts below once it is set, so it applies only where the parts are
+ * unknown.
+ */
+:root {
+    --acc-scroll-thumb: #8a9199;
+    --acc-scroll-thumb-hover: #6b737b;
+    --acc-scroll-thumb-pressed: #4b535b;
+    --acc-scroll-track: rgb(250 251 252 / 85%);
+}
+
+:root[data-theme-variant='dark'] {
+    --acc-scroll-thumb: #8e969e;
+    --acc-scroll-thumb-hover: #b1b8bf;
+    --acc-scroll-thumb-pressed: #d3d8dd;
+    --acc-scroll-track: rgb(44 49 55 / 85%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-track {
+        border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar-track:hover {
+        background: var(--acc-scroll-track);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border: solid transparent;
+        border-width: 2px 5px;
+        border-radius: 6px;
+        background: var(--acc-scroll-thumb) padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:horizontal {
+        border-width: 5px 2px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+        border-width: 2px 3px;
+        background-color: var(--acc-scroll-thumb-hover);
+    }
+
+    ::-webkit-scrollbar-thumb:horizontal:hover,
+    ::-webkit-scrollbar-thumb:horizontal:active {
+        border-width: 3px 2px;
+    }
+
+    ::-webkit-scrollbar-thumb:active {
+        background-color: var(--acc-scroll-thumb-pressed);
+    }
+
+    ::-webkit-scrollbar-button {
+        --acc-scroll-ink: var(--acc-scroll-thumb);
+        display: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: var(--acc-scroll-arrow) no-repeat;
+    }
+
+    ::-webkit-scrollbar-button:hover {
+        --acc-scroll-ink: var(--acc-scroll-thumb-hover);
+        background:
+            var(--acc-scroll-arrow) no-repeat,
+            var(--acc-scroll-track);
+    }
+
+    ::-webkit-scrollbar-button:active {
+        --acc-scroll-ink: var(--acc-scroll-thumb-pressed);
+    }
+
+    ::-webkit-scrollbar-button:vertical:start:decrement,
+    ::-webkit-scrollbar-button:vertical:end:increment,
+    ::-webkit-scrollbar-button:horizontal:start:decrement,
+    ::-webkit-scrollbar-button:horizontal:end:increment {
+        display: block;
+    }
+
+    ::-webkit-scrollbar-button:vertical:decrement {
+        --acc-scroll-arrow:
+            conic-gradient(from 143.1deg at 50% 0, var(--acc-scroll-ink) 73.8deg, transparent 0)
+            3px 4px / 6px 4px;
+    }
+
+    ::-webkit-scrollbar-button:vertical:increment {
+        --acc-scroll-arrow:
+            conic-gradient(from -36.9deg at 50% 100%, var(--acc-scroll-ink) 73.8deg, transparent 0)
+            3px 4px / 6px 4px;
+    }
+
+    ::-webkit-scrollbar-button:horizontal:decrement {
+        --acc-scroll-arrow:
+            conic-gradient(from 53.1deg at 0 50%, var(--acc-scroll-ink) 73.8deg, transparent 0)
+            4px 3px / 4px 6px;
+    }
+
+    ::-webkit-scrollbar-button:horizontal:increment {
+        --acc-scroll-arrow:
+            conic-gradient(from 233.1deg at 100% 50%, var(--acc-scroll-ink) 73.8deg, transparent 0)
+            4px 3px / 4px 6px;
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        :root {
+            scrollbar-color: var(--acc-scroll-thumb) transparent;
+            scrollbar-width: thin;
+        }
+    }
+}
+
 /* --- Desktop layout --------------------------------------------------------------------------- */
 
 @media (width >= 64rem) {

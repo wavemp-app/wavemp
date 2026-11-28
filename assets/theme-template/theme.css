@@ -184,6 +184,42 @@
     border-radius: 0;
 }
 
+/* --- Scrollbars ------------------------------------------------------------------------------ */
+
+/*
+ * Own scrollbars for every scrolling area, with a mouse only: touch devices keep the overlay
+ * scrollbars of the system. Chrome, Edge and Safari draw the parts of ::-webkit-scrollbar;
+ * Firefox knows only scrollbar-color, which would switch the parts off in Chrome, so it applies
+ * only where the parts are unknown. THEMING.md, section "Scrollbars", lists the parts and states.
+ */
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 6px;
+        background: var(--wmp-color-border) padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--wmp-color-text-muted);
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        :root {
+            scrollbar-color: var(--wmp-color-border) transparent;
+        }
+    }
+}
+
 /* --- Desktop layout -------------------------------------------------------------------------- */
 
 /*

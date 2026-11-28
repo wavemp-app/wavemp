@@ -263,6 +263,85 @@ describe('form fields on touch devices', () => {
     })
 })
 
+/**
+ * The blocks of the at-rules with exactly this prelude (e.g. "@media (hover: hover)"), without
+ * their braces, found by counting the braces of the CSS.
+ */
+function atRuleBlocks(css: string, prelude: string): string[] {
+    const blocks: string[] = []
+    let from = 0
+    for (;;) {
+        const start = css.indexOf(`${prelude} {`, from)
+        if (start < 0) {
+            return blocks
+        }
+        const open = start + prelude.length + 1
+        let depth = 0
+        let end = open
+        for (; end < css.length; end++) {
+            depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0
+            if (depth === 0) {
+                break
+            }
+        }
+        blocks.push(css.slice(open + 1, end))
+        from = end
+    }
+}
+
+/** The media query of the scrollbars of a theme: a mouse or a touchpad, no touch screen. */
+const scrollbarMedia = '@media (hover: hover) and (pointer: fine)'
+
+/** The block of the standard scrollbar properties for browsers without the scrollbar parts. */
+const standardScrollbarSupports = '@supports not selector(::-webkit-scrollbar)'
+
+// Chrome draws the scrollbar parts (::-webkit-scrollbar...) of an element only while neither
+// scrollbar-color nor scrollbar-width is set on it, and scrollbar-color is inherited, so the
+// standard properties may only apply where the parts are unknown (THEMING.md, "Scrollbars").
+describe('scrollbars', () => {
+    it('are left to the themes by the base styles', () => {
+        for (const file of baseCssFiles) {
+            const css = readCss(file)
+            expect(css, file).not.toMatch(/scrollbar-color\s*:/)
+            for (const [, value] of css.matchAll(/scrollbar-width\s*:\s*([^;]+);/g)) {
+                expect(value, file).toBe('none')
+            }
+        }
+    })
+
+    for (const theme of themes) {
+        describe(theme.id, () => {
+            const css = readCss(path.join(webAssets, theme.stylesheet))
+            const blocks = atRuleBlocks(css, scrollbarMedia)
+            const scrollbarCss = blocks.join('\n')
+
+            it('styles the scrollbar parts for a mouse only', () => {
+                expect(blocks.length).toBeGreaterThan(0)
+                const outside = blocks.reduce((rest, block) => rest.replace(block, ''), css)
+                expect(outside).not.toContain('::-webkit-scrollbar')
+                const bar = /(?:^|[\s,}])::-webkit-scrollbar \{([^}]*)\}/.exec(scrollbarCss)?.[1]
+                expect(bar).toBeDefined()
+                expect(bar).toMatch(/\bwidth: \d+px;/)
+                expect(bar).toMatch(/\bheight: \d+px;/)
+                expect(scrollbarCss).toMatch(/::-webkit-scrollbar-thumb[\s,{:]/)
+                expect(scrollbarCss).toMatch(/::-webkit-scrollbar-track[\s,{:]/)
+                expect(scrollbarCss).toMatch(/::-webkit-scrollbar-button[\s,{:]/)
+                expect(scrollbarCss).toMatch(/::-webkit-scrollbar-corner[\s,{:]/)
+            })
+
+            it('sets the standard scrollbar properties only where the parts are unknown', () => {
+                const standard = blocks.flatMap((block) =>
+                    atRuleBlocks(block, standardScrollbarSupports),
+                )
+                expect(standard).toHaveLength(1)
+                expect(standard[0]).toMatch(/scrollbar-color: [^;]+;/)
+                const outside = standard.reduce((rest, block) => rest.replace(block, ''), css)
+                expect(outside).not.toMatch(/scrollbar-(?:color|width)\s*:/)
+            })
+        })
+    }
+})
+
 /** Media features a theme may use besides the desktop breakpoint. */
 const themeMediaFeatures = [
     '(prefers-reduced-motion: reduce)',
@@ -272,6 +351,7 @@ const themeMediaFeatures = [
     '(forced-colors: active)',
     '(hover: hover)',
     '(pointer: coarse)',
+    '(pointer: fine)',
 ]
 
 describe('shipped themes', () => {

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <!--
+        Arrow of a scroll button (Classic 9x), pointing right: a black triangle of 4 by 7 pixels,
+        drawn pixel by pixel on the 16 by 16 pixels of the button.
+    -->
+    <path fill="#000000" d="M6 4h1v7h-1zM7 5h1v5h-1zM8 6h1v3h-1zM9 7h1v1h-1z"/>
+</svg>

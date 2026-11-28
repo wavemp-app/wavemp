@@ -2200,6 +2200,139 @@ a[data-part='breadcrumb-link']:hover {
     }
 }
 
+/* --- Scrollbars ------------------------------------------------------------------------------- */
+
+/*
+ * Light glass scrollbars, with a mouse only (touch devices keep the overlay scrollbars of the
+ * system): 17 px wide, a pale track with soft edges, a rounded thumb of glass whose gloss breaks
+ * in the middle, with four grip lines, and plain arrows at both ends. Under the pointer the thumb
+ * and the buttons fill with sky blue glass, while pressed with a deeper azure; the buttons show
+ * their glass only then. The gradients run across the bar (--daylight-scroll-across), so one set
+ * of rules draws the vertical and the horizontal bars; the arrows are triangles of conic
+ * gradients. Firefox only knows the two colors of scrollbar-color; Chrome and Safari would ignore
+ * the parts below once it is set, so it applies only where the parts are unknown.
+ */
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 17px;
+        height: 17px;
+        background: #edf1f6;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-button {
+        --daylight-scroll-across: 90deg;
+        --daylight-scroll-glass: #f8f9fb, #eef0f4 45%, #dfe3e9 50%, #d2d7de;
+        --daylight-scroll-edge: #97a3b1;
+        --daylight-scroll-grip: #8c97a5;
+        --daylight-scroll-ink: #3b4b5d;
+    }
+
+    ::-webkit-scrollbar-track:horizontal,
+    ::-webkit-scrollbar-thumb:horizontal,
+    ::-webkit-scrollbar-button:horizontal {
+        --daylight-scroll-across: 180deg;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-button:hover {
+        --daylight-scroll-glass: #eef8fe, #dcf1fc 45%, #c1e6fb 50%, #a9d9f4;
+        --daylight-scroll-edge: #3c7fb1;
+        --daylight-scroll-grip: #3f7cad;
+        --daylight-scroll-ink: #0f3557;
+    }
+
+    ::-webkit-scrollbar-thumb:active,
+    ::-webkit-scrollbar-button:active {
+        --daylight-scroll-glass: #e2f2fb, #c3e3f5 45%, #96cdec 50%, #6cb1da;
+        --daylight-scroll-edge: #2b5f8a;
+        --daylight-scroll-grip: #22567f;
+        --daylight-scroll-ink: #0a2a47;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: linear-gradient(var(--daylight-scroll-across), #e1e7ee, #f3f6fa 20% 80%, #e6ebf1);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border: 1px solid var(--daylight-scroll-edge);
+        border-radius: 3px;
+        background:
+            repeating-linear-gradient(
+                    calc(var(--daylight-scroll-across) + 90deg),
+                    var(--daylight-scroll-grip) 0 1px,
+                    #fbfcfd 1px 2px
+                )
+                center / 7px 8px no-repeat,
+            linear-gradient(var(--daylight-scroll-across), var(--daylight-scroll-glass));
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
+    }
+
+    ::-webkit-scrollbar-thumb:horizontal {
+        background-size: 8px 7px, auto;
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+        width: 17px;
+        height: 17px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        background: var(--daylight-scroll-arrow) no-repeat;
+    }
+
+    ::-webkit-scrollbar-button:vertical:start:decrement,
+    ::-webkit-scrollbar-button:vertical:end:increment,
+    ::-webkit-scrollbar-button:horizontal:start:decrement,
+    ::-webkit-scrollbar-button:horizontal:end:increment {
+        display: block;
+    }
+
+    ::-webkit-scrollbar-button:vertical:decrement {
+        --daylight-scroll-arrow:
+            conic-gradient(from 138.8deg at 50% 0, var(--daylight-scroll-ink) 82.4deg, transparent 0)
+            4px 5px / 7px 4px;
+    }
+
+    ::-webkit-scrollbar-button:vertical:increment {
+        --daylight-scroll-arrow:
+            conic-gradient(from -41.2deg at 50% 100%, var(--daylight-scroll-ink) 82.4deg, transparent 0)
+            4px 6px / 7px 4px;
+    }
+
+    ::-webkit-scrollbar-button:horizontal:decrement {
+        --daylight-scroll-arrow:
+            conic-gradient(from 48.8deg at 0 50%, var(--daylight-scroll-ink) 82.4deg, transparent 0)
+            5px 4px / 4px 7px;
+    }
+
+    ::-webkit-scrollbar-button:horizontal:increment {
+        --daylight-scroll-arrow:
+            conic-gradient(from 228.8deg at 100% 50%, var(--daylight-scroll-ink) 82.4deg, transparent 0)
+            6px 4px / 4px 7px;
+    }
+
+    ::-webkit-scrollbar-button:hover,
+    ::-webkit-scrollbar-button:active {
+        border-color: var(--daylight-scroll-edge);
+        background:
+            var(--daylight-scroll-arrow) no-repeat,
+            linear-gradient(var(--daylight-scroll-across), var(--daylight-scroll-glass));
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: #edf1f6;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        :root {
+            scrollbar-color: #b3bdc9 #edf1f6;
+        }
+    }
+}
+
 /* --- Desktop layout --------------------------------------------------------------------------- */
 
 @media (width >= 64rem) {

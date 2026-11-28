@@ -4413,6 +4413,11 @@
         mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
     }
 
+    /* Safari before 18.2 knows no scrollbar-width, and the scrollbars of a theme draw anyway. */
+    [data-part='lyrics-lines']::-webkit-scrollbar {
+        display: none;
+    }
+
     [data-part='lyrics'][data-state~='static'] > [data-part='lyrics-lines'] {
         padding-block: var(--wmp-space-xl);
     }

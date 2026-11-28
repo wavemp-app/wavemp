@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">
+    <!--
+        Arrow of a scroll button (Meadow), pointing down: a bold chevron of dark blue with round
+        ends, centered on the button.
+    -->
+    <path
+        fill="none"
+        stroke="#4d6185"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M1.5 3 4.5 6 7.5 3"
+    />
+</svg>

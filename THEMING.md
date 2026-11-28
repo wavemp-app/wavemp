@@ -133,7 +133,7 @@ The CSS of the theme selects the dark variant with the attribute, never with `@m
 }
 ```
 
-The media features a theme may use are `width` (the layout breakpoint), `prefers-reduced-motion`, `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, `hover: hover` and `pointer: coarse`; a test checks this for the shipped themes.
+The media features a theme may use are `width` (the layout breakpoint), `prefers-reduced-motion`, `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, `hover: hover`, `pointer: coarse` and `pointer: fine` (see [Scrollbars](#scrollbars)); a test checks this for the shipped themes.
 
 Each variant has a preview picture for the theme picker of the settings, `/assets/web/themes/<id>/preview-<variant>.webp` (480 pixels wide, the artist overview on the desktop, which shows the chrome of the theme and its cover placeholders), made with `npm run theme:screenshots -- --theme <id> --preview` (see [Checking a theme](#checking-a-theme)).
 
@@ -1608,6 +1608,55 @@ The defaults are icons of [Phosphor Icons](https://phosphoricons.com) (MIT) unde
 | `pin-delete` | `--wmp-icon-pin-delete` | `/icons/phosphor/fill/backspace-fill.svg` | Profile selection (`pin-key` `delete`) |
 | `pin-submit` | `--wmp-icon-pin-submit` | `/icons/phosphor/fill/arrow-right-fill.svg` | Profile selection (`pin-key` `submit`) |
 
+## Scrollbars
+
+The base leaves the scrollbars to the browser and the theme: it sets no `scrollbar-color` and hides only the scrollbar of `lyrics-lines` (the synchronized lyrics scroll by themselves). A theme styles them in plain CSS, and its rules apply to every scrolling area at once: `sidebar`, `content`, `queue`, `queue-pane`, `lyrics`, `dialog`s, `context-menu`s, text areas and every other part that scrolls. Every shipped theme draws scrollbars after its model, with a mouse only.
+
+- **Chrome, Edge and Safari** draw the parts of `::-webkit-scrollbar`: `::-webkit-scrollbar` itself (its `width` is the width of a vertical bar, its `height` the height of a horizontal one), `::-webkit-scrollbar-track` (and `::-webkit-scrollbar-track-piece`, the parts of the track before and after the thumb), `::-webkit-scrollbar-thumb`, `::-webkit-scrollbar-button` and `::-webkit-scrollbar-corner`, with the states `:hover` and `:active` and the pseudo-classes `:vertical`, `:horizontal`, `:decrement`, `:increment`, `:start`, `:end`, `:single-button` and `:double-button`. The buttons only show where a rule gives them `display: block`: `:vertical:start:decrement` and `:vertical:end:increment` put one arrow at each end, `:vertical:end:decrement` and `:vertical:end:increment` both arrows together at the end (Pinstripe). The parts take backgrounds (also several layers, gradients and pictures of the theme), borders, `border-radius`, inset `box-shadow`s and `margin` (of the track, to keep it clear of round corners), but no `mask`, `filter`, `transform` or `transition`. Custom properties work on the parts, so a theme can switch a color or the direction of a gradient (`:horizontal`) for one part and its state; arrows can be pictures of the theme or triangles of `conic-gradient`s.
+- **Firefox** knows only `scrollbar-color` (the color of the thumb and of the track) and `scrollbar-width` (`auto`, `thin` or `none`). Chrome stops drawing the parts of an element as soon as one of the two is set on it, and `scrollbar-color` is inherited, so a theme sets them only where the parts are unknown, inside `@supports not selector(::-webkit-scrollbar)`.
+- **Touch devices** keep the overlay scrollbars of the system: the theme puts all of its scrollbar rules into `@media (hover: hover) and (pointer: fine)`, a mouse or a touchpad. A test checks this for the shipped themes: the parts and the standard properties appear only there, and the standard properties only inside the `@supports` rule.
+
+Example: rounded, bright scrollbars with buttons at both ends.
+
+```css
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 14px;
+        height: 14px;
+        background: #eef1f5;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 7px;
+        background: #9aa6b4 padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: #7a8796;
+    }
+
+    ::-webkit-scrollbar-button:vertical:start:decrement,
+    ::-webkit-scrollbar-button:vertical:end:increment {
+        display: block;
+        height: 14px;
+        background: url('/themes/example/images/scroll-up.svg') center / 8px 8px no-repeat;
+    }
+
+    ::-webkit-scrollbar-button:vertical:end:increment {
+        background-image: url('/themes/example/images/scroll-down.svg');
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        :root {
+            scrollbar-color: #9aa6b4 #eef1f5;
+        }
+    }
+}
+```
+
+The section "Scrollbars" of each shipped theme is a working example: Classic 9x with pixel arrows from SVG files and the bevels of the theme, Meadow with grip lines of gradients, Daylight and Midnight with arrows of `conic-gradient`s that turn into glass buttons under the pointer, Pinstripe with both arrows at the end, Skinned without buttons, Accent and Clear Glass with slim thumbs on a clear track that widen under the pointer. The regression of the themes ([Regression](#regression)) checks the width of the scrollbars of every shipped theme on a scrolled list of songs and photographs a box with both bars at rest and with the pointer on its thumb.
+
 ## Rules
 
 - `::before` and `::after` of all parts belong to the theme; the base never uses them.
@@ -1697,7 +1746,7 @@ Exempt like in WCAG are disabled controls and the logo, and also the initials of
 
 ### Regression
 
-`npm test` in tests/WaveMP.E2E runs the project `themes` after all other projects: every shipped theme and variant, every view except `profiles`, with the contrast check and a comparison with the baselines in `tests/WaveMP.E2E/tests/themes/baselines`. The baselines are taken in the Playwright image of the CI, so the comparison runs only in the CI (or with `E2E_VISUAL=1`) and only for views with a baseline; locally only the contrast is checked. After a change of a theme, take the baselines again in that image (needs Docker and a running WaveMP with the test media):
+`npm test` in tests/WaveMP.E2E runs the project `themes` after all other projects: every shipped theme and variant, every view except `profiles`, with the contrast check and a comparison with the baselines in `tests/WaveMP.E2E/tests/themes/baselines`, and the scrollbars of every theme and variant (`tests/themes/scrollbars.spec.ts`, see [Scrollbars](#scrollbars)). Playwright starts Chromium with hidden scrollbars, so the views show none; only the scrollbar spec starts it with scrollbars. The baselines are taken in the Playwright image of the CI, so the comparison runs only in the CI (or with `E2E_VISUAL=1`) and only for views with a baseline; locally only the contrast is checked. After a change of a theme, take the baselines again in that image (needs Docker and a running WaveMP with the test media):
 
 ```bash
 cd tests/WaveMP.E2E
@@ -1866,6 +1915,7 @@ The themes shipped with WaveMP name the version they are written for in the comm
 
 - **Version 10:** song segments. Removed: the `section` `video-sync` on the page of a song with the `field` `video-offset` and the `button` `save-video-offset`; where the song starts and ends in the audio file and the video is now set in the `section` `song-segments` of the metadata editor of a song (in the `dialog-body` after the `section` `cover-rule`). Themes that styled `[data-item='video-sync']` or `[data-field='video-offset']` have to style the new parts instead. Added: the parts `song-segments`, `song-segment` (with `data-kind` and its states), `song-segment-header`, `song-segment-title`, `song-segment-status`, `song-strip`, `song-strip-piece` (`--wmp-piece-start`, `--wmp-piece-length`), `song-strip-playhead` (`--wmp-playhead`) and `song-strip-legend`; the `field`s `song-start` and `song-end`; the `button`s `preview-song-start`, `preview-song-end`, `use-analysis` and `analyze-song`; the states `song-segment-unsure` and `song-segment-mismatch` of the `badge` in `review-meta`; the job `song-analysis` with the second `button` `renew` ("Analyze all songs again") in its `job-actions`; the icon slots `song-audio`, `song-video`, `song-segment-notice`, `preview` and `analyze-again`. Uploaded themes written for version 5 to 9 are still accepted.
     - Additions without a version change: form fields on touch devices. The variable `--wmp-font-size-field-touch` and the minimum of 16 pixels for the text of the fields under `@media (pointer: coarse)` (see [Form fields on touch devices](#form-fields-on-touch-devices)); before, the fields of Midnight, Classic 9x and other shipped themes were smaller there.
+    - Additions without a version change: scrollbars. The media feature `pointer: fine` for themes and the section [Scrollbars](#scrollbars); every shipped theme draws its own scrollbars with a mouse, and Clear Glass sets its `scrollbar-color` for Firefox on the root instead of on `content`.
 - **Version 9:** cover rules in the editors. Changed: the `section` `cover-rule` is no longer on the page of an album or song but in the `dialog-body` of the metadata editor of a song (after the `form` of the tags) and of the new editor of an album (`dialog` with the title "Edit album", opened by the detail action `edit-metadata` on the page of an album); its `section-title` is an `h3`, it holds the `cover-preview` (songs only) and the `field`s directly instead of a `form`, and the `button` `save-cover-rule` is gone, since the `button` of the dialog saves the tags and the rule together. The `segment`s of the `segmented-control` `cover-rule` are `inherit`, `track-first`, `album-first` and `track-only`, those of `cover-priority` `track-first`, `album-first` and `track-only`, in this order. Themes that styled `section[data-item='cover-rule'] > form`, the `view-actions` in it or `save-cover-rule` have to style the `section` in the dialog instead. Added: the `field` `cover-fallback` (a `segmented-control` with the `segment`s `inherit`, `artist-picture` and `none`) in the editor of an album, the `field` `album-cover-fallback` (`segment`s `artist-picture` and `none`) on the library page of the administration and the detail action `edit-metadata` of an album. Uploaded themes written for version 5 to 8 are still accepted.
     - Additions without a version change: finding, choosing and uploading lyrics. On the page of a song the `form-note` `lyrics-other-version` (lyrics of another version of the song) and the `button`s `search-lyrics` (icon slot `search-online`) and `upload-lyrics` (icon slot `upload`) in the `section` `lyrics`. The `dialog` `lyrics-search` with an `online-search` with `data-owner="lyrics"` and the state `rateLimited`, the part `online-search-form`, the `online-matches` `lyrics` and the values `duration`, `synchronized` and `other-version` of `data-field` (and the states `synchronized` and `static`) of `online-match-detail`, the `form-note`s `artist-hint`, `other-version` and `lyrics-source`, the `button`s `search` and `apply`. The `dialog` `lyrics-upload` with the `form` `lyrics-upload`: the `button` `choose-lyrics-file`, the `form-note` `lyrics-file`, the `field`s `lyrics-text` (a `textarea` as `input` with `data-variant="multiline"`, also on its `field`) and `publish-lyrics` (checkbox), the `button` `save-lyrics` and after saving the `alert` `lyrics-publication`. On Now Playing the part `lyrics-note` (`data-item` `other-version`) in `lyrics`.
     - Additions without a version change: aliases of artists. The `dialog` `artist-aliases`, opened by the detail action `artist-aliases` on the page of an artist (admins, icon slot `edit-aliases`), with `artist-alias-editor` (states `loading`, `ready`, `error`, `add`, `remove` and `import`), `alias-list`, `alias` (`data-source` `admin` or `musicbrainz`), `alias-name` and `alias-source`, the `button`s `remove-alias` (icon slot `alias-remove`), `add-alias` and `import-aliases`, the `form` `add-alias` with the `field` `alias-name` and the `form-note`s `artist-aliases-hint`, `no-aliases` and `artist-aliases-privacy`.

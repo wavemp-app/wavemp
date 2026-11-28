@@ -2501,6 +2501,83 @@ a[data-part='breadcrumb-link']:hover {
     }
 }
 
+/* --- Scrollbars ----------------------------------------------------------------------------- */
+
+/*
+ * The scrollbars of the window, with a mouse only (touch devices keep the overlay scrollbars of
+ * the system): 16 px wide, a track of the white and gray dither, a raised gray thumb and raised
+ * buttons with a black pixel arrow at both ends, drawn with the bevels of the theme. A pressed
+ * button turns flat with a dark gray frame and its arrow moves one pixel down and to the right.
+ * Firefox only knows the two colors of scrollbar-color; Chrome and Safari would ignore the parts
+ * below once it is set, so it applies only where the parts are unknown.
+ */
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 16px;
+        height: 16px;
+        background: #c3c3c3;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--c9-dither);
+    }
+
+    ::-webkit-scrollbar-track-piece:active {
+        background: repeating-conic-gradient(#0a0a0a 0 25%, #808080 0 50%) 0 0 / 2px 2px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #c3c3c3;
+        box-shadow: var(--c9-window);
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+        width: 16px;
+        height: 16px;
+        background: #c3c3c3 0 0 / 16px 16px no-repeat;
+        box-shadow: var(--c9-window);
+    }
+
+    ::-webkit-scrollbar-button:vertical:start:decrement,
+    ::-webkit-scrollbar-button:vertical:end:increment,
+    ::-webkit-scrollbar-button:horizontal:start:decrement,
+    ::-webkit-scrollbar-button:horizontal:end:increment {
+        display: block;
+    }
+
+    ::-webkit-scrollbar-button:vertical:decrement {
+        background-image: url('/themes/classic-9x/images/scroll-up.svg');
+    }
+
+    ::-webkit-scrollbar-button:vertical:increment {
+        background-image: url('/themes/classic-9x/images/scroll-down.svg');
+    }
+
+    ::-webkit-scrollbar-button:horizontal:decrement {
+        background-image: url('/themes/classic-9x/images/scroll-left.svg');
+    }
+
+    ::-webkit-scrollbar-button:horizontal:increment {
+        background-image: url('/themes/classic-9x/images/scroll-right.svg');
+    }
+
+    ::-webkit-scrollbar-button:active {
+        background-position: 1px 1px;
+        box-shadow: inset 0 0 0 1px #808080;
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: #c3c3c3;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        :root {
+            scrollbar-color: #c3c3c3 #e1e1e1;
+        }
+    }
+}
+
 /* --- Desktop layout ------------------------------------------------------------------------- */
 
 @media (width >= 64rem) {

@@ -2379,6 +2379,118 @@ a[data-part='breadcrumb-link']:hover {
     }
 }
 
+/* --- Scrollbars ---------------------------------------------------------------------------- */
+
+/*
+ * Chunky, rounded scrollbars of periwinkle blue, with a mouse only (touch devices keep the
+ * overlay scrollbars of the system): 17 px wide, a pale track, a thumb with a white inner edge,
+ * a soft gradient across it and four grip lines in its middle, and buttons of the same make with
+ * a bold dark blue chevron at both ends. Thumb and buttons light up under the pointer and darken
+ * while pressed. The gradients run across the bar (--meadow-scroll-across), so one set of rules
+ * draws the vertical and the horizontal bars. Firefox only knows the two colors of
+ * scrollbar-color; Chrome and Safari would ignore the parts below once it is set, so it applies
+ * only where the parts are unknown.
+ */
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 17px;
+        height: 17px;
+        background: #f6f8fd;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-button {
+        --meadow-scroll-across: 90deg;
+        --meadow-scroll-face: #cfdcfd, #c2d4fc 45%, #b3c8f8;
+    }
+
+    ::-webkit-scrollbar-track:horizontal,
+    ::-webkit-scrollbar-thumb:horizontal,
+    ::-webkit-scrollbar-button:horizontal {
+        --meadow-scroll-across: 180deg;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-button:hover {
+        --meadow-scroll-face: #e2ebff, #d5e3fe 45%, #c5d7fc;
+    }
+
+    ::-webkit-scrollbar-thumb:active,
+    ::-webkit-scrollbar-button:active {
+        --meadow-scroll-face: #a9bff5, #9fb7f3 45%, #92acef;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: linear-gradient(var(--meadow-scroll-across), #e8edf8, #fbfcff 30% 70%, #edf1f9);
+    }
+
+    ::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-button {
+        border: 1px solid #98aee3;
+        border-radius: 4px;
+        box-shadow: inset 0 0 0 1px #ffffff;
+    }
+
+    /* Four grip lines, each a light and a dark pixel, across the middle of the thumb. */
+    ::-webkit-scrollbar-thumb {
+        background:
+            repeating-linear-gradient(
+                    calc(var(--meadow-scroll-across) + 90deg),
+                    #f5f8ff 0 1px,
+                    #7f9eeb 1px 2px
+                )
+                center / 7px 8px no-repeat padding-box,
+            linear-gradient(var(--meadow-scroll-across), var(--meadow-scroll-face)) padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:horizontal {
+        background-size: 8px 7px, auto;
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+        width: 17px;
+        height: 17px;
+        background:
+            var(--meadow-scroll-arrow) center / 9px 9px no-repeat padding-box,
+            linear-gradient(var(--meadow-scroll-across), var(--meadow-scroll-face)) padding-box;
+    }
+
+    ::-webkit-scrollbar-button:vertical:start:decrement,
+    ::-webkit-scrollbar-button:vertical:end:increment,
+    ::-webkit-scrollbar-button:horizontal:start:decrement,
+    ::-webkit-scrollbar-button:horizontal:end:increment {
+        display: block;
+    }
+
+    ::-webkit-scrollbar-button:vertical:decrement {
+        --meadow-scroll-arrow: url('/themes/meadow/images/scroll-up.svg');
+    }
+
+    ::-webkit-scrollbar-button:vertical:increment {
+        --meadow-scroll-arrow: url('/themes/meadow/images/scroll-down.svg');
+    }
+
+    ::-webkit-scrollbar-button:horizontal:decrement {
+        --meadow-scroll-arrow: url('/themes/meadow/images/scroll-left.svg');
+    }
+
+    ::-webkit-scrollbar-button:horizontal:increment {
+        --meadow-scroll-arrow: url('/themes/meadow/images/scroll-right.svg');
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: #f6f8fd;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        :root {
+            scrollbar-color: #a9c0f6 #f3f6fc;
+        }
+    }
+}
+
 /* --- Desktop layout ------------------------------------------------------------------------ */
 
 @media (width >= 64rem) {
