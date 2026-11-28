@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<!-- Field behind the frosted panes (Petal, light): a calm wash of rose, lilac and a little peach. -->
+<defs>
+<radialGradient id="a" cx="0.12" cy="0.08" r="0.7"><stop offset="0" stop-color="#ffd6e0"/><stop offset="1" stop-color="#ffd6e0" stop-opacity="0"/></radialGradient>
+<radialGradient id="b" cx="0.9" cy="0.2" r="0.6"><stop offset="0" stop-color="#e6dcff"/><stop offset="1" stop-color="#e6dcff" stop-opacity="0"/></radialGradient>
+<radialGradient id="c" cx="0.25" cy="0.95" r="0.6"><stop offset="0" stop-color="#ffe6d2"/><stop offset="1" stop-color="#ffe6d2" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="1000" fill="#f6f1f4"/>
+<rect width="1600" height="1000" fill="url(#a)"/>
+<rect width="1600" height="1000" fill="url(#b)"/>
+<rect width="1600" height="1000" fill="url(#c)"/>
+</svg>

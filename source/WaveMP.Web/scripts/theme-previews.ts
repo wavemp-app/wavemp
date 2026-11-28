@@ -14,6 +14,9 @@ export const previewPorts: Readonly<Record<string, number>> = {
     'clear-glass': 5205,
     'classic-9x': 5206,
     skinned: 5207,
+    backstage: 5208,
+    petal: 5209,
+    encore: 5210,
 }
 
 /** WaveMP instance the previews pass /api to: the development container of docker compose. */

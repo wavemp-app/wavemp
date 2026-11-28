@@ -580,3 +580,55 @@ describe('font of Skinned', () => {
         )
     })
 })
+
+describe.each([
+    { theme: 'backstage', family: 'Figtree', file: 'figtree', weights: '300 900' },
+    { theme: 'petal', family: 'Inter', file: 'inter', weights: '100 900' },
+    { theme: 'encore', family: 'Roboto', file: 'roboto', weights: '100 900' },
+])('font of $theme', ({ theme, family, file, weights }) => {
+    const css = readCss(path.join(webAssets, 'themes', theme, 'theme.css'))
+
+    it(`is the shipped variable ${family}, with system fonts as fallbacks only`, () => {
+        const declared = /--wmp-font-family:\s*([^;]+);/.exec(css)?.[1]?.replace(/\s+/g, ' ')
+        expect(declared).toBe(`"${family}", system-ui, sans-serif`)
+        const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+            .map((match) => match[1] ?? '')
+            .filter((face) => face.includes(`"${family}"`))
+        expect(faces).toHaveLength(2)
+        for (const face of faces) {
+            expect(face).toContain(`font-weight: ${weights};`)
+        }
+        const fonts = readdirSync(path.join(webAssets, 'themes', theme, 'fonts')).sort()
+        expect(fonts).toEqual([
+            'OFL.txt',
+            `${file}-latin-ext-wght-normal.woff2`,
+            `${file}-latin-wght-normal.woff2`,
+        ])
+    })
+
+    it('covers German umlauts, ß and Latin Extended', () => {
+        // Latin-1 (umlauts and ß) in the first face, Latin Extended-A and B in the second.
+        expect(css).toMatch(/unicode-range:\s*U\+0000-00FF,/)
+        expect(css).toMatch(/unicode-range:\s*U\+0100-02BA,/)
+    })
+})
+
+describe('parts that only the new themes show', () => {
+    const themeCss = (theme: string) => readCss(path.join(webAssets, 'themes', theme, 'theme.css'))
+
+    it('shows the genre chips of the home page in Backstage and Encore', () => {
+        for (const theme of ['backstage', 'encore']) {
+            expect(themeCss(theme), theme).toMatch(
+                /\[data-view='home'\] > \[data-part='genre-chips'\] \{\s*display: block;/,
+            )
+        }
+    })
+
+    it('lays the blurred artwork behind Now Playing and the full-screen player in Petal', () => {
+        const css = themeCss('petal')
+        expect(css).toMatch(/> \[data-part='artwork-backdrop'\] \{\s*display: block;/)
+        expect(css).toMatch(
+            /\[data-part='artwork-backdrop'\] > \[data-part='cover-image'\] \{\s*filter: blur\(/,
+        )
+    })
+})

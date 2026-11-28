@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<!-- Field behind the frosted panes (Petal, dark): deep plum with a glow of rose and violet. -->
+<defs>
+<radialGradient id="a" cx="0.12" cy="0.08" r="0.7"><stop offset="0" stop-color="#4a1f2e"/><stop offset="1" stop-color="#4a1f2e" stop-opacity="0"/></radialGradient>
+<radialGradient id="b" cx="0.9" cy="0.2" r="0.6"><stop offset="0" stop-color="#2e2547"/><stop offset="1" stop-color="#2e2547" stop-opacity="0"/></radialGradient>
+<radialGradient id="c" cx="0.25" cy="0.95" r="0.6"><stop offset="0" stop-color="#3a2420"/><stop offset="1" stop-color="#3a2420" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="1000" fill="#1b1719"/>
+<rect width="1600" height="1000" fill="url(#a)"/>
+<rect width="1600" height="1000" fill="url(#b)"/>
+<rect width="1600" height="1000" fill="url(#c)"/>
+</svg>

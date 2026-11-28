@@ -30,6 +30,9 @@ describe('theme previews', () => {
             'clear-glass': 5205,
             'classic-9x': 5206,
             skinned: 5207,
+            backstage: 5208,
+            petal: 5209,
+            encore: 5210,
         })
         expect(new Set(Object.values(previewPorts)).size).toBe(themeIds.length)
     })

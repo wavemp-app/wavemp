@@ -123,6 +123,9 @@ describe('SettingsView', () => {
             ['clear-glass', 'Clear Glass', 'false', '-1'],
             ['classic-9x', 'Classic 9x', 'false', '-1'],
             ['skinned', 'Skinned', 'false', '-1'],
+            ['backstage', 'Backstage', 'false', '-1'],
+            ['petal', 'Petal', 'false', '-1'],
+            ['encore', 'Encore', 'false', '-1'],
         ])
         const accent = options[3]!
         expect(accent.attributes('role')).toBe('radio')

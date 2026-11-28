@@ -155,6 +155,11 @@ COPY assets/web/themes/midnight/fonts/OFL.txt /licenses/selawik/OFL.txt
 # 1.1).
 COPY assets/web/themes/classic-9x/fonts/OFL.txt /licenses/w95fa/OFL.txt
 COPY assets/web/themes/skinned/fonts/OFL.txt /licenses/silkscreen/OFL.txt
+# The fonts Figtree of the theme Backstage, Inter of the theme Petal and Roboto of the theme Encore
+# (SIL Open Font License 1.1).
+COPY assets/web/themes/backstage/fonts/OFL.txt /licenses/figtree/OFL.txt
+COPY assets/web/themes/petal/fonts/OFL.txt /licenses/inter/OFL.txt
+COPY assets/web/themes/encore/fonts/OFL.txt /licenses/roboto/OFL.txt
 # The visualization bundles butterchurn and its preset pack (both MIT) into the web app; their
 # license texts come from the installed npm packages, so they always match the bundled version.
 COPY --from=web /src/source/WaveMP.Web/node_modules/butterchurn/LICENSE /licenses/butterchurn/LICENSE

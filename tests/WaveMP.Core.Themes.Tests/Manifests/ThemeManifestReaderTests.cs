@@ -133,6 +133,9 @@ public class ThemeManifestReaderTests
     [TestCase("clear-glass")]
     [TestCase("classic-9x")]
     [TestCase("skinned")]
+    [TestCase("backstage")]
+    [TestCase("petal")]
+    [TestCase("encore")]
     public void Read_IdOfAShippedTheme_IsRejected(string id)
     {
         Read(ThemePackageBuilder.Manifest(id)).Errors.Should().ContainSingle().Which.Code

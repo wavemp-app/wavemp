@@ -16,5 +16,8 @@ public static class BuiltInThemes
         "clear-glass",
         "classic-9x",
         "skinned",
+        "backstage",
+        "petal",
+        "encore",
     };
 }

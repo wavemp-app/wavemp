@@ -50,6 +50,9 @@ export const themes = [
     builtIn('clear-glass', 'Clear Glass', ['light', 'dark']),
     builtIn('classic-9x', 'Classic 9x', ['light']),
     builtIn('skinned', 'Skinned', ['dark']),
+    builtIn('backstage', 'Backstage', ['dark']),
+    builtIn('petal', 'Petal', ['light', 'dark']),
+    builtIn('encore', 'Encore', ['dark']),
 ] as const satisfies readonly ThemeDefinition[]
 
 export type ThemeId = (typeof themes)[number]['id']

@@ -38,6 +38,9 @@ describe('resolveThemeId', () => {
             'clear-glass',
             'classic-9x',
             'skinned',
+            'backstage',
+            'petal',
+            'encore',
         ])
         expect(resolveThemeId('clear-glass')).toBe('clear-glass')
         expect(new Set(themes.map((theme) => theme.name)).size).toBe(themes.length)
