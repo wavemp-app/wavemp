@@ -2,7 +2,7 @@ name: wavemp
 services:
   wavemp:
     container_name: wavemp
-    image: wavemp/wavemp:1.0.143
+    image: wavemp/wavemp:1.0.174
     # CasaOS creates the folders of the bind mounts as root. WaveMP starts as root, hands its data
     # folder to the user PUID and the group PGID (set by CasaOS and ZimaOS) and runs as them.
     restart: unless-stopped
@@ -159,11 +159,11 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "1.0.143"
-  update_at: "2026-11-25"
+  version: "1.0.174"
+  update_at: "2026-11-28"
   release_notes:
-    en_US: "Remote control between your devices, background playback on iPhone and iPad, quick jump in long lists, own albums and library organizing, artist pictures, livelier visualizations and the new themes Classic 9x and Skinned. All changes: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.143"
-    de_DE: "Fernsteuerung zwischen deinen Geräten, Wiedergabe im Hintergrund auf iPhone und iPad, Schnellsprung in langen Listen, eigene Alben und Ordnen der Bibliothek, Künstlerbilder, lebendigere Visualisierungen und die neuen Themes Classic 9x und Skinned. Alle Änderungen: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.143"
+    en_US: "Several artists per song, names that belong together, tolerant search and aliases, better lyrics and covers, music and music videos switching at the same moment of the song, smoother videos and the new themes Backstage, Petal and Encore. All changes: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.174"
+    de_DE: "Mehrere Künstler pro Titel, zusammengehörige Namen, tolerante Suche und Aliase, bessere Songtexte und Cover, Wechsel zwischen Musik und Musikvideo an derselben Stelle des Titels, flüssigere Videos und die neuen Themes Backstage, Petal und Encore. Alle Änderungen: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.174"
   website: https://wavemp-app.github.io
   repo: https://github.com/wavemp-app/wavemp
   support: https://github.com/wavemp-app/wavemp/issues
