@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { castStatusText } from '@/casting/presentation'
+import LibraryCover from '@/components/library/LibraryCover.vue'
 import NowPlayingStage from '@/components/player/NowPlayingStage.vue'
+import { artworkBackdropSize } from '@/library/covers'
 import AutoplayList from '@/components/player/AutoplayList.vue'
 import PlayQueue from '@/components/player/PlayQueue.vue'
 import { useDevicesStore } from '@/stores/devices'
@@ -44,6 +46,16 @@ function updateVisualization(change: VisualizationSettingsChange): void {
 
 <template>
     <div data-part="view" data-view="now-playing">
+        <!-- The cover of the current song once more, for themes that blur it behind the page. -->
+        <LibraryCover
+            v-if="player.current?.track.id"
+            part="artwork-backdrop"
+            kind="track"
+            :id="player.current.track.id"
+            :available="player.current.track.hasCover ?? false"
+            :placeholder="false"
+            :size="artworkBackdropSize"
+        />
         <NowPlayingStage
             :track="player.current?.track"
             :mode="player.viewMode"

@@ -85,6 +85,7 @@ describe('NowPlayingView', () => {
 
         expect(wrapper.find('[data-part="empty-state"]').exists()).toBe(true)
         expect(wrapper.find('[data-part="queue"]').exists()).toBe(false)
+        expect(wrapper.find('[data-part="artwork-backdrop"]').exists()).toBe(false)
     })
 
     it('shows the current song and the queue with its states', async () => {
@@ -94,6 +95,9 @@ describe('NowPlayingView', () => {
         const wrapper = mountView()
 
         expect(wrapper.get('[data-part="stage-title"]').text()).toBe('B')
+        expect(
+            wrapper.find('[data-view="now-playing"] > [data-part="artwork-backdrop"]').exists(),
+        ).toBe(true)
         expect(wrapper.get('[data-part="stage-subtitle"]').text()).toBe('Band – Album')
         const items = wrapper.findAll('[data-part="queue-item"]')
         expect(items.map((item) => item.attributes('data-state'))).toEqual([

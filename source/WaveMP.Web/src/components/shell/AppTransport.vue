@@ -17,6 +17,7 @@ import VideoAmbient from '@/components/player/VideoAmbient.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import SleepTimerControl from '@/components/player/SleepTimerControl.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
+import { artworkBackdropSize } from '@/library/covers'
 import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useOverhang } from '@/composables/useOverhang'
@@ -355,6 +356,16 @@ function onMiniPlayer(): void {
             '--wmp-swipe-duration': `${swipeDuration}ms`,
         }"
     >
+        <!-- The cover of the current song once more, for themes that blur it behind the player. -->
+        <LibraryCover
+            v-if="state.trackId"
+            part="artwork-backdrop"
+            kind="track"
+            :id="state.trackId"
+            :available="state.hasCover ?? false"
+            :placeholder="false"
+            :size="artworkBackdropSize"
+        />
         <!-- The grip of the full-screen player that shows it can be swiped down (mobile). -->
         <span data-part="swipe-grip" aria-hidden="true"></span>
         <div data-part="seek" :data-state="idle ? 'disabled' : undefined">

@@ -211,6 +211,10 @@ export const parts = [
     'shelf-header',
     'shelf-title',
     'shelf-actions',
+    'genre-chips',
+    'chip-list',
+    'chip-item',
+    'chip',
 
     // Equalizer
     'equalizer',
@@ -249,6 +253,7 @@ export const parts = [
 
     // Transport
     'transport',
+    'artwork-backdrop',
     'seek',
     'now-playing-mini',
     'player-media',

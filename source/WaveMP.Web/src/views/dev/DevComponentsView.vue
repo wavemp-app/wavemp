@@ -38,6 +38,7 @@ import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupList from '@/components/admin/BackupList.vue'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import ThemeList from '@/components/admin/ThemeList.vue'
+import GenreChips from '@/components/collection/GenreChips.vue'
 import type { ThemePackageError } from '@/admin/themeErrors'
 import BackupStatusPanel from '@/components/admin/BackupStatus.vue'
 import CacheUsagePanel from '@/components/admin/CacheUsage.vue'
@@ -516,6 +517,11 @@ const selectOptions = computed(() => [
     { value: 'one', label: t('dev.samples.optionOne') },
     { value: 'two', label: t('dev.samples.optionTwo') },
 ])
+/** Genres of the chips of the home page (genre-chips). */
+const sampleGenres = [1, 2, 3].map((number) => ({
+    name: t('placeholders.genre', { number }),
+    trackCount: 4 - number,
+}))
 textFilled.value = t('dev.samples.textValue')
 searchFilled.value = t('dev.samples.searchValue')
 
@@ -1805,6 +1811,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 </div>
             </div>
             <div data-part="view" data-view="home">
+                <GenreChips :genres="sampleGenres" />
                 <HomeShelf
                     item="recently-added"
                     :title="t('library.recentlyAdded')"

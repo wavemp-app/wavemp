@@ -2602,6 +2602,7 @@
   },
   "home": {
     "playlists": "Deine Playlists",
+    "genres": "Genres",
     "topRated": "Am besten bewertet",
     "showAll": "Alle anzeigen",
     "loadError": "Die Startseite konnte nicht geladen werden.",

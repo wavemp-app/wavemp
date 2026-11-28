@@ -165,6 +165,18 @@ describe('AppTransport', () => {
         expect(open.attributes('data-state')).toBe('on')
     })
 
+    it('keeps a decorative copy of the cover for a backdrop while a song is current', () => {
+        expect(mountTransport().find('[data-part="artwork-backdrop"]').exists()).toBe(false)
+
+        const backdrop = mountTransport({ trackId: 't1', title: 'Song' }).get(
+            '[data-part="transport"] > [data-part="artwork-backdrop"]',
+        )
+        expect(backdrop.attributes('aria-hidden')).toBe('true')
+        // No placeholder: without its picture the backdrop stays empty.
+        expect(backdrop.attributes('data-state')).toBeUndefined()
+        expect(backdrop.find('[data-part="icon"]').exists()).toBe(false)
+    })
+
     it('enables play, previous and next for a stopped track', () => {
         const wrapper = mountTransport({ trackId: 't1', title: 'Song' })
 

@@ -15,7 +15,13 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/collection/api', () => api)
-vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
+const libraryApi = vi.hoisted(() => ({
+    fetchAlbumCover: vi.fn(),
+    fetchTrackCover: vi.fn(),
+    listGenres: vi.fn(),
+}))
+
+vi.mock('@/library/api', () => libraryApi)
 vi.mock('@/playlists/api', () => ({ fetchPlaylistCover: vi.fn() }))
 
 const FavoriteButton = (await import('../FavoriteButton.vue')).default
@@ -211,6 +217,8 @@ describe('HomeView', () => {
         for (const mock of Object.values(api)) {
             mock.mockReset()
         }
+        libraryApi.listGenres.mockReset()
+        libraryApi.listGenres.mockResolvedValue({ items: [], offset: 0, limit: 12, total: 0 })
     })
 
     afterEach(() => {
@@ -244,6 +252,58 @@ describe('HomeView', () => {
         expect(
             wrapper.get('[data-item="favorites"] [data-part="tile"]').attributes('data-kind'),
         ).toBe('artist')
+        wrapper.unmount()
+    })
+
+    it('offers the largest genres as chips that link to their pages', async () => {
+        api.getHome.mockResolvedValue({ recentlyAdded: page([{ id: 'a1', title: 'Album' }]) })
+        libraryApi.listGenres.mockResolvedValue(
+            page([
+                { name: 'Rock', trackCount: 9 },
+                { name: '', trackCount: 4 },
+                { name: 'Hip-Hop', trackCount: 2 },
+            ]),
+        )
+
+        const { wrapper } = await mountWith(HomeView, {})
+
+        expect(libraryApi.listGenres).toHaveBeenCalledWith({ sort: 'TrackCount', limit: 12 })
+        const chips = wrapper.get('[data-part=genre-chips]')
+        expect(chips.attributes('aria-label')).toBe('Genres')
+        expect(chips.attributes('data-state')).toBe('ready')
+        expect(chips.findAll('[data-part=chip]').map((chip) => chip.text())).toEqual([
+            'Rock',
+            'Hip-Hop',
+        ])
+        expect(chips.get('[data-part=chip]').attributes('href')).toBe('/library/genres/Rock')
+        wrapper.unmount()
+    })
+
+    it('keeps the row of genres empty when they cannot be loaded', async () => {
+        api.getHome.mockResolvedValue({ recentlyAdded: page([{ id: 'a1', title: 'Album' }]) })
+        libraryApi.listGenres.mockRejectedValue(new Error('offline'))
+
+        const { wrapper } = await mountWith(HomeView, {})
+
+        const chips = wrapper.get('[data-part=genre-chips]')
+        expect(chips.attributes('data-state')).toBe('error')
+        expect(chips.find('[data-part=chip-list]').exists()).toBe(false)
+        expect(wrapper.find('[data-part=shelf]').exists()).toBe(true)
+        wrapper.unmount()
+    })
+
+    it('shows given genres as chips without loading them', async () => {
+        const GenreChips = (await import('../GenreChips.vue')).default
+        const { wrapper } = await mountWith(GenreChips, {
+            genres: [{ name: 'Jazz' }, { name: 'jazz' }, { name: 'Pop' }],
+        })
+
+        expect(libraryApi.listGenres).not.toHaveBeenCalled()
+        expect(wrapper.attributes('data-state')).toBe('ready')
+        expect(wrapper.findAll('[data-part=chip]').map((chip) => chip.text())).toEqual([
+            'Jazz',
+            'Pop',
+        ])
         wrapper.unmount()
     })
 

@@ -8,6 +8,12 @@ export const coverSizes = [96, 192, 300, 600, 1000, 2000] as const
 
 export type CoverSize = (typeof coverSizes)[number]
 
+/**
+ * Size of the artwork-backdrop, the copy of the current cover that themes blur behind the player:
+ * a blurred picture needs no more pixels, whatever its size on the screen.
+ */
+export const artworkBackdropSize: CoverSize = 192
+
 /** Size while the shown size cannot be measured, e.g. before the layout or in tests. */
 export const defaultCoverSize: CoverSize = 300
 

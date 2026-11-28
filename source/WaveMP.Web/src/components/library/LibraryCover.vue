@@ -5,6 +5,7 @@ import { useInView } from '@/composables/useInView'
 import { layoutSizeOf, pixelRatioOf, useShownSize } from '@/composables/useShownSize'
 import { coverSizeFor, type CoverSize } from '@/library/covers'
 import { useCoversStore, type CoverKind } from '@/stores/covers'
+import type { PartName } from '@/themes/parts'
 
 /**
  * Cover of an album, track or playlist from the API. It is loaded once it comes near the viewport,
@@ -16,14 +17,26 @@ import { useCoversStore, type CoverKind } from '@/stores/covers'
  * change of a cover rule the store raises the revision of covers of albums and tracks, and the
  * cover is loaded again.
  */
-const props = defineProps<{
-    kind: CoverKind
-    id: string | null | undefined
-    /** Whether the API has a cover (hasCover); otherwise nothing is loaded. */
-    available: boolean
-    /** Version of the own cover of a playlist; a new version loads the new picture. */
-    version?: string
-}>()
+const props = withDefaults(
+    defineProps<{
+        kind: CoverKind
+        id: string | null | undefined
+        /** Whether the API has a cover (hasCover); otherwise nothing is loaded. */
+        available: boolean
+        /** Version of the own cover of a playlist; a new version loads the new picture. */
+        version?: string
+        /** Part of the element; artwork-backdrop for a decorative copy of the cover. */
+        part?: PartName
+        /** Whether the placeholder of the theme shows without a picture (default true). */
+        placeholder?: boolean
+        /**
+         * A fixed size of the picture instead of the shown size, e.g. a small picture for a backdrop
+         * that the theme blurs anyway.
+         */
+        size?: CoverSize
+    }>(),
+    { version: undefined, part: 'cover', placeholder: true, size: undefined },
+)
 
 const emit = defineEmits<{
     /** The picture has been loaded (true) or the API has none (false), each time a load ends. */
@@ -52,6 +65,10 @@ const version = computed(() => covers.versionOf(props.kind, props.version))
  * a tile higher than wide (e.g. in the collage of an artist) is cut to that tile.
  */
 function measure(): CoverSize {
+    if (props.size) {
+        return props.size
+    }
+
     const element: unknown = cover.value?.$el
     const shown = element instanceof Element ? element : null
     return coverSizeFor(layoutSizeOf(shown), pixelRatioOf(shown))
@@ -124,5 +141,5 @@ onBeforeUnmount(() => release())
 </script>
 
 <template>
-    <BaseCover ref="cover" :src="src" />
+    <BaseCover ref="cover" :src="src" :part="part" :placeholder="placeholder" />
 </template>

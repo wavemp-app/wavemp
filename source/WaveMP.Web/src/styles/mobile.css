@@ -730,7 +730,8 @@
             [data-part='segment'],
             [data-part='btn-preset-picker'],
             [data-part='btn-color-scheme-picker'],
-            [data-part='template-token']
+            [data-part='template-token'],
+            [data-part='chip']
         ) {
             min-block-size: var(--_touch-target) !important;
         }

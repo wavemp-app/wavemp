@@ -2602,6 +2602,7 @@
   },
   "home": {
     "playlists": "Your playlists",
+    "genres": "Genres",
     "topRated": "Top rated",
     "showAll": "Show all",
     "loadError": "The home page could not be loaded.",
