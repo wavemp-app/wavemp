@@ -789,9 +789,15 @@ export class AudioEngine {
                 this.events.timeupdate?.(this.positionOf(deck), this.durationOf(deck))
             }
         })
-        audio.addEventListener('playing', () => active() && this.events.playing?.())
+        // The element queues these events and fires them later: a pause or play in between (a
+        // click on a busy page) makes them stale, and only the state of the element counts.
+        audio.addEventListener('playing', () => {
+            if (active() && !audio.paused) {
+                this.events.playing?.()
+            }
+        })
         audio.addEventListener('pause', () => {
-            if (active() && !audio.ended) {
+            if (active() && audio.paused && !audio.ended) {
                 this.events.paused?.()
             }
         })

@@ -411,6 +411,36 @@ describe('AudioEngine', () => {
         expect(s.events.advanced).not.toHaveBeenCalled()
     })
 
+    it('ignores a playing event the element fires after it was paused', async () => {
+        s.engine.load({ url: '/a', gain: 1 })
+        const deck = s.decks[0]!
+        // The element starts and queues its playing event; a pause comes before the event fires.
+        deck.play.mockImplementationOnce(() => {
+            deck.paused = false
+            return Promise.resolve()
+        })
+        await s.engine.play()
+        s.engine.pause()
+        deck.dispatchEvent(new Event('playing'))
+
+        expect(deck.paused).toBe(true)
+        expect(s.events.playing).not.toHaveBeenCalled()
+        expect(s.events.paused).toHaveBeenCalledOnce()
+    })
+
+    it('ignores a pause event the element fires after it plays again', async () => {
+        s.engine.load({ url: '/a', gain: 1 })
+        const deck = s.decks[0]!
+        await s.engine.play()
+        // Paused and played again before the queued pause event fires.
+        deck.paused = true
+        await s.engine.play()
+        deck.dispatchEvent(new Event('pause'))
+
+        expect(deck.paused).toBe(false)
+        expect(s.events.paused).not.toHaveBeenCalled()
+    })
+
     it('starts the prepared track right before the current one ends', async () => {
         s.engine.load({ url: '/a', gain: 1 })
         await s.engine.play()
