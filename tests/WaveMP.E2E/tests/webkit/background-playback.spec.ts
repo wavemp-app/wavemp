@@ -1,6 +1,13 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { send, sessionHeaders } from '../../screenshots/helpers'
-import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from '../helpers/api'
+import {
+    createUser,
+    deleteUser,
+    findTrackId,
+    trackDurationMilliseconds,
+    uniqueSuffix,
+    type TestUser,
+} from '../helpers/api'
 import {
     attachRecording,
     controlLockScreen,
@@ -43,8 +50,21 @@ import { emptyStorageState } from '../helpers/storage'
 // on Windows has neither Web Audio nor the Media Session API; there the tests are skipped, and
 // `npm run test:webkit` runs them in the Playwright image of the CI (WebKit of Linux).
 //
-// Test media of scripts/generate-media.sh: "Loose Song" lasts 20 seconds, the songs of
-// "E2E Album" ("First Song", "Second Song", with the album cover) two seconds each.
+// Test media of scripts/generate-media.sh: "Loose Song" lasts 60 seconds, the songs of
+// "E2E Album" ("First Song", "Second Song", with the album cover) two seconds each. Loose Song lasts
+// as long as the time limit of a test, so it cannot end before the test has checked it, however
+// slowly the machine runs.
+//
+// The tests check the time limits of the app as they are: play waits a second for the audio graph
+// and a handover three seconds (playResumeTimeout and handoverTimeout in pathEngine.ts), which fits
+// real devices. They send no tap of their own that would bring the effects back, as that would hide
+// what a listener sees. The tests stay green with one worker next to a busy loop on every core
+// (see README); under far more load, e.g. six WebKit pages and a busy loop on four cores, the audio
+// graph of WebKit may start too late and the song plays on the plain path until the next tap, which
+// the app does on purpose and is outside what these tests require.
+
+/** Time limit of a test (see beforeEach), also the shortest length of the song that plays on. */
+const testTimeout = 60_000
 
 test.describe.configure({ mode: 'serial' })
 test.use({ storageState: emptyStorageState, locale: 'en-US' })
@@ -165,7 +185,7 @@ async function startWith(
 test.beforeEach(async ({ page, request }) => {
     // WebKit in a busy container loads pages and starts the playback paths slowly, and a test
     // waits for up to two path changes and three times for the music to go on (playsOn).
-    test.setTimeout(60_000)
+    test.setTimeout(testTimeout)
     await emulateAppleDevice(page)
     await controlVisibility(page)
     await controlLockScreen(page)
@@ -209,6 +229,18 @@ test('keeps a song playing in the background and brings the effects back', async
     page,
     request,
 }) => {
+    // Test media of an older generate-media.sh had a Loose Song of 20 seconds, which could end
+    // before the last check on a busy machine.
+    const duration = await trackDurationMilliseconds(
+        request,
+        await findTrackId(request, 'Loose Song'),
+    )
+    expect(
+        duration,
+        'Loose Song lasts as long as a test may take; create the test media again ' +
+            '(scripts/generate-media.sh) and scan the library',
+    ).toBeGreaterThanOrEqual(testTimeout)
+
     await startWith(page, request, listener!, ['Loose Song'])
     await part(page, 'btn-play').click()
     await expect(transport(page)).toHaveAttribute('data-state', /\bplaying\b/)

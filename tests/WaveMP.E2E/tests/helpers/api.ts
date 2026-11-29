@@ -183,6 +183,21 @@ export async function findTrackId(request: APIRequestContext, title: string): Pr
     return track!.id
 }
 
+/** Duration of a track in milliseconds as the library knows it, null when it is unknown. */
+export async function trackDurationMilliseconds(
+    request: APIRequestContext,
+    id: string,
+): Promise<number | null> {
+    const response = await request.get(`/api/v1/tracks/${id}`, {
+        headers: authorization(await adminToken(request)),
+    })
+    expect(response.status()).toBe(200)
+    return (
+        ((await response.json()) as { durationMilliseconds?: number | null })
+            .durationMilliseconds ?? null
+    )
+}
+
 /** Writes metadata into the audio file of a track; null removes a value. */
 export async function updateTrackMetadata(
     request: APIRequestContext,
