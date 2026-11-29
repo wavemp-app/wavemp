@@ -7,7 +7,7 @@ import {
     AnonymousAuthenticationProvider,
     type ParseNodeFactory,
 } from '@microsoft/kiota-abstractions'
-import { DefaultRequestAdapter } from '@microsoft/kiota-bundle'
+import { createRequestAdapter } from '@/api/adapter'
 import {
     createDeviceFromDiscriminatorValue,
     createTrackFromDiscriminatorValue,
@@ -26,10 +26,8 @@ const jsonContentType = 'application/json'
 let parsers: ParseNodeFactory | null = null
 
 function parseNodeFactory(): ParseNodeFactory {
-    // The adapter registers the JSON deserializer of Kiota; it never sends a request here.
-    parsers ??= new DefaultRequestAdapter(
-        new AnonymousAuthenticationProvider(),
-    ).getParseNodeFactory()
+    // The adapter registers the JSON deserializer of the client; it never sends a request here.
+    parsers ??= createRequestAdapter(new AnonymousAuthenticationProvider()).getParseNodeFactory()
     return parsers
 }
 

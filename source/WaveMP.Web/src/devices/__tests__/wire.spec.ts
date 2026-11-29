@@ -42,6 +42,13 @@ describe('decoding of hub messages', () => {
         expect(decodeTrack('x')).toBeNull()
     })
 
+    it('keeps a missing album or artist of a song null', () => {
+        const track = decodeTrack({ ...rawTrack, artist: null, album: null })
+
+        expect(track?.album).toBeNull()
+        expect(track?.artist).toBeNull()
+    })
+
     it('decodes devices with their last activity as a date', () => {
         const device = decodeDevice(rawDevice)
 

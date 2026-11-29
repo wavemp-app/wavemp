@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using AwesomeAssertions;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
@@ -96,6 +97,19 @@ public class JobsApiTests
         backup.TimeZone.Should().NotBeNullOrWhiteSpace();
         backup.DailyAt.Should().Be("03:00");
         backup.IntervalMinutes.Should().Be(1440);
+    }
+
+    [Test]
+    public async Task ListJobs_JobThatHasNotRun_SendsTheLastRunAsJsonNull()
+    {
+        // The clients read a missing object as the JSON value null, not as a member left out
+        // (see src/api/json.ts of the web app).
+        using var jobs = JsonDocument.Parse(await _admin.GetStringAsync("/api/v1/jobs"));
+
+        JsonElement organize = jobs.RootElement.GetProperty("items").EnumerateArray()
+            .Single(job => job.GetProperty("id").GetString() == "library-organize");
+        organize.TryGetProperty("lastRun", out JsonElement lastRun).Should().BeTrue();
+        lastRun.ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Test]

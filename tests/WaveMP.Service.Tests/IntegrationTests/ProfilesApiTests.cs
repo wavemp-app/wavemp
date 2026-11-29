@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using AwesomeAssertions;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
@@ -51,6 +52,19 @@ public class ProfilesApiTests
         admin.Role.Should().Be(RoleDto.Admin);
         admin.IsBuiltIn.Should().BeTrue();
         await factory.DeleteDatabaseAsync();
+    }
+
+    [Test]
+    public async Task ListProfiles_ProfileWithoutAvatar_SendsTheAvatarAsJsonNull()
+    {
+        // The clients read a missing object as the JSON value null, not as a member left out
+        // (see src/api/json.ts of the web app).
+        using var page = JsonDocument.Parse(await _client.GetStringAsync("/api/v1/profiles"));
+
+        JsonElement admin = page.RootElement.GetProperty("items").EnumerateArray()
+            .Single(profile => profile.GetProperty("isBuiltIn").GetBoolean());
+        admin.TryGetProperty("avatar", out JsonElement avatar).Should().BeTrue();
+        avatar.ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Test]

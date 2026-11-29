@@ -1,6 +1,6 @@
 import { BaseBearerTokenAuthenticationProvider } from '@microsoft/kiota-abstractions'
-import { DefaultRequestAdapter } from '@microsoft/kiota-bundle'
 import { KiotaClientFactory, MiddlewareFactory } from '@microsoft/kiota-http-fetchlibrary'
+import { createRequestAdapter } from './adapter'
 import { SessionAccessTokenProvider, UnauthorizedHandler } from './auth'
 import { createWaveMpApiClient, type WaveMpApiClient } from './generated/waveMpApiClient'
 
@@ -17,11 +17,8 @@ export function createApiClient(baseUrl: string = window.location.origin): WaveM
         ...MiddlewareFactory.getDefaultMiddlewares(),
     ])
 
-    // DefaultRequestAdapter registers the JSON, text, form and multipart serializers.
-    const adapter = new DefaultRequestAdapter(
+    const adapter = createRequestAdapter(
         new BaseBearerTokenAuthenticationProvider(new SessionAccessTokenProvider(baseUrl)),
-        undefined,
-        undefined,
         httpClient,
     )
     adapter.baseUrl = baseUrl
