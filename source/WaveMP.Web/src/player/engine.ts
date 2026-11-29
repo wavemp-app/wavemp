@@ -60,6 +60,12 @@ export interface EngineEvents {
      * video, a call or another app takes over the audio): the elements may run on but are not heard.
      */
     interrupted?(): void
+    /**
+     * The audio graph runs for the first time after play stopped waiting for it: the browser
+     * started the output late (e.g. under load). Reported once, never when the graph runs again
+     * after an interruption.
+     */
+    outputStarted?(): void
 }
 
 /** What the engine needs from the browser; tests replace it. */
@@ -219,6 +225,8 @@ export class AudioEngine {
     private analyserNode: AnalyserNode | null = null
     private graphReady = false
     private graphFailed = false
+    /** Whether the audio graph ran at least once. */
+    private graphStarted = false
     /** Whether the last request was play; a pause while the context resumes cancels it. */
     private wantsPlay = false
     private volume = 1
@@ -512,7 +520,12 @@ export class AudioEngine {
     async resumeOutput(timeoutMs = 3000): Promise<boolean> {
         this.ensureGraph()
         const context = this.context
-        if (!context || outputRunning(context)) {
+        if (!context) {
+            return true
+        }
+
+        if (outputRunning(context)) {
+            this.graphStarted = true
             return true
         }
 
@@ -527,7 +540,9 @@ export class AudioEngine {
             this.environment.clearTimeout(timer)
         }
 
-        return outputRunning(context)
+        const running = outputRunning(context)
+        this.graphStarted ||= running
+        return running
     }
 
     /** Stops and unloads both decks. */
@@ -853,9 +868,21 @@ export class AudioEngine {
         this.decks.forEach((deck) => this.applyGain(deck))
     }
 
-    /** The graph stopped running while a track should play, not through a pause of the engine. */
+    /**
+     * The graph stopped running while a track should play, not through a pause of the engine, or it
+     * runs for the first time while nothing waits for it any longer.
+     */
     private onContextState(context: AudioContext): void {
-        if (this.context === context && this.wantsPlay && !outputRunning(context)) {
+        if (this.context !== context) {
+            return
+        }
+
+        if (outputRunning(context)) {
+            if (!this.graphStarted) {
+                this.graphStarted = true
+                this.events.outputStarted?.()
+            }
+        } else if (this.wantsPlay) {
             this.events.interrupted?.()
         }
     }

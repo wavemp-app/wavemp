@@ -124,6 +124,7 @@ function setup(supported = true) {
         advanced: vi.fn<() => void>(),
         error: vi.fn<(error: unknown) => void>(),
         interrupted: vi.fn<() => void>(),
+        outputStarted: vi.fn<() => void>(),
     } satisfies Required<EngineEvents>
     const paths: PlaybackPath[] = []
     const pending: boolean[] = []
@@ -606,6 +607,81 @@ describe('PlaybackPathEngine', () => {
             expect(s.effectsA.paused).toBe(true)
             expect(s.plainA.play).not.toHaveBeenCalled()
             expect(s.engine.effectsPending).toBe(false)
+        })
+    })
+
+    describe('when the browser starts the audio graph late', () => {
+        /** Plays a new track while the graph does not start within the time play waits for it. */
+        async function startedWithoutGraph(s: Setup): Promise<void> {
+            s.context.resume.mockImplementation(() => new Promise<void>(() => undefined))
+            s.engine.load({ url: '/a', gain: 1 })
+            const played = s.engine.play()
+            await settle()
+            s.timers.at(-1)!()
+            await played
+        }
+
+        it.each([true, false])(
+            'moves the playing track to the effects path once the graph runs, without a gesture ' +
+                '(plain path needed: %s)',
+            async (supported) => {
+                const s = setup(supported)
+                await startedWithoutGraph(s)
+                expect(s.engine.path).toBe('plain')
+                expect(s.engine.analyser).toBeNull()
+                expect(s.plainA.paused).toBe(false)
+                s.plainA.advance(5, 200)
+                s.events.playing.mockClear()
+
+                s.context.change('running')
+                await settle()
+
+                expect(s.engine.path).toBe('effects')
+                expect(s.engine.effectsPending).toBe(false)
+                expect(s.pending).toEqual([true, false])
+                expect(s.effectsA.src).toBe('/a')
+                expect(s.effectsA.currentTime).toBe(5)
+                expect(s.effectsA.paused).toBe(false)
+                expect(s.plainA.src).toBe('')
+                // The store takes the analyser of the effects path: the visualization draws.
+                expect(s.events.playing).toHaveBeenCalledOnce()
+                expect(s.engine.analyser).not.toBeNull()
+                expect(s.events.paused).not.toHaveBeenCalled()
+            },
+        )
+
+        it('moves a paused track silently once the graph runs', async () => {
+            const s = setup()
+            await startedWithoutGraph(s)
+            s.plainA.advance(7, 200)
+            s.engine.pause()
+
+            s.context.change('running')
+            await settle()
+
+            expect(s.engine.path).toBe('effects')
+            expect(s.engine.effectsPending).toBe(false)
+            expect(s.effectsA.src).toBe('/a')
+            expect(s.engine.position).toBe(7)
+            expect(s.effectsA.paused).toBe(true)
+            expect(s.plainA.src).toBe('')
+        })
+
+        it('waits for a gesture again after a later interruption', async () => {
+            const s = setup()
+            await startedWithoutGraph(s)
+            s.context.change('running')
+            await settle()
+            expect(s.engine.path).toBe('effects')
+
+            // Running again by itself after an interruption does not move the track back.
+            s.context.change('interrupted')
+            await settle()
+            s.context.change('running')
+            await settle()
+
+            expect(s.engine.path).toBe('plain')
+            expect(s.engine.effectsPending).toBe(true)
         })
     })
 

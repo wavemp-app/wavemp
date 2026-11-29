@@ -210,6 +210,7 @@ function setup(withContext = false): Setup {
         advanced: vi.fn(),
         error: vi.fn(),
         interrupted: vi.fn(),
+        outputStarted: vi.fn(),
     }
     return {
         engine: new AudioEngine(events, environment),
@@ -1049,6 +1050,39 @@ describe('AudioEngine', () => {
 
             changeState(context, 'interrupted')
             expect(s.events.interrupted).not.toHaveBeenCalled()
+        })
+
+        it('reports the first start of a graph that play stopped waiting for, once', async () => {
+            s = setup(true)
+            const context = s.context!
+            context.resume.mockImplementation(() => new Promise<void>(() => undefined))
+            s.engine.load({ url: '/a', gain: 1 })
+            const played = s.engine.play()
+            s.timers.at(-1)!()
+            await played
+            expect(s.engine.outputSuspended).toBe(true)
+            expect(s.events.outputStarted).not.toHaveBeenCalled()
+
+            // The browser starts the output late, by itself.
+            changeState(context, 'running')
+            expect(s.events.outputStarted).toHaveBeenCalledOnce()
+            expect(s.events.interrupted).not.toHaveBeenCalled()
+
+            // Running again after an interruption is no first start.
+            changeState(context, 'interrupted')
+            changeState(context, 'running')
+            expect(s.events.interrupted).toHaveBeenCalledOnce()
+            expect(s.events.outputStarted).toHaveBeenCalledOnce()
+        })
+
+        it('reports no first start of a graph that ran within play', async () => {
+            const context = await playing()
+
+            changeState(context, 'running')
+            changeState(context, 'interrupted')
+            changeState(context, 'running')
+
+            expect(s.events.outputStarted).not.toHaveBeenCalled()
         })
     })
     describe('switching the source of the same song', () => {
