@@ -11,7 +11,7 @@ import { homeUrl, profileTile } from "./helpers/navigation";
 import { emptyStorageState } from "./helpers/storage";
 
 // The lyrics with the synthetic test media of scripts/generate-media.sh:
-//   Loose Song: 20 seconds of audio with "Loose Artist - Loose Song.lrc" next to it, enhanced LRC
+//   Loose Song: 60 seconds of audio with "Loose Artist - Loose Song.lrc" next to it, enhanced LRC
 //               with lines at 0.5, 5, 10 (a part without singing) and 13 seconds
 //   First Song: no lyrics
 // The download from the online lyrics service stays switched off: the tests never reach it.

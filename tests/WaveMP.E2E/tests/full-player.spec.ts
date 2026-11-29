@@ -8,7 +8,7 @@ import { emptyStorageState } from './helpers/storage'
 // and by speed), and tapping its cover opens the switch between cover, video and visualization,
 // the same choice as on Now Playing. Every test uses a profile of its own, as the view belongs to
 // the profile. With the synthetic test media of scripts/generate-media.sh: "Loose Song" has a
-// video and lasts 20 seconds, "First Song" has no video. The tests that need the same song all along
+// video and lasts 60 seconds, "First Song" has no video. The tests that need the same song all along
 // pause it, as the queue would move on.
 
 // Without WebGL the visualization shows its hint instead of drawing in software (see

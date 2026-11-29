@@ -3,7 +3,7 @@ import { adminHeaders, findTrackId } from './helpers/api'
 import { adminNavItem } from './helpers/navigation'
 
 // Videos and transcoding with the synthetic test media of scripts/generate-media.sh:
-//   Loose Song: MP3 with a VP9/Opus WebM video, which the browser plays as it is (20 seconds)
+//   Loose Song: MP3 with a VP9/Opus WebM video, which the browser plays as it is (60 seconds)
 //   Second Song: FLAC with an MPEG-4 Part 2 video, which no browser plays: the server transcodes
 //   it to HLS with ffmpeg (in software, the test machine has no render device)
 

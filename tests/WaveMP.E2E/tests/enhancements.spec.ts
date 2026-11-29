@@ -5,7 +5,7 @@ import { emptyStorageState } from './helpers/storage'
 
 // Equalizer and sleep timer with the synthetic test media of scripts/generate-media.sh:
 //   E2E Album: First Song and Second Song, two seconds each
-//   Loose Song: 20 seconds
+//   Loose Song: 60 seconds
 // The equalizer belongs to the profile, so every test selects a profile of its own.
 
 function part(page: Page, name: string): Locator {

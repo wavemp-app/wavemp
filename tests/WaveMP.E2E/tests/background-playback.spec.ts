@@ -17,7 +17,7 @@ import { withoutSavedPlayback } from './helpers/player'
 // on iPhone and iPad stops the audio graph in the background (tests/webkit), so everywhere else the
 // player keeps the song on the audio graph with all effects when the page is hidden, and never
 // switches to the plain audio elements. The switch to the background is simulated (see
-// helpers/background.ts). "Loose Song" of scripts/generate-media.sh lasts 20 seconds.
+// helpers/background.ts). "Loose Song" of scripts/generate-media.sh lasts 60 seconds.
 
 test.beforeEach(async ({ page }) => {
     await withoutSavedPlayback(page)

@@ -20,7 +20,7 @@ import { settledBox } from './helpers/motion'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
-// The visualization on Now Playing with the synthetic test media (Loose Song: 20 seconds of audio).
+// The visualization on Now Playing with the synthetic test media (Loose Song: 60 seconds of audio).
 // Headless Chromium has no GPU; SwiftShader gives it WebGL 2 in software, as the visualization
 // needs. A browser without WebGL 2 shows a hint instead, which the first test accepts as well.
 // The settings of the visualization belong to the profile, so each test selects its own profile.
@@ -145,7 +145,7 @@ async function startWithCover(
 }
 
 /**
- * Repeats the song: it is only 20 seconds long, and drawing in software can make a test take longer.
+ * Repeats the song: it is only 60 seconds long, and drawing in software can make a test take longer.
  * On phones the button is in the expanded player.
  */
 async function repeatSong(page: Page): Promise<void> {

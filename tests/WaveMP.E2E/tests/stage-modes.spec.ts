@@ -22,7 +22,7 @@ import { adminStorageState, emptyStorageState } from './helpers/storage'
 
 // The views of Now Playing (cover, video, visualization) with the synthetic test media of
 // scripts/generate-media.sh:
-//   Loose Song: 20 seconds of audio with a WebM video the browser plays as it is
+//   Loose Song: 60 seconds of audio with a WebM video the browser plays as it is
 //   First Song: audio without a video
 //   Second Song: audio with a video; the video sync test changes its offset and resets it
 // The chosen view belongs to the profile, so the tests that switch it select their own profile.

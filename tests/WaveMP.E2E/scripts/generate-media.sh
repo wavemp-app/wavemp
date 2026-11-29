@@ -12,8 +12,10 @@
 #                                                      music video browsers play as it is (VP9, Opus)
 #   Loose Artist - Loose Song.lrc                      its lyrics with a time per word (enhanced
 #                                                      LRC) and a part without singing
-# All songs last 2 seconds, except Loose Song: it lasts 20 seconds, so the tests can switch the
-# view of Now Playing while it plays.
+# All songs last 2 seconds, except Loose Song: it lasts 60 seconds, so the tests can switch the
+# view of Now Playing while it plays. That is as long as the time limit of the WebKit tests of
+# playback in the background, the longest test that plays it, so the song never ends before such a
+# test has checked it, also on a busy machine.
 # The files and folders are made writable for everyone: the metadata editor test writes tags, the
 # organize test moves files into new folders of the media folder and back, and the container runs
 # as another user (1654) than the one who creates the media.
@@ -23,6 +25,9 @@
 #   docker run --rm -v "$PWD/media:/media" -v "$PWD/tests/WaveMP.E2E/scripts:/scripts:ro" \
 #     --entrypoint sh wavemp:dev /scripts/generate-media.sh /media
 set -eu
+
+# Length of Loose Song (audio and music video) in seconds.
+loose_seconds=60
 
 target="${1:?Usage: generate-media.sh <target folder>}"
 artist="$target/E2E Artist"
@@ -60,8 +65,9 @@ ff -display_rotation 90 -i "$album/second-song-lying.mp4" -c copy "$album/02 - S
 rm "$album/second-song-lying.mp4"
 ff -f lavfi -i "testsrc=size=300x300:rate=1" -frames:v 1 -update 1 "$album/cover.jpg"
 video 320x240 "$artist/Video Only.mp4"
-audio 660 20 "$target/Loose Artist - Loose Song.mp3" -c:a libmp3lame -b:a 128k
-ff -f lavfi -i "testsrc=size=320x240:rate=10:duration=20" -f lavfi -i "sine=frequency=660:duration=20" \
+audio 660 "$loose_seconds" "$target/Loose Artist - Loose Song.mp3" -c:a libmp3lame -b:a 128k
+ff -f lavfi -i "testsrc=size=320x240:rate=10:duration=$loose_seconds" \
+    -f lavfi -i "sine=frequency=660:duration=$loose_seconds" \
     -c:v libvpx-vp9 -b:v 200k -deadline realtime -cpu-used 8 -pix_fmt yuv420p \
     -c:a libopus -b:a 64k -shortest "$target/Loose Artist - Loose Song.webm"
 printf '%s\n' \

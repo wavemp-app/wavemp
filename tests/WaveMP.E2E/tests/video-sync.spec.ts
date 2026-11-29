@@ -4,7 +4,7 @@ import { adminHeaders, findTrackId } from './helpers/api'
 // The muted video follows the music. On a slow network every seek of the video costs a new request
 // and the video lands behind the music again; a follower that seeks again at once ends in a loop of
 // seeks and the video stutters. This spec plays the video of Loose Song (VP9 WebM played as it is,
-// 20 seconds, see scripts/generate-media.sh) over a throttled network and counts the seeks.
+// 60 seconds, see scripts/generate-media.sh) over a throttled network and counts the seeks.
 
 /** Key of the developer setting of the device that shows the diagnostics of the video. */
 const diagnosticsStorageKey = 'wavemp.player.video-diagnostics.v1'

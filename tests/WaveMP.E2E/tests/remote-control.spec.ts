@@ -13,7 +13,7 @@ import { emptyStorageState } from './helpers/storage'
 // Device sync and remote control (WMP-47) with two browsers of one profile: two browser contexts
 // with empty storage, so each one is a device of its own. A plays, B is its remote once A allows
 // remote control. The profile is an own one, as the devices and the playback belong to the
-// profile. With the synthetic test media of scripts/generate-media.sh: "Loose Song" lasts 20
+// profile. With the synthetic test media of scripts/generate-media.sh: "Loose Song" lasts 60
 // seconds, "First Song" two. The devices are found by their state tokens: "current" is the device
 // of the page itself. The spec opens its own contexts and checks the desktop transport bar, so it
 // runs in the project "chromium" only.
