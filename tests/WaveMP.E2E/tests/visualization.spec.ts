@@ -7,6 +7,7 @@ import {
     type Page,
 } from '@playwright/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
+import { holdAudioOutput, startAudioOutput } from './helpers/audioOutput'
 import { drawSmall, limitDrawingRate } from './helpers/drawing'
 import {
     countFlashes,
@@ -362,6 +363,43 @@ function visualizationTests(): void {
         })
         await expect(shownPreset(page)).toHaveAttribute('data-item', following!)
         await expect(autoChange).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    test('draws once the audio output of the browser starts late, without another click', async ({
+        page,
+        request,
+    }) => {
+        // The browser starts the audio output only after play stopped waiting for it: the music
+        // starts without it, and the visualization waits for it. Starting it is no gesture of the
+        // user, so nothing else brings the music back to the visualization.
+        await holdAudioOutput(page)
+        await drawSmall(page)
+        await drawAtLowQuality(request, headers)
+        await turnOffAutoChange(request, headers)
+        const visualization = await showVisualization(page, request)
+        await expect(visualization).toHaveAttribute('data-state', /\b(waiting|unsupported)\b/, {
+            timeout: 20_000,
+        })
+        if ((await visualization.getAttribute('data-state'))?.includes('unsupported')) {
+            test.skip(true, 'This browser has no WebGL 2')
+        }
+
+        await expect(part(page, 'visualization-message')).toHaveText(
+            'The visualization starts with the music.',
+        )
+        const play = part(page, 'btn-play').filter({ visible: true }).first()
+        await expect(play).toHaveAttribute('data-state', 'playing')
+        // Each click of the test asks the held output to start again and waits for it for up to
+        // three seconds (handoverTimeout of the player); the output starts after all of them.
+        await page.waitForTimeout(4000)
+        await expect(visualization).toHaveAttribute('data-state', /\bwaiting\b/)
+
+        await startAudioOutput(page)
+        await expect(visualization).toHaveAttribute('data-state', /\brunning\b/, {
+            timeout: 20_000,
+        })
+        await expect(part(page, 'visualization-message')).toHaveCount(0)
+        await expect(play).toHaveAttribute('data-state', 'playing')
     })
 
     test('draws A-Force, which moves with the music, changes its modes and keeps its color scheme', async ({
