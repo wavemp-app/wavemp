@@ -65,6 +65,68 @@ function marqueeOffset(text: Locator): Promise<number> {
     })
 }
 
+/**
+ * A state of an element as the page entered it: its data-state, the time, and where it was then
+ * (the offset of its left edge from its parent and --wmp-swipe-duration).
+ */
+interface StateRecord {
+    state: string
+    /** performance.now() of the page when the state began, in milliseconds. */
+    time: number
+    offset: number
+    swipeDuration: number | null
+}
+
+/**
+ * Records every change of data-state of an element from now on, in the page itself. The times and
+ * places are those of the page at the change and not of the test, which on a busy machine sees a
+ * state only some time after it began, or not at all if it lasted only a moment.
+ */
+async function recordStates(target: Locator): Promise<void> {
+    await target.evaluate((element) => {
+        const records: StateRecord[] = []
+        ;(element as unknown as { wavempStates: StateRecord[] }).wavempStates = records
+        new MutationObserver(() => {
+            const box = element.getBoundingClientRect()
+            const place = element.parentElement!.getBoundingClientRect()
+            const duration = Number.parseFloat(
+                getComputedStyle(element).getPropertyValue('--wmp-swipe-duration'),
+            )
+            records.push({
+                state: element.getAttribute('data-state') ?? '',
+                time: performance.now(),
+                offset: box.left - place.left,
+                swipeDuration: Number.isNaN(duration) ? null : duration,
+            })
+        }).observe(element, { attributes: true, attributeFilter: ['data-state'] })
+    })
+}
+
+/** The states recordStates recorded so far, oldest first. */
+function recordedStates(target: Locator): Promise<StateRecord[]> {
+    return target.evaluate(
+        (element) => (element as unknown as { wavempStates: StateRecord[] }).wavempStates,
+    )
+}
+
+/**
+ * The last recorded state that is the text or matches the pattern, before the record at index
+ * before (default: all of them).
+ */
+function lastState(
+    records: StateRecord[],
+    state: string | RegExp,
+    before = records.length,
+): { record: StateRecord; index: number } {
+    const index = records
+        .slice(0, before)
+        .findLastIndex((record) =>
+            typeof state === 'string' ? record.state === state : state.test(record.state),
+        )
+    expect(index, `a state ${state} in ${JSON.stringify(records)}`).toBeGreaterThanOrEqual(0)
+    return { record: records[index]!, index }
+}
+
 /** Makes the place of the title narrow, so its text no longer fits. */
 async function narrowTitle(page: Page): Promise<void> {
     await page.addStyleTag({
@@ -105,9 +167,9 @@ test.describe('long titles', () => {
         const title = marquee(page, 'now-playing-title')
         await expect(title).toHaveAttribute('data-state', 'fit')
 
+        await recordStates(title)
         await narrowTitle(page)
         await expect(title).toHaveAttribute('data-state', 'overflow waiting')
-        const waitingSince = Date.now()
         expect(await marqueeOffset(title)).toBeCloseTo(0, 0)
         // Cut off, its end fades out.
         const mask = await title.evaluate(
@@ -119,7 +181,11 @@ test.describe('long titles', () => {
         await expect(title).toHaveAttribute('data-state', 'overflow scrolling', {
             timeout: 6000,
         })
-        expect(Date.now() - waitingSince).toBeGreaterThan(2500)
+        const started = await recordedStates(title)
+        const scrolling = lastState(started, 'overflow scrolling')
+        const waiting = lastState(started, 'overflow waiting', scrolling.index)
+        expect(scrolling.record.time - waiting.record.time).toBeGreaterThan(2500)
+        expect(waiting.record.offset).toBeCloseTo(0, 0)
         const distance = await title.evaluate((element) =>
             Number.parseFloat(getComputedStyle(element).getPropertyValue('--wmp-marquee-distance')),
         )
@@ -130,7 +196,10 @@ test.describe('long titles', () => {
         await expect(title).toHaveAttribute('data-state', 'overflow end', {
             timeout: 8000,
         })
-        expect(await marqueeOffset(title)).toBeCloseTo(-distance, 0)
+        expect(lastState(await recordedStates(title), 'overflow end').record.offset).toBeCloseTo(
+            -distance,
+            0,
+        )
         await expect(title).toHaveAttribute('data-state', 'overflow waiting', {
             timeout: 5000,
         })
@@ -203,6 +272,17 @@ test.describe('full-screen player', () => {
         return (await part(page, 'transport').boundingBox())!.y
     }
 
+    /**
+     * Checks from the states recordStates recorded that the player closed after a flick: it
+     * left the screen (dismissing) at the speed of the flick, in at most 300 milliseconds. The
+     * leaving lasts only that long, so the test reads it from the records and not from the page.
+     */
+    async function expectDismissedQuickly(transport: Locator): Promise<void> {
+        const { record } = lastState(await recordedStates(transport), /\bdismissing\b/)
+        expect(record.swipeDuration).not.toBeNull()
+        expect(record.swipeDuration!).toBeLessThanOrEqual(300)
+    }
+
     test('follows a slow drag and snaps back after a short one', async ({ page, request }) => {
         await playPaused(page, await findTrackId(request, 'Loose Song'), 'Loose Song')
         await expandPlayer(page)
@@ -210,27 +290,24 @@ test.describe('full-screen player', () => {
         const cdp = await touch(page)
         const start = await coverPoint(page)
 
-        // A short, slow drag: the player follows the finger, then snaps back.
-        await cdp.send('Input.dispatchTouchEvent', {
-            type: 'touchStart',
-            touchPoints: [start],
-        })
+        // A short, slow drag: a move of 10 pixels every 40 milliseconds, and the finger rests 200
+        // milliseconds before it lets go. The player follows the finger, then snaps back.
+        let base = Date.now()
+        await touchAt(cdp, 'touchStart', [start], base, 0)
         for (let step = 1; step <= 10; step++) {
-            await cdp.send('Input.dispatchTouchEvent', {
-                type: 'touchMove',
-                touchPoints: [{ x: start.x, y: start.y + step * 10 }],
-            })
-            await page.waitForTimeout(40)
+            await touchAt(
+                cdp,
+                'touchMove',
+                [{ x: start.x, y: start.y + step * 10 }],
+                base,
+                step * 40,
+            )
         }
         await expect(transport).toHaveAttribute('data-state', /\bdragging\b/)
         // It follows the finger (90 pixels past the start of the drag).
-        expect(await transportTop(page)).toBeGreaterThan(70)
+        await expect.poll(() => transportTop(page)).toBeGreaterThan(70)
         expect(await transportTop(page)).toBeLessThan(110)
-        await page.waitForTimeout(200)
-        await cdp.send('Input.dispatchTouchEvent', {
-            type: 'touchEnd',
-            touchPoints: [],
-        })
+        await touchAt(cdp, 'touchEnd', [], base, 10 * 40 + 200)
 
         await expect(transport).not.toHaveAttribute('data-state', /\bdragging\b/)
         await expect(transport).toHaveAttribute('data-state', /\bexpanded\b/)
@@ -238,24 +315,16 @@ test.describe('full-screen player', () => {
         // The drag was no tap: the view switch stayed closed.
         await expect(part(page, 'player-view-switch')).toBeHidden()
 
-        // A long, slow drag closes it, like the arrow at the top left.
-        await cdp.send('Input.dispatchTouchEvent', {
-            type: 'touchStart',
-            touchPoints: [start],
-        })
+        // A long, slow drag closes it, like the arrow at the top left: half the screen in moves of
+        // a fortieth of it every 40 milliseconds, and the finger rests 200 milliseconds again.
         const viewport = page.viewportSize()!
+        base = Date.now()
+        await touchAt(cdp, 'touchStart', [start], base, 0)
         for (let step = 1; step <= 20; step++) {
-            await cdp.send('Input.dispatchTouchEvent', {
-                type: 'touchMove',
-                touchPoints: [{ x: start.x, y: start.y + step * (viewport.height / 40) }],
-            })
-            await page.waitForTimeout(40)
+            const y = start.y + step * (viewport.height / 40)
+            await touchAt(cdp, 'touchMove', [{ x: start.x, y }], base, step * 40)
         }
-        await page.waitForTimeout(200)
-        await cdp.send('Input.dispatchTouchEvent', {
-            type: 'touchEnd',
-            touchPoints: [],
-        })
+        await touchAt(cdp, 'touchEnd', [], base, 20 * 40 + 200)
 
         await expect(transport).not.toHaveAttribute('data-state', /\bexpanded\b/)
         await expect(part(page, 'btn-collapse')).toBeHidden()
@@ -268,6 +337,7 @@ test.describe('full-screen player', () => {
         const transport = part(page, 'transport')
         const cdp = await touch(page)
         const start = await coverPoint(page)
+        await recordStates(transport)
 
         // 160 pixels, less than a quarter of the screen, in 48 milliseconds: one move per frame,
         // and the finger lets go 8 milliseconds after the last one.
@@ -282,15 +352,9 @@ test.describe('full-screen player', () => {
         }
         await touchAt(cdp, 'touchEnd', [], base, 56)
 
-        await expect(transport).toHaveAttribute('data-state', /\bdismissing\b/)
-        // It leaves at the speed of the flick: quickly, in at most 300 milliseconds.
-        const duration = await transport.evaluate((element) =>
-            Number.parseFloat(getComputedStyle(element).getPropertyValue('--wmp-swipe-duration')),
-        )
-        expect(duration).toBeLessThanOrEqual(300)
-        await expect(transport).not.toHaveAttribute('data-state', /\bexpanded\b/, {
-            timeout: 2000,
-        })
+        await expect(transport).not.toHaveAttribute('data-state', /\bexpanded\b/)
+        // It left at the speed of the flick: quickly, in at most 300 milliseconds.
+        await expectDismissedQuickly(transport)
     })
 
     test('closes on a fast flick whose moves arrived as one', async ({ page, request }) => {
@@ -299,6 +363,7 @@ test.describe('full-screen player', () => {
         const transport = part(page, 'transport')
         const cdp = await touch(page)
         const start = await coverPoint(page)
+        await recordStates(transport)
 
         // A busy phone hands the moves of a flick over as one: 160 pixels 40 milliseconds after
         // the finger pressed, and it lets go 8 milliseconds later. The speed counts from the press.
@@ -307,14 +372,8 @@ test.describe('full-screen player', () => {
         await touchAt(cdp, 'touchMove', [{ x: start.x, y: start.y + 160 }], base, 40)
         await touchAt(cdp, 'touchEnd', [], base, 48)
 
-        await expect(transport).toHaveAttribute('data-state', /\bdismissing\b/)
-        const duration = await transport.evaluate((element) =>
-            Number.parseFloat(getComputedStyle(element).getPropertyValue('--wmp-swipe-duration')),
-        )
-        expect(duration).toBeLessThanOrEqual(300)
-        await expect(transport).not.toHaveAttribute('data-state', /\bexpanded\b/, {
-            timeout: 2000,
-        })
+        await expect(transport).not.toHaveAttribute('data-state', /\bexpanded\b/)
+        await expectDismissedQuickly(transport)
     })
 
     test('chooses cover, video and visualization with the view switch', async ({
