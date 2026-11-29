@@ -436,6 +436,132 @@ describe('player store while casting', () => {
         })
     })
 
+    describe('a song whose music video has no sound', () => {
+        const song = track('s', { hasVideo: true })
+
+        beforeEach(() => {
+            useSessionStore().playerViewMode = 'Video'
+            // The server plays the audio file for the sound of a video without sound.
+            vi.mocked(getVideoPlayback).mockImplementation((id) =>
+                Promise.resolve({ ...videoOf(id), hasAudio: false }),
+            )
+        })
+
+        it('casts the audio file in the video view instead of the silent video', async () => {
+            const player = usePlayerStore()
+            player.playTracks([song], 0)
+            await flushPromises()
+            engine.events.timeupdate?.(42, 200)
+
+            layer.connect()
+            await flushPromises()
+
+            expect(getVideoPlayback).toHaveBeenLastCalledWith('s', expect.anything(), 'Cast')
+            expect(getPlayback).toHaveBeenLastCalledWith('s', ['Mp3', 'Flac'], undefined, 'Cast')
+            expect(layer.loads).toEqual([
+                expect.objectContaining({
+                    media: expect.objectContaining({ kind: 'audio', url: `${origin}/cast/s` }),
+                    position: 42,
+                    autoplay: true,
+                }),
+            ])
+            expect(layer.loads[0]?.media.volume).toBeUndefined()
+            expect(player.state.playback).toBe('playing')
+        })
+
+        it('keeps the audio file on the device when the video view is chosen', async () => {
+            const session = useSessionStore()
+            session.playerViewMode = 'Cover'
+            const player = usePlayerStore()
+            player.playTracks([song], 0)
+            await flushPromises()
+            layer.connect()
+            await flushPromises()
+            layer.events.timeupdate?.(30, 200)
+            const loads = layer.loads.length
+
+            session.playerViewMode = 'Video'
+            await flushPromises()
+
+            expect(getVideoPlayback).toHaveBeenLastCalledWith('s', expect.anything(), 'Cast')
+            expect(layer.loads).toHaveLength(loads)
+            expect(player.state.position).toBe(30)
+            expect(player.state.playback).toBe('playing')
+        })
+
+        it('goes back to the audio file in the browser at the position of the device', async () => {
+            const player = usePlayerStore()
+            player.playTracks([song], 0)
+            await flushPromises()
+            layer.connect()
+            await flushPromises()
+            layer.events.timeupdate?.(120, 200)
+            const loadsBefore = engine.loaded.length
+
+            layer.disconnect()
+            await flushPromises()
+
+            expect(engine.loaded.slice(loadsBefore)).toEqual([
+                expect.objectContaining({ url: '/stream/s', position: 120 }),
+            ])
+            expect(player.state.position).toBe(120)
+        })
+    })
+
+    describe('moving a song whose device plays another file than the browser', () => {
+        /** The song in the video: an intro of 10 s, the song of 180 s and an outro of 10 s. */
+        const segment: SongSegment = {
+            confident: true,
+            method: 'Alignment',
+            startMilliseconds: 10_000,
+            endMilliseconds: 190_000,
+            pieces: [
+                {
+                    fileStartMilliseconds: 10_000,
+                    songStartMilliseconds: 0,
+                    durationMilliseconds: 180_000,
+                },
+            ],
+        }
+
+        beforeEach(() => {
+            useSessionStore().playerViewMode = 'Video'
+            // The browser plays the audio file beside the video, the device the video with sound.
+            vi.mocked(getVideoPlayback).mockImplementation((id) =>
+                Promise.resolve({ ...videoOf(id), hasAudio: true, songSegment: segment }),
+            )
+        })
+
+        it('maps the position through the song segments, to the device and back', async () => {
+            const player = usePlayerStore()
+            player.playTracks([track('m', { hasVideo: true })], 0)
+            await flushPromises()
+            engine.events.timeupdate?.(30, 200)
+
+            layer.connect()
+            await flushPromises()
+
+            expect(layer.loads.at(-1)).toMatchObject({
+                media: { kind: 'video', url: `${origin}/cast-video/m` },
+                position: 40,
+                autoplay: true,
+            })
+            expect(player.state.position).toBe(40)
+
+            // In the outro of the video the audio file plays its end.
+            layer.events.timeupdate?.(195, 200)
+            const loadsBefore = engine.loaded.length
+            layer.disconnect()
+            await flushPromises()
+
+            expect(engine.loaded.slice(loadsBefore)).toEqual([
+                expect.objectContaining({ url: '/stream/m', position: 180 }),
+            ])
+            expect(player.state.position).toBe(180)
+            expect(player.state.playback).toBe('paused')
+        })
+    })
+
     it('goes back to the browser, paused at the position of the device, when it disconnects', async () => {
         const player = await playingLocally()
         layer.connect()

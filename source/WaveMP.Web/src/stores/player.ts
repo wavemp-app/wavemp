@@ -18,7 +18,7 @@ import {
 import { statusOf } from '@/api/problems'
 import { CastEngine } from '@/casting/engine'
 import type { CastLayer } from '@/casting/layer'
-import { castMediaKind, castMediaOf } from '@/casting/media'
+import { castMediaKind, castMediaOf, castsSoundInstead } from '@/casting/media'
 import {
     nextRepeatMode,
     type PlaybackState,
@@ -836,22 +836,29 @@ export const usePlayerStore = defineStore('player', () => {
 
     /**
      * The playback for the casting device, decided by its formats: the video of the track while the
-     * video view is chosen and the track has one, otherwise its sound. The sound of the video of a
-     * song without an audio file skips intro and outro with the setting, as in the browser.
+     * video view is chosen and the track has one, otherwise its sound. A video without sound gives
+     * way to the audio file, which the browser plays beside it as well (see castsSoundInstead). The
+     * sound of the video of a song without an audio file skips intro and outro with the setting, as
+     * in the browser.
      */
     async function fetchCastPlayback(item: QueueItem): Promise<Loaded | PlayerMessage> {
         const track = item.track
+        const id = track.id ?? ''
         const formats = cast.layer.formats()
-        const kind = castMediaKind(viewMode.value, track.hasVideo === true)
-        const result =
-            kind === 'video'
-                ? await getVideoPlayback(track.id ?? '', formats.video, PlaybackTargetObject.Cast)
-                : await getPlayback(
-                      track.id ?? '',
-                      formats.audio,
-                      undefined,
-                      PlaybackTargetObject.Cast,
-                  )
+        let kind = castMediaKind(viewMode.value, track.hasVideo === true)
+        let result: TrackPlayback | TrackVideoPlayback | undefined
+        if (kind === 'video') {
+            const video = await getVideoPlayback(id, formats.video, PlaybackTargetObject.Cast)
+            result = video
+            if (video && castsSoundInstead(video, track)) {
+                kind = 'audio'
+            }
+        }
+
+        if (kind === 'audio') {
+            result = await getPlayback(id, formats.audio, undefined, PlaybackTargetObject.Cast)
+        }
+
         const media = result ? castMediaOf(result, kind, track, playerDependencies.origin()) : null
         if (!result || !media) {
             return 'unsupported'
@@ -881,8 +888,16 @@ export const usePlayerStore = defineStore('player', () => {
         runningEngine()?.prepare(null)
     }
 
-    /** Loads the current entry and plays it (autoplay) or waits paused at the position. */
-    async function startCurrent(autoplay = true, startPosition = 0): Promise<void> {
+    /**
+     * Loads the current entry and plays it (autoplay) or waits paused at the position. The position
+     * belongs to the file of `before` when given (the playback of the other output): it moves to the
+     * same moment of the song in the file that loads now.
+     */
+    async function startCurrent(
+        autoplay = true,
+        startPosition = 0,
+        before: Loaded | null = null,
+    ): Promise<void> {
         const item = current.value
         const token = ++generation
         // Any other load ends the wait of the restored entry.
@@ -920,7 +935,9 @@ export const usePlayerStore = defineStore('player', () => {
         duration.value = seconds(result.playback.durationMilliseconds) || duration.value
         // A seek of the user while the track loaded wins over the position it was started at; a
         // skipped intro moves the start of the track.
-        const at = seekWhileLoading ?? (startPosition || result.source.start || 0)
+        const from =
+            before && startPosition ? positionIn(before, result, startPosition) : startPosition
+        const at = seekWhileLoading ?? (from || result.source.start || 0)
         seekWhileLoading = null
         position.value = at
         const player = activeEngine()
@@ -1902,11 +1919,7 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
-        const from = position.value
-        const target = sameFile
-            ? from
-            : mapPosition(segmentOf(now.playback), segmentOf(result.playback), from)
-        const at = source.start !== undefined && target < source.start ? source.start : target
+        const at = positionIn(now, result, position.value)
         setLoaded(result)
         position.value = at
         duration.value = seconds(result.playback.durationMilliseconds) || duration.value
@@ -1916,6 +1929,20 @@ export const usePlayerStore = defineStore('player', () => {
             loading.value = true
             await startEngine(player)
         }
+    }
+
+    /**
+     * The position in the file of `to` at the same moment of the song as the position in the file
+     * of `from`: the same in the same file, otherwise mapped through the song segments of both; not
+     * before a skipped intro of `to`.
+     */
+    function positionIn(from: Loaded, to: Loaded, position: number): number {
+        const target =
+            fileOf(from) === fileOf(to)
+                ? position
+                : mapPosition(segmentOf(from.playback), segmentOf(to.playback), position)
+        const start = to.source.start
+        return start !== undefined && target < start ? start : target
     }
 
     /** The position of the song for the lyrics: NaN during an intro or outro (no line is sung). */
@@ -2044,8 +2071,10 @@ export const usePlayerStore = defineStore('player', () => {
 
     /**
      * Moves the playback to the casting device or back to the browser: the engine of the previous
-     * output stops, and the current track loads on the new one at its position. On the device it
-     * goes on playing if it played; back in the browser it waits paused.
+     * output stops, and the current track loads on the new one at the same moment of the song (the
+     * position moves through the song segments when the other output plays another file, e.g. the
+     * video instead of the audio file). On the device it goes on playing if it played; back in the
+     * browser it waits paused.
      */
     function switchOutput(next: Output): void {
         if (next === output) {
@@ -2054,6 +2083,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         const wasPlaying = playback.value === 'playing'
         const at = position.value
+        const before = loaded
         generation++
         forgetPrepared()
         runningEngine()?.stop()
@@ -2062,7 +2092,7 @@ export const usePlayerStore = defineStore('player', () => {
         analyser.value = null
         history.stop()
         if (current.value && playback.value !== 'idle') {
-            void startCurrent(next === 'cast' && wasPlaying, at)
+            void startCurrent(next === 'cast' && wasPlaying, at, before)
         }
     }
 

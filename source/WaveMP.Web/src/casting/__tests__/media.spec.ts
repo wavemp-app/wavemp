@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Track, TrackPlayback, TrackVideoPlayback } from '@/api/generated/models'
-import { absoluteUrl, castMediaKind, castMediaOf, castVolumeOf, hlsContentType } from '../media'
+import {
+    absoluteUrl,
+    castMediaKind,
+    castMediaOf,
+    castsSoundInstead,
+    castVolumeOf,
+    hlsContentType,
+} from '../media'
 
 const origin = 'https://music.example'
 
@@ -34,6 +41,14 @@ describe('media for a casting device', () => {
         expect(castMediaKind('Video', false)).toBe('audio')
         expect(castMediaKind('Cover', true)).toBe('audio')
         expect(castMediaKind('Visualization', true)).toBe('audio')
+    })
+
+    it('casts the audio file instead of a video without sound, unless the song has only the video', () => {
+        expect(castsSoundInstead({ hasAudio: false }, { hasAudio: true })).toBe(true)
+        expect(castsSoundInstead({ hasAudio: true }, { hasAudio: true })).toBe(false)
+        // Unknown: the video is assumed to have sound, as before.
+        expect(castsSoundInstead({}, { hasAudio: true })).toBe(false)
+        expect(castsSoundInstead({ hasAudio: false }, { hasAudio: false })).toBe(false)
     })
 
     it('makes the URLs of the server absolute, as the device loads them itself', () => {
