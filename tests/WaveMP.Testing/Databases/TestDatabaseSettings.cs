@@ -17,6 +17,19 @@ public static class TestDatabaseSettings
     private const string MaintenanceDatabase = "postgres";
 
     /// <summary>
+    /// Seconds a command of the tests may take (Npgsql: 30). The test projects run in parallel against one PostgreSQL
+    /// instance, which creates, migrates and drops their databases at the same time; on a busy CI runner a query of
+    /// a few milliseconds then waited longer than 30 seconds (the bulk tests of the group keys). The service keeps
+    /// the default.
+    /// </summary>
+    public const int CommandTimeoutSeconds = 180;
+
+    /// <summary>
+    /// Seconds the opening of a connection of the tests may take (Npgsql: 15), for the same reason.
+    /// </summary>
+    public const int ConnectTimeoutSeconds = 60;
+
+    /// <summary>
     /// The dev database listens on 127.0.0.1 only; "localhost" would try IPv6 first and wait for timeouts.
     /// </summary>
     public static string Host => Environment.GetEnvironmentVariable("DB_HOST") ?? "127.0.0.1";
@@ -59,6 +72,8 @@ public static class TestDatabaseSettings
             Username = User ?? DatabaseOptions.DefaultUser,
             Password = Password,
             Database = databaseName,
+            CommandTimeout = CommandTimeoutSeconds,
+            Timeout = ConnectTimeoutSeconds,
         };
 
         return builder.ConnectionString;
