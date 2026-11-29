@@ -1,10 +1,17 @@
 import { expect, test, type Locator, type Page } from './helpers/test'
-import { adminHeaders, findTrackId } from './helpers/api'
+import { send, sessionHeaders } from '../screenshots/helpers'
+import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
+import { homeUrl, profileTile } from './helpers/navigation'
+import { emptyStorageState } from './helpers/storage'
 
 // The muted video follows the music. On a slow network every seek of the video costs a new request
 // and the video lands behind the music again; a follower that seeks again at once ends in a loop of
 // seeks and the video stutters. This spec plays the video of Loose Song (VP9 WebM played as it is,
-// 60 seconds, see scripts/generate-media.sh) over a throttled network and counts the seeks.
+// 60 seconds, see scripts/generate-media.sh) over a throttled network and counts the seeks. It
+// plays with a profile of its own, so the playback and the view of the built-in admin, which other
+// tests share, do not change it, and it changes nothing of theirs.
+
+test.use({ storageState: emptyStorageState, locale: 'en-US' })
 
 /** Key of the developer setting of the device that shows the diagnostics of the video. */
 const diagnosticsStorageKey = 'wavemp.player.video-diagnostics.v1'
@@ -36,18 +43,23 @@ function firstNumber(text: string): number {
     return Number(match![0])
 }
 
-test.beforeAll(async ({ request }) => {
-    const response = await request.patch('/api/v1/me/settings', {
-        data: { playerViewMode: 'Video' },
-        headers: await adminHeaders(request),
-    })
-    expect(response.status()).toBe(200)
+let user: TestUser | undefined
+
+test.afterEach(async ({ request }) => {
+    if (user) {
+        await deleteUser(request, user.id)
+        user = undefined
+    }
 })
 
 test('follows the music on a slow network with few seeks', async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Throttles the network of Chromium only.')
     test.setTimeout(120_000)
     const id = await findTrackId(request, 'Loose Song')
+    user = await createUser(request, `Video Sync ${uniqueSuffix()}`)
+    await send(request, await sessionHeaders(request, user.id), 'patch', '/api/v1/me/settings', {
+        playerViewMode: 'Video',
+    })
     await page.addInitScript((key) => {
         window.localStorage.setItem(key, 'true')
         // Media events do not bubble; a listener in the capture phase sees those of every video.
@@ -63,6 +75,9 @@ test('follows the music on a slow network with few seeks', async ({ page, reques
             true,
         )
     }, diagnosticsStorageKey)
+    await page.goto('/profiles')
+    await profileTile(page, user.name).click()
+    await expect(page).toHaveURL(homeUrl)
     await page.goto(`/library/tracks/${id}`)
     await expect(part(page, 'detail-actions').locator("[data-item='play']")).toBeVisible()
 
