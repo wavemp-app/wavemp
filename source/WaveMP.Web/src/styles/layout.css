@@ -6,18 +6,36 @@
  */
 @layer wavemp.layout {
     /*
-     * The app fills the screen up to its edges (viewport-fit=cover). Its padding keeps the areas
-     * out of the safe areas at the top (status bar, notch) and at the sides; the padding shows the
-     * theme color, which continues the top of the header, so the status bar of Safari and of the
-     * installed app blends into the header. At the bottom, the bottom navigation (mobile) and the
-     * transport bar (desktop) reach under the home indicator themselves.
+     * The app fills the screen up to its edges (viewport-fit=cover) and is as high as the screen
+     * (--wmp-app-height, see tokens.css). Its padding keeps the areas out of the safe areas at the
+     * top (status bar, notch) and at the sides; the padding shows the theme color, which continues
+     * the top of the header, so the status bar of Safari and of the installed app blends into the
+     * header. At the bottom, the bottom navigation (mobile) and the transport bar (desktop) reach
+     * under the home indicator themselves. Below 64rem, the areas reach into the safe areas at the
+     * sides themselves (mobile.css).
      */
     [data-part='app'] {
         display: grid;
-        block-size: 100dvh;
+        block-size: var(--wmp-app-height);
         overflow: hidden;
         position: relative;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+        background: var(--wmp-theme-color);
+    }
+
+    /*
+     * Behind the status bar: a fixed strip in the theme color, as high as the safe area at the top
+     * (0 without one, e.g. on the desktop). It lies over the padding of the app there. iOS looks
+     * for a fixed element at the top edge to take the color of its status bar from; without one,
+     * the installed app shows a blurred band behind the status bar. Overlays that cover the whole
+     * screen (drawer, full-screen player) lie above it.
+     */
+    [data-part='app'] > [data-part='status-bar-backdrop'] {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 28;
+        display: block;
+        block-size: env(safe-area-inset-top, 0px);
         background: var(--wmp-theme-color);
     }
 

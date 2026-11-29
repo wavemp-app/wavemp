@@ -456,6 +456,25 @@
         }
     }
 
+    /*
+     * Height of the screen for the app, the profile selection and overlays that cover the whole
+     * screen (set by the base only, THEMING.md): the dynamic viewport, which follows the bars of the
+     * browser. The installed app (display mode standalone) has no bars of a browser, so its large
+     * viewport is the whole screen. iOS measures the dynamic viewport of an installed app with a
+     * translucent status bar too short at launch (by the safe area at the top, until the app is
+     * dragged), which left a gap below the bottom navigation; the minimum is the whole screen in
+     * both cases and equals 100dvh wherever both viewports are the same (Android, desktop).
+     */
+    :root {
+        --wmp-app-height: 100dvh;
+    }
+
+    @media (display-mode: standalone) {
+        :root {
+            --wmp-app-height: min(100lvh, 100dvh + env(safe-area-inset-top, 0px));
+        }
+    }
+
     /* The dark variant of a theme shows the dark variant of the logo. */
     :root[data-theme-variant='dark'] {
         --wmp-image-logo: url('/logo/wavemp-logo-dark.svg') center / contain no-repeat;

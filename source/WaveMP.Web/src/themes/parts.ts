@@ -8,6 +8,7 @@ export const themeApiVersion = 10
 export const parts = [
     // App
     'app',
+    'status-bar-backdrop',
 
     // Header
     'header',

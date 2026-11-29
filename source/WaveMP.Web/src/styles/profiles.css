@@ -9,7 +9,7 @@
         align-content: center;
         justify-items: center;
         gap: var(--wmp-space-xl);
-        min-block-size: 100dvh;
+        min-block-size: var(--wmp-app-height);
         padding: max(var(--wmp-space-xl), env(safe-area-inset-top))
             max(var(--wmp-space-l), env(safe-area-inset-right))
             max(var(--wmp-space-xl), env(safe-area-inset-bottom))

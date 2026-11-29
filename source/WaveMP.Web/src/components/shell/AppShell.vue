@@ -255,6 +255,7 @@ onUnmounted(() => {
         :hidden="compactInline || undefined"
         :style="{ '--wmp-resume-notice-space': `${resumeSpace}px` }"
     >
+        <div data-part="status-bar-backdrop" aria-hidden="true"></div>
         <AppHeader :sidebar-open="sidebarOpen" @toggle-sidebar="toggleSidebar" />
         <AppToolbar />
         <AppSidebar

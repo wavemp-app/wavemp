@@ -24,8 +24,13 @@
                 'bottom-nav' !important;
             grid-template-columns: minmax(0, 1fr) !important;
             grid-template-rows: auto auto minmax(0, 1fr) auto auto !important;
-            block-size: 100dvh !important;
+            block-size: var(--wmp-app-height) !important;
             overflow: hidden !important;
+            /*
+             * The bars and the content reach into the safe areas at the sides (a phone in landscape)
+             * with their backgrounds; only their content keeps out of them (padding below).
+             */
+            padding-inline: 0 !important;
         }
 
         [data-part='app']
@@ -53,7 +58,8 @@
             align-items: center;
             gap: var(--wmp-space-s);
             min-block-size: var(--wmp-header-height);
-            padding: 0 var(--wmp-space-m) 0 var(--wmp-space-xs);
+            padding: 0 max(var(--wmp-space-m), env(safe-area-inset-right, 0px)) 0
+                max(var(--wmp-space-xs), env(safe-area-inset-left, 0px));
         }
 
         [data-part='header'] > :is([data-part='nav-history'], [data-part='tabs']) {
@@ -110,7 +116,8 @@
             grid-template-areas: 'search' !important;
             grid-template-columns: minmax(0, 1fr) !important;
             grid-template-rows: auto !important;
-            padding: var(--wmp-space-xs) var(--wmp-space-s);
+            padding: var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-right, 0px))
+                var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-left, 0px));
         }
 
         [data-part='toolbar']
@@ -130,6 +137,7 @@
             display: block !important;
             min-block-size: 0 !important;
             overflow: auto !important;
+            padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
         }
 
         /*
@@ -153,13 +161,15 @@
 
         [data-part='app'] > [data-part='sidebar'] {
             position: fixed !important;
-            inset: 0 auto 0 0 !important;
+            inset: 0 auto auto 0 !important;
             z-index: 30 !important;
+            block-size: var(--wmp-app-height) !important;
             display: block !important;
             inline-size: min(20rem, 85vw) !important;
             max-block-size: none !important;
             overflow: auto !important;
             padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+            padding-inline-start: env(safe-area-inset-left, 0px);
             box-shadow: 0 0 2rem rgb(0 0 0 / 35%);
             /*
              * Slides in from its edge (motion system, motion.css). Closing: hidden after the
@@ -187,8 +197,9 @@
 
         [data-part='app'] > [data-part='sidebar-backdrop'] {
             position: fixed !important;
-            inset: 0 !important;
+            inset: 0 0 auto !important;
             z-index: 29 !important;
+            block-size: var(--wmp-app-height) !important;
             display: block !important;
         }
 
@@ -245,7 +256,8 @@
             align-items: center;
             column-gap: var(--wmp-space-s);
             min-block-size: var(--wmp-mini-player-height);
-            padding: var(--wmp-space-xs) var(--wmp-space-s);
+            padding: var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-right, 0px))
+                var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-left, 0px));
         }
 
         [data-part='transport'] > [data-part='now-playing-mini'] {
@@ -286,7 +298,8 @@
         [data-part='transport'] > [data-part='resume-notice'] {
             position: absolute !important;
             inset-block: auto 100% !important;
-            inset-inline: var(--wmp-space-s) !important;
+            inset-inline: max(var(--wmp-space-s), env(safe-area-inset-left, 0px))
+                max(var(--wmp-space-s), env(safe-area-inset-right, 0px)) !important;
             display: flex !important;
             max-inline-size: none !important;
         }
@@ -310,8 +323,9 @@
 
         [data-part='app'] > [data-part='transport'][data-state~='expanded'] {
             position: fixed !important;
-            inset: 0 !important;
+            inset: 0 0 auto !important;
             z-index: 40 !important;
+            block-size: var(--wmp-app-height) !important;
             grid-template-areas:
                 'btn-collapse'
                 'now-playing-mini'
@@ -322,8 +336,10 @@
             grid-template-columns: minmax(0, 1fr) !important;
             grid-template-rows: auto minmax(0, 1fr) auto auto auto auto !important;
             row-gap: var(--wmp-space-l);
-            padding: max(var(--wmp-space-s), env(safe-area-inset-top)) var(--wmp-space-l)
-                max(var(--wmp-space-xl), env(safe-area-inset-bottom));
+            padding: max(var(--wmp-space-s), env(safe-area-inset-top))
+                max(var(--wmp-space-l), env(safe-area-inset-right, 0px))
+                max(var(--wmp-space-xl), env(safe-area-inset-bottom))
+                max(var(--wmp-space-l), env(safe-area-inset-left, 0px));
             overflow: auto !important;
             overscroll-behavior: contain;
             /* Swiping down: the player follows the finger (useSwipeDismiss). */
@@ -660,6 +676,7 @@
             grid-auto-flow: column !important;
             grid-auto-columns: minmax(0, 1fr) !important;
             padding-block-end: env(safe-area-inset-bottom);
+            padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
         }
 
         /*

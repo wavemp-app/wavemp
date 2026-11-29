@@ -3739,7 +3739,7 @@
         inset-block-start: var(--wmp-menu-y, auto);
         inset-inline-start: var(--wmp-menu-x, auto);
         inline-size: min(var(--wmp-device-picker-width), calc(100vw - 2 * var(--wmp-space-xs)));
-        max-block-size: var(--wmp-menu-max-height, 100vh);
+        max-block-size: var(--wmp-menu-max-height, var(--wmp-app-height));
         margin: 0;
         padding: var(--wmp-space-s);
         overflow-y: auto;
@@ -5516,7 +5516,10 @@
     [data-part='context-menu'][data-placement='above'] {
         min-inline-size: max(12rem, var(--wmp-menu-anchor-width, 0px));
         max-inline-size: min(var(--wmp-menu-list-max-width), calc(100vw - 2 * var(--wmp-space-xs)));
-        max-block-size: min(var(--wmp-menu-max-height, 100vh), var(--wmp-menu-list-max-height));
+        max-block-size: min(
+            var(--wmp-menu-max-height, var(--wmp-app-height)),
+            var(--wmp-menu-list-max-height)
+        );
         overflow-y: auto;
         overscroll-behavior: contain;
     }
