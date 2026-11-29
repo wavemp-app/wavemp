@@ -74,6 +74,12 @@ interface StateRecord {
     /** performance.now() of the page when the state began, in milliseconds. */
     time: number
     offset: number
+    /**
+     * The offset once the transitions of the element running at the change have ended (a
+     * transition of the previous state that started late on a busy machine ends in this one); null
+     * until then.
+     */
+    settledOffset: number | null
     swipeDuration: number | null
 }
 
@@ -86,18 +92,25 @@ async function recordStates(target: Locator): Promise<void> {
     await target.evaluate((element) => {
         const records: StateRecord[] = []
         ;(element as unknown as { wavempStates: StateRecord[] }).wavempStates = records
+        const offset = () =>
+            element.getBoundingClientRect().left -
+            element.parentElement!.getBoundingClientRect().left
         new MutationObserver(() => {
-            const box = element.getBoundingClientRect()
-            const place = element.parentElement!.getBoundingClientRect()
             const duration = Number.parseFloat(
                 getComputedStyle(element).getPropertyValue('--wmp-swipe-duration'),
             )
-            records.push({
+            const record: StateRecord = {
                 state: element.getAttribute('data-state') ?? '',
                 time: performance.now(),
-                offset: box.left - place.left,
+                offset: offset(),
+                settledOffset: null,
                 swipeDuration: Number.isNaN(duration) ? null : duration,
-            })
+            }
+            records.push(record)
+            // A canceled transition (the next state came first) rejects.
+            void Promise.all(
+                element.getAnimations().map((animation) => animation.finished.catch(() => null)),
+            ).then(() => (record.settledOffset = offset()))
         }).observe(element, { attributes: true, attributeFilter: ['data-state'] })
     })
 }
@@ -196,10 +209,10 @@ test.describe('long titles', () => {
         await expect(title).toHaveAttribute('data-state', 'overflow end', {
             timeout: 8000,
         })
-        expect(lastState(await recordedStates(title), 'overflow end').record.offset).toBeCloseTo(
-            -distance,
-            0,
-        )
+        // The scrolling that a busy browser started late ends in this rest.
+        await expect
+            .poll(async () => lastState(await recordedStates(title), 'overflow end').record)
+            .toMatchObject({ settledOffset: expect.closeTo(-distance, 0) })
         await expect(title).toHaveAttribute('data-state', 'overflow waiting', {
             timeout: 5000,
         })
@@ -439,7 +452,8 @@ test.describe('full-screen player', () => {
     })
 
     test('offers the video only for songs with one', async ({ page, request }) => {
-        await playSong(page, await findTrackId(request, 'First Song'), 'First Song')
+        // First Song lasts two seconds: paused, the queue does not move on to a song with a video.
+        await playPaused(page, await findTrackId(request, 'First Song'), 'First Song')
         await expandPlayer(page)
         await part(page, 'now-playing-mini').tap()
 
