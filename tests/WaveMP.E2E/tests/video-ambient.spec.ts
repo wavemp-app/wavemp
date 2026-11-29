@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { chooseFromProfileMenu, homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'

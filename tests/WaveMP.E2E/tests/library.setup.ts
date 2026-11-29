@@ -1,4 +1,4 @@
-import { expect, test as setup } from '@playwright/test'
+import { expect, test as setup } from './helpers/test'
 import { listTrackTitles, scanLibrary } from './helpers/api'
 
 // Scans the synthetic test media once before the tests, so every test finds the library filled,

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { adminHeaders } from './helpers/api'
 
 // Pictures of artists: the collage of album covers of an artist without a picture of its own, the

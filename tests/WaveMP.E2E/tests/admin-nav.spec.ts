@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './helpers/test'
 import { send, sessionHeaders } from '../screenshots/helpers'
 import { shippedThemeTargets, themeProfileName } from '../screenshots/themes'
 import { adminToken, deleteUser, uniqueSuffix } from './helpers/api'

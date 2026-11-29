@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '../helpers/test'
 import { shippedThemeTargets, type ThemeTarget } from '../../screenshots/themes'
 
 // The web app added to the home screen of an iPhone or iPad (display mode standalone), in WebKit

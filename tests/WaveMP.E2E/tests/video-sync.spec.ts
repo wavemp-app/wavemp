@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { adminHeaders, findTrackId } from './helpers/api'
 
 // The muted video follows the music. On a slow network every seek of the video costs a new request

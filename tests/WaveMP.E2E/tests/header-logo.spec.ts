@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { homeUrl } from './helpers/navigation'
 
 // The logo in the header leads to the start page, on the desktop and on phones.

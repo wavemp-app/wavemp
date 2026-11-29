@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext } from './helpers/test'
 import { adminHeaders, createUser, deleteUser, uniqueSuffix } from './helpers/api'
 import { adminNavItem, homeUrl, profileTile } from './helpers/navigation'
 import { chooseTheme, openSettings } from './helpers/settings'

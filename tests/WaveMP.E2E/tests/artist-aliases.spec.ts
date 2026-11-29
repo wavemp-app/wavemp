@@ -4,7 +4,7 @@ import {
     type APIRequestContext,
     type Locator,
     type Page,
-} from "@playwright/test";
+} from "./helpers/test";
 import { adminHeaders, uniqueSuffix } from "./helpers/api";
 
 // Aliases of artists: an admin adds another name of an artist in the dialog on its page, the

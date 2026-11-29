@@ -5,7 +5,7 @@ import {
     type APIRequestContext,
     type Locator,
     type Page,
-} from '@playwright/test'
+} from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { holdAudioOutput, startAudioOutput } from './helpers/audioOutput'
 import { drawSmall, limitDrawingRate } from './helpers/drawing'

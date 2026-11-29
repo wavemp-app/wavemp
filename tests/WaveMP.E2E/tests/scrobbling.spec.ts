@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 // Scrobbling on the settings page. No test connects a service: that would send requests to Last.fm
 // or ListenBrainz. The API tests cover connecting with simulated services.

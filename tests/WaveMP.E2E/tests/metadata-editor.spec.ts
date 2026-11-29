@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { findTrackId, updateLibrarySettings, updateTrackMetadata } from './helpers/api'
 
 // The metadata editor with the synthetic test media of scripts/generate-media.sh:

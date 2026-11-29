@@ -1,4 +1,4 @@
-import { expect, test as setup } from '@playwright/test'
+import { expect, test as setup } from './helpers/test'
 import { builtInAdminTile, homeUrl, navigationLabels } from './helpers/navigation'
 import { withoutSavedPlayback } from './helpers/player'
 import { chooseLanguage } from './helpers/settings'

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 // Installable web app: manifest, icons and a service worker for the app shell only.
 test.skip(

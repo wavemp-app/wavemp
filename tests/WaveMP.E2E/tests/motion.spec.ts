@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { homeUrl } from './helpers/navigation'
 import { withoutSavedPlayback } from './helpers/player'
 

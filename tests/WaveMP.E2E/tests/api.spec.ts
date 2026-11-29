@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 // The web app answers every client route, so these make sure API routes are never answered with it.
 

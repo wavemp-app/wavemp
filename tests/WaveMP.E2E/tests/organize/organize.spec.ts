@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '../helpers/test'
 import { adminToken, createUser, deleteUser, findTrackId, type TestUser } from '../helpers/api'
 
 // Own albums and the organization of the media files with the synthetic test media of

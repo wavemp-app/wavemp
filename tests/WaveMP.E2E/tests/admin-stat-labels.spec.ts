@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { adminToken, deleteUser, uniqueSuffix } from './helpers/api'
 import { cutStatLabels, formatCutLabels } from './helpers/labels'
 import { homeUrl, profileTile } from './helpers/navigation'

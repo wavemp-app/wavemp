@@ -4,7 +4,7 @@ import {
     type APIRequestContext,
     type Locator,
     type Page,
-} from "@playwright/test";
+} from "./helpers/test";
 import { adminHeaders, uniqueSuffix } from "./helpers/api";
 
 // Smart playlists of the built-in admin profile with the synthetic test media of

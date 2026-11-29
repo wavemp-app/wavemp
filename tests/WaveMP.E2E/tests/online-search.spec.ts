@@ -4,7 +4,7 @@ import {
     type APIRequestContext,
     type Locator,
     type Page,
-} from "@playwright/test";
+} from "./helpers/test";
 import { adminHeaders, findAlbumId, findTrackId } from "./helpers/api";
 
 // The online search for album info. It is off by default, and the tests never reach MusicBrainz

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { withoutSavedPlayback } from './helpers/player'
 
 // Error, loading and empty states of the pages. Failing requests are simulated in the browser

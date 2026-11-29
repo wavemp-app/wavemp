@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 
 // Images of the CI report <major>.<minor>.<run number>; the CI passes it as E2E_EXPECTED_VERSION.
 // Images built without a version (locally, for pull requests) report <major>.<minor>.0-dev.

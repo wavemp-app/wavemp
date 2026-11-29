@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { withoutSavedPlayback } from './helpers/player'
 
 // Desktop layout of the theme Midnight (from 64rem on). The tests address the DOM only through
@@ -9,7 +9,9 @@ function part(page: Page, name: string): Locator {
     return page.locator(`[data-part='app'] [data-part='${name}']`)
 }
 
+/** The box of a visible part; measured inside toPass, so the layout may still settle. */
 async function box(locator: Locator) {
+    await expect(locator).toBeVisible()
     const result = await locator.boundingBox()
     expect(result).not.toBeNull()
     return result!
@@ -75,22 +77,25 @@ test('arranges the areas like a desktop media player', async ({ page }) => {
     await page.goto('/library/songs')
     const viewport = page.viewportSize()!
 
-    const header = await box(part(page, 'header'))
-    const toolbar = await box(part(page, 'toolbar'))
-    const sidebar = await box(part(page, 'sidebar'))
-    const content = await box(part(page, 'content'))
-    const transport = await box(part(page, 'transport'))
-    const seek = await box(part(page, 'seek'))
-    const controls = await box(part(page, 'transport-controls'))
+    // Measured once the layout settled (fonts, pictures and the data of the page arrive later).
+    await expect(async () => {
+        const header = await box(part(page, 'header'))
+        const toolbar = await box(part(page, 'toolbar'))
+        const sidebar = await box(part(page, 'sidebar'))
+        const content = await box(part(page, 'content'))
+        const transport = await box(part(page, 'transport'))
+        const seek = await box(part(page, 'seek'))
+        const controls = await box(part(page, 'transport-controls'))
 
-    expect(header.y).toBe(0)
-    expect(toolbar.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
-    expect(sidebar.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height - 1)
-    expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(content.x + 1)
-    expect(transport.y + transport.height).toBeCloseTo(viewport.height, 0)
-    expect(seek.y + seek.height).toBeLessThanOrEqual(controls.y + 1)
-    // The transport controls sit in the middle of the bar.
-    expect(controls.x + controls.width / 2).toBeCloseTo(viewport.width / 2, -1)
+        expect(header.y).toBe(0)
+        expect(toolbar.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+        expect(sidebar.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height - 1)
+        expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(content.x + 1)
+        expect(transport.y + transport.height).toBeCloseTo(viewport.height, 0)
+        expect(seek.y + seek.height).toBeLessThanOrEqual(controls.y + 1)
+        // The transport controls sit in the middle of the bar.
+        expect(controls.x + controls.width / 2).toBeCloseTo(viewport.width / 2, -1)
+    }).toPass()
 })
 
 test('places the review inbox of the admin between the tabs and the server status', async ({
@@ -98,19 +103,21 @@ test('places the review inbox of the admin between the tabs and the server statu
 }) => {
     await page.goto('/library/songs')
 
-    const header = await box(part(page, 'header'))
-    const tabs = await box(part(page, 'tabs'))
-    const inbox = await box(part(page, 'btn-review-inbox'))
-    const status = await box(part(page, 'server-status'))
-    const profile = await box(part(page, 'btn-profile'))
-
     // One row: the entry takes the free cell before the server status, the profile button stays last.
-    expect(inbox.y).toBeGreaterThanOrEqual(header.y)
-    expect(inbox.y + inbox.height).toBeLessThanOrEqual(header.y + header.height)
-    expect(inbox.x).toBeGreaterThanOrEqual(tabs.x + tabs.width)
-    expect(inbox.x + inbox.width).toBeLessThanOrEqual(status.x)
-    expect(status.x + status.width).toBeLessThanOrEqual(profile.x)
-    expect(profile.x + profile.width).toBeLessThanOrEqual(header.x + header.width)
+    await expect(async () => {
+        const header = await box(part(page, 'header'))
+        const tabs = await box(part(page, 'tabs'))
+        const inbox = await box(part(page, 'btn-review-inbox'))
+        const status = await box(part(page, 'server-status'))
+        const profile = await box(part(page, 'btn-profile'))
+
+        expect(inbox.y).toBeGreaterThanOrEqual(header.y)
+        expect(inbox.y + inbox.height).toBeLessThanOrEqual(header.y + header.height)
+        expect(inbox.x).toBeGreaterThanOrEqual(tabs.x + tabs.width)
+        expect(inbox.x + inbox.width).toBeLessThanOrEqual(status.x)
+        expect(status.x + status.width).toBeLessThanOrEqual(profile.x)
+        expect(profile.x + profile.width).toBeLessThanOrEqual(header.x + header.width)
+    }).toPass()
     await expect(
         part(page, 'btn-review-inbox').locator("[data-part='label']").first(),
     ).toBeVisible()
@@ -144,26 +151,28 @@ test('loads the theme Midnight with its graphics and icons', async ({ page }) =>
 test('uses the icon style of each area', async ({ page }) => {
     await page.goto('/library/songs')
 
-    expect(await maskOf(part(page, 'btn-play'))).toContain('/icons/phosphor/fill/play-fill.svg')
-    expect(await maskOf(part(page, 'btn-back'))).toContain('/fill/arrow-left-fill.svg')
-    expect(
-        await maskOf(part(page, 'breadcrumb').locator("[data-icon='breadcrumb-root']")),
-    ).toContain('/fill/music-notes-fill.svg')
+    await expect
+        .poll(() => maskOf(part(page, 'btn-play')))
+        .toContain('/icons/phosphor/fill/play-fill.svg')
+    await expect.poll(() => maskOf(part(page, 'btn-back'))).toContain('/fill/arrow-left-fill.svg')
+    await expect
+        .poll(() => maskOf(part(page, 'breadcrumb').locator("[data-icon='breadcrumb-root']")))
+        .toContain('/fill/music-notes-fill.svg')
 
     const library = page.getByRole('treeitem', { name: 'Library', exact: true })
-    expect(await maskOf(library.locator("[data-icon='tree-library']"))).toContain(
-        '/duotone/books-duotone.svg',
-    )
-    expect(await maskOf(library.locator("[data-part='tree-toggle']"))).toContain(
-        '/regular/minus-square.svg',
-    )
+    await expect
+        .poll(() => maskOf(library.locator("[data-icon='tree-library']")))
+        .toContain('/duotone/books-duotone.svg')
+    await expect
+        .poll(() => maskOf(library.locator("[data-part='tree-toggle']")))
+        .toContain('/regular/minus-square.svg')
     await library.locator("[data-part='tree-toggle']").click()
-    expect(await maskOf(library.locator("[data-part='tree-toggle']"))).toContain(
-        '/regular/plus-square.svg',
-    )
-    expect(await maskOf(part(page, 'list-row').locator("[data-part='badge']").first())).toContain(
-        '/regular/video-camera.svg',
-    )
+    await expect
+        .poll(() => maskOf(library.locator("[data-part='tree-toggle']")))
+        .toContain('/regular/plus-square.svg')
+    await expect
+        .poll(() => maskOf(part(page, 'list-row').locator("[data-part='badge']").first()))
+        .toContain('/regular/video-camera.svg')
 })
 
 test('navigates with the tabs and the history buttons', async ({ page }) => {
@@ -285,7 +294,9 @@ test('lets a theme rearrange the desktop layout', async ({ page }) => {
         }`,
     })
 
-    const sidebar = await box(part(page, 'sidebar'))
-    const content = await box(part(page, 'content'))
-    expect(sidebar.x).toBeGreaterThan(content.x)
+    await expect(async () => {
+        const sidebar = await box(part(page, 'sidebar'))
+        const content = await box(part(page, 'content'))
+        expect(sidebar.x).toBeGreaterThan(content.x)
+    }).toPass()
 })

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 
 // The pages scroll in the content area of the app shell, not in the window: a new page starts at
 // its top, back and forward (and the back button of a detail page) return to the position the page

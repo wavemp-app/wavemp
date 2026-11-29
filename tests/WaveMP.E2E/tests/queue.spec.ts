@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { withoutSavedPlayback } from './helpers/player'
 
 // The queue on Now Playing with the synthetic test media of scripts/generate-media.sh: all songs

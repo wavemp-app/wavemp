@@ -1,5 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { withoutSavedPlayback } from './helpers/player'
 
 // Covers are loaded in the size they are shown with times the pixel density of the screen, so they

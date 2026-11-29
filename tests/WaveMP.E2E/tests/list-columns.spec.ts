@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { adminHeaders, findTrackId, uniqueSuffix } from './helpers/api'
 
 // Column headers and cells of the song lists share the columns of the list (desktop layout, from

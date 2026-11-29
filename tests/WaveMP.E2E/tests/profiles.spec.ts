@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
 import {
     builtInAdminTile,

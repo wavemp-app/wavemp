@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { builtInAdminTile, homeUrl } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 

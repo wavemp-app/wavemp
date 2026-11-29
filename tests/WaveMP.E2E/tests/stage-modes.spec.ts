@@ -6,7 +6,7 @@ import {
     type Locator,
     type Page,
     type Request,
-} from '@playwright/test'
+} from './helpers/test'
 import { shippedThemeTargets, themeProfileName, type ThemeTarget } from '../screenshots/themes'
 import {
     adminHeaders,

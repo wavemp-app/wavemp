@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 
 // Phones and tablets with their own viewports. The safe areas of an iPhone (status bar at the top,
 // home indicator at the bottom) are emulated with the DevTools protocol, so the tests run in the

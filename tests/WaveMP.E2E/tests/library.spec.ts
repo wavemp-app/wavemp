@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 
 // Browsing and searching the library with the synthetic test media of scripts/generate-media.sh
 // (scanned by library.setup.ts):

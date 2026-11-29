@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { adminNavItem } from './helpers/navigation'
 
 // The library check of the administration: the scan of the setup checked the synthetic test media,
@@ -71,7 +71,10 @@ test('checks the library again on request', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Starts a job; runs on the desktop.')
 
     await page.goto('/admin/checks')
-    const before = await stat(page, 'checked-at').textContent()
+    // The scan of the setup checked the library before.
+    const checkedAt = stat(page, 'checked-at')
+    await expect(checkedAt).toBeVisible()
+    await expect(checkedAt).not.toHaveText('Not yet')
     const button = page.locator("[data-part='library-check-status'] [data-item='run-check']")
     await expect(button).toBeEnabled()
 
@@ -84,5 +87,4 @@ test('checks the library again on request', async ({ page }, testInfo) => {
         'idle',
     )
     await expect(page.locator("[data-part='alert']")).toHaveCount(0)
-    expect(before).not.toBe('Not yet')
 })

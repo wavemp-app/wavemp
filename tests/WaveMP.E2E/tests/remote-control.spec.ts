@@ -5,7 +5,7 @@ import {
     type BrowserContext,
     type Locator,
     type Page,
-} from '@playwright/test'
+} from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'

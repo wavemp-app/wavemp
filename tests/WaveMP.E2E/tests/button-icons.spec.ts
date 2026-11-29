@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './helpers/test'
 import { findAlbumId } from './helpers/api'
 
 // Icons in buttons take the text color of the button unless the theme sets another fill, so they

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { adminToken, createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
 
 // Runs against the Docker image: profile names are normalized to Unicode NFC with ICU, so a name

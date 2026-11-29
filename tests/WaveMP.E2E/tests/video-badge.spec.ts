@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 
 // The video badge of a song sits left of its title, in a column of its own: the titles of songs
 // with and without a video start at the same place, on the desktop and on phones.

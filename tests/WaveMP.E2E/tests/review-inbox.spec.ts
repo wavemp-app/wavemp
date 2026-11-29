@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { adminHeaders } from './helpers/api'
 
 // The review inbox of the admins with the synthetic test media of scripts/generate-media.sh. Sorted

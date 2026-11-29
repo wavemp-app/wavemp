@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { librarySettings, resetLibrarySettings, updateLibrarySettings } from './helpers/api'
 import { adminNavItem } from './helpers/navigation'
 

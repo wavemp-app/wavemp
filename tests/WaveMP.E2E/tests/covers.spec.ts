@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { adminHeaders, adminToken, findAlbumId, latestJobRunId } from './helpers/api'
 
 // Scaled covers of the API with the synthetic test media (E2E Album has cover.jpg, 300 x 300).

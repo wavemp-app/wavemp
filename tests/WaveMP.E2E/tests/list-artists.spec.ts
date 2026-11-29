@@ -4,7 +4,7 @@ import {
     type Locator,
     type Page,
     type Route,
-} from "@playwright/test";
+} from "./helpers/test";
 import {
     adminHeaders,
     findAlbumId,

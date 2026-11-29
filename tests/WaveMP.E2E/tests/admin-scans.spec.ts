@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers/test'
 import { latestJobRunId, latestScan, waitForIdleScan } from './helpers/api'
 import { adminNavItem, chooseFromProfileMenu } from './helpers/navigation'
 

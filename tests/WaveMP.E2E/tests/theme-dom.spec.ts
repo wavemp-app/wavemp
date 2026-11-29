@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { expectIndicatorOnActive, indicatorGroups, showIndicators } from './helpers/indicator'
 
 // Theme-capable DOM: the groups with one active entry carry an indicator and the box of the active
