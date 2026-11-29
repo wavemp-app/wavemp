@@ -23,6 +23,9 @@ const themeSpecs = /[\\/]themes[\\/].*\.spec\.ts$/
  * The visualization spec draws WebGL 2 in software (SwiftShader), and two drawings at once take too
  * much of the CPU. So it runs in a project of its own with one worker, which draws on the desktop
  * and on a phone one after another (see the spec), instead of in "chromium" and "mobile" at once.
+ * It also takes the CPU from the tests beside it, and they from it: on a busy machine the clicks of
+ * both sides then wait until their tests run out of time. So it runs alone, after the projects of
+ * the app and the devices (appProjects).
  */
 const visualizationSpec = /[\\/]visualization\.spec\.ts$/
 
@@ -32,6 +35,17 @@ const visualizationSpec = /[\\/]visualization\.spec\.ts$/
  * regression, so no other test sees the files while they are moved.
  */
 const organizeSpecs = /[\\/]organize[\\/].*\.spec\.ts$/
+
+/** The projects that test the app side by side, before the visualization runs alone. */
+const appProjects = [
+    'chromium',
+    'mobile',
+    'iphone',
+    'ipad',
+    'ipad-landscape',
+    'webkit-iphone',
+    'webkit-ipad',
+]
 
 /**
  * The part of the tests to run (E2E_GROUP). The CI runs the two parts in parallel jobs, each
@@ -96,10 +110,11 @@ function webkitDevice(name: string, descriptor: string) {
  * The project "setup" selects the built-in admin profile once; the other projects start with its
  * session (see tests/helpers/storage.ts). "chromium" (desktop) and "mobile" (phone) run all specs
  * except tests/devices and the visualization spec; "visualization" runs the visualization spec on
- * the desktop and on a phone in one worker; "iphone", "ipad" and "ipad-landscape" run
- * tests/devices in Chromium; "webkit-iphone" and "webkit-ipad" run tests/webkit in WebKit;
- * "organize" moves files of the media after all of them (tests/organize), and "themes" checks the
- * shipped themes after that (tests/themes). E2E_GROUP runs a part of them (see inGroup).
+ * the desktop and on a phone in one worker, alone after the projects of the app; "iphone", "ipad"
+ * and "ipad-landscape" run tests/devices in Chromium; "webkit-iphone" and "webkit-ipad" run
+ * tests/webkit in WebKit; "organize" moves files of the media after all of them (tests/organize),
+ * and "themes" checks the shipped themes after that (tests/themes). E2E_GROUP runs a part of them
+ * (see inGroup).
  */
 export default defineConfig({
     testDir: './tests',
@@ -141,7 +156,7 @@ export default defineConfig({
                 ...devices['Desktop Chrome'],
                 storageState: adminStorageState,
             },
-            dependencies: ['setup'],
+            dependencies: appProjects,
         },
         device('iphone', 'iPhone 13'),
         device('ipad', 'iPad Pro 11'),
@@ -157,16 +172,8 @@ export default defineConfig({
                 ...devices['Desktop Chrome'],
                 storageState: adminStorageState,
             },
-            dependencies: [
-                'chromium',
-                'mobile',
-                'visualization',
-                'iphone',
-                'ipad',
-                'ipad-landscape',
-                'webkit-iphone',
-                'webkit-ipad',
-            ],
+            // The visualization runs after all other projects that read the media.
+            dependencies: ['visualization'],
         },
         {
             name: 'themes',
