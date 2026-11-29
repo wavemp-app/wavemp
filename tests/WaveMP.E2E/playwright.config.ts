@@ -34,6 +34,29 @@ const visualizationSpec = /[\\/]visualization\.spec\.ts$/
 const organizeSpecs = /[\\/]organize[\\/].*\.spec\.ts$/
 
 /**
+ * The part of the tests to run (E2E_GROUP). The CI runs the two parts in parallel jobs, each
+ * against an instance of its own, because one after another they take longer than a job may run:
+ * "app" runs every project except the theme regression, "themes" runs the theme regression once
+ * the project "setup" has scanned the media. Unset, all projects run, the theme regression last.
+ */
+const group = process.env.E2E_GROUP || undefined
+if (group !== undefined && group !== 'app' && group !== 'themes') {
+    throw new Error(`E2E_GROUP must be "app" or "themes", not "${group}".`)
+}
+
+/** Whether a project belongs to the part of the tests that runs (E2E_GROUP). */
+function inGroup(project: { name: string }): boolean {
+    switch (group) {
+        case 'app':
+            return project.name !== 'themes'
+        case 'themes':
+            return project.name === 'setup' || project.name === 'themes'
+        default:
+            return true
+    }
+}
+
+/**
  * A phone or tablet of the test matrix: its viewport, touch and mobile emulation, in Chromium,
  * with the session of the built-in admin. Only tests/webkit needs the engine of these devices.
  */
@@ -76,7 +99,7 @@ function webkitDevice(name: string, descriptor: string) {
  * the desktop and on a phone in one worker; "iphone", "ipad" and "ipad-landscape" run
  * tests/devices in Chromium; "webkit-iphone" and "webkit-ipad" run tests/webkit in WebKit;
  * "organize" moves files of the media after all of them (tests/organize), and "themes" checks the
- * shipped themes after that (tests/themes).
+ * shipped themes after that (tests/themes). E2E_GROUP runs a part of them (see inGroup).
  */
 export default defineConfig({
     testDir: './tests',
@@ -150,7 +173,8 @@ export default defineConfig({
             testMatch: themeSpecs,
             snapshotPathTemplate: '{testDir}/themes/baselines/{arg}{ext}',
             use: { ...devices['Desktop Chrome'] },
-            dependencies: ['organize'],
+            // On an instance of its own, only the scan of the media has to come first.
+            dependencies: group === 'themes' ? ['setup'] : ['organize'],
         },
-    ],
+    ].filter(inGroup),
 })

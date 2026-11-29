@@ -296,10 +296,18 @@ jobs:
       - name: Test the text of the releases
         run: node --test .github/scripts/release-notes.test.mjs
 
+  # The E2E tests in two parts (E2E_GROUP in tests/WaveMP.E2E/playwright.config.ts), each in a job
+  # of its own with its own image and instance: "app" runs every project except the theme
+  # regression, "themes" runs the theme regression. In one job they took 25 minutes and on a slow
+  # runner more than the 30 minutes of the limit; in parallel each part stays well below it.
   e2e:
-    name: Docker image and E2E tests
+    name: Docker image and E2E tests (${{ matrix.group }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [app, themes]
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -322,10 +330,12 @@ jobs:
           # docker-compose.dev.yml uses this tag; --no-build below relies on it.
           tags: wavemp:dev
           cache-from: type=gha,scope=wavemp-image
-          cache-to: type=gha,mode=max,scope=wavemp-image
+          # Both parts build the same image; only "app" writes the cache, so they never race for it.
+          cache-to: ${{ matrix.group == 'app' && 'type=gha,mode=max,scope=wavemp-image' || '' }}
 
       # The entrypoint: user and groups after the start as root, with PUID and PGID and with --user.
       - name: Test the user of the container
+        if: matrix.group == 'app'
         run: bash tests/WaveMP.E2E/scripts/test-image-user.sh wavemp:dev
 
       # The E2E tests check that the service and the web app report exactly this version.
@@ -379,6 +389,7 @@ jobs:
         env:
           E2E_BASE_URL: http://localhost:8080
           E2E_EXPECTED_TRACKS: '4'
+          E2E_GROUP: ${{ matrix.group }}
           PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
         run: |
           version=$(node -p "require('./node_modules/@playwright/test/package.json').version")
@@ -389,6 +400,7 @@ jobs:
           docker run --rm --init --ipc host --network host \
             --user "$(id -u):$(id -g)" --env HOME=/tmp \
             --env CI --env E2E_BASE_URL --env E2E_EXPECTED_VERSION --env E2E_EXPECTED_TRACKS \
+            --env E2E_GROUP \
             --volume "$GITHUB_WORKSPACE:/repo" --workdir /repo/tests/WaveMP.E2E \
             "$PLAYWRIGHT_IMAGE" npm test
 
@@ -400,7 +412,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.group }}
           path: |
             tests/WaveMP.E2E/playwright-report/
             tests/WaveMP.E2E/test-results/
