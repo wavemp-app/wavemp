@@ -80,3 +80,26 @@ test('runs the library scan from the jobs page', async ({ page, request }) => {
     await expect(job).toHaveAttribute('data-state', 'idle', { timeout: 30_000 })
     expect((await latestScan(request))?.status).toBe('Succeeded')
 })
+
+test('shows no status for a job that has not run yet', async ({ page }) => {
+    // Whether a job ran depends on the specs before; the answer of the server is changed so that
+    // the download of lyrics has not run yet, as on a fresh instance with the download off.
+    await page.route('**/api/v1/jobs?*', async (route) => {
+        const response = await route.fetch()
+        const body = await response.json()
+        for (const job of body.items) {
+            if (job.id === 'lyrics-download') {
+                job.state = 'Idle'
+                job.lastRun = null
+            }
+        }
+        await route.fulfill({ response, json: body })
+    })
+    await page.goto('/admin/jobs')
+
+    const job = page.locator("[data-part='job-item'][data-item='lyrics-download']")
+    await expect(job).toHaveAttribute('data-state', 'idle')
+    await expect(job.locator("[data-part='job-meta']")).toContainText('Not run yet')
+    await expect(job.locator("[data-part='badge']")).toHaveCount(0)
+    await expect(job.getByRole('button', { name: 'Run now' })).toBeEnabled()
+})
