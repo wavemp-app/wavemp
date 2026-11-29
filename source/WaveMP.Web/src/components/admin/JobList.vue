@@ -8,7 +8,6 @@ import {
     errorLabelKey,
     jobNameKey,
     jobScheduleKey,
-    lastRunOf,
     renewableJobs,
     runDateTimeFormat,
     statusPresentation,
@@ -49,11 +48,11 @@ function state(job: Job): string {
 
 /** Badge of the last run; none for a job that has not run yet. */
 function runStatus(job: Job) {
-    return statusPresentation(lastRunOf(job)?.status)
+    return statusPresentation(job.lastRun?.status)
 }
 
 function runDate(job: Job): Date | null {
-    const run = lastRunOf(job)
+    const run = job.lastRun
     return run?.startedAt ?? run?.queuedAt ?? null
 }
 
@@ -86,12 +85,12 @@ function dateTime(date: Date): string {
                     }}</span>
                     <span v-else data-part="label">{{ t('adminJobs.never') }}</span>
                     <span
-                        v-if="durationSeconds(lastRunOf(job)?.durationMilliseconds) !== null"
+                        v-if="durationSeconds(job.lastRun?.durationMilliseconds) !== null"
                         data-part="label"
                         >{{
                             t('adminJobs.duration', {
                                 duration: format.duration(
-                                    durationSeconds(lastRunOf(job)?.durationMilliseconds) ?? 0,
+                                    durationSeconds(job.lastRun?.durationMilliseconds) ?? 0,
                                 ),
                             })
                         }}</span
@@ -110,8 +109,8 @@ function dateTime(date: Date): string {
                     }}</span>
                     <span v-else data-part="label">{{ t(jobScheduleKey(job.id)) }}</span>
                 </span>
-                <span v-if="errorLabelKey(lastRunOf(job)?.errorCode)" data-part="label">{{
-                    t(errorLabelKey(lastRunOf(job)?.errorCode) ?? '')
+                <span v-if="errorLabelKey(job.lastRun?.errorCode)" data-part="label">{{
+                    t(errorLabelKey(job.lastRun?.errorCode) ?? '')
                 }}</span>
             </div>
             <div data-part="job-actions">

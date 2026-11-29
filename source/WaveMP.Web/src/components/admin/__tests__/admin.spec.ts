@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { AnonymousAuthenticationProvider } from '@microsoft/kiota-abstractions'
-import { DefaultRequestAdapter } from '@microsoft/kiota-bundle'
+import { createRequestAdapter } from '@/api/adapter'
 import AdminNav from '../AdminNav.vue'
 import BackupStatus from '../BackupStatus.vue'
 import JobList from '../JobList.vue'
@@ -29,7 +29,7 @@ async function mountWithRouter<T>(
 /** A job as the generated client reads it from a JSON answer of the API. */
 function decodeJob(json: unknown): Job {
     const content = new TextEncoder().encode(JSON.stringify(json))
-    const node = new DefaultRequestAdapter(new AnonymousAuthenticationProvider())
+    const node = createRequestAdapter(new AnonymousAuthenticationProvider())
         .getParseNodeFactory()
         .getRootParseNode('application/json', content.buffer as ArrayBuffer)
     return node.getObjectValue<Job>(createJobFromDiscriminatorValue)!
@@ -290,7 +290,7 @@ describe('JobList', () => {
     })
 
     it('shows no status for a job that has not run yet', async () => {
-        // The API sends "lastRun": null; the generated client turns it into an empty object.
+        // The API sends "lastRun": null for a job that has not run yet.
         const jobs = [decodeJob({ id: 'lyrics-download', state: 'Idle', lastRun: null })]
 
         const wrapper = await mountWithRouter(JobList, { jobs })

@@ -14,7 +14,6 @@ import {
     issueLabelKey,
     jobNameKey,
     jobScheduleKey,
-    lastRunOf,
     mediaSourceStates,
     parseList,
     phaseLabelKey,
@@ -75,16 +74,6 @@ describe('presentation of the administration', () => {
         expect(statusPresentation(null)).toBeNull()
         expect(statusPresentation(undefined)).toBeNull()
         expect(statusPresentation('SomethingNew')).toBeNull()
-    })
-
-    it('treats a missing or empty last run as no run', () => {
-        expect(lastRunOf(null)).toBeNull()
-        expect(lastRunOf({ lastRun: null })).toBeNull()
-        expect(lastRunOf({})).toBeNull()
-        // The generated client turns a lastRun of null into an empty object.
-        expect(lastRunOf({ lastRun: {} })).toBeNull()
-        const run = { id: 'run', status: 'Queued' as const }
-        expect(lastRunOf({ lastRun: run })).toBe(run)
     })
 
     it('translates the codes of the API', () => {

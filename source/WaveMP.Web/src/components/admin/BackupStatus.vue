@@ -6,7 +6,6 @@ import {
     activityOf,
     dailyScheduleKey,
     errorLabelKey,
-    lastRunOf,
     runDateTimeFormat,
     statusPresentation,
 } from '@/admin/presentation'
@@ -35,7 +34,7 @@ const { t } = useI18n()
 const format = useFormat()
 
 const activity = computed(() => activityOf(props.job.state === 'Idle' ? null : props.job.state))
-const lastRun = computed(() => lastRunOf(props.job))
+const lastRun = computed(() => props.job.lastRun ?? null)
 const lastStatus = computed(() =>
     activity.value !== 'idle'
         ? statusPresentation(activity.value === 'running' ? 'Running' : 'Queued')

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import type { FileSongSegment, TrackSongSegments } from '@/api/generated/models'
+import { AnonymousAuthenticationProvider } from '@microsoft/kiota-abstractions'
+import { createRequestAdapter } from '@/api/adapter'
+import {
+    createTrackSongSegmentsFromDiscriminatorValue,
+    type FileSongSegment,
+    type TrackSongSegments,
+} from '@/api/generated/models'
 import { createWaveMpI18n } from '@/i18n'
 
 const api = vi.hoisted(() => ({
@@ -104,6 +110,26 @@ describe('SongSegmentFields', () => {
 
     afterEach(() => {
         vi.restoreAllMocks()
+    })
+
+    it('shows no fields for a file the song does not have', async () => {
+        // The API sends "video": null for a song without a video.
+        const json = { trackId: 'song', audio: audioFile(), video: null }
+        const content = new TextEncoder().encode(JSON.stringify(json))
+        api.getTrackSongSegments.mockResolvedValue(
+            createRequestAdapter(new AnonymousAuthenticationProvider())
+                .getParseNodeFactory()
+                .getRootParseNode('application/json', content.buffer as ArrayBuffer)
+                .getObjectValue(createTrackSongSegmentsFromDiscriminatorValue),
+        )
+
+        const wrapper = await mountFields()
+
+        const kinds = wrapper
+            .findAll('[data-part="song-segment"]')
+            .map((part) => part.attributes('data-kind'))
+        expect(kinds).toEqual(['audio'])
+        wrapper.unmount()
     })
 
     it('shows per file where the song lies, how it was found and how sure the analysis is', async () => {
