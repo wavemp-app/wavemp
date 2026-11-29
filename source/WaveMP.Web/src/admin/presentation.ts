@@ -2,7 +2,7 @@
 // states, the intervals of the library scan, the lists of the settings form and the size limits of
 // the cache, and the exports of the database. Pure functions only.
 
-import type { ScanProgress } from '@/api/generated/models'
+import type { Job, JobRun, ScanProgress } from '@/api/generated/models'
 
 /** Activity of a scan or job as data-state token. */
 export type Activity = 'idle' | 'queued' | 'running'
@@ -125,9 +125,21 @@ const statuses: Record<string, StatusPresentation> = {
     Interrupted: { labelKey: 'jobRuns.statuses.interrupted', token: 'interrupted' },
 }
 
-/** Label and badge token of the status of a run. */
-export function statusPresentation(status: string | null | undefined): StatusPresentation {
-    return statuses[status ?? ''] ?? { labelKey: 'jobRuns.statuses.queued', token: 'queued' }
+/**
+ * Label and badge token of the status of a run; null for a missing or unknown status, which is shown
+ * without a badge instead of as a state the run is not in.
+ */
+export function statusPresentation(status: string | null | undefined): StatusPresentation | null {
+    return statuses[status ?? ''] ?? null
+}
+
+/**
+ * The last run of a job, or null for a job that has not run yet. The generated client turns a
+ * `lastRun` of null into an empty object, so a run without a status counts as none.
+ */
+export function lastRunOf(job: Pick<Job, 'lastRun'> | null | undefined): JobRun | null {
+    const run = job?.lastRun
+    return run?.status ? run : null
 }
 
 const triggers: Record<string, Labeled> = {

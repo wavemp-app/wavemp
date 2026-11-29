@@ -8,6 +8,7 @@ import {
     errorLabelKey,
     jobNameKey,
     jobScheduleKey,
+    lastRunOf,
     renewableJobs,
     runDateTimeFormat,
     statusPresentation,
@@ -46,6 +47,16 @@ function state(job: Job): string {
     return activityOf(job.state === 'Idle' ? null : job.state)
 }
 
+/** Badge of the last run; none for a job that has not run yet. */
+function runStatus(job: Job) {
+    return statusPresentation(lastRunOf(job)?.status)
+}
+
+function runDate(job: Job): Date | null {
+    const run = lastRunOf(job)
+    return run?.startedAt ?? run?.queuedAt ?? null
+}
+
 function dateTime(date: Date): string {
     return format.date(date, runDateTimeFormat)
 }
@@ -64,31 +75,23 @@ function dateTime(date: Date): string {
                 <span data-part="job-name">{{ name(job) }}</span>
                 <span data-part="job-meta">
                     <span
-                        v-if="job.lastRun"
+                        v-if="runStatus(job)"
                         data-part="badge"
-                        :data-state="statusPresentation(job.lastRun.status).token"
+                        :data-state="runStatus(job)?.token"
                     >
-                        <span data-part="label">{{
-                            t(statusPresentation(job.lastRun.status).labelKey)
-                        }}</span>
+                        <span data-part="label">{{ t(runStatus(job)?.labelKey ?? '') }}</span>
                     </span>
-                    <span
-                        v-if="job.lastRun?.startedAt ?? job.lastRun?.queuedAt"
-                        data-part="label"
-                        >{{
-                            t('adminJobs.lastRun', {
-                                date: dateTime((job.lastRun.startedAt ?? job.lastRun.queuedAt)!),
-                            })
-                        }}</span
-                    >
+                    <span v-if="runDate(job)" data-part="label">{{
+                        t('adminJobs.lastRun', { date: dateTime(runDate(job)!) })
+                    }}</span>
                     <span v-else data-part="label">{{ t('adminJobs.never') }}</span>
                     <span
-                        v-if="durationSeconds(job.lastRun?.durationMilliseconds) !== null"
+                        v-if="durationSeconds(lastRunOf(job)?.durationMilliseconds) !== null"
                         data-part="label"
                         >{{
                             t('adminJobs.duration', {
                                 duration: format.duration(
-                                    durationSeconds(job.lastRun?.durationMilliseconds) ?? 0,
+                                    durationSeconds(lastRunOf(job)?.durationMilliseconds) ?? 0,
                                 ),
                             })
                         }}</span
@@ -107,8 +110,8 @@ function dateTime(date: Date): string {
                     }}</span>
                     <span v-else data-part="label">{{ t(jobScheduleKey(job.id)) }}</span>
                 </span>
-                <span v-if="errorLabelKey(job.lastRun?.errorCode)" data-part="label">{{
-                    t(errorLabelKey(job.lastRun?.errorCode) ?? '')
+                <span v-if="errorLabelKey(lastRunOf(job)?.errorCode)" data-part="label">{{
+                    t(errorLabelKey(lastRunOf(job)?.errorCode) ?? '')
                 }}</span>
             </div>
             <div data-part="job-actions">

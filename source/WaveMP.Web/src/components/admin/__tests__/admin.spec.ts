@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { AnonymousAuthenticationProvider } from '@microsoft/kiota-abstractions'
+import { DefaultRequestAdapter } from '@microsoft/kiota-bundle'
 import AdminNav from '../AdminNav.vue'
+import BackupStatus from '../BackupStatus.vue'
 import JobList from '../JobList.vue'
 import ScanHistory from '../ScanHistory.vue'
 import ScanPanel from '../ScanPanel.vue'
 import ScanSummary from '../ScanSummary.vue'
-import type { Job, Scan } from '@/api/generated/models'
+import { createJobFromDiscriminatorValue, type Job, type Scan } from '@/api/generated/models'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 
@@ -21,6 +24,15 @@ async function mountWithRouter<T>(
     await router.push(path)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return mount(component as any, { props, global: { plugins: [router, createWaveMpI18n('en')] } })
+}
+
+/** A job as the generated client reads it from a JSON answer of the API. */
+function decodeJob(json: unknown): Job {
+    const content = new TextEncoder().encode(JSON.stringify(json))
+    const node = new DefaultRequestAdapter(new AnonymousAuthenticationProvider())
+        .getParseNodeFactory()
+        .getRootParseNode('application/json', content.buffer as ArrayBuffer)
+    return node.getObjectValue<Job>(createJobFromDiscriminatorValue)!
 }
 
 describe('AdminNav', () => {
@@ -277,6 +289,43 @@ describe('JobList', () => {
         expect(wrapper.text()).toContain('Not run yet')
     })
 
+    it('shows no status for a job that has not run yet', async () => {
+        // The API sends "lastRun": null; the generated client turns it into an empty object.
+        const jobs = [decodeJob({ id: 'lyrics-download', state: 'Idle', lastRun: null })]
+
+        const wrapper = await mountWithRouter(JobList, { jobs })
+
+        const item = wrapper.get('[data-part="job-item"]')
+        expect(item.attributes('data-state')).toBe('idle')
+        expect(item.find('[data-part="badge"]').exists()).toBe(false)
+        expect(item.text()).not.toContain('Queued')
+        expect(item.get('[data-part="job-meta"]').text()).toContain('Not run yet')
+        expect(item.get('button').attributes('disabled')).toBeUndefined()
+    })
+
+    it('shows the status of a queued run of a job', async () => {
+        const jobs = [
+            decodeJob({
+                id: 'lyrics-download',
+                state: 'Queued',
+                lastRun: {
+                    id: '7a1c3f2e-0000-4000-8000-000000000001',
+                    jobId: 'lyrics-download',
+                    trigger: 'LibraryScan',
+                    status: 'Queued',
+                    queuedAt: time.toISOString(),
+                },
+            }),
+        ]
+
+        const wrapper = await mountWithRouter(JobList, { jobs })
+
+        const meta = wrapper.get('[data-part="job-meta"]')
+        expect(meta.get('[data-part="badge"]').attributes('data-state')).toBe('queued')
+        expect(meta.get('[data-part="badge"]').text()).toBe('Queued')
+        expect(meta.text()).toContain('Last run Nov 11, 2026')
+    })
+
     it('lets the song analysis analyze all songs again', async () => {
         const jobs: Job[] = [
             { id: 'song-analysis', state: 'Running', lastRun: null },
@@ -295,5 +344,24 @@ describe('JobList', () => {
         await renew.trigger('click')
         expect(wrapper.emitted('renew')).toEqual([['song-analysis']])
         expect(items[1]!.find('[data-item="renew"]').exists()).toBe(false)
+    })
+})
+
+describe('BackupStatus', () => {
+    it('shows no status for an export that has not run yet', async () => {
+        const job = decodeJob({
+            id: 'database-backup',
+            state: 'Idle',
+            dailyAt: '03:00',
+            lastRun: null,
+        })
+
+        const wrapper = await mountWithRouter(BackupStatus, { job, backups: [] })
+
+        expect(wrapper.find('[data-item="status"]').exists()).toBe(false)
+        expect(wrapper.find('[data-part="badge"]').exists()).toBe(false)
+        expect(wrapper.get('[data-item="last-run"] [data-part="stat-value"]').text()).toBe(
+            'Not run yet',
+        )
     })
 })

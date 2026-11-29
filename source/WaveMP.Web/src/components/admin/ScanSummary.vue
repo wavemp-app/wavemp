@@ -62,7 +62,7 @@ const statistics = computed(() => {
 
 <template>
     <div data-part="run-meta">
-        <span data-part="badge" :data-state="status.token">
+        <span v-if="status" data-part="badge" :data-state="status.token">
             <span data-part="label">{{ t(status.labelKey) }}</span>
         </span>
         <span v-if="scan.queuedAt" data-part="label">{{

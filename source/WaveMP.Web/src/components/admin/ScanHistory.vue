@@ -50,10 +50,16 @@ function changes(scan: Scan): string | null {
             v-for="scan in scans"
             :key="scan.id ?? ''"
             data-part="run-item"
-            :data-state="statusPresentation(scan.status).token"
+            :data-state="statusPresentation(scan.status)?.token"
         >
-            <span data-part="badge" :data-state="statusPresentation(scan.status).token">
-                <span data-part="label">{{ t(statusPresentation(scan.status).labelKey) }}</span>
+            <span
+                v-if="statusPresentation(scan.status)"
+                data-part="badge"
+                :data-state="statusPresentation(scan.status)?.token"
+            >
+                <span data-part="label">{{
+                    t(statusPresentation(scan.status)?.labelKey ?? '')
+                }}</span>
             </span>
             <span data-part="label">{{ when(scan) }}</span>
             <span data-part="run-meta">
