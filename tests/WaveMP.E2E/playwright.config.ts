@@ -6,7 +6,8 @@ const deviceSpecs = /[\\/]devices[\\/].*\.spec\.ts$/
 
 /**
  * Specs that run in WebKit with the screen of an iPhone and an iPad only (tests/webkit): playback
- * in the background, which only WebKit on these devices treats differently.
+ * in the background, which only WebKit on these devices treats differently, and the app installed
+ * on the home screen.
  */
 const webkitSpecs = /[\\/]webkit[\\/].*\.spec\.ts$/
 
