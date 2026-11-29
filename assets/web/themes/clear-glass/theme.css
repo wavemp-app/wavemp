@@ -118,7 +118,8 @@
     --wmp-favorite-color: #b8235a;
     --wmp-rating-color: #9a5800;
     --wmp-backdrop-color: rgb(12 22 36 / 32%);
-    --wmp-theme-color: #c6d7e4;
+    /* The status bar continues the top of the pane of glass of the header over the field. */
+    --wmp-theme-color: #dde7f2;
 
     --wmp-header-color: var(--cg-ink);
     --wmp-header-background: var(--cg-glass);
@@ -292,7 +293,7 @@
     --wmp-favorite-color: #ff86b0;
     --wmp-rating-color: #ffc95c;
     --wmp-backdrop-color: rgb(0 0 0 / 55%);
-    --wmp-theme-color: #070b12;
+    --wmp-theme-color: #151c28;
 
     --wmp-image-cover-placeholder: url('/themes/clear-glass/images/cover-placeholder-dark.svg') center / 100% 100%
         no-repeat;

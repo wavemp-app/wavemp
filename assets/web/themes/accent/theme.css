@@ -71,7 +71,8 @@
     --wmp-favorite-color: #c0265e;
     --wmp-rating-color: #3a434c;
     --wmp-backdrop-color: rgb(14 17 20 / 32%);
-    --wmp-theme-color: #e3e8ed;
+    /* The status bar continues the frosted top of the header over the mist of the field. */
+    --wmp-theme-color: #ebf0f5;
 
     --wmp-header-color: #161b20;
     --wmp-header-background: var(--acc-bar);
@@ -179,7 +180,7 @@
     --wmp-favorite-color: #ff7aa8;
     --wmp-rating-color: #c9d1d9;
     --wmp-backdrop-color: rgb(0 0 0 / 50%);
-    --wmp-theme-color: #0e1114;
+    --wmp-theme-color: #161f2a;
 
     --wmp-header-color: #f1f3f5;
     --wmp-toolbar-color: #f1f3f5;

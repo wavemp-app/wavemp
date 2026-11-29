@@ -67,8 +67,8 @@
         radial-gradient(70% 45% at 50% 0%, rgb(255 255 255 / 85%), rgb(255 255 255 / 0%)),
         repeating-linear-gradient(#f5f6f7 0 2px, #e7e9ec 2px 4px);
     --wmp-profile-secondary-opacity: 0.75;
-    /* The status bar continues the top of the metal plate. */
-    --wmp-theme-color: #f2f3f5;
+    /* The status bar continues the metal plate of the header on phones (desktop: see below). */
+    --wmp-theme-color: #e2e4e9;
 
     --wmp-image-cover-placeholder: url('/themes/pinstripe/images/cover-placeholder.svg') center /
         100% 100% no-repeat;
@@ -2259,6 +2259,8 @@ a[data-part='breadcrumb-link']:hover {
 
 @media (width >= 64rem) {
     :root {
+        /* The status bar continues the top of the metal plate of the player at the top. */
+        --wmp-theme-color: #f2f3f5;
         --wmp-font-size-xs: 0.6875rem;
         --wmp-font-size-s: 0.75rem;
         --wmp-font-size-m: 0.8125rem;

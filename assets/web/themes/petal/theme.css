@@ -2128,6 +2128,12 @@ a[data-part='breadcrumb-link']:hover {
         --wmp-list-row-height: 3rem;
         --wmp-cover-size-mini: 2.75rem;
         --wmp-tile-width: 11.5rem;
+        /* The status bar continues the top of the wash, behind the header. */
+        --wmp-theme-color: #f8e2ec;
+    }
+
+    :root[data-theme-variant='dark'] {
+        --wmp-theme-color: #351d2d;
     }
 
     /*
@@ -2143,7 +2149,8 @@ a[data-part='breadcrumb-link']:hover {
         grid-template-columns: var(--wmp-sidebar-width) minmax(0, 1fr);
         grid-template-rows: auto auto minmax(0, 1fr);
         column-gap: 0.75rem;
-        padding: 0 max(0.75rem, env(safe-area-inset-right)) 0.75rem max(0.75rem, env(safe-area-inset-left));
+        padding: env(safe-area-inset-top) max(0.75rem, env(safe-area-inset-right)) 0.75rem
+            max(0.75rem, env(safe-area-inset-left));
         background: var(--pet-field);
     }
 

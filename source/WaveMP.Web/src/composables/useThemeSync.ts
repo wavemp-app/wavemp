@@ -3,12 +3,14 @@ import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useSessionStore } from '@/stores/session'
 import { useThemesStore } from '@/stores/themes'
 import { defaultThemeChoice, type ThemeChoice } from '@/themes/choice'
+import { mobileMediaQuery } from '@/themes/breakpoints'
 import { previewThemeId } from '@/themes/preview'
 import {
     applyTheme,
     darkModeMediaQuery,
     resolveThemeId,
     resolveThemeVariant,
+    syncThemeColor,
     themeById,
     type ThemeVariant,
 } from '@/themes/themes'
@@ -29,19 +31,22 @@ export function shownTheme(
  * soon as they are known or changed, without a reload; before a profile is selected the default
  * theme. The appearance "system" follows the light or dark mode of the device while the app is
  * open. Once a profile is selected, the list of the uploaded themes is loaded, so an uploaded
- * theme of the profile applies and a deleted one falls back to the default theme. Call it once, in
- * App.vue.
+ * theme of the profile applies and a deleted one falls back to the default theme. A theme can give
+ * phones another theme color than the desktop (their bar at the top differs), so the theme color
+ * is handed to the browser again when the layout switches. Call it once, in App.vue.
  */
 export function useThemeSync(): void {
     const session = useSessionStore()
     const uploaded = useThemesStore()
     const systemDark = useMediaQuery(darkModeMediaQuery)
+    const mobile = useMediaQuery(mobileMediaQuery)
 
     const shown = computed(() =>
         shownTheme(session.isAuthenticated ? session.theme : defaultThemeChoice, systemDark.value),
     )
 
     watch(shown, ({ id, variant }) => applyTheme(id, variant), { immediate: true })
+    watch(mobile, () => syncThemeColor())
     watch(
         () => session.isAuthenticated,
         (authenticated) => {
