@@ -14,6 +14,11 @@ import { emptyStorageState } from './helpers/storage'
 
 test.use({ storageState: emptyStorageState })
 
+// A heavy group: a test for every shipped theme. They run one after another in one worker, not
+// side by side in all of them, so together they do not take the machine from the tests next to
+// them (see "Tests under load" in the README).
+test.describe.configure({ mode: 'default' })
+
 /** Key of the id of the device in the local storage of the web app (src/player/device.ts). */
 const deviceIdKey = 'wavemp.device-id'
 
@@ -75,7 +80,7 @@ async function expectDisabledLook(element: Locator, name: string): Promise<void>
                 icon: 'disabled',
             })
         })
-        .toPass({ timeout: 2_000 })
+        .toPass()
 }
 
 async function expectEnabledLook(element: Locator, name: string): Promise<void> {

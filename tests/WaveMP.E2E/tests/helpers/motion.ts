@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 // Menus, sheets and dialogs open with transitions (motion system, THEMING.md "Motion"). Chromium
 // gives a transition its start time only once the compositor has produced a frame with it, so while
@@ -67,4 +67,35 @@ export async function settledBox(element: Locator, timeout = 15_000): Promise<Bo
         )
         .toBe(true)
     return box!
+}
+
+/**
+ * Waits until the transitions and animations of the whole page that have an end have finished
+ * (also those that only start meanwhile), for example the size changes of a theme, instead of a
+ * fixed pause before measuring the page. Endless animations (spinners) do not count.
+ */
+export async function settledAnimations(page: Page, timeout = 15_000): Promise<void> {
+    await expect
+        .poll(
+            () =>
+                page.evaluate(async () => {
+                    const moving = () =>
+                        document
+                            .getAnimations()
+                            .filter(
+                                (animation) =>
+                                    animation.playState === 'running' &&
+                                    animation.effect?.getComputedTiming().endTime !== Infinity,
+                            )
+                    for (let running = moving(); running.length > 0; running = moving()) {
+                        await Promise.all(
+                            running.map((animation) => animation.finished.catch(() => undefined)),
+                        )
+                    }
+                    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+                    return moving().length
+                }),
+            { timeout, message: 'the page keeps moving' },
+        )
+        .toBe(0)
 }

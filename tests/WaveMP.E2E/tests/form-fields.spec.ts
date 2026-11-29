@@ -13,6 +13,11 @@ import { emptyStorageState } from './helpers/storage'
 
 test.use({ storageState: emptyStorageState })
 
+// A heavy group: a test for every shipped theme. They run one after another in one worker, not
+// side by side in all of them, so together they do not take the machine from the tests next to
+// them (see "Tests under load" in the README).
+test.describe.configure({ mode: 'default' })
+
 /** Fields a keyboard or picker opens for, as in the base rule of components.css. */
 const fieldSelector = [
     'input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"],' +

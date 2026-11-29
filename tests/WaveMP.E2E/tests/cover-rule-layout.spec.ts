@@ -13,6 +13,11 @@ import { emptyStorageState } from './helpers/storage'
 test.skip(({ isMobile }) => !isMobile, 'Mobile layout only')
 test.use({ storageState: emptyStorageState, viewport: { width: 390, height: 844 } })
 
+// A heavy group: a test for every shipped theme. They run one after another in one worker, not
+// side by side in all of them, so together they do not take the machine from the tests next to
+// them (see "Tests under load" in the README).
+test.describe.configure({ mode: 'default' })
+
 interface Edges {
     readonly left: number
     readonly right: number

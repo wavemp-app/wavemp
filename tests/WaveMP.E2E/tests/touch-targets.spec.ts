@@ -2,6 +2,7 @@ import { expect, test, type Page } from './helpers/test'
 import { sessionHeaders, send } from '../screenshots/helpers'
 import { shippedThemeTargets, themeProfileName } from '../screenshots/themes'
 import { adminToken, deleteUser, findAlbumId, uniqueSuffix } from './helpers/api'
+import { settledAnimations } from './helpers/motion'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
@@ -11,6 +12,11 @@ import { emptyStorageState } from './helpers/storage'
 
 test.skip(({ isMobile }) => !isMobile, 'Mobile layout only')
 test.use({ storageState: emptyStorageState })
+
+// A heavy group: a test for every shipped theme. They run one after another in one worker, not
+// side by side in all of them, so together they do not take the machine from the tests next to
+// them (see "Tests under load" in the README).
+test.describe.configure({ mode: 'default' })
 
 /** 2.75rem; a little less is rounding. */
 const minimum = 43.5
@@ -22,7 +28,7 @@ const minimum = 43.5
  */
 async function smallTargets(page: Page): Promise<string[]> {
     // Size changes of the theme (transitions) have settled.
-    await page.waitForTimeout(400)
+    await settledAnimations(page)
     return page.evaluate((min) => {
         const selector = [
             'a[href]',

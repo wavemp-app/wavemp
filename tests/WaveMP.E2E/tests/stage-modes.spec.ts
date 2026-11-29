@@ -34,6 +34,11 @@ import { adminStorageState, emptyStorageState } from './helpers/storage'
 // starts Chromium without WebGL: the visualization view shows its hint and draws nothing.
 test.use({ launchOptions: { args: ['--disable-webgl'] } })
 
+// A heavy group: a test for every shipped theme. They run one after another in one worker, not
+// side by side in all of them, so together they do not take the machine from the tests next to
+// them (see "Tests under load" in the README).
+test.describe.configure({ mode: 'default' })
+
 /**
  * How long a test waits for the server to store a view. A busy machine (several workers playing
  * video) can hold the saves of the page back for several seconds.
