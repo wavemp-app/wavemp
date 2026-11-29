@@ -232,13 +232,18 @@ test.describe('remote control', () => {
         await expect(transport(b)).toHaveAttribute('data-state', /^playing\b/)
         await expect.poll(() => position(b)).toBeGreaterThanOrEqual(paused + 1)
         const before = await position(b)
+        const playingSince = Date.now()
         await openPicker(b)
         await otherDevice(b).click()
         await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
         await expect(part(a, 'now-playing-title')).toHaveText('Loose Song')
         const after = await position(a)
+        // The song played on all the time, first on B and then on A, and never faster than the
+        // clock: A goes on where B was, not from the start and not further. The time it played
+        // since is measured, as a busy machine takes its time for the hand-over.
+        const played = (Date.now() - playingSince) / 1000
         expect(after).toBeGreaterThanOrEqual(before - 1)
-        expect(after).toBeLessThanOrEqual(before + 4)
+        expect(after).toBeLessThanOrEqual(before + played + 1)
         await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
         await expect(otherDevice(b)).toHaveAttribute('aria-checked', 'true')
         await closePicker(b)
