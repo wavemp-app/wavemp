@@ -68,6 +68,18 @@ public abstract class LibraryDatabaseTests
     }
 
     /// <summary>
+    /// Updates the statistics of the planner for the whole database, for tests that seed large libraries. Without it
+    /// the plans depend on when the autovacuum last analyzed the tables: statistics taken while the seed was still
+    /// uncommitted count its rows as not live, so the planner expects empty tables, joins them in nested loops and a
+    /// query of a few milliseconds runs into the command timeout.
+    /// </summary>
+    protected async Task AnalyzeAsync()
+    {
+        await using WaveMpDbContext dbContext = _database.CreateDbContext();
+        await dbContext.Database.ExecuteSqlRawAsync("ANALYZE");
+    }
+
+    /// <summary>
     /// A small library with albums of two artists, a compilation, tracks without album and covers:
     /// <list type="bullet">
     /// <item>First Album (Alpha Band, 2001): Opening (Rock, 3:00), Closing (rock, 4:00, video), Duet (Guest Star,

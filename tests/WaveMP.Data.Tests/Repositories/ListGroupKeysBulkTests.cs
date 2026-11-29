@@ -219,5 +219,9 @@ public class ListGroupKeysBulkTests : LibraryDatabaseTests
         }
 
         await SaveAsync(seed);
+
+        // Every test seeds the library again into the emptied tables, so the statistics of the previous test or of
+        // an autovacuum run during the seed would not fit it.
+        await AnalyzeAsync();
     }
 }
