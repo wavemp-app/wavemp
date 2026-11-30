@@ -39,6 +39,22 @@ public class FfmpegCoverArgumentsTests
     }
 
     [Test]
+    public void Build_JpegTarget_WritesAFullRangeJpegWithoutMetadataOrComment()
+    {
+        IReadOnlyList<string> arguments = FfmpegCoverArguments.Build(
+            "png_pipe",
+            [new CoverEncodeTarget(2000, "cover.jpg", Format: CoverEncodeFormat.Jpeg)],
+            80);
+
+        arguments.Skip(10).Should().Equal(
+            "[0:v]split=1[s0]"
+            + ";[s0]scale='min(iw,2000)':'min(ih,2000)':force_original_aspect_ratio=decrease:flags=lanczos"
+            + ",format=yuvj420p[o0]",
+            "-map", "[o0]", "-frames:v", "1", "-map_metadata", "-1", "-c:v", "mjpeg", "-q:v", "2",
+            "-flags:v", "+bitexact", "-f", "mjpeg", "cover.jpg");
+    }
+
+    [Test]
     public void Build_SquareTarget_CropsTheCenterBeforeScaling()
     {
         IReadOnlyList<string> arguments = FfmpegCoverArguments.Build(

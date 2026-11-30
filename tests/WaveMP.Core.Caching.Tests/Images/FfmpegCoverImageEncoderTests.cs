@@ -92,6 +92,22 @@ public class FfmpegCoverImageEncoderTests
     }
 
     [Test]
+    public async Task EncodeAsync_JpegTarget_WritesAJpegWithoutMetadata()
+    {
+        string source = _folder.Combine("tagged.png");
+        await TestMediaGenerator.CreateImageAsync(source, 800, 600);
+        CoverEncodeTarget target = new(500, _folder.Combine("cover.jpg"), Format: CoverEncodeFormat.Jpeg);
+
+        CoverEncodeStatus status = await EncodeAsync(source, "image/png", target);
+
+        status.Should().Be(CoverEncodeStatus.Encoded);
+        byte[] content = await File.ReadAllBytesAsync(target.OutputPath);
+        content.Take(3).Should().Equal(0xFF, 0xD8, 0xFF);
+        System.Text.Encoding.Latin1.GetString(content).Should().NotContain("Lavc");
+        (await ImageProbe.GetSizeAsync(target.OutputPath)).Should().Be((500, 375));
+    }
+
+    [Test]
     public async Task EncodeAsync_Gif_WritesItsFirstFrame()
     {
         string source = _folder.Combine("cover.gif");

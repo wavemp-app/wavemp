@@ -5,13 +5,20 @@ using WaveMP.Core.Library.Covers;
 namespace WaveMP.Core.Caching.Images;
 
 /// <summary>
-/// The arguments of ffmpeg that scale a picture read from standard input to WebP pictures: the input is split once
-/// per target, optionally cropped to a square around its center or to a chosen square section, and scaled to fit into a
-/// square of the target size, keeping the aspect ratio and never enlarging it. Metadata (e.g. EXIF) is not copied.
+/// The arguments of ffmpeg that scale a picture read from standard input to WebP or JPEG pictures: the input is split
+/// once per target, optionally cropped to a square around its center or to a chosen square section, and scaled to fit
+/// into a square of the target size, keeping the aspect ratio and never enlarging it. Metadata (e.g. EXIF) is not
+/// copied, and JPEG pictures carry no comment of the encoder either.
 /// </summary>
 internal static class FfmpegCoverArguments
 {
     private const string SquareCrop = "crop='min(iw,ih)':'min(iw,ih)',";
+
+    /// <summary>
+    /// The quality scale of ffmpeg for JPEG pictures (2 to 31, lower is better): high quality for pictures that are
+    /// kept, e.g. next to the media files.
+    /// </summary>
+    internal const string JpegQuality = "2";
 
     /// <summary>
     /// The demuxer of ffmpeg for a picture format, so that the content decides and never a file extension;
@@ -56,9 +63,14 @@ internal static class FfmpegCoverArguments
             }
 
             filter.Append(CultureInfo.InvariantCulture, $"scale='min(iw,{size})':'min(ih,{size})'");
-            filter.Append(
-                CultureInfo.InvariantCulture,
-                $":force_original_aspect_ratio=decrease:flags=lanczos[o{index}]");
+            filter.Append(":force_original_aspect_ratio=decrease:flags=lanczos");
+            if (targets[index].Format == CoverEncodeFormat.Jpeg)
+            {
+                // JPEG has no transparency and needs full-range YUV.
+                filter.Append(",format=yuvj420p");
+            }
+
+            filter.Append(CultureInfo.InvariantCulture, $"[o{index}]");
         }
 
         List<string> arguments =
@@ -74,11 +86,11 @@ internal static class FfmpegCoverArguments
                 "-map", $"[o{index.ToString(CultureInfo.InvariantCulture)}]",
                 "-frames:v", "1",
                 "-map_metadata", "-1",
-                "-c:v", "libwebp",
-                "-quality", quality.ToString(CultureInfo.InvariantCulture),
-                "-f", "webp",
-                targets[index].OutputPath,
             ]);
+            arguments.AddRange(targets[index].Format == CoverEncodeFormat.Jpeg
+                ? ["-c:v", "mjpeg", "-q:v", JpegQuality, "-flags:v", "+bitexact", "-f", "mjpeg"]
+                : ["-c:v", "libwebp", "-quality", quality.ToString(CultureInfo.InvariantCulture), "-f", "webp"]);
+            arguments.Add(targets[index].OutputPath);
         }
 
         return arguments;

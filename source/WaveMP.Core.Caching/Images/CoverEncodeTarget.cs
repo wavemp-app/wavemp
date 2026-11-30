@@ -1,7 +1,7 @@
 namespace WaveMP.Core.Caching.Images;
 
 /// <summary>
-/// A WebP picture to create from a cover.
+/// A picture to create from a cover.
 /// </summary>
 /// <param name="MaxSize">Largest width and height in pixels; the aspect ratio stays and pictures are never enlarged.
 /// </param>
@@ -10,4 +10,10 @@ namespace WaveMP.Core.Caching.Images;
 /// covers of playlists.</param>
 /// <param name="Crop">Crops the picture to this square section before it is scaled instead of the center square,
 /// e.g. the section an admin chose; implies a square picture.</param>
-public sealed record CoverEncodeTarget(int MaxSize, string OutputPath, bool Square = false, CoverCrop? Crop = null);
+/// <param name="Format">The format of the picture; WebP by default.</param>
+public sealed record CoverEncodeTarget(
+    int MaxSize,
+    string OutputPath,
+    bool Square = false,
+    CoverCrop? Crop = null,
+    CoverEncodeFormat Format = CoverEncodeFormat.WebP);
