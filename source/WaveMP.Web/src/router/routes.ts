@@ -11,6 +11,7 @@ import SettingsView from '@/views/SettingsView.vue'
 import AdminBackupsView from '@/views/admin/AdminBackupsView.vue'
 import AdminThemesView from '@/views/admin/AdminThemesView.vue'
 import AdminCacheView from '@/views/admin/AdminCacheView.vue'
+import AdminServicesView from '@/views/admin/AdminServicesView.vue'
 import AdminChecksView from '@/views/admin/AdminChecksView.vue'
 import AdminJobsView from '@/views/admin/AdminJobsView.vue'
 import AdminFilesView from '@/views/admin/AdminFilesView.vue'
@@ -293,6 +294,12 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             path: '/admin/cache',
             name: 'admin-cache',
             component: AdminCacheView,
+            meta: { admin: true },
+        },
+        {
+            path: '/admin/services',
+            name: 'admin-services',
+            component: AdminServicesView,
             meta: { admin: true },
         },
         {

@@ -1,5 +1,5 @@
 /*
- * Theme "Pinstripe" for WaveMP, theme API version 10 (see THEMING.md).
+ * Theme "Pinstripe" for WaveMP, theme API version 11 (see THEMING.md).
  *
  * A light hi-fi look on fine horizontal pinstripes. The transport bar moves to the top of the
  * window and forms one brushed-metal plate with the header: round gel buttons on the left, a
@@ -1369,6 +1369,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-item'],
 [data-part='backup-item'],
 [data-part='scrobble-item'],
+[data-part='service-item'],
 [data-part='file-selection-item'],
 [data-part='library-issue-item'],
 [data-part='review-item'],
@@ -1415,6 +1416,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='job-name'],
 [data-part='backup-name'],
 [data-part='scrobble-name'],
+[data-part='service-name'],
 [data-part='transcode-title'] {
     color: #1d2126;
 }
@@ -1432,6 +1434,7 @@ a[data-part='breadcrumb-link']:hover {
     [data-part='stat-value'] > *,
     [data-part='backup-meta'] > *,
     [data-part='scrobble-meta'] > *,
+    [data-part='service-meta'] > *,
     [data-part='review-meta'] > *,
     [data-part='review-tags'] > *
 ) {

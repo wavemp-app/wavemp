@@ -30,6 +30,7 @@ const adminPageTitles = {
     'admin-review': 'reviewInbox.title',
     'admin-jobs': 'adminJobs.title',
     'admin-cache': 'adminCache.title',
+    'admin-services': 'services.adminTitle',
     'admin-transcoding': 'adminTranscoding.title',
     'admin-backups': 'adminBackups.title',
     'admin-themes': 'adminThemes.title',
@@ -203,6 +204,7 @@ export function buildBreadcrumb(route: RouteInfo, detailTitle?: string | null): 
         case 'admin-review':
         case 'admin-jobs':
         case 'admin-cache':
+        case 'admin-services':
         case 'admin-transcoding':
         case 'admin-backups':
         case 'admin-themes':

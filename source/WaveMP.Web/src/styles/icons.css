@@ -543,6 +543,14 @@
         --_icon: var(--wmp-icon-upload);
     }
 
+    [data-icon='copy'] {
+        --_icon: var(--wmp-icon-copy);
+    }
+
+    [data-icon='test-service'] {
+        --_icon: var(--wmp-icon-test-service);
+    }
+
     [data-icon='detail-back'] {
         --_icon: var(--wmp-icon-detail-back);
     }

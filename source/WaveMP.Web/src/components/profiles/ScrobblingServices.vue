@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
     ScrobbleServiceObject,
+    ScrobblingTestResultObject,
     type ScrobbleService,
     type ScrobblingService,
 } from '@/api/generated/models'
@@ -18,12 +19,14 @@ import {
     lastFmCallbackRoute,
     listenBrainzTokenUrl,
     scrobbleServicePresentation,
+    scrobbleTestResultKey,
+    testErrorKey,
 } from '@/scrobbling/presentation'
 import { useScrobblingStore } from '@/stores/scrobbling'
 
 /**
- * The scrobbling services of the current profile: the state of each connection with Connect and
- * Disconnect. Last.fm is connected through its web authorization, ListenBrainz with the personal
+ * The scrobbling services of the current profile: the state of each connection with Connect, Test
+ * and Disconnect. Last.fm is connected through its web authorization, ListenBrainz with the personal
  * token of the user.
  */
 const { t } = useI18n()
@@ -33,6 +36,9 @@ const formId = useId()
 
 const busy = ref<ScrobbleService | null>(null)
 const message = ref<{ tone: 'error' | 'success'; text: string } | null>(null)
+const result = ref<{ service: ScrobbleService; tone: 'error' | 'success'; text: string } | null>(
+    null,
+)
 const tokenOpen = ref(false)
 const token = ref('')
 const tokenError = ref<string | undefined>(undefined)
@@ -43,6 +49,7 @@ function nameOf(item: ScrobblingService): string {
 
 function connect(item: ScrobblingService): void {
     message.value = null
+    result.value = null
     if (item.service === ScrobbleServiceObject.LastFm) {
         if (!item.authorizationUrl) {
             message.value = { tone: 'error', text: t('scrobbling.errors.notConfigured') }
@@ -98,6 +105,7 @@ async function disconnect(item: ScrobblingService): Promise<void> {
 
     busy.value = item.service
     message.value = null
+    result.value = null
     try {
         await scrobbling.disconnect(item.service)
         message.value = {
@@ -106,6 +114,29 @@ async function disconnect(item: ScrobblingService): Promise<void> {
         }
     } catch {
         message.value = { tone: 'error', text: t('scrobbling.errors.disconnectFailed') }
+    } finally {
+        busy.value = null
+    }
+}
+
+async function test(item: ScrobblingService): Promise<void> {
+    if (busy.value || !item.service) {
+        return
+    }
+
+    const service = item.service
+    busy.value = service
+    message.value = null
+    result.value = null
+    try {
+        const tested = await scrobbling.test(service)
+        result.value = {
+            service,
+            tone: tested === ScrobblingTestResultObject.Working ? 'success' : 'error',
+            text: t(scrobbleTestResultKey(tested), { service: nameOf(item) }),
+        }
+    } catch (failure) {
+        result.value = { service, tone: 'error', text: t(testErrorKey(failure)) }
     } finally {
         busy.value = null
     }
@@ -132,6 +163,8 @@ onMounted(() => {
         :disabled="scrobbling.status !== 'ready'"
         @connect="connect"
         @disconnect="disconnect"
+        :result="result"
+        @test="test"
     />
     <BaseDialog
         v-model:open="tokenOpen"

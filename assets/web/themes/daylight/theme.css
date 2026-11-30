@@ -1,5 +1,5 @@
 /*
- * Theme "Daylight" for WaveMP, theme API version 10 (see THEMING.md).
+ * Theme "Daylight" for WaveMP, theme API version 11 (see THEMING.md).
  *
  * A light glass media library, seen in daylight. On the desktop the window reads like a calm
  * library: the header is a frosted breadcrumb bar with two touching round glass buttons for back
@@ -666,6 +666,7 @@ a[data-part='breadcrumb-link']:hover {
     [data-part='transcode-item'],
     [data-part='backup-item'],
     [data-part='scrobble-item'],
+    [data-part='service-item'],
     [data-part='file-selection-item'],
     [data-part='library-issue-item'],
     [data-part='review-item'],
@@ -704,6 +705,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='user-name'],
 [data-part='source-name'],
 [data-part='transcode-title'],
+[data-part='service-name'],
 [data-part='scrobble-name'] {
     color: var(--daylight-ink);
 }
@@ -725,6 +727,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='stat-value'],
         [data-part='backup-meta'],
         [data-part='scrobble-meta'],
+        [data-part='service-meta'],
         [data-part='review-meta'],
         [data-part='review-tags'],
         [data-part='file-selection-info'],

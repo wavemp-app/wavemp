@@ -116,6 +116,7 @@ describe('createRoutes', () => {
             ['/admin/files/track-1', 'admin-track-files'],
             ['/admin/jobs', 'admin-jobs'],
             ['/admin/cache', 'admin-cache'],
+            ['/admin/services', 'admin-services'],
             ['/admin/transcoding', 'admin-transcoding'],
             ['/admin/backups', 'admin-backups'],
             ['/admin/users', 'admin-users'],

@@ -972,7 +972,7 @@
     "lastScrobbled": "Last song sent {time}",
     "queued": "Waiting to be sent: {count}",
     "authorizationFailedHint": "The service no longer accepts the access of WaveMP. Connect it again; songs that are waiting are sent afterwards.",
-    "unavailableHint": "Last.fm needs an API account on the server (LASTFM_API_KEY and LASTFM_SHARED_SECRET). Ask the administrator of this server.",
+    "unavailableHint": "Last.fm needs an API account on the server. An administrator adds it under Services and keys in the administration.",
     "connect": "Connect {service}",
     "reconnect": "Connect {service} again",
     "disconnect": "Disconnect {service}",
@@ -996,7 +996,140 @@
       "notConfigured": "Last.fm is not set up on this server.",
       "connectFailed": "The service could not be connected.",
       "disconnectFailed": "The service could not be disconnected.",
-      "lastFmCanceled": "Last.fm did not allow the access. Nothing was connected."
+      "lastFmCanceled": "Last.fm did not allow the access. Nothing was connected.",
+      "notConnected": "This service is not connected.",
+      "testFailed": "The connection could not be tested."
+    },
+    "guideTitle": "How to connect",
+    "test": "Test {service}",
+    "guides": {
+      "lastFm": {
+        "enables": "Sends the songs you listen to to your Last.fm profile, for your statistics and recommendations there.",
+        "without": "Without a connection, nothing is sent to Last.fm. Your plays still count in WaveMP.",
+        "steps": {
+          "account": "You need a Last.fm account. Create one for free if you have none.",
+          "connect": "Select Connect Last.fm. Last.fm opens in this window.",
+          "allow": "Sign in at Last.fm and select \"Yes, allow access\". Last.fm sends you back to WaveMP.",
+          "test": "Select Test Last.fm to check the connection at any time.",
+          "revoke": "To end the access at Last.fm itself, remove WaveMP from your applications there."
+        },
+        "links": {
+          "join": "Create a Last.fm account",
+          "applications": "Your applications at Last.fm"
+        }
+      },
+      "listenBrainz": {
+        "enables": "Sends the songs you listen to to your ListenBrainz profile.",
+        "without": "Without a connection, nothing is sent to ListenBrainz. Your plays still count in WaveMP.",
+        "steps": {
+          "account": "Sign in at ListenBrainz with your MusicBrainz account, or create one for free.",
+          "token": "Open the settings of ListenBrainz and copy your user token.",
+          "connect": "Select Connect ListenBrainz, paste the token and select Connect.",
+          "test": "Select Test ListenBrainz to check the connection at any time."
+        },
+        "links": {
+          "login": "Sign in at ListenBrainz",
+          "settings": "Open ListenBrainz settings"
+        }
+      }
+    },
+    "results": {
+      "working": "The connection with {service} works.",
+      "rejected": "{service} no longer accepts the access of WaveMP. Connect it again.",
+      "unavailable": "{service} cannot be reached right now. Please try again later.",
+      "unreadable": "The access to {service} can no longer be read on this server. Connect it again."
+    }
+  },
+  "services": {
+    "adminTitle": "Services and keys",
+    "adminHint": "Keys of external services that this server uses for every profile. Each key comes from your own account at the service. WaveMP keeps them encrypted and never shows them again; a profile connects its own accounts in its settings.",
+    "libraryHint": "Keys of external services such as fanart.tv and the API account of Last.fm, each with what it enables, a short guide and a test.",
+    "open": "Open services and keys",
+    "list": "External services",
+    "formLabel": "Keys of {service}",
+    "loadError": "The services could not be loaded.",
+    "testedAt": "Tested {time}",
+    "source": {
+      "environment": "Set by {names}"
+    },
+    "states": {
+      "notSet": "Not set",
+      "notTested": "Not tested",
+      "working": "Working",
+      "failed": "Failed"
+    },
+    "hints": {
+      "notSet": "No key is saved. Follow the guide below to get one.",
+      "notTested": "A key is saved but was not tested yet. Select Test to check it.",
+      "working": "The service accepted the key at the last test.",
+      "rejected": "The service did not accept the key. Check it at the service and save it again.",
+      "unavailable": "The service could not be reached at the last test. The key is kept; try again later.",
+      "unreadable": "The saved key can no longer be read, for example after the keys folder under /data was lost. Enter it again."
+    },
+    "fields": {
+      "apiKey": "API key",
+      "sharedSecret": "Shared secret",
+      "saved": "Saved",
+      "keepHint": "Leave empty to keep the saved value."
+    },
+    "guide": {
+      "title": "How to get the key",
+      "copy": "Copy {name}",
+      "copied": "Copied.",
+      "copyFailed": "Copying is not possible here. Select the address and copy it by hand."
+    },
+    "actions": {
+      "save": "Save",
+      "test": "Test",
+      "remove": "Remove key"
+    },
+    "results": {
+      "saved": "The key of {service} was saved. Select Test to check it.",
+      "removed": "The key of {service} was removed.",
+      "working": "{service} accepted the key.",
+      "rejected": "{service} did not accept the key. Check it and save it again.",
+      "unavailable": "{service} cannot be reached right now. The key is kept; try again later.",
+      "unreadable": "The saved key of {service} can no longer be read. Enter it again."
+    },
+    "errors": {
+      "required": "Please enter this value.",
+      "format": "Enter 1 to {max} letters (A to Z) or digits.",
+      "nothingTyped": "Enter a new key to replace the saved one.",
+      "setByEnvironment": "This key is set by an environment variable of the server and can only be changed there.",
+      "notSet": "No key is saved.",
+      "saveFailed": "The key could not be saved.",
+      "removeFailed": "The key could not be removed.",
+      "testFailed": "The key could not be tested."
+    },
+    "fanartTv": {
+      "name": "fanart.tv",
+      "enables": "Adds the pictures of fanart.tv to the search for artist pictures in the dialog of an artist.",
+      "without": "Without a key, only Wikimedia Commons is searched.",
+      "steps": {
+        "account": "Sign in at fanart.tv, or create a free account. The page about API keys explains where your personal key is.",
+        "copy": "Open your profile at fanart.tv, copy your personal API key and enter it below as API key. Select Save.",
+        "test": "Select Test. The lookup also needs \"Find artist pictures online\" in the library settings."
+      },
+      "links": {
+        "key": "About API keys at fanart.tv"
+      }
+    },
+    "lastFm": {
+      "name": "Last.fm",
+      "enables": "Lets every profile connect its own Last.fm account in its settings and send the songs it listens to.",
+      "without": "Without an API account, profiles cannot connect Last.fm. ListenBrainz works without it.",
+      "callback": "Callback URL",
+      "steps": {
+        "create": "Sign in at Last.fm and open the page that creates an API account.",
+        "name": "Enter a name that your listeners recognize, for example \"WaveMP at home\", and your email address as contact.",
+        "callback": "Enter this address as Callback URL. Last.fm sends a profile back to it after it allowed WaveMP.",
+        "copy": "Submit the form. Copy the API key and the shared secret that Last.fm shows into the fields below and select Save. Your API accounts stay listed at Last.fm.",
+        "test": "Select Test. After that, every profile can connect its account in its settings."
+      },
+      "links": {
+        "create": "Create an API account at Last.fm",
+        "accounts": "Your API accounts at Last.fm"
+      }
     }
   },
   "subsonic": {
@@ -2419,23 +2552,13 @@
     "title": "Artist pictures online",
     "enabled": "Find artist pictures online",
     "enabledHint": "Admins can look up pictures of artists on Wikimedia Commons and fanart.tv in the dialog of an artist. While this is off, WaveMP sends no request for artist pictures to any service.",
-    "key": "fanart.tv API key",
-    "keyHint": "Optional. Your personal key from fanart.tv; without it only Wikimedia Commons is searched. The key is never shown again.",
-    "keySaved": "Key saved",
-    "keyState": {
-      "saved": "A key is saved.",
-      "missing": "No key saved."
-    },
-    "removeKey": "Remove key",
-    "keyRemoved": "The key was removed.",
     "privacy": "The lookup sends the name of the artist to MusicBrainz and the MusicBrainz id of the artist to Wikidata, Wikimedia Commons and, with a key, fanart.tv. Pictures are loaded through WaveMP, never by the browsers of the viewers.",
     "save": "Save",
     "saved": "The settings of the artist pictures were saved.",
     "saveError": "The settings could not be saved.",
     "loadError": "The settings of the artist pictures could not be loaded.",
-    "errors": {
-      "key": "Enter the key as 1 to 64 letters (A to Z) or digits."
-    }
+    "keyMoved": "The optional key of fanart.tv is set under Services and keys.",
+    "openServices": "Open the services"
   },
   "artistAliases": {
     "open": "Aliases",

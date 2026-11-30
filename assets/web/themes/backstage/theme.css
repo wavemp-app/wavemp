@@ -1,5 +1,5 @@
 /*
- * Theme "Backstage" for WaveMP, theme API version 10 (see THEMING.md).
+ * Theme "Backstage" for WaveMP, theme API version 11 (see THEMING.md).
  *
  * A dark streaming room: the app is a near-black frame, and the library and the page lie in it as
  * two dark gray panels with rounded corners. One bright green carries every action and state: the
@@ -842,6 +842,11 @@ a[data-part='breadcrumb-link']:hover {
     text-decoration: underline;
 }
 
+/* Within the steps of a guide a link stands in running text, so it keeps its line. */
+[data-part='guide-step'] > [data-part='link'] {
+    text-decoration: underline;
+}
+
 /* --- Sidebar ---------------------------------------------------------------------------------- */
 
 [data-part='sidebar'] {
@@ -1510,6 +1515,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcode-item'],
         [data-part='backup-item'],
         [data-part='scrobble-item'],
+        [data-part='service-item'],
         [data-part='user-item'],
         [data-part='source-item'],
         [data-part='file-item'],

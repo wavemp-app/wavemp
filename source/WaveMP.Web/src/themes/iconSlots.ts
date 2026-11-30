@@ -158,6 +158,8 @@ export const iconSlots = {
     'forget-lyrics-lookup': { file: regular('arrow-counter-clockwise'), area: 'general' },
     'search-online': { file: regular('globe-simple'), area: 'general' },
     upload: { file: regular('upload-simple'), area: 'general' },
+    copy: { file: regular('copy'), area: 'general' },
+    'test-service': { file: regular('plugs-connected'), area: 'general' },
     'detail-back': { file: regular('arrow-left'), area: 'general' },
     'review-done': { file: regular('check-circle'), area: 'general' },
     'review-skip': { file: regular('skip-forward'), area: 'general' },

@@ -123,10 +123,14 @@ describe('AdminLibraryView', () => {
                 'Settings',
                 'File layout',
                 'Lyrics lookup',
+                'Services and keys',
                 'Online search for album info',
                 'Artist pictures online',
             ],
         )
+        expect(
+            wrapper.get('[data-item="services"] a[data-item="open-services"]').attributes('href'),
+        ).toBe('/admin/services')
         expect(wrapper.get('[data-part="scan-status"]').attributes('data-state')).toBe('idle')
         expect(wrapper.find('[data-part="stat-list"]').exists()).toBe(true)
         expect(wrapper.findAll('[data-part="run-item"]')).toHaveLength(1)

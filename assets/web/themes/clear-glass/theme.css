@@ -1,5 +1,5 @@
 /*
- * Theme "Clear Glass" for WaveMP, theme API version 10 (see THEMING.md).
+ * Theme "Clear Glass" for WaveMP, theme API version 11 (see THEMING.md).
  *
  * Thick, clear glass floating over light. Behind the app lies a field of light with soft caustic
  * filaments around two pools of light, washed with the color of the current cover
@@ -1115,6 +1115,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-meta'] > [data-part='badge'],
 [data-part='backup-meta'] > [data-part='badge'],
 [data-part='scrobble-meta'] > [data-part='badge'],
+[data-part='service-meta'] > [data-part='badge'],
 [data-part='stat-value'] > [data-part='badge'],
 [data-part='review-meta'] > [data-part='badge'],
 [data-part='review-tags'] > [data-part='badge'],
@@ -1141,6 +1142,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcode-meta'],
         [data-part='backup-meta'],
         [data-part='scrobble-meta'],
+        [data-part='service-meta'],
         [data-part='stat-value'],
         [data-part='review-meta'],
         [data-part='review-tags']
@@ -2536,6 +2538,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='user-item'],
 [data-part='source-item'],
 [data-part='scrobble-item'],
+[data-part='service-item'],
 [data-part='file-item'],
 [data-part='file-selection-item'],
 [data-part='library-issue-item'],
@@ -2567,6 +2570,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='user-item'],
         [data-part='source-item'],
         [data-part='scrobble-item'],
+        [data-part='service-item'],
         [data-part='file-item'],
         [data-part='file-selection-item'],
         [data-part='library-issue-item'],
@@ -2619,6 +2623,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-title'],
 [data-part='backup-name'],
 [data-part='scrobble-name'],
+[data-part='service-name'],
 [data-part='file-selection-title'],
 [data-part='library-issue-title'],
 [data-part='review-title'] {

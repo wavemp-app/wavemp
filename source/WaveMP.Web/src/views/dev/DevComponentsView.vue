@@ -20,6 +20,7 @@ import type {
     Scan,
     ScanIssue,
     ScrobblingService,
+    ServiceKey,
     Theme,
     TranscodeJob,
     TranscodingStatus,
@@ -136,6 +137,7 @@ import ProfileSelect from '@/components/profiles/ProfileSelect.vue'
 import ProfileSummary from '@/components/profiles/ProfileSummary.vue'
 import KnownDeviceList from '@/components/profiles/KnownDeviceList.vue'
 import ScrobbleList from '@/components/profiles/ScrobbleList.vue'
+import ServiceKeyItem from '@/components/services/ServiceKeyItem.vue'
 import RecapExport from '@/components/recaps/RecapExport.vue'
 import RecapNav from '@/components/recaps/RecapNav.vue'
 import RecapPeriodPicker from '@/components/recaps/RecapPeriodPicker.vue'
@@ -1092,6 +1094,34 @@ const sampleBackupJob: Job = {
         errorCode: 'backup.pg_dump_unavailable',
     },
 }
+const sampleServiceKeys: ServiceKey[] = [
+    {
+        service: 'FanartTv',
+        status: 'Failed',
+        failure: 'Rejected',
+        source: 'Settings',
+        fields: [{ field: 'ApiKey', isSet: true, maxLength: 64 }],
+        testedAt: new Date('2026-11-30T10:00:00Z'),
+    },
+    {
+        service: 'LastFm',
+        status: 'Working',
+        source: 'Environment',
+        fields: [
+            { field: 'ApiKey', isSet: true, maxLength: 64, environmentVariable: 'LASTFM_API_KEY' },
+            {
+                field: 'SharedSecret',
+                isSet: true,
+                maxLength: 64,
+                environmentVariable: 'LASTFM_SHARED_SECRET',
+            },
+        ],
+    },
+]
+const sampleGuideValues = {
+    'last-fm-callback': 'https://music.example/settings/scrobbling/last-fm',
+}
+
 const sampleScrobbleServices: ScrobblingService[] = [
     {
         service: 'LastFm',
@@ -2127,6 +2157,19 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     <h2 data-part="section-title">{{ t('scrobbling.title') }}</h2>
                     <ScrobbleList :services="sampleScrobbleServices" busy="LastFm" />
                     <ScrobbleList :services="[]" />
+                </section>
+                <section data-part="section" data-item="services">
+                    <h2 data-part="section-title">{{ t('services.adminTitle') }}</h2>
+                    <ul data-part="service-list" :aria-label="t('services.list')">
+                        <ServiceKeyItem
+                            v-for="key in sampleServiceKeys"
+                            :key="key.service ?? ''"
+                            :service="key.service ?? 'FanartTv'"
+                            :service-key="key"
+                            :values="sampleGuideValues"
+                        />
+                        <ServiceKeyItem service="FanartTv" />
+                    </ul>
                 </section>
                 <section data-part="section" data-item="devices">
                     <h2 data-part="section-title">{{ t('devices.settings.title') }}</h2>

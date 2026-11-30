@@ -35,12 +35,13 @@ const items: readonly AdminNavItem[] = [
 ]
 
 // The page of a song belongs to the file selection or to the review inbox, the editor of an own
-// album to the organization.
+// album to the organization, the settings of services to the library (its online services).
 const parentPages: Readonly<Record<string, string>> = {
     'admin-track-files': 'admin-files',
     'admin-review-track': 'admin-review',
     'admin-own-album': 'admin-organize',
     'admin-own-album-new': 'admin-organize',
+    'admin-services': 'admin-library',
 }
 const active = computed(() =>
     typeof route.name === 'string' ? (parentPages[route.name] ?? route.name) : route.name,

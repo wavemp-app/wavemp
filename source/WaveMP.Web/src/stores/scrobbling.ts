@@ -1,7 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import type { ScrobbleService, ScrobblingService } from '@/api/generated/models'
+import type {
+    ScrobbleService,
+    ScrobblingService,
+    ScrobblingTestResult,
+} from '@/api/generated/models'
 
 export type ScrobblingLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -53,5 +57,15 @@ export const useScrobblingStore = defineStore('scrobbling', () => {
         await load()
     }
 
-    return { services, status, load, connect, disconnect }
+    /**
+     * Asks the service whether it still accepts the connection; the state of the service follows
+     * the answer (a revoked access is marked, an accepted one is active again).
+     */
+    async function test(service: ScrobbleService): Promise<ScrobblingTestResult | undefined> {
+        const result = await apiClient.api.v1.me.scrobbling.byService(service).tests.post()
+        replace(result?.service ?? undefined)
+        return result?.result ?? undefined
+    }
+
+    return { services, status, load, connect, disconnect, test }
 })

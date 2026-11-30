@@ -3,6 +3,7 @@ import { onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import ArtistPictureSettingsForm from '@/components/admin/ArtistPictureSettingsForm.vue'
+import BaseLink from '@/components/base/BaseLink.vue'
 import LibrarySettingsForm from '@/components/admin/LibrarySettingsForm.vue'
 import LyricsLookupPanel from '@/components/admin/LyricsLookupPanel.vue'
 import MediaSourcesPanel from '@/components/admin/MediaSourcesPanel.vue'
@@ -34,6 +35,7 @@ const layoutTitleId = useId()
 const onlineTitleId = useId()
 const artistPicturesTitleId = useId()
 const lyricsLookupsTitleId = useId()
+const servicesTitleId = useId()
 
 const polling = usePolling(refresh, 1000)
 
@@ -162,6 +164,15 @@ onMounted(async () => {
                 {{ t('lyricsLookups.title') }}
             </h2>
             <LyricsLookupPanel />
+        </section>
+        <section data-part="section" data-item="services" :aria-labelledby="servicesTitleId">
+            <h2 :id="servicesTitleId" data-part="section-title">{{ t('services.adminTitle') }}</h2>
+            <p data-part="form-note">
+                {{ t('services.libraryHint') }}
+                <BaseLink :to="{ name: 'admin-services' }" data-item="open-services">{{
+                    t('services.open')
+                }}</BaseLink>
+            </p>
         </section>
         <section data-part="section" data-item="online-metadata" :aria-labelledby="onlineTitleId">
             <h2 :id="onlineTitleId" data-part="section-title">

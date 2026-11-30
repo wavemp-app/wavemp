@@ -3,7 +3,7 @@
 // sync. Changing or removing an existing part increases the version, adding a new part does not.
 
 /** Version of the theme API (data-theme-api on <html>). */
-export const themeApiVersion = 10
+export const themeApiVersion = 11
 
 export const parts = [
     // App
@@ -450,6 +450,20 @@ export const parts = [
     'scrobble-name',
     'scrobble-meta',
     'scrobble-actions',
+
+    // Settings of services of the administration and the guides of services
+    'service-list',
+    'service-item',
+    'service-info',
+    'service-name',
+    'service-meta',
+    'service-summary',
+    'service-actions',
+    'guide-steps',
+    'guide-step',
+    'guide-value',
+    'guide-value-text',
+
     'file-selection-filters',
     'file-selection-list',
     'file-selection-item',

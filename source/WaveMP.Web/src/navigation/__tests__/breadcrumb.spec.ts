@@ -53,6 +53,7 @@ describe('buildBreadcrumb', () => {
             'admin-library',
             'admin-jobs',
             'admin-cache',
+            'admin-services',
             'admin-transcoding',
             'admin-backups',
             'admin-users',

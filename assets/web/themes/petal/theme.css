@@ -1,5 +1,5 @@
 /*
- * Theme "Petal" for WaveMP, theme API version 10 (see THEMING.md).
+ * Theme "Petal" for WaveMP, theme API version 11 (see THEMING.md).
  *
  * A bright, calm music room: large artwork with soft shadows on clean white pages, a sidebar of
  * frosted glass over a quiet wash of rose and lilac, and one red-pink for everything that plays or
@@ -889,6 +889,11 @@ a[data-part='breadcrumb-link']:hover {
     text-decoration: underline;
 }
 
+/* Within the steps of a guide a link stands in running text, so it keeps its line. */
+[data-part='guide-step'] > [data-part='link'] {
+    text-decoration: underline;
+}
+
 /* --- Sidebar ---------------------------------------------------------------------------------- */
 
 [data-part='sidebar'] {
@@ -1552,6 +1557,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcode-item'],
         [data-part='backup-item'],
         [data-part='scrobble-item'],
+        [data-part='service-item'],
         [data-part='user-item'],
         [data-part='source-item'],
         [data-part='file-item'],

@@ -972,7 +972,7 @@
     "lastScrobbled": "Zuletzt gesendet {time}",
     "queued": "Warten auf das Senden: {count}",
     "authorizationFailedHint": "Der Dienst akzeptiert den Zugriff von WaveMP nicht mehr. Verbinde ihn erneut; wartende Songs werden danach gesendet.",
-    "unavailableHint": "Last.fm braucht ein API-Konto auf dem Server (LASTFM_API_KEY und LASTFM_SHARED_SECRET). Frag den Administrator dieses Servers.",
+    "unavailableHint": "Last.fm braucht ein API-Konto auf dem Server. Ein Administrator trägt es unter Dienste und Schlüssel in der Administration ein.",
     "connect": "{service} verbinden",
     "reconnect": "{service} erneut verbinden",
     "disconnect": "{service} trennen",
@@ -996,7 +996,140 @@
       "notConfigured": "Last.fm ist auf diesem Server nicht eingerichtet.",
       "connectFailed": "Der Dienst konnte nicht verbunden werden.",
       "disconnectFailed": "Der Dienst konnte nicht getrennt werden.",
-      "lastFmCanceled": "Last.fm hat den Zugriff nicht erlaubt. Es wurde nichts verbunden."
+      "lastFmCanceled": "Last.fm hat den Zugriff nicht erlaubt. Es wurde nichts verbunden.",
+      "notConnected": "Dieser Dienst ist nicht verbunden.",
+      "testFailed": "Die Verbindung konnte nicht getestet werden."
+    },
+    "guideTitle": "So verbindest du den Dienst",
+    "test": "{service} testen",
+    "guides": {
+      "lastFm": {
+        "enables": "Sendet die Songs, die du hörst, an dein Last.fm-Profil, für deine Statistiken und Empfehlungen dort.",
+        "without": "Ohne Verbindung wird nichts an Last.fm gesendet. Deine Wiedergaben zählen in WaveMP trotzdem.",
+        "steps": {
+          "account": "Du brauchst ein Last.fm-Konto. Leg kostenlos eines an, falls du noch keines hast.",
+          "connect": "Wähle Last.fm verbinden. Last.fm öffnet sich in diesem Fenster.",
+          "allow": "Melde dich bei Last.fm an und wähle \"Yes, allow access\". Last.fm schickt dich zurück zu WaveMP.",
+          "test": "Mit Last.fm testen prüfst du die Verbindung jederzeit.",
+          "revoke": "Um den Zugriff bei Last.fm selbst zu beenden, entferne WaveMP dort aus deinen Anwendungen."
+        },
+        "links": {
+          "join": "Last.fm-Konto anlegen",
+          "applications": "Deine Anwendungen bei Last.fm"
+        }
+      },
+      "listenBrainz": {
+        "enables": "Sendet die Songs, die du hörst, an dein ListenBrainz-Profil.",
+        "without": "Ohne Verbindung wird nichts an ListenBrainz gesendet. Deine Wiedergaben zählen in WaveMP trotzdem.",
+        "steps": {
+          "account": "Melde dich bei ListenBrainz mit deinem MusicBrainz-Konto an oder lege kostenlos eines an.",
+          "token": "Öffne die Einstellungen von ListenBrainz und kopiere deinen User Token.",
+          "connect": "Wähle ListenBrainz verbinden, füge den Token ein und wähle Verbinden.",
+          "test": "Mit ListenBrainz testen prüfst du die Verbindung jederzeit."
+        },
+        "links": {
+          "login": "Bei ListenBrainz anmelden",
+          "settings": "ListenBrainz-Einstellungen öffnen"
+        }
+      }
+    },
+    "results": {
+      "working": "Die Verbindung mit {service} funktioniert.",
+      "rejected": "{service} nimmt den Zugriff von WaveMP nicht mehr an. Verbinde den Dienst erneut.",
+      "unavailable": "{service} ist gerade nicht erreichbar. Bitte versuch es später noch einmal.",
+      "unreadable": "Der Zugriff auf {service} lässt sich auf diesem Server nicht mehr lesen. Verbinde den Dienst erneut."
+    }
+  },
+  "services": {
+    "adminTitle": "Dienste und Schlüssel",
+    "adminHint": "Schlüssel externer Dienste, die dieser Server für alle Profile nutzt. Jeder Schlüssel stammt aus deinem eigenen Konto beim Dienst. WaveMP speichert sie verschlüsselt und zeigt sie nie wieder an; ein Profil verbindet seine eigenen Konten in seinen Einstellungen.",
+    "libraryHint": "Schlüssel externer Dienste wie fanart.tv und das API-Konto von Last.fm, jeweils mit dem, was sie ermöglichen, einer kurzen Anleitung und einem Test.",
+    "open": "Dienste und Schlüssel öffnen",
+    "list": "Externe Dienste",
+    "formLabel": "Schlüssel von {service}",
+    "loadError": "Die Dienste konnten nicht geladen werden.",
+    "testedAt": "Getestet {time}",
+    "source": {
+      "environment": "Gesetzt über {names}"
+    },
+    "states": {
+      "notSet": "Nicht gesetzt",
+      "notTested": "Nicht getestet",
+      "working": "Funktioniert",
+      "failed": "Fehlgeschlagen"
+    },
+    "hints": {
+      "notSet": "Es ist kein Schlüssel gespeichert. Die Anleitung unten zeigt, wie du einen bekommst.",
+      "notTested": "Ein Schlüssel ist gespeichert, wurde aber noch nicht getestet. Wähle Testen, um ihn zu prüfen.",
+      "working": "Der Dienst hat den Schlüssel beim letzten Test angenommen.",
+      "rejected": "Der Dienst hat den Schlüssel nicht angenommen. Prüfe ihn beim Dienst und speichere ihn erneut.",
+      "unavailable": "Der Dienst war beim letzten Test nicht erreichbar. Der Schlüssel bleibt gespeichert; versuch es später noch einmal.",
+      "unreadable": "Der gespeicherte Schlüssel lässt sich nicht mehr lesen, zum Beispiel weil der Schlüsselordner unter /data verloren ging. Gib ihn erneut ein."
+    },
+    "fields": {
+      "apiKey": "API-Schlüssel",
+      "sharedSecret": "Shared Secret",
+      "saved": "Gespeichert",
+      "keepHint": "Leer lassen, um den gespeicherten Wert zu behalten."
+    },
+    "guide": {
+      "title": "So bekommst du den Schlüssel",
+      "copy": "{name} kopieren",
+      "copied": "Kopiert.",
+      "copyFailed": "Kopieren ist hier nicht möglich. Markiere die Adresse und kopiere sie von Hand."
+    },
+    "actions": {
+      "save": "Speichern",
+      "test": "Testen",
+      "remove": "Schlüssel entfernen"
+    },
+    "results": {
+      "saved": "Der Schlüssel von {service} wurde gespeichert. Wähle Testen, um ihn zu prüfen.",
+      "removed": "Der Schlüssel von {service} wurde entfernt.",
+      "working": "{service} hat den Schlüssel angenommen.",
+      "rejected": "{service} hat den Schlüssel nicht angenommen. Prüfe ihn und speichere ihn erneut.",
+      "unavailable": "{service} ist gerade nicht erreichbar. Der Schlüssel bleibt gespeichert; versuch es später noch einmal.",
+      "unreadable": "Der gespeicherte Schlüssel von {service} lässt sich nicht mehr lesen. Gib ihn erneut ein."
+    },
+    "errors": {
+      "required": "Bitte gib diesen Wert ein.",
+      "format": "Gib 1 bis {max} Buchstaben (A bis Z) oder Ziffern ein.",
+      "nothingTyped": "Gib einen neuen Schlüssel ein, der den gespeicherten ersetzt.",
+      "setByEnvironment": "Dieser Schlüssel ist über eine Umgebungsvariable des Servers gesetzt und lässt sich nur dort ändern.",
+      "notSet": "Es ist kein Schlüssel gespeichert.",
+      "saveFailed": "Der Schlüssel konnte nicht gespeichert werden.",
+      "removeFailed": "Der Schlüssel konnte nicht entfernt werden.",
+      "testFailed": "Der Schlüssel konnte nicht getestet werden."
+    },
+    "fanartTv": {
+      "name": "fanart.tv",
+      "enables": "Nimmt die Bilder von fanart.tv in die Suche nach Künstlerbildern im Dialog eines Künstlers auf.",
+      "without": "Ohne Schlüssel wird nur Wikimedia Commons durchsucht.",
+      "steps": {
+        "account": "Melde dich bei fanart.tv an oder lege ein kostenloses Konto an. Die Seite zu den API-Schlüsseln erklärt, wo dein persönlicher Schlüssel steht.",
+        "copy": "Öffne dein Profil bei fanart.tv, kopiere deinen persönlichen API-Schlüssel und trag ihn unten als API-Schlüssel ein. Wähle Speichern.",
+        "test": "Wähle Testen. Die Suche braucht zusätzlich \"Künstlerbilder online suchen\" in den Einstellungen der Bibliothek."
+      },
+      "links": {
+        "key": "API-Schlüssel bei fanart.tv"
+      }
+    },
+    "lastFm": {
+      "name": "Last.fm",
+      "enables": "Damit kann jedes Profil in seinen Einstellungen sein eigenes Last.fm-Konto verbinden und die gehörten Songs senden.",
+      "without": "Ohne API-Konto können Profile Last.fm nicht verbinden. ListenBrainz funktioniert auch ohne.",
+      "callback": "Callback-URL",
+      "steps": {
+        "create": "Melde dich bei Last.fm an und öffne die Seite, die ein API-Konto anlegt.",
+        "name": "Gib einen Namen ein, den deine Hörer wiedererkennen, zum Beispiel \"WaveMP zu Hause\", und deine E-Mail-Adresse als Kontakt.",
+        "callback": "Trag diese Adresse als Callback-URL ein. Last.fm schickt ein Profil dorthin zurück, nachdem es WaveMP erlaubt hat.",
+        "copy": "Schick das Formular ab. Kopiere den API-Schlüssel und das Shared Secret, die Last.fm anzeigt, in die Felder unten und wähle Speichern. Deine API-Konten bleiben bei Last.fm aufgelistet.",
+        "test": "Wähle Testen. Danach kann jedes Profil sein Konto in seinen Einstellungen verbinden."
+      },
+      "links": {
+        "create": "API-Konto bei Last.fm anlegen",
+        "accounts": "Deine API-Konten bei Last.fm"
+      }
     }
   },
   "subsonic": {
@@ -2419,23 +2552,13 @@
     "title": "Künstlerbilder online",
     "enabled": "Künstlerbilder online suchen",
     "enabledHint": "Admins können im Dialog eines Künstlers Bilder auf Wikimedia Commons und fanart.tv suchen. Solange das aus ist, sendet WaveMP für Künstlerbilder keine Anfragen an irgendeinen Dienst.",
-    "key": "API-Schlüssel von fanart.tv",
-    "keyHint": "Optional. Dein persönlicher Schlüssel von fanart.tv; ohne ihn wird nur Wikimedia Commons durchsucht. Der Schlüssel wird nie wieder angezeigt.",
-    "keySaved": "Schlüssel gespeichert",
-    "keyState": {
-      "saved": "Ein Schlüssel ist gespeichert.",
-      "missing": "Kein Schlüssel gespeichert."
-    },
-    "removeKey": "Schlüssel entfernen",
-    "keyRemoved": "Der Schlüssel wurde entfernt.",
     "privacy": "Die Suche sendet den Namen des Künstlers an MusicBrainz und seine MusicBrainz-ID an Wikidata, Wikimedia Commons und, mit einem Schlüssel, fanart.tv. Bilder werden über WaveMP geladen, nie von den Browsern der Zuschauer.",
     "save": "Speichern",
     "saved": "Die Einstellungen der Künstlerbilder wurden gespeichert.",
     "saveError": "Die Einstellungen konnten nicht gespeichert werden.",
     "loadError": "Die Einstellungen der Künstlerbilder konnten nicht geladen werden.",
-    "errors": {
-      "key": "Gib den Schlüssel als 1 bis 64 Buchstaben (A bis Z) oder Ziffern ein."
-    }
+    "keyMoved": "Der optionale Schlüssel von fanart.tv wird unter Dienste und Schlüssel eingetragen.",
+    "openServices": "Dienste öffnen"
   },
   "artistAliases": {
     "open": "Aliasnamen",

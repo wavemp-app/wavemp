@@ -5,10 +5,13 @@ import {
     ProblemCodeObject,
     ScrobbleConnectionStatusObject,
     ScrobbleServiceObject,
+    ScrobblingTestResultObject,
     type ScrobbleService,
     type ScrobblingService,
+    type ScrobblingTestResult,
 } from '@/api/generated/models'
 import { problemCodeOf } from '@/api/problems'
+import type { GuideStep } from '@/serviceKeys/presentation'
 
 /** Page of ListenBrainz that shows the personal token of the user. */
 export const listenBrainzTokenUrl = 'https://listenbrainz.org/settings/'
@@ -89,4 +92,99 @@ export function connectErrorKey(error: unknown): string {
         default:
             return 'scrobbling.errors.connectFailed'
     }
+}
+
+/** Page of Last.fm that creates an account. */
+export const lastFmJoinUrl = 'https://www.last.fm/join'
+
+/** Page of Last.fm that lists the applications a user allowed, where access is revoked. */
+export const lastFmApplicationsUrl = 'https://www.last.fm/settings/applications'
+
+/** Page of ListenBrainz that signs in with a MusicBrainz account. */
+export const listenBrainzLoginUrl = 'https://listenbrainz.org/login/'
+
+export interface ScrobbleServiceGuide {
+    /** Key of what the connection enables. */
+    readonly enablesKey: string
+    /** Key of what happens without the connection. */
+    readonly withoutKey: string
+    readonly steps: readonly GuideStep[]
+}
+
+const guides: Record<ScrobbleService, ScrobbleServiceGuide> = {
+    LastFm: {
+        enablesKey: 'scrobbling.guides.lastFm.enables',
+        withoutKey: 'scrobbling.guides.lastFm.without',
+        steps: [
+            {
+                textKey: 'scrobbling.guides.lastFm.steps.account',
+                link: {
+                    item: 'last-fm-join',
+                    url: lastFmJoinUrl,
+                    labelKey: 'scrobbling.guides.lastFm.links.join',
+                },
+            },
+            { textKey: 'scrobbling.guides.lastFm.steps.connect' },
+            { textKey: 'scrobbling.guides.lastFm.steps.allow' },
+            { textKey: 'scrobbling.guides.lastFm.steps.test' },
+            {
+                textKey: 'scrobbling.guides.lastFm.steps.revoke',
+                link: {
+                    item: 'last-fm-applications',
+                    url: lastFmApplicationsUrl,
+                    labelKey: 'scrobbling.guides.lastFm.links.applications',
+                },
+            },
+        ],
+    },
+    ListenBrainz: {
+        enablesKey: 'scrobbling.guides.listenBrainz.enables',
+        withoutKey: 'scrobbling.guides.listenBrainz.without',
+        steps: [
+            {
+                textKey: 'scrobbling.guides.listenBrainz.steps.account',
+                link: {
+                    item: 'listenbrainz-login',
+                    url: listenBrainzLoginUrl,
+                    labelKey: 'scrobbling.guides.listenBrainz.links.login',
+                },
+            },
+            {
+                textKey: 'scrobbling.guides.listenBrainz.steps.token',
+                link: {
+                    item: 'listenbrainz-settings',
+                    url: listenBrainzTokenUrl,
+                    labelKey: 'scrobbling.guides.listenBrainz.links.settings',
+                },
+            },
+            { textKey: 'scrobbling.guides.listenBrainz.steps.connect' },
+            { textKey: 'scrobbling.guides.listenBrainz.steps.test' },
+        ],
+    },
+}
+
+/** What a service enables, what happens without it and how to connect it, step by step. */
+export function scrobbleServiceGuide(service: ScrobbleService): ScrobbleServiceGuide {
+    return guides[service]
+}
+
+/** Key of the message after a test of a connection. */
+export function scrobbleTestResultKey(result: ScrobblingTestResult | null | undefined): string {
+    switch (result) {
+        case ScrobblingTestResultObject.Working:
+            return 'scrobbling.results.working'
+        case ScrobblingTestResultObject.Rejected:
+            return 'scrobbling.results.rejected'
+        case ScrobblingTestResultObject.Unreadable:
+            return 'scrobbling.results.unreadable'
+        default:
+            return 'scrobbling.results.unavailable'
+    }
+}
+
+/** Key of the message of a test that could not be made. */
+export function testErrorKey(error: unknown): string {
+    return problemCodeOf(error) === ProblemCodeObject.ScrobblingNot_connected
+        ? 'scrobbling.errors.notConnected'
+        : 'scrobbling.errors.testFailed'
 }

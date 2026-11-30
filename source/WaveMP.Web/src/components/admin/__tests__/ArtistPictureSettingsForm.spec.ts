@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import type { ArtistPictureSettings } from '@/api/generated/models'
 import { createWaveMpI18n } from '@/i18n'
 
@@ -15,8 +16,16 @@ const ArtistPictureSettingsForm = (await import('../ArtistPictureSettingsForm.vu
 const settings: ArtistPictureSettings = { onlineLookupEnabled: false, fanartTvApiKeySet: false }
 
 async function mountForm() {
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+            { path: '/', name: 'admin-library', component: { render: () => null } },
+            { path: '/admin/services', name: 'admin-services', component: { render: () => null } },
+        ],
+    })
+    await router.push('/')
     const wrapper = mount(ArtistPictureSettingsForm, {
-        global: { plugins: [createWaveMpI18n('en')] },
+        global: { plugins: [createWaveMpI18n('en'), router] },
         attachTo: document.body,
     })
     await flushPromises()
@@ -40,17 +49,16 @@ describe('ArtistPictureSettingsForm', () => {
         api.updateArtistPictureSettings.mockReset()
     })
 
-    it('shows the lookup switched off, no key and what the lookup sends', async () => {
+    it('shows the lookup switched off, what the lookup sends and where the key moved', async () => {
         const wrapper = await mountForm()
 
         const enabled = input(wrapper, 'artist-pictures-online')
         expect((enabled.element as HTMLInputElement).checked).toBe(false)
-        const key = input(wrapper, 'fanart-tv-key')
-        expect(key.attributes('type')).toBe('password')
-        expect(key.attributes('autocomplete')).toBe('new-password')
-        expect((key.element as HTMLInputElement).value).toBe('')
-        expect(wrapper.get('[data-item="fanart-tv-key-state"]').text()).toBe('No key saved.')
-        expect(wrapper.find('button[data-item="remove-fanart-tv-key"]').exists()).toBe(false)
+        expect(wrapper.find('[data-field="fanart-tv-key"]').exists()).toBe(false)
+        expect(wrapper.find('[data-item="remove-fanart-tv-key"]').exists()).toBe(false)
+        const note = wrapper.get('[data-item="fanart-tv-key-state"]')
+        expect(note.text()).toContain('Services and keys')
+        expect(note.get('a[data-item="open-services"]').attributes('href')).toBe('/admin/services')
         expect(wrapper.get('[data-item="artist-pictures-privacy"]').text()).toContain('MusicBrainz')
         wrapper.unmount()
     })
@@ -72,63 +80,23 @@ describe('ArtistPictureSettingsForm', () => {
         wrapper.unmount()
     })
 
-    it('saves a typed key, never shows it and only tells that one is saved', async () => {
-        api.updateArtistPictureSettings.mockResolvedValue({ ...settings, fanartTvApiKeySet: true })
-        const wrapper = await mountForm()
-
-        await input(wrapper, 'fanart-tv-key').setValue('  abcDEF123  ')
-        await submit(wrapper)
-
-        expect(api.updateArtistPictureSettings).toHaveBeenCalledWith({
-            fanartTvApiKey: 'abcDEF123',
-        })
-        const key = input(wrapper, 'fanart-tv-key')
-        expect((key.element as HTMLInputElement).value).toBe('')
-        expect(key.attributes('placeholder')).toBe('Key saved')
-        expect(wrapper.html()).not.toContain('abcDEF123')
-        expect(wrapper.get('[data-item="fanart-tv-key-state"]').text()).toBe('A key is saved.')
-        wrapper.unmount()
-    })
-
-    it('removes the saved key', async () => {
-        api.getArtistPictureSettings.mockResolvedValue({ ...settings, fanartTvApiKeySet: true })
+    it('sends nothing that was not changed', async () => {
         api.updateArtistPictureSettings.mockResolvedValue(settings)
         const wrapper = await mountForm()
 
-        await wrapper.get('button[data-item="remove-fanart-tv-key"]').trigger('click')
-        await flushPromises()
+        await submit(wrapper)
 
-        expect(api.updateArtistPictureSettings).toHaveBeenCalledWith({ fanartTvApiKey: '' })
-        expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toBe(
-            'The key was removed.',
-        )
-        expect(wrapper.get('[data-item="fanart-tv-key-state"]').text()).toBe('No key saved.')
+        expect(api.updateArtistPictureSettings).toHaveBeenCalledWith({})
         wrapper.unmount()
     })
 
-    it('checks the format of the key before sending it and shows errors of the server', async () => {
+    it('tells when saving failed', async () => {
+        api.updateArtistPictureSettings.mockRejectedValue(new Error('offline'))
         const wrapper = await mountForm()
 
-        await input(wrapper, 'fanart-tv-key').setValue('not a key!')
+        await input(wrapper, 'artist-pictures-online').setValue(true)
         await submit(wrapper)
-        expect(api.updateArtistPictureSettings).not.toHaveBeenCalled()
-        expect(wrapper.get('[data-field="fanart-tv-key"] [data-part="field-error"]').text()).toBe(
-            'Enter the key as 1 to 64 letters (A to Z) or digits.',
-        )
 
-        api.updateArtistPictureSettings.mockRejectedValue({
-            responseStatusCode: 400,
-            code: 'request.invalid',
-            errors: [{ field: 'fanartTvApiKey', code: 'invalid_format' }],
-        })
-        await input(wrapper, 'fanart-tv-key').setValue('abc')
-        await submit(wrapper)
-        expect(wrapper.get('[data-field="fanart-tv-key"] [data-part="field-error"]').text()).toBe(
-            'Enter the key as 1 to 64 letters (A to Z) or digits.',
-        )
-
-        api.updateArtistPictureSettings.mockRejectedValue(new Error('offline'))
-        await submit(wrapper)
         expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
             'The settings could not be saved.',
         )
@@ -139,12 +107,13 @@ describe('ArtistPictureSettingsForm', () => {
         api.getArtistPictureSettings.mockRejectedValueOnce(new Error('offline'))
         const wrapper = await mountForm()
 
-        expect(wrapper.get('[data-part="alert"]').text()).toBe(
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
             'The settings of the artist pictures could not be loaded.',
         )
         await wrapper.get('button[data-item="retry"]').trigger('click')
         await flushPromises()
-        expect(wrapper.find('form').exists()).toBe(true)
+
+        expect(wrapper.find('form[data-item="artist-picture-settings"]').exists()).toBe(true)
         wrapper.unmount()
     })
 })

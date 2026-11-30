@@ -1,5 +1,5 @@
 /*
- * Theme "Midnight" for WaveMP, theme API version 10 (see THEMING.md).
+ * Theme "Midnight" for WaveMP, theme API version 11 (see THEMING.md).
  *
  * A dark glass look: a glossy black header and transport bar with round glass buttons and a
  * glowing blue play button, a light toolbar, a white sidebar and a white library list grouped by
@@ -1653,14 +1653,15 @@ a[data-part="breadcrumb-link"]:hover {
 /* --- Organization of the media files ------------------------------------------------------------ */
 
 /*
- * The organize pages lie on the white content and in white dialogs, so the light warning and danger
- * colors of the dark chrome get darker shades here. Own albums, runs of the log and the items of a
- * preview are white cards with the soft gloss of the profile cards; a conflict or a warning paints
- * the start edge of its item.
+ * The organize pages and the settings of services lie on the white content and in white dialogs, so
+ * the light warning and danger colors of the dark chrome get darker shades here. Own albums, runs
+ * of the log and the items of a preview are white cards with the soft gloss of the profile cards; a
+ * conflict or a warning paints the start edge of its item.
  */
 :is(
         [data-view="admin-organize"],
         [data-view="admin-own-album"],
+        [data-view="admin-services"],
         [data-part="dialog"]:is([data-item="organize-preview"], [data-item="track-picker"]),
         [data-part="section"][data-item="file-layout"]
     ) {

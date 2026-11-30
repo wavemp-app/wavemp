@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
     get: vi.fn(),
     put: vi.fn(),
     remove: vi.fn(),
+    test: vi.fn(),
 }))
 
 vi.mock('@/api/client', () => ({
@@ -20,6 +21,7 @@ vi.mock('@/api/client', () => ({
                         byService: (service: string) => ({
                             put: (body: unknown) => api.put(service, body),
                             delete: () => api.remove(service),
+                            tests: { post: () => api.test(service) },
                         }),
                     },
                 },
@@ -193,6 +195,84 @@ describe('ScrobblingServices', () => {
         expect(api.remove).toHaveBeenCalledExactlyOnceWith('ListenBrainz')
         expect(wrapper.get('[data-item="listen-brainz"]').attributes('data-state')).toBe(
             'not-connected',
+        )
+        wrapper.unmount()
+    })
+
+    it('explains each service with a guide to the official pages', async () => {
+        api.get.mockResolvedValue({ services: [lastFm, listenBrainz] })
+
+        const wrapper = await mountServices()
+
+        const item = wrapper.get('[data-item="listen-brainz"]')
+        expect(item.get('[data-field="enables"]').text()).toContain('ListenBrainz profile')
+        expect(item.get('[data-field="without"]').text()).toContain('nothing is sent')
+        const guide = item.get('details[data-item="guide"]')
+        expect(guide.get('[data-part="disclosure-summary"]').text()).toBe('How to connect')
+        expect(guide.findAll('[data-part="guide-step"]')).toHaveLength(4)
+        expect(guide.get('a[data-item="listenbrainz-settings"]').attributes('href')).toBe(
+            'https://listenbrainz.org/settings/',
+        )
+        const lastFmGuide = wrapper.get('[data-item="last-fm"] details[data-item="guide"]')
+        expect(lastFmGuide.get('a[data-item="last-fm-applications"]').attributes('href')).toBe(
+            'https://www.last.fm/settings/applications',
+        )
+        expect(item.find('[data-item="test"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('tests a connection and shows the result in its entry', async () => {
+        const connected = { ...listenBrainz, status: 'Connected', accountName: 'anna' }
+        api.get.mockResolvedValue({ services: [lastFm, connected] })
+        api.test.mockResolvedValue({
+            result: 'Rejected',
+            service: { ...connected, status: 'AuthorizationFailed' },
+        })
+        const wrapper = await mountServices()
+
+        const button = wrapper.get('[data-item="listen-brainz"] button[data-item="test"]')
+        expect(button.text()).toBe('Test ListenBrainz')
+        await button.trigger('click')
+        await flushPromises()
+
+        expect(api.test).toHaveBeenCalledExactlyOnceWith('ListenBrainz')
+        const item = wrapper.get('[data-item="listen-brainz"]')
+        expect(item.attributes('data-state')).toBe('authorization-failed')
+        const result = item.get('[data-field="result"]')
+        expect(result.attributes('data-state')).toBe('error')
+        expect(result.text()).toBe(
+            'ListenBrainz no longer accepts the access of WaveMP. Connect it again.',
+        )
+        expect(wrapper.find('[data-item="last-fm"] [data-field="result"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('tells when a connection works', async () => {
+        const connected = { ...lastFm, status: 'Connected', accountName: 'anna' }
+        api.get.mockResolvedValue({ services: [connected, listenBrainz] })
+        api.test.mockResolvedValue({ result: 'Working', service: connected })
+        const wrapper = await mountServices()
+
+        await wrapper.get('[data-item="last-fm"] button[data-item="test"]').trigger('click')
+        await flushPromises()
+
+        const result = wrapper.get('[data-item="last-fm"] [data-field="result"]')
+        expect(result.attributes('data-state')).toBe('success')
+        expect(result.text()).toBe('The connection with Last.fm works.')
+        wrapper.unmount()
+    })
+
+    it('explains a test that could not be made', async () => {
+        const connected = { ...lastFm, status: 'Connected' }
+        api.get.mockResolvedValue({ services: [connected, listenBrainz] })
+        api.test.mockRejectedValue({ code: 'scrobbling.not_connected', responseStatusCode: 404 })
+        const wrapper = await mountServices()
+
+        await wrapper.get('[data-item="last-fm"] button[data-item="test"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-item="last-fm"] [data-field="result"]').text()).toBe(
+            'This service is not connected.',
         )
         wrapper.unmount()
     })
