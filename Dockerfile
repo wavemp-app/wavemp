@@ -49,6 +49,7 @@ COPY source/WaveMP.Core.Playlists/WaveMP.Core.Playlists.csproj source/WaveMP.Cor
 COPY source/WaveMP.Core.Recaps/WaveMP.Core.Recaps.csproj source/WaveMP.Core.Recaps/
 COPY source/WaveMP.Core.Scanning/WaveMP.Core.Scanning.csproj source/WaveMP.Core.Scanning/
 COPY source/WaveMP.Core.Scrobbling/WaveMP.Core.Scrobbling.csproj source/WaveMP.Core.Scrobbling/
+COPY source/WaveMP.Core.ServiceKeys/WaveMP.Core.ServiceKeys.csproj source/WaveMP.Core.ServiceKeys/
 COPY source/WaveMP.Core.Settings/WaveMP.Core.Settings.csproj source/WaveMP.Core.Settings/
 COPY source/WaveMP.Core.Streaming/WaveMP.Core.Streaming.csproj source/WaveMP.Core.Streaming/
 COPY source/WaveMP.Core.Subsonic/WaveMP.Core.Subsonic.csproj source/WaveMP.Core.Subsonic/
@@ -75,6 +76,7 @@ COPY source/WaveMP.Core.Playlists/ source/WaveMP.Core.Playlists/
 COPY source/WaveMP.Core.Recaps/ source/WaveMP.Core.Recaps/
 COPY source/WaveMP.Core.Scanning/ source/WaveMP.Core.Scanning/
 COPY source/WaveMP.Core.Scrobbling/ source/WaveMP.Core.Scrobbling/
+COPY source/WaveMP.Core.ServiceKeys/ source/WaveMP.Core.ServiceKeys/
 COPY source/WaveMP.Core.Settings/ source/WaveMP.Core.Settings/
 COPY source/WaveMP.Core.Streaming/ source/WaveMP.Core.Streaming/
 COPY source/WaveMP.Core.Subsonic/ source/WaveMP.Core.Subsonic/
