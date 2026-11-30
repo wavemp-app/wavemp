@@ -1,8 +1,10 @@
 namespace WaveMP.Data.Entities;
 
 /// <summary>
-/// A cover an admin applied from an online search for an album or a track, kept in the data folder because the media
-/// folder could not be written. It is shown before the other covers of its album or track. Exactly one of
+/// A cover an admin set for an album or a track (from the online search, an upload or an address), kept in the data
+/// folder because the media folder could not be written or has no unambiguous place for it. It is shown before the
+/// other covers of its album or track. On every start WaveMP moves these covers next to the media files where it can,
+/// without replacing a file there; covers that cannot move stay in the data folder. Exactly one of
 /// <see cref="AlbumId"/> and <see cref="TrackId"/> is set, and each album and track has at most one. Removed with its
 /// album or track; the file stays until the next online cover of the same owner or the cleanup on start. The cover of
 /// an album that is removed because its tracks moved goes to the album that got most of them, unless that album has
@@ -36,9 +38,10 @@ public class OnlineCover
     public required long Size { get; set; }
 
     /// <summary>
-    /// The release of MusicBrainz the cover belongs to.
+    /// The release of MusicBrainz the cover belongs to; <c>null</c> for a cover an admin uploaded or loaded from an
+    /// address.
     /// </summary>
-    public required Guid ReleaseId { get; set; }
+    public Guid? ReleaseId { get; set; }
 
     public required DateTimeOffset CreatedAt { get; set; }
 }

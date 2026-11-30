@@ -6,9 +6,8 @@ namespace WaveMP.Core.OnlineMetadata.Covers;
 
 /// <summary>
 /// Where a cover from the online search goes, following the cover rules. Exactly one of <paramref name="AlbumId"/> and
-/// <paramref name="TrackId"/> is set; it owns the cover. The cover of an album is always kept in the data folder by the
-/// id of the album, so the folder of the target is empty; the cover of a song is a picture with the base name of the
-/// song next to it (<c>Song.jpg</c>), or in the data folder if that folder cannot be written.
+/// <paramref name="TrackId"/> is set; it owns the cover. The folder of an album cover is found when it is written, so
+/// it is empty here; the cover of a song is a picture with the base name of the song next to it (<c>Song.jpg</c>).
 /// </summary>
 /// <param name="AlbumId">The album of an album cover.</param>
 /// <param name="TrackId">The song of a song cover.</param>
@@ -30,7 +29,7 @@ public sealed record CoverTarget(Guid? AlbumId, Guid? TrackId, Guid SourceId, st
     }
 
     /// <summary>
-    /// The cover of an album, kept in the data folder by the id of the album.
+    /// The cover of an album.
     /// </summary>
     public static CoverTarget ForAlbum(Guid albumId)
     {

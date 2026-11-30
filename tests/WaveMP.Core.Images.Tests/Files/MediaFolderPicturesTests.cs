@@ -1,0 +1,278 @@
+using System.Runtime.Versioning;
+using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using WaveMP.Core.Images.Files;
+using WaveMP.Core.Images.Options;
+using WaveMP.Core.Images.Tests.Fakes;
+using WaveMP.Core.Metadata.Files;
+using WaveMP.Core.Settings.Groups;
+using WaveMP.Testing.Files;
+
+namespace WaveMP.Core.Images.Tests.Files;
+
+/// <summary>
+/// Writes pictures into a media folder of the test. A file of the media folder is never replaced without a checked
+/// copy, and never at all when pictures are moved there.
+/// </summary>
+[TestFixture]
+public class MediaFolderPicturesTests
+{
+    private static readonly byte[] _picture = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+    private static readonly byte[] _other = [0xFF, 0xD8, 0xFF, 0xE0, 9, 9];
+    private static readonly Guid _source = Guid.NewGuid();
+
+    private TemporaryDirectory _media = null!;
+    private TemporaryDirectory _data = null!;
+    private TimeProvider _clock = null!;
+    private MediaFolderPictures _pictures = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _media = new TemporaryDirectory();
+        _data = new TemporaryDirectory();
+        IMediaFileLocator locator = Substitute.For<IMediaFileLocator>();
+        locator.TryGetFullPath(_source, Arg.Any<string>(), out Arg.Any<string>()).Returns(call =>
+        {
+            call[2] = _media.Combine(call.ArgAt<string>(1));
+            return true;
+        });
+        _clock = Substitute.For<TimeProvider>();
+        _clock.GetUtcNow().Returns(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
+        _pictures = new MediaFolderPictures(
+            locator,
+            new FakeSnapshot<LibrarySettings>(new LibrarySettings()),
+            Microsoft.Extensions.Options.Options.Create(new LibraryImageOptions { RootPath = _data.Path }),
+            _clock,
+            NullLogger<MediaFolderPictures>.Instance);
+        _media.CreateDirectory("Band/Album");
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _media.Dispose();
+        _data.Dispose();
+    }
+
+    [Test]
+    public async Task WriteAsync_FreeName_WritesThePictureWithoutTemporaryFiles()
+    {
+        PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.KeepExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.Written);
+        result.ChangedPaths.Should().Equal("Band/Album/cover.jpg");
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.jpg")).Should().Equal(_picture);
+        FilesOfAlbum().Should().Equal("cover.jpg");
+    }
+
+    [Test]
+    public async Task WriteAsync_KeepExisting_NeverReplacesAPictureOfTheSameName()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/Cover.PNG"), _other);
+
+        PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.KeepExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.NameTaken);
+        FilesOfAlbum().Should().Equal("Cover.PNG");
+        File.ReadAllBytes(_media.Combine("Band/Album/Cover.PNG")).Should().Equal(_other);
+        Directory.Exists(_data.Combine(LibraryImageOptions.ReplacedFolderName)).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task WriteAsync_KeepExistingSameNameOtherContent_KeepsTheFile()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpg"), _other);
+
+        PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.KeepExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.NameTaken);
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.jpg")).Should().Equal(_other);
+    }
+
+    [Test]
+    public async Task WriteAsync_PictureOfAnEarlierRun_IsAlreadyThere()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpg"), _picture);
+
+        PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.KeepExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.AlreadyThere);
+        result.IsInPlace.Should().BeTrue();
+        FilesOfAlbum().Should().Equal("cover.jpg");
+    }
+
+    [Test]
+    public async Task WriteAsync_KeepExisting_LeavesOtherFilesAlone()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.mp3"), [1]);
+        File.WriteAllBytes(_media.Combine("Band/Album/folder.jpg"), _other);
+
+        PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.KeepExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.Written);
+        FilesOfAlbum().Should().Equal("cover.jpg", "cover.mp3", "folder.jpg");
+    }
+
+    [Test]
+    public async Task WriteAsync_ReplaceExisting_KeepsACheckedCopyOfEveryReplacedPicture()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.png"), [1, 2, 3]);
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpg"), [4, 5]);
+        File.WriteAllBytes(_media.Combine("Band/Album/Live.album.webp"), [6]);
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.flac"), [7]);
+
+        PictureWriteResult result = await _pictures.WriteAsync(
+            new PictureTarget(_source, "Band/Album", "cover", "jpg", ["Live.album"]),
+            _picture,
+            PictureWriteMode.ReplaceExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.Written);
+        result.ChangedPaths.Should().BeEquivalentTo(
+            "Band/Album/cover.jpg",
+            "Band/Album/cover.png",
+            "Band/Album/Live.album.webp");
+        FilesOfAlbum().Should().Equal("cover.flac", "cover.jpg");
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.jpg")).Should().Equal(_picture);
+        var copies = Directory
+            .EnumerateFiles(_data.Combine(LibraryImageOptions.ReplacedFolderName), "*", SearchOption.AllDirectories)
+            .ToDictionary(path => Path.GetFileName(path), File.ReadAllBytes);
+        copies.Keys.Should().BeEquivalentTo("cover.png", "cover.jpg", "Live.album.webp");
+        copies["cover.png"].Should().Equal(1, 2, 3);
+        copies["cover.jpg"].Should().Equal(4, 5);
+        copies["Live.album.webp"].Should().Equal(6);
+    }
+
+    [Test]
+    public async Task WriteAsync_ReplacedPicturesTwice_KeepsBothCopies()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpg"), _other);
+        await WriteAsync("cover", PictureWriteMode.ReplaceExisting);
+        await _pictures.WriteAsync(
+            new PictureTarget(_source, "Band/Album", "cover", "jpg"),
+            new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 5 },
+            PictureWriteMode.ReplaceExisting);
+
+        Directory.EnumerateFiles(
+                _data.Combine(LibraryImageOptions.ReplacedFolderName),
+                "*",
+                SearchOption.AllDirectories)
+            .Select(File.ReadAllBytes)
+            .Should().HaveCount(2)
+            .And.ContainEquivalentOf(_other)
+            .And.ContainEquivalentOf(_picture);
+    }
+
+    [Test]
+    public async Task WriteAsync_DataFolderNotWritable_ReplacesNothing()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.png"), _other);
+        // A file where the folder of the copies belongs: no copy can be made.
+        File.WriteAllBytes(_data.Combine(LibraryImageOptions.ReplacedFolderName), [0]);
+
+        PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.ReplaceExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.Unavailable);
+        FilesOfAlbum().Should().Equal("cover.png");
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.png")).Should().Equal(_other);
+    }
+
+    [Test]
+    public async Task WriteAsync_MissingFolder_IsUnavailable()
+    {
+        PictureWriteResult result = await _pictures.WriteAsync(
+            new PictureTarget(_source, "Gone", "cover", "jpg"),
+            _picture,
+            PictureWriteMode.ReplaceExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.Unavailable);
+        Directory.Exists(_media.Combine("Gone")).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task WriteAsync_UnknownSource_IsUnavailable()
+    {
+        PictureWriteResult result = await _pictures.WriteAsync(
+            new PictureTarget(Guid.NewGuid(), "Band/Album", "cover", "jpg"),
+            _picture,
+            PictureWriteMode.KeepExisting);
+
+        result.Status.Should().Be(PictureWriteStatus.Unavailable);
+    }
+
+    [Test]
+    [Platform(Exclude = "Win", Reason = "Folder permissions are checked through Unix file modes.")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task WriteAsync_ReadOnlyFolder_IsUnavailableAndChangesNothing()
+    {
+        if (Environment.UserName == "root")
+        {
+            Assert.Ignore("root may write into every folder.");
+        }
+
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.png"), _other);
+        string folder = _media.Combine("Band/Album");
+        File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            PictureWriteResult replaced = await WriteAsync("cover", PictureWriteMode.ReplaceExisting);
+            PictureWriteResult moved = await WriteAsync("Live.album", PictureWriteMode.KeepExisting);
+
+            replaced.Status.Should().Be(PictureWriteStatus.Unavailable);
+            moved.Status.Should().Be(PictureWriteStatus.Unavailable);
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        FilesOfAlbum().Should().Equal("cover.png");
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.png")).Should().Equal(_other);
+    }
+
+    [Test]
+    [Platform(Include = "Win", Reason = "Only Windows refuses to read a file another process opened exclusively.")]
+    public async Task WriteAsync_LockedTarget_KeepsTheFileAndLeavesNoTemporaryFile()
+    {
+        string path = _media.Combine("Band/Album/cover.jpg");
+        File.WriteAllBytes(path, _other);
+        await using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            PictureWriteResult result = await WriteAsync("cover", PictureWriteMode.ReplaceExisting);
+
+            result.Status.Should().NotBe(PictureWriteStatus.Written);
+        }
+
+        File.ReadAllBytes(path).Should().Equal(_other);
+        FilesOfAlbum().Should().Equal("cover.jpg");
+    }
+
+    [Test]
+    public async Task WriteAsync_StaleTemporaryFileOfAnInterruptedRun_IsRemoved()
+    {
+        string stale = _media.Combine("Band/Album/.wavemp-0123.tmp");
+        string fresh = _media.Combine("Band/Album/.wavemp-4567.tmp");
+        File.WriteAllBytes(stale, [1]);
+        File.WriteAllBytes(fresh, [2]);
+        File.SetLastWriteTimeUtc(stale, new DateTime(2026, 11, 30, 10, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(fresh, new DateTime(2026, 11, 30, 11, 30, 0, DateTimeKind.Utc));
+        File.WriteAllBytes(_media.Combine("Band/Album/.other.tmp"), [3]);
+
+        await WriteAsync("cover", PictureWriteMode.KeepExisting);
+
+        FilesOfAlbum().Should().Equal(".other.tmp", ".wavemp-4567.tmp", "cover.jpg");
+    }
+
+    private Task<PictureWriteResult> WriteAsync(string baseName, PictureWriteMode mode)
+    {
+        return _pictures.WriteAsync(new PictureTarget(_source, "Band/Album", baseName, "jpg"), _picture, mode);
+    }
+
+    private string[] FilesOfAlbum()
+    {
+        return [.. Directory.EnumerateFiles(_media.Combine("Band/Album"))
+            .Select(path => Path.GetFileName(path))
+            .Order(StringComparer.Ordinal)];
+    }
+}

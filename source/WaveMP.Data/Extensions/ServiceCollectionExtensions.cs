@@ -42,6 +42,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IArtistPictureRepository, ArtistPictureRepository>();
         services.AddScoped<IAlbumRepository, AlbumRepository>();
         services.AddScoped<IOnlineMetadataRepository, OnlineMetadataRepository>();
+        services.AddScoped<ILibraryImageRepository, LibraryImageRepository>();
         services.AddScoped<ITrackRepository, TrackRepository>();
         services.AddScoped<ICoverRepository, CoverRepository>();
         services.AddScoped<IFileSelectionRepository, FileSelectionRepository>();

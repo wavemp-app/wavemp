@@ -183,12 +183,13 @@ public interface ILibraryScanRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The folders of all sources that contain tracks of an album.
+    /// The folders of all sources that contain tracks of an album, with the title of the album.
     /// </summary>
     Task<IReadOnlyList<AlbumFolder>> GetAlbumFoldersAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The pictures whose normalized base name is one of <paramref name="normalizedBaseNames"/>.
+    /// The pictures whose normalized base name is one of <paramref name="normalizedBaseNames"/>, and the pictures named
+    /// after an album (base name ending in <see cref="AlbumCoverImage.AlbumNameSuffix"/>, e.g. <c>Title.album.jpg</c>).
     /// </summary>
     Task<IReadOnlyList<AlbumCoverImage>> GetAlbumCoverImagesAsync(
         IReadOnlyCollection<string> normalizedBaseNames,

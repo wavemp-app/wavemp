@@ -11,13 +11,14 @@ public enum CoverSaveOutcome
     None,
 
     /// <summary>
-    /// As picture with the name of the song next to it in the media folder (<c>Song.jpg</c>).
+    /// Next to the media files: <c>Song.jpg</c> for a song, <c>cover.jpg</c> or <c>Title.album.jpg</c> in the folder of
+    /// an album.
     /// </summary>
     MediaFolder,
 
     /// <summary>
-    /// In the data folder: always for the cover of an album, for the cover of a song if the media folder cannot be
-    /// written. Only WaveMP shows it.
+    /// In the data folder, because the media folder cannot be written or has no unambiguous place for the cover. Only
+    /// WaveMP shows it.
     /// </summary>
     DataFolder,
 

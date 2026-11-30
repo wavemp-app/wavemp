@@ -6,6 +6,7 @@ using WaveMP.Core.Backups.Extensions;
 using WaveMP.Core.Caching.Extensions;
 using WaveMP.Core.Collection.Extensions;
 using WaveMP.Core.Devices.Extensions;
+using WaveMP.Core.Images.Extensions;
 using WaveMP.Core.Jobs.Extensions;
 using WaveMP.Core.Library.Extensions;
 using WaveMP.Core.Lyrics.Extensions;
@@ -69,6 +70,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpAnalysis();
         builder.Services.AddWaveMpOnlineMetadata();
         builder.Services.AddWaveMpCaching();
+        builder.Services.AddWaveMpLibraryImages();
         builder.Services.AddWaveMpPlaylists();
         builder.Services.AddWaveMpServiceKeys();
         builder.Services.AddWaveMpArtistPictures();
@@ -124,8 +126,9 @@ public static class WaveMpApplication
     /// built-in admin profile on the first start and applies <c>ADMIN_PIN</c> to it, loads the keys that sign the
     /// session tokens and the media URLs and the server settings, prepares the cache folder and the folder of the Data
     /// Protection keys, moves the keys of external services of earlier versions into the encrypted settings of
-    /// services, loads the media sources, puts back what an interrupted organize run left half done, and plans the
-    /// background jobs (they start to run once the application has started). Returns <c>false</c> if the configuration
+    /// services, loads the media sources, puts back what an interrupted organize run left half done, moves covers kept
+    /// in the data folder next to the media files where that replaces no file, and plans the background jobs (they
+    /// start to run once the application has started). Returns <c>false</c> if the configuration
     /// is invalid or the export before the migrations failed; the reason is logged.
     /// </summary>
     public static async Task<bool> InitializeAsync(WebApplication app, CancellationToken cancellationToken = default)
@@ -177,6 +180,8 @@ public static class WaveMpApplication
         await app.Services.InitializeWaveMpServiceKeysAsync(cancellationToken);
         await app.Services.InitializeWaveMpMediaSourcesAsync(cancellationToken);
         await app.Services.InitializeWaveMpOrganizingAsync(cancellationToken);
+        // Needs the media sources and runs before the jobs, so no scan reads the folders while pictures move there.
+        await app.Services.MoveWaveMpLibraryImagesAsync(cancellationToken);
         await app.Services.InitializeWaveMpJobsAsync(cancellationToken);
         return true;
     }

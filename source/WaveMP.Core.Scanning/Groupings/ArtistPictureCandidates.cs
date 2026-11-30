@@ -39,16 +39,7 @@ public static class ArtistPictureCandidates
         Dictionary<Guid, IReadOnlyList<ArtistPictureImage>> pictures = [];
         foreach (IGrouping<Guid, ArtistFolder> artist in artistFolders.GroupBy(folder => folder.ArtistId))
         {
-            HashSet<(Guid SourceId, string DirectoryPath)> directories = [];
-            foreach (ArtistFolder folder in artist)
-            {
-                string key = NameKey(folder.ArtistName);
-                if (key.Length > 0 && TopmostFolderNamed(folder.DirectoryPath, key) is { } directory)
-                {
-                    directories.Add((folder.SourceId, directory));
-                }
-            }
-
+            IReadOnlySet<(Guid SourceId, string DirectoryPath)> directories = FoldersOf(artist);
             List<ArtistPictureImage> candidates =
                 [.. directories.SelectMany(directory => imagesByDirectory[directory])];
             if (candidates.Count == 0)
@@ -71,6 +62,25 @@ public static class ArtistPictureCandidates
         }
 
         return pictures;
+    }
+
+    /// <summary>
+    /// The folders of an artist by the rule above, from the folders with its tracks: the topmost folder named after the
+    /// artist on the way to each of them. Several folders mean the artist has no single folder of its own.
+    /// </summary>
+    public static IReadOnlySet<(Guid SourceId, string DirectoryPath)> FoldersOf(IEnumerable<ArtistFolder> artistFolders)
+    {
+        HashSet<(Guid SourceId, string DirectoryPath)> directories = [];
+        foreach (ArtistFolder folder in artistFolders)
+        {
+            string key = NameKey(folder.ArtistName);
+            if (key.Length > 0 && TopmostFolderNamed(folder.DirectoryPath, key) is { } directory)
+            {
+                directories.Add((folder.SourceId, directory));
+            }
+        }
+
+        return directories;
     }
 
     /// <summary>

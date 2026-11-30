@@ -366,7 +366,11 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
     {
         return await dbContext.Tracks.AsNoTracking()
             .Where(track => track.AlbumId != null)
-            .Select(track => new AlbumFolder(track.AlbumId!.Value, track.SourceId, track.DirectoryPath))
+            .Select(track => new AlbumFolder(
+                track.AlbumId!.Value,
+                track.SourceId,
+                track.DirectoryPath,
+                track.Album!.Title))
             .Distinct()
             .ToListAsync(cancellationToken);
     }
@@ -377,7 +381,9 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
     {
         string[] names = [.. normalizedBaseNames];
         return await dbContext.MediaFiles.AsNoTracking()
-            .Where(file => file.Kind == MediaFileKind.Image && names.Contains(file.NormalizedBaseName))
+            .Where(file => file.Kind == MediaFileKind.Image
+                && (names.Contains(file.NormalizedBaseName)
+                    || file.NormalizedBaseName.EndsWith(AlbumCoverImage.AlbumNameSuffix)))
             .Select(file => new AlbumCoverImage(
                 file.Id,
                 file.SourceId,

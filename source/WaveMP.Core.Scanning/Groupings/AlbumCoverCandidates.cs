@@ -1,13 +1,17 @@
 using WaveMP.Core.Metadata.Paths;
 using WaveMP.Core.Scanning.Qualities;
 using WaveMP.Data.Repositories;
+using WaveMP.Data.Texts;
 
 namespace WaveMP.Core.Scanning.Groupings;
 
 /// <summary>
 /// Finds the covers of albums: pictures named after the cover names of the settings (e.g. <c>cover.jpg</c>) in the
 /// folders of the album's tracks (in their media source), and for disc folders such as <c>CD1</c> also in the folder
-/// above. The best one comes first: by the order of the cover names, then by quality.
+/// above. A picture named after the album (<c>Title.album.jpg</c>, see <see cref="AlbumCoverImage.AlbumNameSuffix"/>)
+/// in these folders belongs to the album whose title has the same key (<see cref="NameKeys"/>) and comes before the
+/// pictures with a cover name: an admin chose it for this album. The best one comes first: by the order of the cover
+/// names, then by quality.
 /// </summary>
 public static class AlbumCoverCandidates
 {
@@ -23,6 +27,10 @@ public static class AlbumCoverCandidates
         ILookup<(Guid SourceId, string DirectoryPath), AlbumCoverImage> imagesByDirectory = images
             .Where(image => priority.ContainsKey(image.NormalizedBaseName))
             .ToLookup(image => (image.SourceId, image.DirectoryPath));
+        ILookup<(Guid SourceId, string DirectoryPath), (AlbumCoverImage Image, string Key)> namedByDirectory = images
+            .Select(image => (Image: image, Key: AlbumKeyOf(image.NormalizedBaseName)))
+            .Where(named => named.Key is not null)
+            .ToLookup(named => (named.Image.SourceId, named.Image.DirectoryPath), named => (named.Image, named.Key!));
 
         Dictionary<Guid, IReadOnlyList<AlbumCoverImage>> covers = [];
         foreach (IGrouping<Guid, AlbumFolder> album in albumFolders.GroupBy(folder => folder.AlbumId))
@@ -37,16 +45,22 @@ public static class AlbumCoverCandidates
                 }
             }
 
+            string? titleKey = NameKeys.Of(
+                album.Select(folder => folder.AlbumTitle).FirstOrDefault(title => title is not null));
+            List<AlbumCoverImage> named = titleKey is null
+                ? []
+                : [.. directories
+                    .SelectMany(directory => namedByDirectory[directory])
+                    .Where(candidate => candidate.Key == titleKey)
+                    .Select(candidate => candidate.Image)];
+            named.Sort(CompareQuality);
             List<AlbumCoverImage> candidates = [.. directories.SelectMany(directory => imagesByDirectory[directory])];
             candidates.Sort((x, y) =>
             {
                 int result = priority[x.NormalizedBaseName].CompareTo(priority[y.NormalizedBaseName]);
-                return result != 0
-                    ? result
-                    : ImageQuality.Compare(
-                        (true, x.Width, x.Height, x.Size, x.RelativePath),
-                        (true, y.Width, y.Height, y.Size, y.RelativePath));
+                return result != 0 ? result : CompareQuality(x, y);
             });
+            candidates.InsertRange(0, named);
 
             if (candidates.Count > 0)
             {
@@ -55,6 +69,24 @@ public static class AlbumCoverCandidates
         }
 
         return covers;
+    }
+
+    /// <summary>
+    /// The key of the album a picture is named after (<c>Title.album</c>), or <c>null</c> for other pictures.
+    /// </summary>
+    public static string? AlbumKeyOf(string normalizedBaseName)
+    {
+        return normalizedBaseName.Length > AlbumCoverImage.AlbumNameSuffix.Length
+            && normalizedBaseName.EndsWith(AlbumCoverImage.AlbumNameSuffix, StringComparison.Ordinal)
+                ? NameKeys.Of(normalizedBaseName[..^AlbumCoverImage.AlbumNameSuffix.Length])
+                : null;
+    }
+
+    private static int CompareQuality(AlbumCoverImage x, AlbumCoverImage y)
+    {
+        return ImageQuality.Compare(
+            (true, x.Width, x.Height, x.Size, x.RelativePath),
+            (true, y.Width, y.Height, y.Size, y.RelativePath));
     }
 
     /// <summary>
