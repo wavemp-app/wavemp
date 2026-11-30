@@ -4,9 +4,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Quartz;
+using WaveMP.Core.Caching.Extensions;
+using WaveMP.Core.Images.Extensions;
 using WaveMP.Core.Jobs.Definitions;
 using WaveMP.Core.Jobs.Extensions;
 using WaveMP.Core.Jobs.Services;
+using WaveMP.Core.Library.Extensions;
 using WaveMP.Core.Metadata.Extensions;
 using WaveMP.Core.Organizing.Extensions;
 using WaveMP.Core.Organizing.Files;
@@ -243,6 +246,7 @@ public abstract class OrganizingDatabaseTestBase
         settings["MEDIA_PATH"] = Media.Path;
         settings["DATA_PATH"] = Data.Path;
         settings["Metadata:FfprobePath"] = FfmpegTool.FfprobePath;
+        settings["Caching:FfmpegPath"] = FfmpegTool.FfmpegPath;
         foreach ((string key, string? value) in ExtraSettings)
         {
             settings[key] = value;
@@ -259,6 +263,9 @@ public abstract class OrganizingDatabaseTestBase
         services.AddWaveMpMetadata();
         services.AddWaveMpJobs();
         services.AddWaveMpScanning();
+        services.AddWaveMpLibrary();
+        services.AddWaveMpCaching();
+        services.AddWaveMpLibraryImages();
         services.AddWaveMpOrganizing();
         services.AddSingleton(WriteProbe);
         services.AddSingleton(Jobs);

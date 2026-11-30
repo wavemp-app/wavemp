@@ -13,7 +13,8 @@ internal sealed class OnlineCoverWriter(ILibraryCoverService covers) : IOnlineCo
         LibraryCoverOwner owner = target.AlbumId is { } albumId
             ? LibraryCoverOwner.Album(albumId)
             : LibraryCoverOwner.Track(target.TrackId!.Value);
-        LibraryCoverSaveResult result = await covers.SaveAsync(owner, picture, releaseId, cancellationToken);
+        // Like every picture an admin adds, the front cover is decoded and written anew without its metadata.
+        LibraryCoverSaveResult result = await covers.UploadAsync(owner, picture, releaseId, cancellationToken);
         return result switch
         {
             { Storage: LibraryImageStorage.MediaFolder } => CoverSaveOutcome.MediaFolder,

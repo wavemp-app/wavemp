@@ -146,7 +146,10 @@ public class LibraryImagePlacesTests
         var artist = Guid.NewGuid();
 
         LibraryImagePlaces.ArtistFolderOf(
-                [new ArtistFolder(artist, "Band", _source, "Mixed"), new ArtistFolder(artist, "Band", _source, "Other")])
+                [
+                    new ArtistFolder(artist, "Band", _source, "Mixed"),
+                    new ArtistFolder(artist, "Band", _source, "Other"),
+                ])
             .Should().BeNull();
     }
 }

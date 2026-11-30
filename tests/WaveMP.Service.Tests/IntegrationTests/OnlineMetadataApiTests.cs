@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -327,7 +328,12 @@ public class OnlineMetadataApiTests
         result.Metadata.Title.Should().Be("Song (Remastered)");
         result.Metadata.Year.Should().Be(1999);
         result.Cover.Should().Be(OnlineCoverOutcomeDto.MediaFolder);
-        (await File.ReadAllBytesAsync(_media.Combine("Band/Album/01 - Song.jpg"))).Should().Equal(_jpeg);
+        // The front cover is written anew as JPEG without the comment of the encoder it arrived with.
+        byte[] written = await File.ReadAllBytesAsync(_media.Combine("Band/Album/01 - Song.jpg"));
+        written.Take(3).Should().Equal(0xFF, 0xD8, 0xFF);
+        written.Should().NotEqual(_jpeg);
+        Encoding.Latin1.GetString(written).Should().NotContain("Lavc");
+        (await ImageProbe.GetSizeAsync(written)).Should().Be(await ImageProbe.GetSizeAsync(_jpeg));
         File.Exists(_media.Combine("Band/Album/cover.jpg")).Should().BeFalse();
         using (var file = TagLib.File.Create(_media.Combine("Band/Album/01 - Song.mp3")))
         {
@@ -352,14 +358,14 @@ public class OnlineMetadataApiTests
         OnlineAlbumApplyResultDto first = await ApplyAlbumCoverAsync(one, _releaseId);
         OnlineAlbumApplyResultDto second = await ApplyAlbumCoverAsync(two, _otherRelease);
 
-        // The covers are kept by the id of each album, never as a picture in the folder both albums share.
-        (first.Cover, second.Cover).Should().Be((OnlineCoverOutcomeDto.DataFolder, OnlineCoverOutcomeDto.DataFolder));
+        // Both albums share the folder, so each cover is named after its album, never cover.jpg.
+        (first.Cover, second.Cover).Should().Be((OnlineCoverOutcomeDto.MediaFolder, OnlineCoverOutcomeDto.MediaFolder));
         Directory.EnumerateFiles(_media.Combine("Shared")).Select(Path.GetFileName)
-            .Should().BeEquivalentTo("01 First.mp3", "02 Second.mp3");
+            .Should().BeEquivalentTo("01 First.mp3", "02 Second.mp3", "One.album.jpg", "Two.album.jpg");
         (await (await _user.GetAsync($"/api/v1/albums/{one}/cover")).Content.ReadAsByteArrayAsync())
-            .Should().Equal(_jpeg);
+            .Should().Equal(await File.ReadAllBytesAsync(_media.Combine("Shared/One.album.jpg")));
         (await (await _user.GetAsync($"/api/v1/albums/{two}/cover")).Content.ReadAsByteArrayAsync())
-            .Should().Equal(_png);
+            .Should().Equal(await File.ReadAllBytesAsync(_media.Combine("Shared/Two.album.jpg")));
         (await TrackAsync("First")).HasCover.Should().BeTrue();
     }
 

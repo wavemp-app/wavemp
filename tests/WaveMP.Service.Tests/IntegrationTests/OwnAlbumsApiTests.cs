@@ -7,6 +7,8 @@ using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
+using WaveMP.Testing.Files;
+using WaveMP.Testing.Media;
 using WaveMP.Testing.Seeds;
 
 namespace WaveMP.Service.Tests.IntegrationTests;
@@ -167,23 +169,32 @@ public class OwnAlbumsApiTests
     {
         OwnAlbumDto album = await CreateAsync("Covered");
         string path = $"{AlbumsPath}/{album.Id}/cover";
+        byte[] png;
+        using (TemporaryDirectory upload = new())
+        {
+            await TestMediaGenerator.CreateImageAsync(upload.Combine("cover.png"), 64, 64);
+            png = await File.ReadAllBytesAsync(upload.Combine("cover.png"));
+        }
+
         await (await _admin.GetAsync(path)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "cover.not_found");
 
-        HttpResponseMessage saved = await _admin.PutAsync(path, Body(_png, "image/png"));
+        HttpResponseMessage saved = await _admin.PutAsync(path, Body(png, "image/png"));
         saved.StatusCode.Should().Be(HttpStatusCode.OK);
         (await saved.Content.ReadFromJsonAsync<OwnAlbumDto>(HttpClientExtensions.JsonOptions))!
             .HasCover.Should().BeTrue();
 
         HttpResponseMessage cover = await _admin.GetAsync(path);
         cover.StatusCode.Should().Be(HttpStatusCode.OK);
-        cover.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
-        (await cover.Content.ReadAsByteArrayAsync()).Should().Equal(_png);
+        cover.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+        (await cover.Content.ReadAsByteArrayAsync()).Take(3).Should().Equal(0xFF, 0xD8, 0xFF);
         using HttpRequestMessage again = new(HttpMethod.Get, path);
         again.Headers.IfNoneMatch.Add(cover.Headers.ETag!);
         (await _admin.SendAsync(again)).StatusCode.Should().Be(HttpStatusCode.NotModified);
 
         await (await _admin.PutAsync(path, Body("no picture"u8.ToArray(), "image/png")))
             .ShouldBeProblemAsync(HttpStatusCode.UnsupportedMediaType, "cover.unsupported_format");
+        await (await _admin.PutAsync(path, Body(png[..40], "image/png")))
+            .ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "cover.unreadable");
         await (await _admin.PutAsync($"{AlbumsPath}/{Guid.NewGuid()}/cover", Body(_png, "image/png")))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "organize.own_album_not_found");
 

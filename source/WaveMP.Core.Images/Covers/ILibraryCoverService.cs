@@ -10,16 +10,21 @@ namespace WaveMP.Core.Images.Covers;
 public interface ILibraryCoverService
 {
     /// <summary>
-    /// Sets a picture an admin added (upload, drop, paste or address): it is decoded and written anew as JPEG without
-    /// its metadata.
+    /// Sets a picture an admin added (upload, drop, paste, address or the front cover of a release from the online
+    /// search): it is decoded and written anew as JPEG without its metadata.
     /// </summary>
+    /// <param name="owner">The album or song.</param>
+    /// <param name="picture">The picture as it arrived.</param>
+    /// <param name="releaseId">The release of MusicBrainz the picture belongs to, if any.</param>
+    /// <param name="cancellationToken">Aborts the change.</param>
     Task<LibraryCoverSaveResult> UploadAsync(
         LibraryCoverOwner owner,
         ReadOnlyMemory<byte> picture,
+        Guid? releaseId = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets a picture as it is, e.g. the front cover of a release from the online search.
+    /// Sets a picture as it is, without decoding it; <see cref="UploadAsync"/> is the way for new pictures.
     /// </summary>
     /// <param name="owner">The album or song.</param>
     /// <param name="picture">The picture.</param>

@@ -132,7 +132,7 @@ public sealed class OwnAlbumServiceDatabaseTests : OrganizingDatabaseTestBase
     }
 
     [Test]
-    public async Task The_cover_is_stored_as_uploaded_delivered_and_removed_with_the_album()
+    public async Task The_cover_is_written_anew_delivered_and_removed_with_the_album()
     {
         string picture = Media.Combine("upload.png");
         await TestMediaGenerator.CreateImageAsync(picture, 40, 40);
@@ -145,16 +145,17 @@ public sealed class OwnAlbumServiceDatabaseTests : OrganizingDatabaseTestBase
         }
 
         saved.IsOk.Should().BeTrue();
-        saved.Item!.Album.CoverFileName.Should().Be(album + ".png");
-        saved.Item.Album.CoverContentType.Should().Be("image/png");
-        string stored = Path.Combine(Data.Path, "own-album-covers", album + ".png");
-        File.ReadAllBytes(stored).Should().Equal(File.ReadAllBytes(picture));
+        saved.Item!.Album.CoverFileName.Should().Be(album + ".jpg");
+        saved.Item.Album.CoverContentType.Should().Be("image/jpeg");
+        string stored = Path.Combine(Data.Path, "own-album-covers", album + ".jpg");
+        File.ReadAllBytes(stored).Should().NotEqual(File.ReadAllBytes(picture));
+        (await ImageProbe.GetSizeAsync(stored)).Should().Be((40, 40));
 
         (bool exists, OwnAlbumCover? cover) = await CallAsync(service => service.OpenCoverAsync(album));
         exists.Should().BeTrue();
         await using (cover!.Content)
         {
-            cover.ContentType.Should().Be("image/png");
+            cover.ContentType.Should().Be("image/jpeg");
             cover.ETag.Should().NotBeNullOrEmpty();
         }
 
@@ -162,6 +163,12 @@ public sealed class OwnAlbumServiceDatabaseTests : OrganizingDatabaseTestBase
         {
             (await CallAsync(service => service.SetCoverAsync(album, text))).Status
                 .Should().Be(OwnAlbumResultStatus.CoverUnsupportedFormat);
+        }
+
+        await using (MemoryStream broken = new(File.ReadAllBytes(picture)[..40]))
+        {
+            (await CallAsync(service => service.SetCoverAsync(album, broken))).Status
+                .Should().Be(OwnAlbumResultStatus.CoverUnreadable);
         }
 
         File.Exists(stored).Should().BeTrue("a rejected upload keeps the cover");

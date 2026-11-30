@@ -21,8 +21,9 @@ public static class ServiceCollectionExtensions
     /// covers in the folder <c>own-album-covers</c> of the data folder, the previews and the log of organize
     /// operations, the file moves that never replace a file and the job <c>library-organize</c>, which plans the
     /// previews of the library and runs the confirmed operations. Settings come from the section <c>Organizing</c>.
-    /// Needs <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpMetadata</c>, <c>AddWaveMpJobs</c> and
-    /// <c>AddWaveMpScanning</c>. The cover folder is prepared and an interrupted run is put back on start by
+    /// Needs <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpMetadata</c>, <c>AddWaveMpJobs</c>,
+    /// <c>AddWaveMpScanning</c> and <c>AddWaveMpLibraryImages</c> (covers are written anew). The cover folder is
+    /// prepared and an interrupted run is put back on start by
     /// <see cref="ServiceProviderExtensions.InitializeWaveMpOrganizingAsync"/>.
     /// </summary>
     public static IServiceCollection AddWaveMpOrganizing(this IServiceCollection services)

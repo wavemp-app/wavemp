@@ -108,6 +108,11 @@ public enum OwnAlbumResultStatus
     CoverUnsupportedFormat,
 
     /// <summary>
+    /// The cover cannot be decoded.
+    /// </summary>
+    CoverUnreadable,
+
+    /// <summary>
     /// The cover cannot be stored.
     /// </summary>
     CoverUnavailable,
@@ -116,7 +121,7 @@ public enum OwnAlbumResultStatus
 /// <summary>
 /// The stored cover of an own album, ready to be delivered. The receiver disposes <paramref name="Content"/>.
 /// </summary>
-/// <param name="Content">The picture as uploaded.</param>
+/// <param name="Content">The picture as stored.</param>
 /// <param name="ContentType">Its content type.</param>
 /// <param name="ETag">Strong entity tag of this version (without quotes).</param>
 /// <param name="LastModified">When it was uploaded.</param>

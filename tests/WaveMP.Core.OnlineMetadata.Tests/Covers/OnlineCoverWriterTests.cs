@@ -28,7 +28,7 @@ public class OnlineCoverWriterTests
     public async Task SaveAsync_AlbumCover_IsSavedForTheAlbumWithItsRelease()
     {
         var albumId = Guid.NewGuid();
-        _covers.SaveAsync(LibraryCoverOwner.Album(albumId), _jpeg, _releaseId, Arg.Any<CancellationToken>())
+        _covers.UploadAsync(LibraryCoverOwner.Album(albumId), _jpeg, _releaseId, Arg.Any<CancellationToken>())
             .Returns(LibraryCoverSaveResult.SavedIn(LibraryImageStorage.MediaFolder));
 
         CoverSaveOutcome outcome = await _writer.SaveAsync(CoverTarget.ForAlbum(albumId), _jpeg, _releaseId);
@@ -40,7 +40,7 @@ public class OnlineCoverWriterTests
     public async Task SaveAsync_SongCover_IsSavedForTheSong()
     {
         var trackId = Guid.NewGuid();
-        _covers.SaveAsync(LibraryCoverOwner.Track(trackId), _jpeg, _releaseId, Arg.Any<CancellationToken>())
+        _covers.UploadAsync(LibraryCoverOwner.Track(trackId), _jpeg, _releaseId, Arg.Any<CancellationToken>())
             .Returns(LibraryCoverSaveResult.SavedIn(LibraryImageStorage.DataFolder));
 
         CoverSaveOutcome outcome = await _writer.SaveAsync(
@@ -54,9 +54,9 @@ public class OnlineCoverWriterTests
     [Test]
     public async Task SaveAsync_NotSaved_IsReported()
     {
-        _covers.SaveAsync(
+        _covers.UploadAsync(
                 Arg.Any<LibraryCoverOwner>(),
-                Arg.Any<byte[]>(),
+                Arg.Any<ReadOnlyMemory<byte>>(),
                 Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.Unavailable));

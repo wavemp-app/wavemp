@@ -97,6 +97,7 @@ public sealed class LibraryCoverServiceDatabaseTests : LibraryImageDatabaseTestB
 
     private Task<LibraryCoverSaveResult> UploadAsync(LibraryCoverOwner owner, byte[] picture)
     {
-        return InScopeAsync(services => services.GetRequiredService<ILibraryCoverService>().UploadAsync(owner, picture));
+        return InScopeAsync(services =>
+            services.GetRequiredService<ILibraryCoverService>().UploadAsync(owner, picture));
     }
 }

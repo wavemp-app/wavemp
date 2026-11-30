@@ -272,8 +272,8 @@ public sealed class OwnAlbumsController(IOwnAlbumService ownAlbums, IOptions<Org
 
     /// <summary>
     /// Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default).
-    /// The picture is kept as uploaded; applying the album writes it as cover.{ext} into the album folder. Replaces an
-    /// earlier cover.
+    /// The picture is decoded and written anew as JPEG without its metadata (at most 2000 pixels wide and high);
+    /// applying the album writes it as cover.jpg into the album folder. Replaces an earlier cover.
     /// </summary>
     /// <param name="id">Id of the own album.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -282,6 +282,7 @@ public sealed class OwnAlbumsController(IOwnAlbumService ownAlbums, IOptions<Org
     /// <response code="413">The picture is too large (code <c>cover.too_large</c>).</response>
     /// <response code="415">The content is not a JPEG, PNG or WebP picture (code
     /// <c>cover.unsupported_format</c>).</response>
+    /// <response code="422">The picture cannot be decoded (code <c>cover.unreadable</c>).</response>
     /// <response code="503">The cover cannot be stored (code <c>service.unavailable</c>).</response>
     [HttpPut("{id:guid}/cover", Name = "SetOwnAlbumCover")]
     [BinaryRequestBody(ImageFormats.Jpeg, ImageFormats.Png, ImageFormats.WebP)]
@@ -289,6 +290,7 @@ public sealed class OwnAlbumsController(IOwnAlbumService ownAlbums, IOptions<Org
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<OwnAlbumDto>> SetOwnAlbumCoverAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -349,6 +351,9 @@ public sealed class OwnAlbumsController(IOwnAlbumService ownAlbums, IOptions<Org
             OwnAlbumResultStatus.CoverUnsupportedFormat => this.Problem(
                 ProblemCodeDto.CoverUnsupportedFormat,
                 StatusCodes.Status415UnsupportedMediaType),
+            OwnAlbumResultStatus.CoverUnreadable => this.Problem(
+                ProblemCodeDto.CoverUnreadable,
+                StatusCodes.Status422UnprocessableEntity),
             OwnAlbumResultStatus.CoverUnavailable => this.Problem(
                 ProblemCodeDto.ServiceUnavailable,
                 StatusCodes.Status503ServiceUnavailable),

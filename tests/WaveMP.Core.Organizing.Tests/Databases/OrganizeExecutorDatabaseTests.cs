@@ -541,7 +541,6 @@ public sealed class OrganizeExecutorDatabaseTests : OrganizingDatabaseTestBase
     {
         string picture = Path.Combine(Data.Path, "upload.jpg");
         await TestMediaGenerator.CreateImageAsync(picture, 32, 32);
-        byte[] content = await File.ReadAllBytesAsync(picture);
         await using (FileStream upload = File.OpenRead(picture))
         {
             await InScopeAsync(
@@ -549,7 +548,9 @@ public sealed class OrganizeExecutorDatabaseTests : OrganizingDatabaseTestBase
         }
 
         File.Delete(picture);
-        return content;
+
+        // The stored cover, written anew from the upload.
+        return await File.ReadAllBytesAsync(Path.Combine(Data.Path, "own-album-covers", album + ".jpg"));
     }
 
     private Dictionary<string, byte[]> Contents(params string[] relativePaths)

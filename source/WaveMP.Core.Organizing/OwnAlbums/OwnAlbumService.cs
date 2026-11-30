@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using WaveMP.Core.Images.Encodings;
 using WaveMP.Core.Organizing.Options;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
@@ -13,10 +14,16 @@ internal sealed class OwnAlbumService(
     IOwnAlbumRepository albums,
     ITrackRepository tracks,
     IOwnAlbumCoverStore covers,
+    IImageNormalizer normalizer,
     IOptions<OrganizeOptions> options,
     TimeProvider timeProvider,
     ILogger<OwnAlbumService> logger) : IOwnAlbumService
 {
+    /// <summary>
+    /// Largest width and height of the cover of an own album in pixels; larger pictures are scaled down.
+    /// </summary>
+    internal const int OwnAlbumCoverMaxSize = 2000;
+
     public async Task<Page<OwnAlbumItem>> ListAsync(
         OwnAlbumListQuery query,
         CancellationToken cancellationToken = default)
@@ -190,7 +197,25 @@ internal sealed class OwnAlbumService(
             return OwnAlbumResult.Failed(OwnAlbumResultStatus.NotFound);
         }
 
-        OwnAlbumCoverSave saved = await covers.SaveAsync(id, content, cancellationToken);
+        // Every picture is written anew, without its metadata, before it is stored.
+        using MemoryStream uploaded = new();
+        await content.CopyToAsync(uploaded, cancellationToken);
+        ImageNormalizeResult normalized = await normalizer.NormalizeAsync(
+            uploaded.ToArray(),
+            OwnAlbumCoverMaxSize,
+            cancellationToken: cancellationToken);
+        switch (normalized.Status)
+        {
+            case ImageNormalizeStatus.UnsupportedFormat:
+                return OwnAlbumResult.Failed(OwnAlbumResultStatus.CoverUnsupportedFormat);
+            case ImageNormalizeStatus.Unreadable:
+                return OwnAlbumResult.Failed(OwnAlbumResultStatus.CoverUnreadable);
+            case ImageNormalizeStatus.Unavailable:
+                return OwnAlbumResult.Failed(OwnAlbumResultStatus.CoverUnavailable);
+        }
+
+        await using MemoryStream picture = new(normalized.Content!, writable: false);
+        OwnAlbumCoverSave saved = await covers.SaveAsync(id, picture, cancellationToken);
         switch (saved.Status)
         {
             case OwnAlbumCoverSaveStatus.UnsupportedFormat:

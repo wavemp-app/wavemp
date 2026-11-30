@@ -6,9 +6,10 @@ using WaveMP.Core.Organizing.Options;
 namespace WaveMP.Core.Organizing.OwnAlbums;
 
 /// <summary>
-/// The uploaded covers of the own albums in the folder <c>own-album-covers</c> of the data folder, as uploaded (JPEG,
-/// PNG or WebP), one file <c>{id}.{ext}</c> per album. Applying an album copies the file as <c>cover.{ext}</c> into the
-/// album folder. The folder holds data of the users and belongs into backups.
+/// The covers of the own albums in the folder <c>own-album-covers</c> of the data folder, one file <c>{id}.{ext}</c>
+/// per album: uploads are written anew as JPEG (earlier versions stored PNG and WebP as uploaded). Applying an album
+/// copies the file as <c>cover.{ext}</c> into the album folder. The folder holds data of the users and belongs into
+/// backups.
 /// </summary>
 public interface IOwnAlbumCoverStore
 {

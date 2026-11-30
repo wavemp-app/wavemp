@@ -28,6 +28,7 @@ internal sealed class LibraryCoverService(
     public async Task<LibraryCoverSaveResult> UploadAsync(
         LibraryCoverOwner owner,
         ReadOnlyMemory<byte> picture,
+        Guid? releaseId = null,
         CancellationToken cancellationToken = default)
     {
         ImageNormalizeResult normalized = await normalizer.NormalizeAsync(
@@ -36,7 +37,8 @@ internal sealed class LibraryCoverService(
             cancellationToken: cancellationToken);
         return normalized.Status switch
         {
-            ImageNormalizeStatus.Normalized => await SaveAsync(owner, normalized.Content!, null, cancellationToken),
+            ImageNormalizeStatus.Normalized =>
+                await SaveAsync(owner, normalized.Content!, releaseId, cancellationToken),
             ImageNormalizeStatus.UnsupportedFormat =>
                 LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.UnsupportedFormat),
             ImageNormalizeStatus.Unreadable => LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.Unreadable),

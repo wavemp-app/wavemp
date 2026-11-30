@@ -8,7 +8,8 @@ namespace WaveMP.Core.Images.Encodings;
 /// </summary>
 public static class AcceptedImages
 {
-    public static IReadOnlyList<string> ContentTypes { get; } = [ImageFormats.Jpeg, ImageFormats.Png, ImageFormats.WebP];
+    public static IReadOnlyList<string> ContentTypes { get; } =
+        [ImageFormats.Jpeg, ImageFormats.Png, ImageFormats.WebP];
 
     /// <summary>
     /// The accepted format of a picture by its first bytes, or <c>null</c>.

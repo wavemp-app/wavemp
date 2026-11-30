@@ -254,6 +254,24 @@ public class LibraryCoverServiceTests
         File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(_jpeg);
     }
 
+    [Test]
+    public async Task UploadAsync_FrontCoverOfARelease_IsWrittenAnewAndKeepsItsRelease()
+    {
+        _albumsInFolder.Add(new AlbumFolder(_otherAlbum, _source, "Band/Reise", "Reise Reise"));
+        _normalizer.NormalizeAsync(Arg.Any<ReadOnlyMemory<byte>>(), 2000, false, Arg.Any<CancellationToken>())
+            .Returns(new ImageNormalizeResult(ImageNormalizeStatus.Normalized, _jpeg));
+
+        LibraryCoverSaveResult result = await _service.UploadAsync(
+            LibraryCoverOwner.Album(_album),
+            new byte[] { 0xFF, 0xD8, 0xFF, 1 },
+            _release);
+
+        result.Storage.Should().Be(LibraryImageStorage.DataFolder);
+        await _repository.Received(1).SetOnlineCoverAsync(
+            Arg.Is<OnlineCover>(cover => cover.ReleaseId == _release && cover.Size == _jpeg.LongLength),
+            Arg.Any<CancellationToken>());
+    }
+
     [TestCase(ImageNormalizeStatus.UnsupportedFormat, LibraryCoverSaveStatus.UnsupportedFormat)]
     [TestCase(ImageNormalizeStatus.Unreadable, LibraryCoverSaveStatus.Unreadable)]
     [TestCase(ImageNormalizeStatus.Unavailable, LibraryCoverSaveStatus.Unavailable)]
