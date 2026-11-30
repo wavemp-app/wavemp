@@ -2,6 +2,7 @@
 // components and tests can replace it as a whole (vi.mock('@/library/api')).
 
 import { apiClient } from '@/api/client'
+import { sendFile } from '@/api/fileUpload'
 import type { AlbumsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/albums'
 import type { GroupsRequestBuilderGetQueryParameters as AlbumGroupQuery } from '@/api/generated/api/v1/albums/groups'
 import type * as albumTracks from '@/api/generated/api/v1/albums/item/tracks'
@@ -212,8 +213,7 @@ export function setLibraryCover(
         owner === 'album'
             ? apiClient.api.v1.albums.byId(id).cover
             : apiClient.api.v1.tracks.byId(id).cover
-    // The generated client only sends the content type when a request configuration follows it.
-    return cover.put(picture, contentType, {})
+    return sendFile(cover.put, picture, contentType)
 }
 
 /** The cover rule of a song or of the songs of an album with the rule it inherits (admins only). */

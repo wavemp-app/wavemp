@@ -4,6 +4,7 @@
 
 import { DateOnly } from '@microsoft/kiota-abstractions'
 import { apiClient } from '@/api/client'
+import { sendFile } from '@/api/fileUpload'
 import type {
     ListeningStatistics,
     RecapPeriod,
@@ -85,7 +86,11 @@ export function getSharedRecap(
 /** Converts a recorded video (WebM, Matroska or MP4) into MP4 with H.264 and AAC. */
 export async function convertRecapVideo(video: Blob): Promise<Blob> {
     const type = video.type.split(';')[0]?.trim() || 'video/webm'
-    const converted = await apiClient.api.v1.me.recapVideos.post(await video.arrayBuffer(), type)
+    const converted = await sendFile(
+        apiClient.api.v1.me.recapVideos.post,
+        await video.arrayBuffer(),
+        type,
+    )
     if (!converted) {
         throw new Error('The server returned no video.')
     }

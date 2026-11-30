@@ -2,6 +2,7 @@
 // components and tests can replace it as a whole (vi.mock('@/playlists/api')).
 
 import { apiClient } from '@/api/client'
+import { sendFile } from '@/api/fileUpload'
 import type { PlaylistsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/me/playlists'
 import type {
     AddedPlaylistEntries,
@@ -82,7 +83,7 @@ export function uploadPlaylistCover(
     picture: ArrayBuffer,
     contentType: string,
 ): Promise<Playlist | undefined> {
-    return playlist(id).cover.put(picture, contentType)
+    return sendFile(playlist(id).cover.put, picture, contentType)
 }
 
 export async function deletePlaylistCover(id: string): Promise<void> {

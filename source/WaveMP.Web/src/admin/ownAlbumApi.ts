@@ -3,6 +3,7 @@
 // replace it as a whole (vi.mock('@/admin/ownAlbumApi')).
 
 import { apiClient } from '@/api/client'
+import { sendFile } from '@/api/fileUpload'
 import type { OwnAlbumsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/ownAlbums'
 import type {
     CreateOwnAlbum,
@@ -78,7 +79,7 @@ export function uploadOwnAlbumCover(
     picture: ArrayBuffer,
     contentType: string,
 ): Promise<OwnAlbum | undefined> {
-    return ownAlbum(id).cover.put(picture, contentType)
+    return sendFile(ownAlbum(id).cover.put, picture, contentType)
 }
 
 export async function deleteOwnAlbumCover(id: string): Promise<void> {
