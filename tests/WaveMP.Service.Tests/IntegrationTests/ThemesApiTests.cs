@@ -279,7 +279,7 @@ public class ThemesApiTests
 
         errors.Should().ContainSingle().Which!.ToJsonString().Should().Be(
             """{"code":"manifest.unsupported_api_version","path":"manifest.json","field":"themeApi","min":"""
-                + """5,"max":11}""");
+                + """5,"max":12}""");
     }
 
     [Test]

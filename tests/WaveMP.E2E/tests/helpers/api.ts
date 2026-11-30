@@ -30,9 +30,14 @@ function authorization(token: string) {
     return { Authorization: `Bearer ${token}` }
 }
 
-export async function createUser(request: APIRequestContext, name: string): Promise<TestUser> {
+/** Creates a profile; role User unless the test needs an admin (e.g. to change its avatar). */
+export async function createUser(
+    request: APIRequestContext,
+    name: string,
+    role: 'User' | 'Admin' = 'User',
+): Promise<TestUser> {
     const response = await request.post('/api/v1/users', {
-        data: { name },
+        data: { name, role },
         headers: authorization(await adminToken(request)),
     })
     expect(response.status()).toBe(201)

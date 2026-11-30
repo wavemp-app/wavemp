@@ -188,8 +188,9 @@ test.describe('Loose Artist', () => {
             )
             await dialog.locator("[data-item='save-upload']").click()
             expect((await uploaded).status()).toBe(200)
+            // Loose Artist has no folder of its own, so the picture stays in the data folder.
             await expect(dialog.locator("[data-part='alert']")).toContainText(
-                'The picture was uploaded.',
+                'keeps the picture in its data folder',
             )
             await expect(sources.nth(1)).toHaveAttribute('data-state', 'active')
             await expect(

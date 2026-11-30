@@ -106,6 +106,10 @@ for (const target of shippedThemeTargets()) {
                         await page.locator("[data-part='detail-actions'] [data-item='edit-metadata']").click()
                     }
 
+                    // The pointer stays where the editor was opened, over the dialog: a theme that
+                    // enlarges the option under it (Encore) must not count as an option that sticks out.
+                    await page.mouse.move(0, 0)
+
                     const context = `${target.theme} ${target.variant} ${language} ${path}`
                     const layout = await sectionLayout(page, path === album ? 2 : 1)
                     expect(layout.pageOverflow, context).toBeLessThanOrEqual(0)

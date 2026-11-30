@@ -3,14 +3,15 @@ import { createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/a
 import { homeUrl, profileButton, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
-// Pictures of the profiles: upload with cropping, a built-in picture and removing it again. The
-// test selects its own profile, so it starts without the shared admin session.
+// Pictures of the profiles: upload with cropping, a built-in picture and removing it again. Only
+// admins change avatars, so the test selects an admin profile of its own (it starts without the
+// shared admin session); a profile that is no admin only reads that admins change them.
 test.use({ storageState: emptyStorageState, locale: 'en-US' })
 
 let user: TestUser
 
 test.beforeEach(async ({ request }) => {
-    user = await createUser(request, `Ava ${uniqueSuffix()} Picture`)
+    user = await createUser(request, `Ava ${uniqueSuffix()} Picture`, 'Admin')
 })
 
 test.afterEach(async ({ request }) => {
@@ -111,6 +112,24 @@ test('uploads a cropped picture, chooses a built-in one and removes it', async (
     await expect(page.locator("[data-field='avatar-status']")).toHaveText(
         'This profile shows its initials.',
     )
+})
+
+test('tells a profile that is no admin that only admins change pictures', async ({ page, request }) => {
+    const listener = await createUser(request, `Lia ${uniqueSuffix()} Listener`)
+    try {
+        await page.goto('/profiles')
+        await profileTile(page, listener.name).click()
+        await expect(page).toHaveURL(homeUrl)
+        await page.goto('/settings')
+
+        const section = page.locator("[data-part='section'][data-item='avatar']")
+        await expect(section.locator("[data-item='avatar-admin-only']")).toHaveText(
+            'Only admins change the pictures of profiles.',
+        )
+        await expect(section.locator("[data-item='change-avatar']")).toHaveCount(0)
+    } finally {
+        await deleteUser(request, listener.id)
+    }
 })
 
 test('delivers the picture in the requested size with an ETag', async ({ page, request }) => {
