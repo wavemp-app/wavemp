@@ -99,6 +99,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<DataUpgrade> DataUpgrades => Set<DataUpgrade>();
 
+    public DbSet<ServiceKey> ServiceKeys => Set<ServiceKey>();
+
     /// <summary>
     /// PostgreSQL extension of the fault-tolerant library search (trigrams). It is part of the official image and
     /// trusted since PostgreSQL 13, so the owner of the database can create it.
@@ -156,6 +158,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new OrganizeItemConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizeFileMoveConfiguration());
         modelBuilder.ApplyConfiguration(new DataUpgradeConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceKeyConfiguration());
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

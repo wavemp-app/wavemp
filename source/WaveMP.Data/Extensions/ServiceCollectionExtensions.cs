@@ -65,6 +65,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<INameKeyUpgradeRepository, NameKeyUpgradeRepository>();
         services.AddScoped<ISearchKeyUpgradeRepository, SearchKeyUpgradeRepository>();
         services.AddScoped<IArtistAliasRepository, ArtistAliasRepository>();
+        services.AddScoped<IServiceKeyRepository, ServiceKeyRepository>();
+        services.AddScoped<IServiceKeyImportRepository, ServiceKeyImportRepository>();
 
         return services;
     }
