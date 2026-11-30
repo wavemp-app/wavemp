@@ -99,7 +99,8 @@ public class ServiceKeysApiTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         body.Should().NotContain(FanartTvKey);
         list.Should().NotContain(FanartTvKey);
-        ServiceKeyDto saved = (await response.Content.ReadFromJsonAsync<ServiceKeyDto>(HttpClientExtensions.JsonOptions))!;
+        ServiceKeyDto saved =
+            (await response.Content.ReadFromJsonAsync<ServiceKeyDto>(HttpClientExtensions.JsonOptions))!;
         saved.Status.Should().Be(ServiceKeyStatusDto.NotTested);
         saved.Source.Should().Be(ServiceKeySourceDto.Settings);
         saved.Fields.Single().IsSet.Should().BeTrue();

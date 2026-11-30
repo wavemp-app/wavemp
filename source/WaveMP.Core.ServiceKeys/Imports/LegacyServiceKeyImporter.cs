@@ -10,8 +10,8 @@ namespace WaveMP.Core.ServiceKeys.Imports;
 
 /// <summary>
 /// Moves the keys that earlier versions kept in plain text in the server settings into the settings of services,
-/// encrypted, on every start (see <see cref="IServiceKeyImportRepository"/>): the API key of fanart.tv from the settings
-/// of the artist pictures. A move that fails changes nothing, is logged and is repeated on the next start.
+/// encrypted, on every start (see <see cref="IServiceKeyImportRepository"/>): the API key of fanart.tv from the
+/// settings of the artist pictures. A move that fails changes nothing, is logged and is repeated on the next start.
 /// </summary>
 public sealed class LegacyServiceKeyImporter(
     IServiceKeyImportRepository repository,
@@ -80,7 +80,8 @@ public sealed class LegacyServiceKeyImporter(
             case LegacyServiceKeyImportStatus.Imported:
             case LegacyServiceKeyImportStatus.ReplacedOlder:
                 logger.LogInformation(
-                    "Moved the key of {Service} from the settings {SettingsGroup} to the settings of services ({Status})",
+                    "Moved the key of {Service} from the settings {SettingsGroup} to the settings of services "
+                    + "({Status})",
                     legacy.Service,
                     legacy.SettingsKey,
                     status);
