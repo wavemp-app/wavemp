@@ -1394,6 +1394,15 @@ export function createHourStatisticsFromDiscriminatorValue(parseNode: ParseNode 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ImageDownloadRequest}
+ */
+// @ts-ignore
+export function createImageDownloadRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoImageDownloadRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {Job}
  */
 // @ts-ignore
@@ -1462,6 +1471,15 @@ export function createLayoutTemplatePreviewFromDiscriminatorValue(parseNode: Par
 // @ts-ignore
 export function createLayoutTemplateSampleFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoLayoutTemplateSample;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {LibraryCover}
+ */
+// @ts-ignore
+export function createLibraryCoverFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoLibraryCover;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -4139,6 +4157,18 @@ export function deserializeIntoHourStatistics(hourStatistics: Partial<HourStatis
 }
 /**
  * The deserialization information for the current model
+ * @param ImageDownloadRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoImageDownloadRequest(imageDownloadRequest: Partial<ImageDownloadRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "playlistId": n => { imageDownloadRequest.playlistId = n.getGuidValue(); },
+        "url": n => { imageDownloadRequest.url = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param Job The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4262,6 +4292,17 @@ export function deserializeIntoLayoutTemplateSample(layoutTemplateSample: Partia
         "title": n => { layoutTemplateSample.title = n.getStringValue(); },
         "trackNumber": n => { layoutTemplateSample.trackNumber = n.getNumberValue(); },
         "year": n => { layoutTemplateSample.year = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param LibraryCover The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoLibraryCover(libraryCover: Partial<LibraryCover> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "storage": n => { libraryCover.storage = n.getEnumValue<LibraryImageStorage>(LibraryImageStorageObject); },
     }
 }
 /**
@@ -7358,6 +7399,19 @@ export interface HourStatistics extends AdditionalDataHolder, Parsable {
     plays?: number | null;
 }
 /**
+ * Asks the server to load a picture from an address once, e.g. one dragged from another browser tab, so it can be set as a picture afterwards and is never linked.
+ */
+export interface ImageDownloadRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The playlist of the current profile the picture is meant for; the owner of a playlist may load its cover. Without it, only admins may load pictures (for covers, artist pictures, avatars and own albums).
+     */
+    playlistId?: Guid | null;
+    /**
+     * The address of the picture: an absolute http or https address, also in the local network.
+     */
+    url?: string | null;
+}
+/**
  * A background job with its schedule, its next and its last run.
  */
 export interface Job extends AdditionalDataHolder, Parsable {
@@ -7591,6 +7645,16 @@ export interface LayoutTemplateSample extends AdditionalDataHolder, Parsable {
      */
     year?: number | null;
 }
+/**
+ * The result of setting the cover of an album or a song.
+ */
+export interface LibraryCover extends AdditionalDataHolder, Parsable {
+    /**
+     * Where the new cover is kept.
+     */
+    storage?: LibraryImageStorage | null;
+}
+export type LibraryImageStorage = (typeof LibraryImageStorageObject)[keyof typeof LibraryImageStorageObject];
 /**
  * A problem of the library found by the library check, with its track, file and details. Clients show their own text for the type and the codes of the details.
  */
@@ -10874,6 +10938,19 @@ export function serializeHourStatistics(writer: SerializationWriter, hourStatist
 }
 /**
  * Serializes information the current object
+ * @param ImageDownloadRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeImageDownloadRequest(writer: SerializationWriter, imageDownloadRequest: Partial<ImageDownloadRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!imageDownloadRequest || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("playlistId", imageDownloadRequest.playlistId);
+    writer.writeStringValue("url", imageDownloadRequest.url);
+    writer.writeAdditionalData(imageDownloadRequest.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param Job The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
@@ -11006,6 +11083,18 @@ export function serializeLayoutTemplateSample(writer: SerializationWriter, layou
     writer.writeNumberValue("trackNumber", layoutTemplateSample.trackNumber);
     writer.writeNumberValue("year", layoutTemplateSample.year);
     writer.writeAdditionalData(layoutTemplateSample.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param LibraryCover The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeLibraryCover(writer: SerializationWriter, libraryCover: Partial<LibraryCover> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!libraryCover || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<LibraryImageStorage>("storage", libraryCover.storage);
+    writer.writeAdditionalData(libraryCover.additionalData);
 }
 /**
  * Serializes information the current object
@@ -16316,7 +16405,7 @@ export const EqualizerFilterTypeObject = {
     HighShelf: "HighShelf",
 } as const;
 /**
- * The preset.
+ * The selected curve; Flat by default.
  */
 export const EqualizerPresetObject = {
     Flat: "Flat",
@@ -16498,6 +16587,13 @@ export const LayoutTemplateErrorCodeObject = {
     Empty_folder: "empty_folder",
     Parent_folder: "parent_folder",
     Folder_in_section: "folder_in_section",
+} as const;
+/**
+ * Where the new cover is kept.
+ */
+export const LibraryImageStorageObject = {
+    MediaFolder: "MediaFolder",
+    DataFolder: "DataFolder",
 } as const;
 /**
  * How much a problem of the library matters: Problem should be fixed, Hint is only a hint (videos without audio, songs without video).
@@ -16859,6 +16955,7 @@ export const ProblemCodeObject = {
     CoverUnsupported_format: "cover.unsupported_format",
     CoverToo_large: "cover.too_large",
     CoverUnreadable: "cover.unreadable",
+    ImageNot_loaded: "image.not_loaded",
     AvatarNot_found: "avatar.not_found",
     AvatarUnsupported_format: "avatar.unsupported_format",
     AvatarToo_large: "avatar.too_large",

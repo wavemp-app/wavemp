@@ -20,6 +20,8 @@ import { GenresRequestBuilderRequestsMetadata, type GenresRequestBuilder } from 
 // @ts-ignore
 import { HealthRequestBuilderRequestsMetadata, type HealthRequestBuilder } from './health/index.js';
 // @ts-ignore
+import { ImageDownloadsRequestBuilderRequestsMetadata, type ImageDownloadsRequestBuilder } from './imageDownloads/index.js';
+// @ts-ignore
 import { JobsRequestBuilderNavigationMetadata, JobsRequestBuilderRequestsMetadata, type JobsRequestBuilder } from './jobs/index.js';
 // @ts-ignore
 import { LibraryRequestBuilderNavigationMetadata, type LibraryRequestBuilder } from './library/index.js';
@@ -110,6 +112,10 @@ export interface V1RequestBuilder extends BaseRequestBuilder<V1RequestBuilder> {
      * The health property
      */
     get health(): HealthRequestBuilder;
+    /**
+     * The imageDownloads property
+     */
+    get imageDownloads(): ImageDownloadsRequestBuilder;
     /**
      * The jobs property
      */
@@ -245,6 +251,9 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     },
     health: {
         requestsMetadata: HealthRequestBuilderRequestsMetadata,
+    },
+    imageDownloads: {
+        requestsMetadata: ImageDownloadsRequestBuilderRequestsMetadata,
     },
     jobs: {
         requestsMetadata: JobsRequestBuilderRequestsMetadata,

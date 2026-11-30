@@ -17,10 +17,16 @@ namespace WaveMP.Core.Images.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
+    /// The key of the <see cref="HttpMessageHandler"/> that loads pictures from addresses (a keyed singleton), e.g.
+    /// for tests that replace it with simulated web servers. Redirects are followed by the loader itself.
+    /// </summary>
+    public const string ImageDownloadHandlerKey = "image-downloads";
+
+    /// <summary>
     /// Registers the pictures of the library: writing pictures anew, loading them from addresses (limits from the
     /// section <c>ImageDownloads</c>), writing covers of albums and songs next to the media files (settings from the
-    /// section <c>LibraryImages</c>, copies of replaced pictures in the folder <c>library-images</c> of the data folder)
-    /// and moving the covers of the data folder there. Needs <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>,
+    /// section <c>LibraryImages</c>, copies of replaced pictures in the folder <c>library-images</c> of the data
+    /// folder) and moving the covers of the data folder there. Needs <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>,
     /// <c>AddWaveMpMetadata</c>, <c>AddWaveMpScanning</c>, <c>AddWaveMpLibrary</c> and <c>AddWaveMpCache</c>.
     /// </summary>
     public static IServiceCollection AddWaveMpLibraryImages(this IServiceCollection services)

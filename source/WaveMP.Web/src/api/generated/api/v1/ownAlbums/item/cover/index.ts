@@ -28,7 +28,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<ArrayBuffer | undefined>;
     /**
-     * Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The picture is kept as uploaded; applying the album writes it as cover.{ext} into the album folder. Replaces an earlier cover.
+     * Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The picture is decoded and written anew as JPEG without its metadata (at most 2000 pixels wide and high); applying the album writes it as cover.jpg into the album folder. Replaces an earlier cover.
      * @param body Binary request body
      * @param contentType The request body content type.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -38,6 +38,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      * @throws {ProblemDetails} error when the service returns a 404 status code
      * @throws {ProblemDetails} error when the service returns a 413 status code
      * @throws {ProblemDetails} error when the service returns a 415 status code
+     * @throws {ProblemDetails} error when the service returns a 422 status code
      * @throws {ProblemDetails} error when the service returns a 503 status code
      */
      put(body: ArrayBuffer | undefined, contentType: string | undefined, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<OwnAlbum | undefined>;
@@ -54,7 +55,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
     /**
-     * Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The picture is kept as uploaded; applying the album writes it as cover.{ext} into the album folder. Replaces an earlier cover.
+     * Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The picture is decoded and written anew as JPEG without its metadata (at most 2000 pixels wide and high); applying the album writes it as cover.jpg into the album folder. Replaces an earlier cover.
      * @param body Binary request body
      * @param contentType The request body content type.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -100,6 +101,7 @@ export const CoverRequestBuilderRequestsMetadata: RequestsMetadata = {
             404: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             413: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             415: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            422: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             503: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
         adapterMethodName: "send",

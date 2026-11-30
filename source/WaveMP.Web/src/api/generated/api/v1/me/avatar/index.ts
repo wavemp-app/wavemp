@@ -11,19 +11,21 @@ import { MultipartBody, serializeMultipartBody, type BaseRequestBuilder, type Pa
  */
 export interface AvatarRequestBuilder extends BaseRequestBuilder<AvatarRequestBuilder> {
     /**
-     * Removes the avatar of the current profile; it shows its initials again. Succeeds also without an avatar.
+     * Removes the avatar of the current admin profile; it shows its initials again. Succeeds also without an avatar.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @throws {ProblemDetails} error when the service returns a 401 status code
+     * @throws {ProblemDetails} error when the service returns a 403 status code
      * @throws {ProblemDetails} error when the service returns a 404 status code
      */
      delete(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<void>;
     /**
-     * Sets the avatar of the current profile: an uploaded JPEG, PNG or WebP picture in `file` (10 MiB at most by default) or a built-in avatar in `presetId`, never both. The server cuts the largest square out of the middle of an uploaded picture, stores it as WebP in several sizes and discards the uploaded file. Replaces an earlier avatar.
+     * Sets the avatar of the current admin profile: an uploaded JPEG, PNG or WebP picture in `file` (10 MiB at most by default) or a built-in avatar in `presetId`, never both. The server cuts the largest square out of the middle of an uploaded picture, stores it as WebP in several sizes and discards the uploaded file. Replaces an earlier avatar.
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<Profile>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
      * @throws {ProblemDetails} error when the service returns a 401 status code
+     * @throws {ProblemDetails} error when the service returns a 403 status code
      * @throws {ProblemDetails} error when the service returns a 404 status code
      * @throws {ProblemDetails} error when the service returns a 413 status code
      * @throws {ProblemDetails} error when the service returns a 415 status code
@@ -32,13 +34,13 @@ export interface AvatarRequestBuilder extends BaseRequestBuilder<AvatarRequestBu
      */
      put(body: MultipartBody, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<Profile | undefined>;
     /**
-     * Removes the avatar of the current profile; it shows its initials again. Succeeds also without an avatar.
+     * Removes the avatar of the current admin profile; it shows its initials again. Succeeds also without an avatar.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toDeleteRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
     /**
-     * Sets the avatar of the current profile: an uploaded JPEG, PNG or WebP picture in `file` (10 MiB at most by default) or a built-in avatar in `presetId`, never both. The server cuts the largest square out of the middle of an uploaded picture, stores it as WebP in several sizes and discards the uploaded file. Replaces an earlier avatar.
+     * Sets the avatar of the current admin profile: an uploaded JPEG, PNG or WebP picture in `file` (10 MiB at most by default) or a built-in avatar in `presetId`, never both. The server cuts the largest square out of the middle of an uploaded picture, stores it as WebP in several sizes and discards the uploaded file. Replaces an earlier avatar.
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
@@ -58,6 +60,7 @@ export const AvatarRequestBuilderRequestsMetadata: RequestsMetadata = {
         responseBodyContentType: "application/problem+json",
         errorMappings: {
             401: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            403: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             404: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
         adapterMethodName: "sendNoResponseContent",
@@ -68,6 +71,7 @@ export const AvatarRequestBuilderRequestsMetadata: RequestsMetadata = {
         errorMappings: {
             400: createValidationProblemFromDiscriminatorValue as ParsableFactory<Parsable>,
             401: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            403: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             404: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             413: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             415: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,

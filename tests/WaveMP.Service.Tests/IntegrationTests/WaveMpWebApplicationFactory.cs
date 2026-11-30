@@ -18,6 +18,7 @@ using WaveMP.Testing.Databases;
 using WaveMP.Testing.Files;
 using WaveMP.Testing.Http;
 using WaveMP.Testing.Logs;
+using ImageExtensions = WaveMP.Core.Images.Extensions.ServiceCollectionExtensions;
 using OnlineMetadataExtensions = WaveMP.Core.OnlineMetadata.Extensions.ServiceCollectionExtensions;
 
 namespace WaveMP.Service.Tests.IntegrationTests;
@@ -130,6 +131,12 @@ public sealed class WaveMpWebApplicationFactory(
     public SimulatedWebHandler ArtistLookups { get; } = new();
 
     /// <summary>
+    /// The simulated web servers pictures are loaded from by address: it replaces the HTTP handler of the downloads,
+    /// so no test sends a request out of the process. Answers 404 until a test registers answers.
+    /// </summary>
+    public SimulatedWebHandler ImageDownloads { get; } = new();
+
+    /// <summary>
     /// Every entry the service logged: of WaveMP itself of every level, of the frameworks from the configured level.
     /// </summary>
     public LogMessageCollector Log { get; } = new();
@@ -201,6 +208,8 @@ public sealed class WaveMpWebApplicationFactory(
             services.AddKeyedSingleton<HttpMessageHandler>(
                 OnlineMetadataExtensions.ArtistLookupHandlerKey,
                 ArtistLookups);
+            services.RemoveAllKeyed<HttpMessageHandler>(ImageExtensions.ImageDownloadHandlerKey);
+            services.AddKeyedSingleton<HttpMessageHandler>(ImageExtensions.ImageDownloadHandlerKey, ImageDownloads);
         });
     }
 

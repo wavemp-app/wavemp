@@ -592,6 +592,135 @@
             "Bearer": [ ]
           }
         ]
+      },
+      "put": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are moved into the data folder first. If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.",
+        "operationId": "SetAlbumCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the album.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the new cover is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `album.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The picture is too large (code `cover.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The content is not a JPEG, PNG or WebP picture (code `cover.unsupported_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The picture cannot be decoded (code `cover.unreadable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pictures cannot be processed or stored (code `service.unavailable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/v1/artists/{id}/aliases": {
@@ -4694,6 +4823,116 @@
         ]
       }
     },
+    "/api/v1/image-downloads": {
+      "post": {
+        "tags": [
+          "ImageDownloads"
+        ],
+        "summary": "Loads a picture once from an http or https address (also in the local network) and returns it unchanged. Only admins, or the owner of the playlist named in `playlistId`. The server follows at most 3 redirects, waits at most 20 seconds, loads at most 10 MiB and accepts only JPEG, PNG and WebP pictures that can be decoded, recognized by their content. No cookies or credentials are sent. Whatever fails, the answer is the same (code `image.not_loaded`), so the server cannot be used to explore the network.",
+        "operationId": "CreateImageDownload",
+        "requestBody": {
+          "description": "The address and, for a playlist cover, the playlist.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageDownloadRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageDownloadRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageDownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`): `url` missing (`required`) or longer than 2048 characters (`max_length`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without `playlistId`, the profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The playlist does not exist or belongs to another profile (code `playlist.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The picture could not be loaded (code `image.not_loaded`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/jobs": {
       "get": {
         "tags": [
@@ -5127,6 +5366,277 @@
         "security": [
           {
             "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/cover": {
+      "put": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are moved into the data folder first. If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.",
+        "operationId": "SetTrackCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the new cover is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The picture is too large (code `cover.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The content is not a JPEG, PNG or WebP picture (code `cover.unsupported_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The picture cannot be decoded (code `cover.unreadable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pictures cannot be processed or stored (code `service.unavailable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Returns the cover of a track as picture: a cover chosen in its files first, then by default its own cover (an online cover of the track, a picture with its base name) before the cover of its album (the online cover of the album, a picture in its folder, a picture embedded in the track or another track of the album); the rule of the track, of its album or of the library settings may put the album cover first or show only the own cover. A track never shows the picture of an artist; without any cover it has none. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Besides the session token, it accepts the signed cover URL of the playback endpoints for casting devices (query uid, sid, exp and sig), because they cannot send a token header.",
+        "operationId": "GetTrackCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Largest width and height in pixels the client shows the picture with (1 to 4096), its width in CSS pixels times the pixel density of the screen; the server rounds it up to 96, 192, 300, 600, 1000 or 2000.",
+            "schema": {
+              "maximum": 4096,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "uid",
+            "in": "query",
+            "description": "Signed media URL: id of the user the URL was issued to.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sid",
+            "in": "query",
+            "description": "Signed media URL: id of the session the URL was issued in.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "exp",
+            "in": "query",
+            "description": "Signed media URL: expiry in Unix seconds.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "description": "Signed media URL: Base64Url-encoded signature.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/bmp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid size (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or has no cover (code `cover.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "MediaSignature": [ ]
           }
         ]
       }
@@ -6707,7 +7217,7 @@
         "tags": [
           "MyAvatar"
         ],
-        "summary": "Sets the avatar of the current profile: an uploaded JPEG, PNG or WebP picture in `file` (10 MiB at most by default) or a built-in avatar in `presetId`, never both. The server cuts the largest square out of the middle of an uploaded picture, stores it as WebP in several sizes and discards the uploaded file. Replaces an earlier avatar.",
+        "summary": "Sets the avatar of the current admin profile: an uploaded JPEG, PNG or WebP picture in `file` (10 MiB at most by default) or a built-in avatar in `presetId`, never both. The server cuts the largest square out of the middle of an uploaded picture, stores it as WebP in several sizes and discards the uploaded file. Replaces an earlier avatar.",
         "operationId": "SetMyAvatar",
         "requestBody": {
           "description": "The picture or the built-in avatar.",
@@ -6732,6 +7242,16 @@
         "responses": {
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6821,11 +7341,21 @@
         "tags": [
           "MyAvatar"
         ],
-        "summary": "Removes the avatar of the current profile; it shows its initials again. Succeeds also without an avatar.",
+        "summary": "Removes the avatar of the current admin profile; it shows its initials again. Succeeds also without an avatar.",
         "operationId": "DeleteMyAvatar",
         "responses": {
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9317,7 +9847,7 @@
         "tags": [
           "OwnAlbums"
         ],
-        "summary": "Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The picture is kept as uploaded; applying the album writes it as cover.{ext} into the album folder. Replaces an earlier cover.",
+        "summary": "Uploads the cover of an own album as the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The picture is decoded and written anew as JPEG without its metadata (at most 2000 pixels wide and high); applying the album writes it as cover.jpg into the album folder. Replaces an earlier cover.",
         "operationId": "SetOwnAlbumCover",
         "parameters": [
           {
@@ -9407,6 +9937,16 @@
           },
           "415": {
             "description": "The content is not a JPEG, PNG or WebP picture (code `cover.unsupported_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The picture cannot be decoded (code `cover.unreadable`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16196,148 +16736,6 @@
         ]
       }
     },
-    "/api/v1/tracks/{id}/cover": {
-      "get": {
-        "tags": [
-          "Tracks"
-        ],
-        "summary": "Returns the cover of a track as picture: a cover chosen in its files first, then by default its own cover (an online cover of the track, a picture with its base name) before the cover of its album (the online cover of the album, a picture in its folder, a picture embedded in the track or another track of the album); the rule of the track, of its album or of the library settings may put the album cover first or show only the own cover. A track never shows the picture of an artist; without any cover it has none. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Besides the session token, it accepts the signed cover URL of the playback endpoints for casting devices (query uid, sid, exp and sig), because they cannot send a token header.",
-        "operationId": "GetTrackCover",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the track.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "description": "Largest width and height in pixels the client shows the picture with (1 to 4096), its width in CSS pixels times the pixel density of the screen; the server rounds it up to 96, 192, 300, 600, 1000 or 2000.",
-            "schema": {
-              "maximum": 4096,
-              "minimum": 1,
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "uid",
-            "in": "query",
-            "description": "Signed media URL: id of the user the URL was issued to.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "sid",
-            "in": "query",
-            "description": "Signed media URL: id of the session the URL was issued in.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "exp",
-            "in": "query",
-            "description": "Signed media URL: expiry in Unix seconds.",
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "sig",
-            "in": "query",
-            "description": "Signed media URL: Base64Url-encoded signature.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The picture.",
-            "content": {
-              "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/png": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/webp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/gif": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/bmp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid size (code `request.invalid`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The track does not exist (code `track.not_found`) or has no cover (code `cover.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "MediaSignature": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/tracks/{id}/files": {
       "get": {
         "tags": [
@@ -21464,6 +21862,28 @@
         },
         "description": "The plays that started in an hour of the day."
       },
+      "ImageDownloadRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "type": "string",
+            "description": "The address of the picture: an absolute http or https address, also in the local network."
+          },
+          "playlistId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The playlist of the current profile the picture is meant for; the owner of a playlist may load its cover. Without it, only admins may load pictures (for covers, artist pictures, avatars and own albums).",
+            "format": "uuid"
+          }
+        },
+        "description": "Asks the server to load a picture from an address once, e.g. one dragged from another browser tab, so it can be set as a picture afterwards and is never linked."
+      },
       "Job": {
         "required": [
           "id",
@@ -21931,6 +22351,27 @@
           }
         },
         "description": "An example song for the preview of a layout template, e.g. while the library is empty. Texts are at most 512 characters (the genre 128), numbers 1 to 9999."
+      },
+      "LibraryCover": {
+        "required": [
+          "storage"
+        ],
+        "type": "object",
+        "properties": {
+          "storage": {
+            "description": "Where the new cover is kept.",
+            "$ref": "#/components/schemas/LibraryImageStorage"
+          }
+        },
+        "description": "The result of setting the cover of an album or a song."
+      },
+      "LibraryImageStorage": {
+        "enum": [
+          "MediaFolder",
+          "DataFolder"
+        ],
+        "type": "string",
+        "description": "Where a picture of the library is kept."
       },
       "LibraryIssue": {
         "required": [
@@ -25001,6 +25442,7 @@
           "cover.unsupported_format",
           "cover.too_large",
           "cover.unreadable",
+          "image.not_loaded",
           "avatar.not_found",
           "avatar.unsupported_format",
           "avatar.too_large",
@@ -30323,6 +30765,9 @@
       "name": "Albums"
     },
     {
+      "name": "LibraryCovers"
+    },
+    {
       "name": "ArtistAliases"
     },
     {
@@ -30374,7 +30819,13 @@
       "name": "Home"
     },
     {
+      "name": "ImageDownloads"
+    },
+    {
       "name": "Jobs"
+    },
+    {
+      "name": "Tracks"
     },
     {
       "name": "LibraryIssues"
@@ -30477,9 +30928,6 @@
     },
     {
       "name": "TrackReviews"
-    },
-    {
-      "name": "Tracks"
     },
     {
       "name": "TrackSongSegments"

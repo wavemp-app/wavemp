@@ -18,7 +18,7 @@ internal sealed class ImageDownloader(
     /// The key of the <see cref="HttpMessageHandler"/> of the downloads (a keyed singleton), e.g. for tests that
     /// replace it with simulated web servers.
     /// </summary>
-    public const string HandlerKey = "image-downloads";
+    public const string HandlerKey = Extensions.ServiceCollectionExtensions.ImageDownloadHandlerKey;
 
     /// <summary>
     /// Size of the test conversion that proves the content is a picture that can be decoded.

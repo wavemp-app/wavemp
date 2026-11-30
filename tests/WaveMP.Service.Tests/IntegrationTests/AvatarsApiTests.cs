@@ -67,6 +67,15 @@ public class AvatarsApiTests
             "GetAvatarPresetPicture");
     }
 
+    /// <summary>
+    /// Only admins change avatars, also their own.
+    /// </summary>
+    private static IEnumerable<TestCaseData> MyAvatarEndpoints()
+    {
+        yield return new TestCaseData("PUT", MyAvatarPath).SetArgDisplayNames("SetMyAvatar");
+        yield return new TestCaseData("DELETE", MyAvatarPath).SetArgDisplayNames("DeleteMyAvatar");
+    }
+
     private static IEnumerable<TestCaseData> AdminEndpoints()
     {
         string path = $"/api/v1/users/{Guid.NewGuid()}/avatar";
@@ -89,9 +98,10 @@ public class AvatarsApiTests
     }
 
     [TestCaseSource(nameof(AdminEndpoints))]
+    [TestCaseSource(nameof(MyAvatarEndpoints))]
     public async Task AdminEndpoints_AsUser_ReturnForbidden(string method, string path)
     {
-        (HttpClient user, _) = await CreateProfileAsync();
+        (HttpClient user, UserDto profile) = await CreateProfileAsync("User");
         using HttpRequestMessage request = new(new HttpMethod(method), path)
         {
             Content = method == "PUT" ? Preset("leaf") : null,
@@ -100,6 +110,7 @@ public class AvatarsApiTests
         HttpResponseMessage response = await user.SendAsync(request);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        (await FindProfileAsync(profile.Id)).Avatar.Should().BeNull();
     }
 
     [Test]
@@ -337,9 +348,13 @@ public class AvatarsApiTests
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "avatar.not_found");
     }
 
-    private async Task<(HttpClient Client, UserDto User)> CreateProfileAsync()
+    /// <summary>
+    /// A profile with its own session; an admin by default, because only admins change avatars.
+    /// </summary>
+    private async Task<(HttpClient Client, UserDto User)> CreateProfileAsync(string role = "Admin")
     {
-        UserDto user = await _admin.CreateUserAsync(new { name = $"Avatars {HttpClientExtensions.Unique()}" });
+        UserDto user = await _admin.CreateUserAsync(
+            new { name = $"Avatars {HttpClientExtensions.Unique()}", role });
         CreatedSessionDto session = await _anonymous.CreateSessionAsync(user.Id);
         HttpClient client = _factory.CreateAuthorizedClient(session.Token);
         _clients.Add(client);

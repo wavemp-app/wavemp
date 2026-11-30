@@ -310,6 +310,14 @@ public enum ProblemCodeDto
     CoverUnreadable,
 
     /// <summary>
+    /// The picture of an address could not be loaded (422). The reason is never named, whatever it was: the address is
+    /// invalid or no http or https address, the server cannot be reached, answers with an error or too slowly, sends
+    /// more than allowed, redirects too often or sends no picture that can be read.
+    /// </summary>
+    [JsonStringEnumMemberName("image.not_loaded")]
+    ImageNotLoaded,
+
+    /// <summary>
     /// The profile has no avatar, or the built-in avatar does not exist (404).
     /// </summary>
     [JsonStringEnumMemberName("avatar.not_found")]
