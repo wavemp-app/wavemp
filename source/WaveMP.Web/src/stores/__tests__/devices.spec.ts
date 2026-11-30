@@ -525,6 +525,42 @@ describe('devices store', () => {
             expect(devices.isActive).toBe(true)
         })
 
+        it('publishes a change made while its claim is on its way once it is active', async () => {
+            registerAnswer = snapshot({
+                devices: [device('me'), device('tv', { remoteControl: false })],
+                playback: live({ activeDeviceId: 'tv', status: 'Playing' }),
+            })
+            const player = fakePlayer({ playback: 'playing' })
+            const { devices } = await connected(player)
+            let answer: (result: unknown) => void = () => undefined
+            hub().answers.set('PublishPlayback', () => new Promise((resolve) => (answer = resolve)))
+
+            // Played here, then paused before the hub answered the claim.
+            const claimed = devices.publish(true)
+            player.snapshot.mockReturnValue({ ...player.snapshot(), playback: 'paused' })
+            const paused = devices.publish()
+            await flushPromises()
+            expect(hub().callsOf('PublishPlayback')).toHaveLength(1)
+
+            hub().answers.set('PublishPlayback', () => ({
+                status: 'Accepted',
+                version: 201,
+                queueVersion: 201,
+                errors: [],
+            }))
+            answer({ status: 'Accepted', version: 200, queueVersion: 200, errors: [] })
+            await Promise.all([claimed, paused])
+            const calls = hub().callsOf('PublishPlayback') as {
+                claim: boolean
+                playback: { status: string }
+            }[]
+
+            expect(calls).toHaveLength(2)
+            expect(calls[0]).toMatchObject({ claim: true, playback: { status: 'Playing' } })
+            expect(calls[1]).toMatchObject({ claim: false, playback: { status: 'Paused' } })
+            expect(devices.live).toMatchObject({ version: 201, status: 'Paused' })
+        })
+
         it('names the queue again after a publication was refused', async () => {
             registerAnswer = snapshot({ playback: live({ activeDeviceId: 'me' }) })
             const { devices } = await connected()

@@ -149,6 +149,8 @@ export const useDevicesStore = defineStore('devices', () => {
      * before the connection was up): the claim is sent once it is registered.
      */
     let pendingClaim = false
+    /** The claim that is on its way to the hub, until the hub answered it. */
+    let claiming: Promise<void> | null = null
     const resumeHandlers = new Set<ResumeFromRemote>()
 
     const role = computed<DeviceRole>(() =>
@@ -345,9 +347,33 @@ export const useDevicesStore = defineStore('devices', () => {
 
     /**
      * Publishes the state of the player: as the active device, or with claim to take playback
-     * over (the user started it here). Nothing happens without registration.
+     * over (the user started it here). Nothing happens without registration. A change while a
+     * claim of this device is on its way (a pause right after play, on a busy machine) is published
+     * once the hub accepted the claim and this device is the active one; otherwise the remotes
+     * would keep the state of the claim.
      */
     async function publish(claim = false): Promise<void> {
+        if (claim) {
+            const own = publishState(true)
+            claiming = own
+            try {
+                await own
+            } finally {
+                if (claiming === own) {
+                    claiming = null
+                }
+            }
+            return
+        }
+
+        if (claiming && !isActive.value) {
+            await claiming
+        }
+
+        await publishState(false)
+    }
+
+    async function publishState(claim: boolean): Promise<void> {
         const target = player.value
         if (claim && !registered.value && target) {
             pendingClaim = true
@@ -565,6 +591,7 @@ export const useDevicesStore = defineStore('devices', () => {
         publishedQueue = null
         windowStart = 0
         pendingClaim = false
+        claiming = null
     }
 
     /** Connects while a profile is selected; another profile connects anew without permission. */
