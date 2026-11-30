@@ -26,7 +26,10 @@ test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
 
 const compare = !!process.env.CI || process.env.E2E_VISUAL === '1'
 
-test.describe.configure({ mode: 'parallel' })
+// A heavy group: a long list drawn without the hidden scrollbars for every shipped theme. They run
+// one after another in one worker, not side by side in all of them, so together they do not take
+// the machine from the tests next to them (see "Tests under load" in the README).
+test.describe.configure({ mode: 'default' })
 
 /** The width of the scrollbars of a theme, from its ::-webkit-scrollbar rule. */
 function scrollbarWidth(target: ThemeTarget): number {
@@ -56,8 +59,13 @@ async function openScrolledList(page: Page): Promise<void> {
     await page.goto('/library/songs')
     await expect(page.locator("[data-part='list-row']").first()).toBeVisible()
     const content = page.locator("[data-part='app'] > [data-part='content']")
+    // The page parses and lays out 6000 songs in 900 groups after their first rows show; on a busy
+    // machine its frames then take one to two seconds each, and the list reaches its full height
+    // only some seconds later than the default five allow.
     await expect
-        .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight))
+        .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight), {
+            timeout: 20_000,
+        })
         .toBe(true)
     await content.evaluate((element) => element.scrollTo(0, element.clientHeight))
 }
@@ -98,7 +106,7 @@ for (const target of shippedThemeTargets()) {
         const width = scrollbarWidth(target)
         let profile: ThemeProfile | undefined
         try {
-            profile = await createThemeProfile(request, target)
+            profile = await createThemeProfile(request, target, 'scrollbars')
 
             const desktop = await browser.newContext(themeContextOptions('desktop', target.variant))
             try {

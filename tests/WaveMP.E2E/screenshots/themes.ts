@@ -175,12 +175,19 @@ export interface ThemeProfile {
  * Creates the profile of a target (again, if an interrupted run left it behind), fills it and
  * sets its theme and appearance. The appearance matters on the WaveMP instance itself; a theme
  * preview shows its theme anyway and takes the variant from the color scheme of the browser.
+ * A spec other than the theme regression names its purpose: its profile then has a name of its
+ * own (e.g. "Clear Glass (dark) scrollbars"), which neither contains the name of the profile of
+ * the regression nor is contained in it, so the two specs can run at the same time without one
+ * deleting the profile of the other as a leftover or finding its tile.
  */
 export async function createThemeProfile(
     request: APIRequestContext,
     target: ThemeTarget,
+    purpose?: string,
 ): Promise<ThemeProfile> {
-    const name = themeProfileName(target)
+    const name = purpose
+        ? `${target.name} (${target.variant}) ${purpose}`
+        : themeProfileName(target)
     const left = await findUserByName(request, name)
     if (left) {
         await deleteUser(request, left.id)
