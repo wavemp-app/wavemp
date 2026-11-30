@@ -533,6 +533,51 @@ async function openRecap(page: Page): Promise<void> {
     await page.waitForTimeout(1500)
 }
 
+/**
+ * Opens the settings of services with keys in every state, answered in the browser: fanart.tv
+ * working, Last.fm failed because Last.fm refused the keys. The guide of fanart.tv is open; it holds
+ * no value of the instance, so the view looks the same at every address.
+ */
+async function openServices(page: Page): Promise<void> {
+    const services = [
+        {
+            service: 'FanartTv',
+            status: 'Working',
+            failure: null,
+            source: 'Settings',
+            fields: [{ field: 'ApiKey', isSet: true, maxLength: 64, environmentVariable: null }],
+            testedAt: '2026-01-01T10:00:00Z',
+            updatedAt: '2026-01-01T09:00:00Z',
+        },
+        {
+            service: 'LastFm',
+            status: 'Failed',
+            failure: 'Rejected',
+            source: 'Settings',
+            fields: [
+                { field: 'ApiKey', isSet: true, maxLength: 64, environmentVariable: 'LASTFM_API_KEY' },
+                {
+                    field: 'SharedSecret',
+                    isSet: true,
+                    maxLength: 64,
+                    environmentVariable: 'LASTFM_SHARED_SECRET',
+                },
+            ],
+            testedAt: '2026-01-01T10:00:00Z',
+            updatedAt: '2026-01-01T09:00:00Z',
+        },
+    ]
+    await page.route(
+        (url) => url.pathname === '/api/v1/service-keys',
+        (route) => route.fulfill({ contentType: 'application/json', json: { services } }),
+    )
+    await page.goto('/admin/services')
+    const item = page.locator("[data-part='service-item'][data-item='fanart-tv']")
+    await expect(item).toHaveAttribute('data-state', 'working')
+    await item.locator("[data-item='guide'] > [data-part='disclosure-summary']").click()
+    await expect(item.locator("[data-part='guide-step']").first()).toBeVisible()
+}
+
 export const themeViews: readonly ThemeView[] = [
     {
         name: 'profiles',
@@ -626,6 +671,12 @@ export const themeViews: readonly ThemeView[] = [
         },
     },
     {
+        name: 'services',
+        device: 'desktop',
+        stable: true,
+        open: openServices,
+    },
+    {
         name: 'shortcuts',
         device: 'desktop',
         stable: true,
@@ -713,6 +764,12 @@ export const themeViews: readonly ThemeView[] = [
             await page.goto('/settings')
             await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
         },
+    },
+    {
+        name: 'phone-services',
+        device: 'phone',
+        stable: true,
+        open: openServices,
     },
     {
         name: 'phone-shortcuts',
