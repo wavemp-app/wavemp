@@ -13,8 +13,8 @@ public sealed class ArtistPictureSettingsDto
     public required bool OnlineLookupEnabled { get; init; }
 
     /// <summary>
-    /// Whether an API key of fanart.tv is stored; only then is fanart.tv asked. The key can be set or removed
-    /// (UpdateArtistPictureSettings) but never read.
+    /// Whether an API key of fanart.tv is set in the settings of services (GetServiceKeys); only then is fanart.tv
+    /// asked. The key can be set or removed (SaveServiceKey, DeleteServiceKey) but never read.
     /// </summary>
     public required bool FanartTvApiKeySet { get; init; }
 }

@@ -4,12 +4,18 @@
 // @ts-ignore
 import { createProblemDetailsFromDiscriminatorValue, createScrobblingServiceFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, serializeConnectScrobblingService, serializeScrobblingService, type ConnectScrobblingService, type ProblemDetails, type ScrobblingService, type ValidationProblem } from '../../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { TestsRequestBuilderRequestsMetadata, type TestsRequestBuilder } from './tests/index.js';
+// @ts-ignore
+import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/me/scrobbling/{service}
  */
 export interface WithServiceItemRequestBuilder extends BaseRequestBuilder<WithServiceItemRequestBuilder> {
+    /**
+     * The tests property
+     */
+    get tests(): TestsRequestBuilder;
     /**
      * Disconnects a scrobbling service from the current profile. The stored credentials and the scrobbles that still wait for the service are deleted. The access of WaveMP can additionally be revoked in the settings of the service.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -49,6 +55,14 @@ export interface WithServiceItemRequestBuilder extends BaseRequestBuilder<WithSe
  * Uri template for the request builder.
  */
 export const WithServiceItemRequestBuilderUriTemplate = "{+baseurl}/api/v1/me/scrobbling/{service}";
+/**
+ * Metadata for all the navigation properties in the request builder.
+ */
+export const WithServiceItemRequestBuilderNavigationMetadata: Record<Exclude<keyof WithServiceItemRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    tests: {
+        requestsMetadata: TestsRequestBuilderRequestsMetadata,
+    },
+};
 /**
  * Metadata for all the requests in the request builder.
  */

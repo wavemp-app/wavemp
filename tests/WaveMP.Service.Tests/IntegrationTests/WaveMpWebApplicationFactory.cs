@@ -12,6 +12,7 @@ using WaveMP.Core.Lyrics.Downloads;
 using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Core.Scrobbling.Clients;
 using WaveMP.Data;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Tests.IntegrationTests.Fakes;
 using WaveMP.Testing.Databases;
 using WaveMP.Testing.Files;
@@ -232,6 +233,8 @@ public sealed class WaveMpWebApplicationFactory(
     {
         ILastFmClient client = Substitute.For<ILastFmClient>();
         client.GetSessionAsync(default!, default).ReturnsForAnyArgs(ScrobbleAuthorization.Unavailable);
+        client.CheckSessionAsync(default!, default).ReturnsForAnyArgs(ScrobbleAuthorization.Unavailable);
+        client.CheckApiAccountAsync(default!, default!, default).ReturnsForAnyArgs(ServiceKeyTestResult.Unavailable);
         client.UpdateNowPlayingAsync(default!, default!, default).ReturnsForAnyArgs(ScrobbleSendStatus.Unavailable);
         client.ScrobbleAsync(default!, default!, default).ReturnsForAnyArgs(ScrobbleSendStatus.Unavailable);
         return client;

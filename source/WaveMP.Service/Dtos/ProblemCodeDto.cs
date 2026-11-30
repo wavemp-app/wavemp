@@ -469,8 +469,9 @@ public enum ProblemCodeDto
     LyricsMatchNotFound,
 
     /// <summary>
-    /// The scrobbling service cannot be connected because the server has no API account for it: Last.fm needs the
-    /// environment variables LASTFM_API_KEY and LASTFM_SHARED_SECRET (409).
+    /// The scrobbling service cannot be connected because the server has no API account for it: Last.fm needs its API
+    /// account in the settings of services (SaveServiceKey) or the environment variables LASTFM_API_KEY and
+    /// LASTFM_SHARED_SECRET (409).
     /// </summary>
     [JsonStringEnumMemberName("scrobbling.not_configured")]
     ScrobblingNotConfigured,
@@ -492,6 +493,19 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("scrobbling.not_connected")]
     ScrobblingNotConnected,
+
+    /// <summary>
+    /// No keys of this service are set, so there is nothing to remove (404) or to test (409).
+    /// </summary>
+    [JsonStringEnumMemberName("key.not_set")]
+    KeyNotSet,
+
+    /// <summary>
+    /// The keys of this service come from environment variables of the server, which replace the settings; change
+    /// or remove them there (409).
+    /// </summary>
+    [JsonStringEnumMemberName("key.set_by_environment")]
+    KeySetByEnvironment,
 
     /// <summary>
     /// There is no uploaded theme with this id (404).

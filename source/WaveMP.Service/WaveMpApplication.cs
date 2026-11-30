@@ -16,6 +16,7 @@ using WaveMP.Core.Playlists.Extensions;
 using WaveMP.Core.Recaps.Extensions;
 using WaveMP.Core.Scanning.Extensions;
 using WaveMP.Core.Scrobbling.Extensions;
+using WaveMP.Core.ServiceKeys.Extensions;
 using WaveMP.Core.Settings.Extensions;
 using WaveMP.Core.Streaming.Extensions;
 using WaveMP.Core.Themes.Extensions;
@@ -69,6 +70,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpOnlineMetadata();
         builder.Services.AddWaveMpCaching();
         builder.Services.AddWaveMpPlaylists();
+        builder.Services.AddWaveMpServiceKeys();
         builder.Services.AddWaveMpArtistPictures();
         builder.Services.AddWaveMpOrganizing();
         builder.Services.AddWaveMpCollection();
@@ -121,9 +123,10 @@ public static class WaveMpApplication
     /// Validates the database and PIN configuration, exports the database and applies pending migrations, creates the
     /// built-in admin profile on the first start and applies <c>ADMIN_PIN</c> to it, loads the keys that sign the
     /// session tokens and the media URLs and the server settings, prepares the cache folder and the folder of the Data
-    /// Protection keys, loads the media sources, puts back what an interrupted organize run left half done, and plans
-    /// the background jobs (they start to run once the application has started). Returns <c>false</c> if the
-    /// configuration is invalid or the export before the migrations failed; the reason is logged.
+    /// Protection keys, moves the keys of external services of earlier versions into the encrypted settings of
+    /// services, loads the media sources, puts back what an interrupted organize run left half done, and plans the
+    /// background jobs (they start to run once the application has started). Returns <c>false</c> if the configuration
+    /// is invalid or the export before the migrations failed; the reason is logged.
     /// </summary>
     public static async Task<bool> InitializeAsync(WebApplication app, CancellationToken cancellationToken = default)
     {
@@ -170,6 +173,8 @@ public static class WaveMpApplication
         DataProtectionKeys.PrepareFolder(
             DataProtectionKeys.ResolveFolder(app.Configuration, app.Environment),
             app.Logger);
+        // Needs the keys of the folder above: moves keys of earlier versions into the encrypted settings of services.
+        await app.Services.InitializeWaveMpServiceKeysAsync(cancellationToken);
         await app.Services.InitializeWaveMpMediaSourcesAsync(cancellationToken);
         await app.Services.InitializeWaveMpOrganizingAsync(cancellationToken);
         await app.Services.InitializeWaveMpJobsAsync(cancellationToken);

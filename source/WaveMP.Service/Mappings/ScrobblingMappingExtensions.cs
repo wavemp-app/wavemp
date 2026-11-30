@@ -27,6 +27,22 @@ public static class ScrobblingMappingExtensions
         };
     }
 
+    public static ScrobblingTestDto ToDto(this ScrobbleTestResult result)
+    {
+        return new ScrobblingTestDto
+        {
+            Result = result.Status switch
+            {
+                ScrobbleTestStatus.Working => ScrobblingTestResultDto.Working,
+                ScrobbleTestStatus.Rejected => ScrobblingTestResultDto.Rejected,
+                ScrobbleTestStatus.Unavailable => ScrobblingTestResultDto.Unavailable,
+                ScrobbleTestStatus.Unreadable => ScrobblingTestResultDto.Unreadable,
+                _ => throw new ArgumentOutOfRangeException(nameof(result), result.Status, "Not a test result."),
+            },
+            Service = result.State.ToDto(),
+        };
+    }
+
     public static ScrobblingDto ToDto(this IReadOnlyList<ScrobbleServiceState> states)
     {
         return new ScrobblingDto { Services = [.. states.Select(state => state.ToDto())] };

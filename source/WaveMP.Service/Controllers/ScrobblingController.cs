@@ -123,6 +123,43 @@ public sealed class ScrobblingController(
     }
 
     /// <summary>
+    /// Tests the connection of the current profile with a scrobbling service, without sending a play: Last.fm checks
+    /// the stored session, ListenBrainz the stored token. A rejected access marks the connection as
+    /// <c>AuthorizationFailed</c> (connect it again); an accepted one makes such a connection work again and sends the
+    /// scrobbles that waited.
+    /// </summary>
+    /// <param name="service">The service.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The result and the state of the service afterwards.</response>
+    /// <response code="400">An unknown service (code <c>request.invalid</c>).</response>
+    /// <response code="404">The service is not connected (code <c>scrobbling.not_connected</c>).</response>
+    [HttpPost("scrobbling/{service}/tests", Name = "TestMyScrobblingService")]
+    [ProducesResponseType<ScrobblingTestDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<ScrobblingTestDto>> TestMyScrobblingServiceAsync(
+        ScrobbleServiceDto service,
+        CancellationToken cancellationToken)
+    {
+        this.ValidateEnum<ScrobbleServiceDto>(service, nameof(service));
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        ScrobbleTestResult result = await connections.TestAsync(
+            User.GetUserId(),
+            service.ToEntity(),
+            cancellationToken);
+        if (result.Status == ScrobbleTestStatus.NotConnected)
+        {
+            return this.Problem(ProblemCodeDto.ScrobblingNotConnected, StatusCodes.Status404NotFound);
+        }
+
+        return Ok(result.ToDto());
+    }
+
+    /// <summary>
     /// Reports the track the current profile starts to listen to as "Now Playing" to every connected scrobbling
     /// service. Clients send it when the playback of a track starts. Tracks shorter than 30 seconds, tracks without
     /// artist and profiles without a connected service are accepted without a report; failures of a service are not

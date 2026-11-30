@@ -1,8 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WaveMP.Core.ServiceKeys.Definitions;
+using WaveMP.Core.ServiceKeys.Services;
+using WaveMP.Core.ServiceKeys.States;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Services;
 using WaveMP.Core.Settings.Validations;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -25,7 +29,8 @@ public sealed class SettingsController(
     IBackupSettingsService backupSettings,
     IOnlineMetadataSettingsService onlineMetadataSettings,
     IArtistPictureSettingsService artistPictureSettings,
-    IOrganizingSettingsService organizingSettings) : ControllerBase
+    IOrganizingSettingsService organizingSettings,
+    IServiceKeyService serviceKeys) : ControllerBase
 {
     /// <summary>
     /// Returns the settings of the media library.
@@ -271,7 +276,7 @@ public sealed class SettingsController(
 
     /// <summary>
     /// Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only
-    /// whether one is stored.
+    /// whether one is set; it is part of the settings of services (GetServiceKeys).
     /// </summary>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The settings of the artist pictures.</response>
@@ -281,13 +286,14 @@ public sealed class SettingsController(
         CancellationToken cancellationToken)
     {
         ArtistPictureSettings settings = await artistPictureSettings.GetAsync(cancellationToken);
-        return Ok(settings.ToDto());
+        return Ok(settings.ToDto(await FanartTvKeySetAsync(cancellationToken)));
     }
 
     /// <summary>
-    /// Changes the settings of the artist pictures. Missing or null values stay unchanged; an empty API key removes the
-    /// stored one. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for
-    /// artist pictures to any service.
+    /// Changes the settings of the artist pictures. Missing or null values stay unchanged. The API key of fanart.tv
+    /// belongs to the settings of services (SaveServiceKey); <c>fanartTvApiKey</c> is kept for older clients, saves the
+    /// key there, and an empty value removes it. Changes apply to the next request. While the online lookup is off,
+    /// WaveMP sends no request for artist pictures to any service.
     /// </summary>
     /// <param name="request">The changes.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -302,19 +308,37 @@ public sealed class SettingsController(
         UpdateArtistPictureSettingsDto request,
         CancellationToken cancellationToken)
     {
-        ArtistPictureSettingsResult result =
+        if (request.FanartTvApiKey is { } apiKey)
+        {
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                // Nothing stored is fine: the key is removed either way.
+                await serviceKeys.RemoveAsync(null, ExternalService.FanartTv, cancellationToken);
+            }
+            else
+            {
+                ServiceKeyResult saved = await serviceKeys.SaveAsync(
+                    null,
+                    ExternalService.FanartTv,
+                    new Dictionary<ServiceKeyField, string?> { [ServiceKeyField.ApiKey] = apiKey },
+                    cancellationToken);
+                if (!saved.IsDone)
+                {
+                    ModelState.AddValidationError("fanartTvApiKey", ValidationErrorCodeDto.InvalidFormat);
+                    return ValidationProblem();
+                }
+            }
+        }
+
+        ArtistPictureSettings settings =
             await artistPictureSettings.UpdateAsync(request.ToCommand(), cancellationToken);
-        if (result.IsSuccess)
-        {
-            return Ok(result.Settings.ToDto());
-        }
+        return Ok(settings.ToDto(await FanartTvKeySetAsync(cancellationToken)));
+    }
 
-        foreach (ArtistPictureSettingsValidationError error in result.Errors)
-        {
-            ModelState.AddValidationError(error.Field.ToJsonName(), error.Reason.ToCode());
-        }
-
-        return ValidationProblem();
+    private async Task<bool> FanartTvKeySetAsync(CancellationToken cancellationToken)
+    {
+        ServiceKeyState? state = await serviceKeys.GetAsync(null, ExternalService.FanartTv, cancellationToken);
+        return state is not null && state.Status != ServiceKeyStatus.NotSet;
     }
 
     /// <summary>

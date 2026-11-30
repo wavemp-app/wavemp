@@ -11776,6 +11776,73 @@
         ]
       }
     },
+    "/api/v1/me/scrobbling/{service}/tests": {
+      "post": {
+        "tags": [
+          "Scrobbling"
+        ],
+        "summary": "Tests the connection of the current profile with a scrobbling service, without sending a play: Last.fm checks the stored session, ListenBrainz the stored token. A rejected access marks the connection as `AuthorizationFailed` (connect it again); an accepted one makes such a connection work again and sends the scrobbles that waited.",
+        "operationId": "TestMyScrobblingService",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ScrobbleService"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The result and the state of the service afterwards.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrobblingTest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown service (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The service is not connected (code `scrobbling.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/now-playing": {
       "put": {
         "tags": [
@@ -11912,6 +11979,300 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/service-keys": {
+      "get": {
+        "tags": [
+          "ServiceKeys"
+        ],
+        "summary": "Returns every external service of the server with the state of its keys.",
+        "operationId": "GetServiceKeys",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The services, in the order clients show them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceKeys"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/service-keys/{service}": {
+      "put": {
+        "tags": [
+          "ServiceKeys"
+        ],
+        "summary": "Saves the keys of a service. A missing or empty value keeps the stored one, so one value can be changed alone. The keys are not tested on saving; their state is `NotTested` until TestServiceKey. They apply to the next request of the features that need them.",
+        "operationId": "SaveServiceKey",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExternalService"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The keys.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveServiceKey"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveServiceKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The saved keys, without the values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`, errors by field: `required` for a value that is neither sent nor stored, `invalid_format` for other characters than letters and digits, `max_length` with `max` for a value that is too long, `invalid_value` for a value the service does not have).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The keys come from environment variables (code `key.set_by_environment`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "ServiceKeys"
+        ],
+        "summary": "Removes the stored keys of a service; the features that need them are off afterwards.",
+        "operationId": "DeleteServiceKey",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExternalService"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The keys are removed."
+          },
+          "400": {
+            "description": "An unknown service (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No keys are stored (code `key.not_set`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The keys come from environment variables (code `key.set_by_environment`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/service-keys/{service}/tests": {
+      "post": {
+        "tags": [
+          "ServiceKeys"
+        ],
+        "summary": "Tests the keys of a service with the service, with a request that changes nothing there and sends nothing about the library, and records the result as the state. A refused key gives status `Failed` with failure `Rejected`, a service that cannot be reached failure `Unavailable`. Stored keys that cannot be decrypted are not sent (failure `Unreadable`).",
+        "operationId": "TestServiceKey",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExternalService"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The keys with the result of the test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown service (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No keys are set (code `key.not_set`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -12659,7 +13020,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only whether one is stored.",
+        "summary": "Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only whether one is set; it is part of the settings of services (GetServiceKeys).",
         "operationId": "GetArtistPictureSettings",
         "responses": {
           "401": {
@@ -12703,7 +13064,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Changes the settings of the artist pictures. Missing or null values stay unchanged; an empty API key removes the stored one. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for artist pictures to any service.",
+        "summary": "Changes the settings of the artist pictures. Missing or null values stay unchanged. The API key of fanart.tv belongs to the settings of services (SaveServiceKey); `fanartTvApiKey` is kept for older clients, saves the key there, and an empty value removes it. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for artist pictures to any service.",
         "operationId": "UpdateArtistPictureSettings",
         "requestBody": {
           "description": "The changes.",
@@ -19498,7 +19859,7 @@
           },
           "fanartTvApiKeySet": {
             "type": "boolean",
-            "description": "Whether an API key of fanart.tv is stored; only then is fanart.tv asked. The key can be set or removed (UpdateArtistPictureSettings) but never read."
+            "description": "Whether an API key of fanart.tv is set in the settings of services (GetServiceKeys); only then is fanart.tv asked. The key can be set or removed (SaveServiceKey, DeleteServiceKey) but never read."
           }
         },
         "description": "Settings of the artist pictures from the internet (Wikidata and Wikimedia Commons through the MusicBrainz artist, and fanart.tv with an API key). The API key itself is never returned."
@@ -20587,6 +20948,14 @@
           }
         },
         "description": "Equalizer of the current profile."
+      },
+      "ExternalService": {
+        "enum": [
+          "LastFm",
+          "FanartTv"
+        ],
+        "type": "string",
+        "description": "An external service whose keys are kept in the settings of services."
       },
       "Favorite": {
         "required": [
@@ -24661,6 +25030,8 @@
           "scrobbling.token_invalid",
           "scrobbling.service_unavailable",
           "scrobbling.not_connected",
+          "key.not_set",
+          "key.set_by_environment",
           "theme.not_found",
           "theme.file_not_found",
           "theme.invalid",
@@ -25086,6 +25457,30 @@
         ],
         "type": "string",
         "description": "Role of a profile."
+      },
+      "SaveServiceKey": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The API key (all services): letters (A to Z) and digits, at most `maxLength` of the field."
+          },
+          "sharedSecret": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The shared secret (Last.fm only): letters (A to Z) and digits, at most `maxLength` of the field."
+          }
+        },
+        "description": "The keys of an external service. Surrounding white space is removed. A missing, null or empty value keeps the stored one, since stored values are never returned; to remove the keys, use DeleteServiceKey. Write-only: responses only say which values are set."
       },
       "SaveSmartPlaylist": {
         "required": [
@@ -25572,7 +25967,7 @@
           },
           "isAvailable": {
             "type": "boolean",
-            "description": "True if the service can be connected. Last.fm needs the API account of the server (environment variables LASTFM_API_KEY and LASTFM_SHARED_SECRET); ListenBrainz is always available."
+            "description": "True if the service can be connected. Last.fm needs the API account of the server (settings of services, see GetServiceKeys); ListenBrainz is always available."
           },
           "status": {
             "$ref": "#/components/schemas/ScrobbleConnectionStatus"
@@ -25616,6 +26011,33 @@
         },
         "description": "The state of a scrobbling service for the current profile. The credentials are never returned."
       },
+      "ScrobblingTest": {
+        "required": [
+          "result",
+          "service"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/ScrobblingTestResult"
+          },
+          "service": {
+            "description": "The state of the service after the test.",
+            "$ref": "#/components/schemas/ScrobblingService"
+          }
+        },
+        "description": "Result of the test of the connection with a scrobbling service."
+      },
+      "ScrobblingTestResult": {
+        "enum": [
+          "Working",
+          "Rejected",
+          "Unavailable",
+          "Unreadable"
+        ],
+        "type": "string",
+        "description": "What the test of the connection with a scrobbling service found."
+      },
       "SearchResult": {
         "required": [
           "artists",
@@ -25635,6 +26057,141 @@
           }
         },
         "description": "The artists, albums and tracks that match a search text, each sorted by relevance (best first)."
+      },
+      "ServiceKey": {
+        "required": [
+          "service",
+          "status",
+          "source",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "service": {
+            "$ref": "#/components/schemas/ExternalService"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceKeyStatus"
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why the keys failed; only with status `Failed`, null otherwise.",
+                "$ref": "#/components/schemas/ServiceKeyFailure"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ServiceKeySource"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceKeyFieldState"
+            },
+            "description": "The values of the keys, in the order a client shows them."
+          },
+          "testedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the keys were tested the last time; null while they were not tested.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the keys were saved; null without stored keys and for keys of the environment.",
+            "format": "date-time"
+          }
+        },
+        "description": "The keys of an external service in the settings of services, without their values: stored secrets are never returned."
+      },
+      "ServiceKeyFailure": {
+        "enum": [
+          "Rejected",
+          "Unavailable",
+          "Unreadable"
+        ],
+        "type": "string"
+      },
+      "ServiceKeyField": {
+        "enum": [
+          "ApiKey",
+          "SharedSecret"
+        ],
+        "type": "string",
+        "description": "A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`)."
+      },
+      "ServiceKeyFieldState": {
+        "required": [
+          "field",
+          "isSet",
+          "maxLength"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/ServiceKeyField"
+          },
+          "isSet": {
+            "type": "boolean",
+            "description": "Whether a value is set."
+          },
+          "maxLength": {
+            "type": "integer",
+            "description": "Longest valid value. Valid values consist of letters (A to Z) and digits only.",
+            "format": "int32"
+          },
+          "environmentVariable": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The environment variable that can set the value instead of the settings, or null."
+          }
+        },
+        "description": "A value of the keys of a service: whether it is set and its rules. The value itself is never returned."
+      },
+      "ServiceKeys": {
+        "required": [
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceKey"
+            }
+          }
+        },
+        "description": "The keys of the external services of the server. The list is short and fixed, so it is not paged."
+      },
+      "ServiceKeySource": {
+        "enum": [
+          "None",
+          "Settings",
+          "Environment"
+        ],
+        "type": "string",
+        "description": "Where the keys of a service come from."
+      },
+      "ServiceKeyStatus": {
+        "enum": [
+          "NotSet",
+          "NotTested",
+          "Working",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "The state of the keys of a service."
       },
       "Session": {
         "required": [
@@ -28076,7 +28633,7 @@
               "null",
               "string"
             ],
-            "description": "The personal API key of fanart.tv: 1 to 64 letters (A to Z) or digits, surrounding white space is removed. An empty string removes the stored key. Write-only: responses only say whether a key is stored."
+            "description": "Kept for older clients; use SaveServiceKey and DeleteServiceKey of the settings of services instead. The personal API key of fanart.tv: 1 to 64 letters (A to Z) or digits, surrounding white space is removed. An empty string removes the stored key. Write-only: responses only say whether a key is set."
           }
         },
         "description": "Changes the settings of the artist pictures. Missing or null values stay unchanged."
@@ -29881,6 +30438,9 @@
     },
     {
       "name": "Search"
+    },
+    {
+      "name": "ServiceKeys"
     },
     {
       "name": "Sessions"

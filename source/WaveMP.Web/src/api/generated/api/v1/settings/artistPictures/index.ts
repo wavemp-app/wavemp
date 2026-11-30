@@ -11,7 +11,7 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface ArtistPicturesRequestBuilder extends BaseRequestBuilder<ArtistPicturesRequestBuilder> {
     /**
-     * Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only whether one is stored.
+     * Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only whether one is set; it is part of the settings of services (GetServiceKeys).
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ArtistPictureSettings>}
      * @throws {ProblemDetails} error when the service returns a 401 status code
@@ -19,7 +19,7 @@ export interface ArtistPicturesRequestBuilder extends BaseRequestBuilder<ArtistP
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<ArtistPictureSettings | undefined>;
     /**
-     * Changes the settings of the artist pictures. Missing or null values stay unchanged; an empty API key removes the stored one. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for artist pictures to any service.
+     * Changes the settings of the artist pictures. Missing or null values stay unchanged. The API key of fanart.tv belongs to the settings of services (SaveServiceKey); `fanartTvApiKey` is kept for older clients, saves the key there, and an empty value removes it. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for artist pictures to any service.
      * @param body Changes the settings of the artist pictures. Missing or null values stay unchanged.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ArtistPictureSettings>}
@@ -29,13 +29,13 @@ export interface ArtistPicturesRequestBuilder extends BaseRequestBuilder<ArtistP
      */
      patch(body: UpdateArtistPictureSettings, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<ArtistPictureSettings | undefined>;
     /**
-     * Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only whether one is stored.
+     * Returns the settings of the artist pictures from the internet. The API key of fanart.tv is never returned, only whether one is set; it is part of the settings of services (GetServiceKeys).
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
     /**
-     * Changes the settings of the artist pictures. Missing or null values stay unchanged; an empty API key removes the stored one. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for artist pictures to any service.
+     * Changes the settings of the artist pictures. Missing or null values stay unchanged. The API key of fanart.tv belongs to the settings of services (SaveServiceKey); `fanartTvApiKey` is kept for older clients, saves the key there, and an empty value removes it. Changes apply to the next request. While the online lookup is off, WaveMP sends no request for artist pictures to any service.
      * @param body Changes the settings of the artist pictures. Missing or null values stay unchanged.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}

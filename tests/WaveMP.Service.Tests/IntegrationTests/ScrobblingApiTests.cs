@@ -165,6 +165,68 @@ public class ScrobblingApiTests
     }
 
     [Test]
+    public async Task TestMyScrobblingService_AccessStillAccepted_IsWorking()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        string token = await ConnectListenBrainzAsync(client);
+
+        ScrobblingTestDto test = await TestAsync(client, "ListenBrainz");
+
+        test.Result.Should().Be(ScrobblingTestResultDto.Working);
+        test.Service.Status.Should().Be(ScrobbleConnectionStatusDto.Connected);
+        await _factory.ListenBrainz.Received(2).ValidateTokenAsync(token, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task TestMyScrobblingService_AccessRevoked_MarksTheConnectionAndWorksAgainOnceAccepted()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        string token = await ConnectListenBrainzAsync(client);
+        _factory.ListenBrainz.ValidateTokenAsync(token, Arg.Any<CancellationToken>())
+            .Returns(ScrobbleAuthorization.Invalid);
+
+        ScrobblingTestDto revoked = await TestAsync(client, "ListenBrainz");
+        ScrobblingDto afterRevoke = await client.GetJsonAsync<ScrobblingDto>(Path);
+        _factory.ListenBrainz.ValidateTokenAsync(token, Arg.Any<CancellationToken>())
+            .Returns(ScrobbleAuthorization.Authorized("listener", token));
+        ScrobblingTestDto accepted = await TestAsync(client, "ListenBrainz");
+
+        revoked.Result.Should().Be(ScrobblingTestResultDto.Rejected);
+        afterRevoke.Services[1].Status.Should().Be(ScrobbleConnectionStatusDto.AuthorizationFailed);
+        accepted.Result.Should().Be(ScrobblingTestResultDto.Working);
+        accepted.Service.Status.Should().Be(ScrobbleConnectionStatusDto.Connected);
+    }
+
+    [Test]
+    public async Task TestMyScrobblingService_LastFmSession_IsCheckedWithLastFm()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        string token = "fm-" + HttpClientExtensions.Unique();
+        string session = "session-" + HttpClientExtensions.Unique();
+        _factory.LastFm.GetSessionAsync(token, Arg.Any<CancellationToken>())
+            .Returns(ScrobbleAuthorization.Authorized("fm-listener", session));
+        _factory.LastFm.CheckSessionAsync(session, Arg.Any<CancellationToken>())
+            .Returns(ScrobbleAuthorization.Unavailable);
+        (await client.PutAsJsonAsync($"{Path}/LastFm", new { token })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        ScrobblingTestDto test = await TestAsync(client, "LastFm");
+
+        test.Result.Should().Be(ScrobblingTestResultDto.Unavailable);
+        test.Service.Status.Should().Be(ScrobbleConnectionStatusDto.Connected);
+        await _factory.LastFm.Received(1).CheckSessionAsync(session, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task TestMyScrobblingService_NotConnected_ReturnsNotConnected()
+    {
+        using HttpClient client = await CreateProfileAsync();
+
+        HttpResponseMessage response = await client.PostAsync($"{Path}/ListenBrainz/tests", null);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "scrobbling.not_connected");
+    }
+
+    [Test]
     public async Task ConnectMyScrobblingService_UnknownService_ReturnsInvalidValue()
     {
         using HttpClient client = await CreateProfileAsync();
@@ -359,6 +421,13 @@ public class ScrobblingApiTests
             Arg.Is<IReadOnlyList<ScrobblePlay>>(plays => plays.Count == 1 && plays[0].Track.Title == "Long Song"),
             Arg.Any<CancellationToken>());
         await second.DeleteDatabaseAsync();
+    }
+
+    private static async Task<ScrobblingTestDto> TestAsync(HttpClient client, string service)
+    {
+        HttpResponseMessage response = await client.PostAsync($"{Path}/{service}/tests", null);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<ScrobblingTestDto>(HttpClientExtensions.JsonOptions))!;
     }
 
     private static Dictionary<string, string?> Settings(bool lastFm)

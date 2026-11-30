@@ -8,8 +8,8 @@ public sealed class ScrobblingServiceDto
     public required ScrobbleServiceDto Service { get; init; }
 
     /// <summary>
-    /// True if the service can be connected. Last.fm needs the API account of the server (environment variables
-    /// LASTFM_API_KEY and LASTFM_SHARED_SECRET); ListenBrainz is always available.
+    /// True if the service can be connected. Last.fm needs the API account of the server (settings of services, see
+    /// GetServiceKeys); ListenBrainz is always available.
     /// </summary>
     public required bool IsAvailable { get; init; }
 

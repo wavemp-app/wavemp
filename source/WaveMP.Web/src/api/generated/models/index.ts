@@ -481,7 +481,7 @@ export type ArtistPictureProvider = (typeof ArtistPictureProviderObject)[keyof t
  */
 export interface ArtistPictureSettings extends AdditionalDataHolder, Parsable {
     /**
-     * Whether an API key of fanart.tv is stored; only then is fanart.tv asked. The key can be set or removed (UpdateArtistPictureSettings) but never read.
+     * Whether an API key of fanart.tv is set in the settings of services (GetServiceKeys); only then is fanart.tv asked. The key can be set or removed (SaveServiceKey, DeleteServiceKey) but never read.
      */
     fanartTvApiKeySet?: boolean | null;
     /**
@@ -2193,6 +2193,15 @@ export function createReplayGainFromDiscriminatorValue(parseNode: ParseNode | un
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SaveServiceKey}
+ */
+// @ts-ignore
+export function createSaveServiceKeyFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSaveServiceKey;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {SaveSmartPlaylist}
  */
 // @ts-ignore
@@ -2274,11 +2283,47 @@ export function createScrobblingServiceFromDiscriminatorValue(parseNode: ParseNo
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ScrobblingTest}
+ */
+// @ts-ignore
+export function createScrobblingTestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoScrobblingTest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {SearchResult}
  */
 // @ts-ignore
 export function createSearchResultFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoSearchResult;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ServiceKeyFieldState}
+ */
+// @ts-ignore
+export function createServiceKeyFieldStateFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoServiceKeyFieldState;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ServiceKey}
+ */
+// @ts-ignore
+export function createServiceKeyFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoServiceKey;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ServiceKeys}
+ */
+// @ts-ignore
+export function createServiceKeysFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoServiceKeys;
 }
 /**
  * Selects a profile.
@@ -5302,6 +5347,18 @@ export function deserializeIntoReplayGain(replayGain: Partial<ReplayGain> | unde
 }
 /**
  * The deserialization information for the current model
+ * @param SaveServiceKey The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSaveServiceKey(saveServiceKey: Partial<SaveServiceKey> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "apiKey": n => { saveServiceKey.apiKey = n.getStringValue(); },
+        "sharedSecret": n => { saveServiceKey.sharedSecret = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param SaveSmartPlaylist The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -5454,6 +5511,18 @@ export function deserializeIntoScrobblingService(scrobblingService: Partial<Scro
 }
 /**
  * The deserialization information for the current model
+ * @param ScrobblingTest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoScrobblingTest(scrobblingTest: Partial<ScrobblingTest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "result": n => { scrobblingTest.result = n.getEnumValue<ScrobblingTestResult>(ScrobblingTestResultObject); },
+        "service": n => { scrobblingTest.service = n.getObjectValue<ScrobblingService>(createScrobblingServiceFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param SearchResult The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -5463,6 +5532,48 @@ export function deserializeIntoSearchResult(searchResult: Partial<SearchResult> 
         "albums": n => { searchResult.albums = n.getObjectValue<AlbumPage>(createAlbumPageFromDiscriminatorValue); },
         "artists": n => { searchResult.artists = n.getObjectValue<ArtistPage>(createArtistPageFromDiscriminatorValue); },
         "tracks": n => { searchResult.tracks = n.getObjectValue<TrackPage>(createTrackPageFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ServiceKey The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoServiceKey(serviceKey: Partial<ServiceKey> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "failure": n => { serviceKey.failure = n.getEnumValue<ServiceKeyFailure>(ServiceKeyFailureObject); },
+        "fields": n => { serviceKey.fields = n.getCollectionOfObjectValues<ServiceKeyFieldState>(createServiceKeyFieldStateFromDiscriminatorValue); },
+        "service": n => { serviceKey.service = n.getEnumValue<ExternalService>(ExternalServiceObject); },
+        "source": n => { serviceKey.source = n.getEnumValue<ServiceKeySource>(ServiceKeySourceObject); },
+        "status": n => { serviceKey.status = n.getEnumValue<ServiceKeyStatus>(ServiceKeyStatusObject); },
+        "testedAt": n => { serviceKey.testedAt = n.getDateValue(); },
+        "updatedAt": n => { serviceKey.updatedAt = n.getDateValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ServiceKeyFieldState The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoServiceKeyFieldState(serviceKeyFieldState: Partial<ServiceKeyFieldState> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "environmentVariable": n => { serviceKeyFieldState.environmentVariable = n.getStringValue(); },
+        "field": n => { serviceKeyFieldState.field = n.getEnumValue<ServiceKeyField>(ServiceKeyFieldObject); },
+        "isSet": n => { serviceKeyFieldState.isSet = n.getBooleanValue(); },
+        "maxLength": n => { serviceKeyFieldState.maxLength = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ServiceKeys The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoServiceKeys(serviceKeys: Partial<ServiceKeys> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "services": n => { serviceKeys.services = n.getCollectionOfObjectValues<ServiceKey>(createServiceKeyFromDiscriminatorValue); },
     }
 }
 /**
@@ -6988,6 +7099,7 @@ export interface EqualizerSettings extends AdditionalDataHolder, Parsable {
      */
     preset?: EqualizerPreset | null;
 }
+export type ExternalService = (typeof ExternalServiceObject)[keyof typeof ExternalServiceObject];
 /**
  * A favorite of the current profile: a track, an album or an artist. Exactly the member of its type is set.
  */
@@ -9427,6 +9539,19 @@ export interface ReplayGain extends AdditionalDataHolder, Parsable {
 export type ReplayGainMode = (typeof ReplayGainModeObject)[keyof typeof ReplayGainModeObject];
 export type Role = (typeof RoleObject)[keyof typeof RoleObject];
 /**
+ * The keys of an external service. Surrounding white space is removed. A missing, null or empty value keeps the stored one, since stored values are never returned; to remove the keys, use DeleteServiceKey. Write-only: responses only say which values are set.
+ */
+export interface SaveServiceKey extends AdditionalDataHolder, Parsable {
+    /**
+     * The API key (all services): letters (A to Z) and digits, at most `maxLength` of the field.
+     */
+    apiKey?: string | null;
+    /**
+     * The shared secret (Last.fm only): letters (A to Z) and digits, at most `maxLength` of the field.
+     */
+    sharedSecret?: string | null;
+}
+/**
  * A smart playlist to create or to replace: its name, rules, sort order and limit.
  */
 export interface SaveSmartPlaylist extends AdditionalDataHolder, Parsable {
@@ -9703,7 +9828,7 @@ export interface ScrobblingService extends AdditionalDataHolder, Parsable {
      */
     connectedAt?: Date | null;
     /**
-     * True if the service can be connected. Last.fm needs the API account of the server (environment variables LASTFM_API_KEY and LASTFM_SHARED_SECRET); ListenBrainz is always available.
+     * True if the service can be connected. Last.fm needs the API account of the server (settings of services, see GetServiceKeys); ListenBrainz is always available.
      */
     isAvailable?: boolean | null;
     /**
@@ -9723,6 +9848,20 @@ export interface ScrobblingService extends AdditionalDataHolder, Parsable {
      */
     status?: ScrobbleConnectionStatus | null;
 }
+/**
+ * Result of the test of the connection with a scrobbling service.
+ */
+export interface ScrobblingTest extends AdditionalDataHolder, Parsable {
+    /**
+     * What the test of the connection with a scrobbling service found.
+     */
+    result?: ScrobblingTestResult | null;
+    /**
+     * The state of the service after the test.
+     */
+    service?: ScrobblingService | null;
+}
+export type ScrobblingTestResult = (typeof ScrobblingTestResultObject)[keyof typeof ScrobblingTestResultObject];
 /**
  * The artists, albums and tracks that match a search text, each sorted by relevance (best first).
  */
@@ -12024,6 +12163,19 @@ export function serializeReplayGain(writer: SerializationWriter, replayGain: Par
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SaveServiceKey The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSaveServiceKey(writer: SerializationWriter, saveServiceKey: Partial<SaveServiceKey> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!saveServiceKey || isSerializingDerivedType) { return; }
+    writer.writeStringValue("apiKey", saveServiceKey.apiKey);
+    writer.writeStringValue("sharedSecret", saveServiceKey.sharedSecret);
+    writer.writeAdditionalData(saveServiceKey.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param SaveSmartPlaylist The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -12185,6 +12337,19 @@ export function serializeScrobblingService(writer: SerializationWriter, scrobbli
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ScrobblingTest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeScrobblingTest(writer: SerializationWriter, scrobblingTest: Partial<ScrobblingTest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!scrobblingTest || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<ScrobblingTestResult>("result", scrobblingTest.result);
+    writer.writeObjectValue<ScrobblingService>("service", scrobblingTest.service, serializeScrobblingService);
+    writer.writeAdditionalData(scrobblingTest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param SearchResult The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -12195,6 +12360,51 @@ export function serializeSearchResult(writer: SerializationWriter, searchResult:
     writer.writeObjectValue<ArtistPage>("artists", searchResult.artists, serializeArtistPage);
     writer.writeObjectValue<TrackPage>("tracks", searchResult.tracks, serializeTrackPage);
     writer.writeAdditionalData(searchResult.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ServiceKey The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeServiceKey(writer: SerializationWriter, serviceKey: Partial<ServiceKey> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!serviceKey || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<ServiceKeyFailure>("failure", serviceKey.failure);
+    writer.writeCollectionOfObjectValues<ServiceKeyFieldState>("fields", serviceKey.fields, serializeServiceKeyFieldState);
+    writer.writeEnumValue<ExternalService>("service", serviceKey.service);
+    writer.writeEnumValue<ServiceKeySource>("source", serviceKey.source);
+    writer.writeEnumValue<ServiceKeyStatus>("status", serviceKey.status);
+    writer.writeDateValue("testedAt", serviceKey.testedAt);
+    writer.writeDateValue("updatedAt", serviceKey.updatedAt);
+    writer.writeAdditionalData(serviceKey.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ServiceKeyFieldState The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeServiceKeyFieldState(writer: SerializationWriter, serviceKeyFieldState: Partial<ServiceKeyFieldState> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!serviceKeyFieldState || isSerializingDerivedType) { return; }
+    writer.writeStringValue("environmentVariable", serviceKeyFieldState.environmentVariable);
+    writer.writeEnumValue<ServiceKeyField>("field", serviceKeyFieldState.field);
+    writer.writeBooleanValue("isSet", serviceKeyFieldState.isSet);
+    writer.writeNumberValue("maxLength", serviceKeyFieldState.maxLength);
+    writer.writeAdditionalData(serviceKeyFieldState.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ServiceKeys The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeServiceKeys(writer: SerializationWriter, serviceKeys: Partial<ServiceKeys> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!serviceKeys || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<ServiceKey>("services", serviceKeys.services, serializeServiceKey);
+    writer.writeAdditionalData(serviceKeys.additionalData);
 }
 /**
  * Serializes information the current object
@@ -13661,6 +13871,73 @@ export function serializeYearPage(writer: SerializationWriter, yearPage: Partial
     writer.writeAdditionalData(yearPage.additionalData);
 }
 /**
+ * The keys of an external service in the settings of services, without their values: stored secrets are never returned.
+ */
+export interface ServiceKey extends AdditionalDataHolder, Parsable {
+    /**
+     * The failure property
+     */
+    failure?: ServiceKeyFailure | null;
+    /**
+     * The values of the keys, in the order a client shows them.
+     */
+    fields?: ServiceKeyFieldState[] | null;
+    /**
+     * An external service whose keys are kept in the settings of services.
+     */
+    service?: ExternalService | null;
+    /**
+     * Where the keys of a service come from.
+     */
+    source?: ServiceKeySource | null;
+    /**
+     * The state of the keys of a service.
+     */
+    status?: ServiceKeyStatus | null;
+    /**
+     * When the keys were tested the last time; null while they were not tested.
+     */
+    testedAt?: Date | null;
+    /**
+     * When the keys were saved; null without stored keys and for keys of the environment.
+     */
+    updatedAt?: Date | null;
+}
+export type ServiceKeyFailure = (typeof ServiceKeyFailureObject)[keyof typeof ServiceKeyFailureObject];
+export type ServiceKeyField = (typeof ServiceKeyFieldObject)[keyof typeof ServiceKeyFieldObject];
+/**
+ * A value of the keys of a service: whether it is set and its rules. The value itself is never returned.
+ */
+export interface ServiceKeyFieldState extends AdditionalDataHolder, Parsable {
+    /**
+     * The environment variable that can set the value instead of the settings, or null.
+     */
+    environmentVariable?: string | null;
+    /**
+     * A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`).
+     */
+    field?: ServiceKeyField | null;
+    /**
+     * Whether a value is set.
+     */
+    isSet?: boolean | null;
+    /**
+     * Longest valid value. Valid values consist of letters (A to Z) and digits only.
+     */
+    maxLength?: number | null;
+}
+/**
+ * The keys of the external services of the server. The list is short and fixed, so it is not paged.
+ */
+export interface ServiceKeys extends AdditionalDataHolder, Parsable {
+    /**
+     * The services property
+     */
+    services?: ServiceKey[] | null;
+}
+export type ServiceKeySource = (typeof ServiceKeySourceObject)[keyof typeof ServiceKeySourceObject];
+export type ServiceKeyStatus = (typeof ServiceKeyStatusObject)[keyof typeof ServiceKeyStatusObject];
+/**
  * A session of a profile.
  */
 export interface Session extends AdditionalDataHolder, Parsable {
@@ -15044,7 +15321,7 @@ export interface UpdateAlbumTags extends AdditionalDataHolder, Parsable {
  */
 export interface UpdateArtistPictureSettings extends AdditionalDataHolder, Parsable {
     /**
-     * The personal API key of fanart.tv: 1 to 64 letters (A to Z) or digits, surrounding white space is removed. An empty string removes the stored key. Write-only: responses only say whether a key is stored.
+     * Kept for older clients; use SaveServiceKey and DeleteServiceKey of the settings of services instead. The personal API key of fanart.tv: 1 to 64 letters (A to Z) or digits, surrounding white space is removed. An empty string removes the stored key. Write-only: responses only say whether a key is set.
      */
     fanartTvApiKey?: string | null;
     /**
@@ -16054,6 +16331,13 @@ export const EqualizerPresetObject = {
     Custom: "Custom",
 } as const;
 /**
+ * An external service whose keys are kept in the settings of services.
+ */
+export const ExternalServiceObject = {
+    LastFm: "LastFm",
+    FanartTv: "FanartTv",
+} as const;
+/**
  * What a favorite marks.
  */
 export const FavoriteTypeObject = {
@@ -16604,6 +16888,8 @@ export const ProblemCodeObject = {
     ScrobblingToken_invalid: "scrobbling.token_invalid",
     ScrobblingService_unavailable: "scrobbling.service_unavailable",
     ScrobblingNot_connected: "scrobbling.not_connected",
+    KeyNot_set: "key.not_set",
+    KeySet_by_environment: "key.set_by_environment",
     ThemeNot_found: "theme.not_found",
     ThemeFile_not_found: "theme.file_not_found",
     ThemeInvalid: "theme.invalid",
@@ -16720,6 +17006,47 @@ export const ScrobbleConnectionStatusObject = {
 export const ScrobbleServiceObject = {
     LastFm: "LastFm",
     ListenBrainz: "ListenBrainz",
+} as const;
+/**
+ * What the test of the connection with a scrobbling service found.
+ */
+export const ScrobblingTestResultObject = {
+    Working: "Working",
+    Rejected: "Rejected",
+    Unavailable: "Unavailable",
+    Unreadable: "Unreadable",
+} as const;
+/**
+ * Why the keys failed; only with status `Failed`, null otherwise.
+ */
+export const ServiceKeyFailureObject = {
+    Rejected: "Rejected",
+    Unavailable: "Unavailable",
+    Unreadable: "Unreadable",
+} as const;
+/**
+ * A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`).
+ */
+export const ServiceKeyFieldObject = {
+    ApiKey: "ApiKey",
+    SharedSecret: "SharedSecret",
+} as const;
+/**
+ * Where the keys of a service come from.
+ */
+export const ServiceKeySourceObject = {
+    None: "None",
+    Settings: "Settings",
+    Environment: "Environment",
+} as const;
+/**
+ * The state of the keys of a service.
+ */
+export const ServiceKeyStatusObject = {
+    NotSet: "NotSet",
+    NotTested: "NotTested",
+    Working: "Working",
+    Failed: "Failed",
 } as const;
 /**
  * The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo). Rating, Favorite, PlayCount and LastPlayed are those of the current profile.

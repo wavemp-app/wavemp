@@ -4,7 +4,7 @@
 // @ts-ignore
 import { createProblemDetailsFromDiscriminatorValue, createScrobblingFromDiscriminatorValue, type ProblemDetails, type Scrobbling } from '../../../../models/index.js';
 // @ts-ignore
-import { type WithServiceItemRequestBuilder, WithServiceItemRequestBuilderRequestsMetadata } from './item/index.js';
+import { type WithServiceItemRequestBuilder, WithServiceItemRequestBuilderNavigationMetadata, WithServiceItemRequestBuilderRequestsMetadata } from './item/index.js';
 // @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
@@ -42,6 +42,7 @@ export const ScrobblingRequestBuilderUriTemplate = "{+baseurl}/api/v1/me/scrobbl
 export const ScrobblingRequestBuilderNavigationMetadata: Record<Exclude<keyof ScrobblingRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
     byService: {
         requestsMetadata: WithServiceItemRequestBuilderRequestsMetadata,
+        navigationMetadata: WithServiceItemRequestBuilderNavigationMetadata,
         pathParametersMappings: ["service"],
     },
 };

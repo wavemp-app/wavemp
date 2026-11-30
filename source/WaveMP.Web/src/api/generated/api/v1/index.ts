@@ -42,6 +42,8 @@ import { ScansRequestBuilderNavigationMetadata, ScansRequestBuilderRequestsMetad
 // @ts-ignore
 import { SearchRequestBuilderRequestsMetadata, type SearchRequestBuilder } from './search/index.js';
 // @ts-ignore
+import { ServiceKeysRequestBuilderNavigationMetadata, ServiceKeysRequestBuilderRequestsMetadata, type ServiceKeysRequestBuilder } from './serviceKeys/index.js';
+// @ts-ignore
 import { SessionsRequestBuilderNavigationMetadata, SessionsRequestBuilderRequestsMetadata, type SessionsRequestBuilder } from './sessions/index.js';
 // @ts-ignore
 import { SettingsRequestBuilderNavigationMetadata, type SettingsRequestBuilder } from './settings/index.js';
@@ -152,6 +154,10 @@ export interface V1RequestBuilder extends BaseRequestBuilder<V1RequestBuilder> {
      * The search property
      */
     get search(): SearchRequestBuilder;
+    /**
+     * The serviceKeys property
+     */
+    get serviceKeys(): ServiceKeysRequestBuilder;
     /**
      * The sessions property
      */
@@ -277,6 +283,10 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     },
     search: {
         requestsMetadata: SearchRequestBuilderRequestsMetadata,
+    },
+    serviceKeys: {
+        requestsMetadata: ServiceKeysRequestBuilderRequestsMetadata,
+        navigationMetadata: ServiceKeysRequestBuilderNavigationMetadata,
     },
     sessions: {
         requestsMetadata: SessionsRequestBuilderRequestsMetadata,
