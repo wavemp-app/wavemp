@@ -9,6 +9,8 @@ import {
 
 /** An hls.js instance of the fake below. */
 interface FakeHlsInstance {
+    /** The configuration the instance was created with. */
+    readonly config: unknown
     readonly handlers: Map<string, (event: string, data: unknown) => void>
     readonly loadSource: ReturnType<typeof vi.fn>
     readonly attachMedia: ReturnType<typeof vi.fn>
@@ -63,6 +65,12 @@ describe('browserHlsSupport', () => {
         expect(hls.attachMedia).toHaveBeenCalledWith(element)
         attachment.destroy()
         expect(hls.destroy).toHaveBeenCalledOnce()
+    })
+
+    it('turns off the interstitial playback, which would start a paused element again', async () => {
+        await browserHlsSupport.attach(media(), '/master.m3u8', vi.fn())
+
+        expect(fake.state.instances[0]!.config).toMatchObject({ enableInterstitialPlayback: false })
     })
 
     it('reports fatal errors only', async () => {

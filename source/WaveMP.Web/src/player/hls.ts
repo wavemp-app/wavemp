@@ -43,6 +43,10 @@ export const browserHlsSupport: HlsSupport = {
                 fragLoadPolicy: segmentLoadPolicy,
                 // The playlists are VOD: everything is known, nothing has to be refreshed.
                 startFragPrefetch: true,
+                // The streams have no interstitials. Their schedule would start the element again
+                // from the last play it saw once a playlist loads; on a busy page the pause of the
+                // player then had not reached it yet, and the song played on although it was paused.
+                enableInterstitialPlayback: false,
             })
             hls.on(Hls.Events.ERROR, (_event, data) => {
                 if (data.fatal) {
