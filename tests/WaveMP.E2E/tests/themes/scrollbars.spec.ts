@@ -53,18 +53,25 @@ async function contentScrollbarWidth(page: Page): Promise<number> {
     })
 }
 
+/**
+ * How long the long list of songs may take to show and to reach its full height. The page parses
+ * and lays out 6000 songs in 900 groups; on a busy machine its frames then take one to two seconds
+ * each, and the list shows its first rows and its full height some seconds later than the default
+ * five allow.
+ */
+const longListTimeout = 20_000
+
 /** Opens the long list of songs and scrolls its content down a bit. */
 async function openScrolledList(page: Page): Promise<void> {
     await mockLongTrackList(page)
     await page.goto('/library/songs')
-    await expect(page.locator("[data-part='list-row']").first()).toBeVisible()
+    await expect(page.locator("[data-part='list-row']").first()).toBeVisible({
+        timeout: longListTimeout,
+    })
     const content = page.locator("[data-part='app'] > [data-part='content']")
-    // The page parses and lays out 6000 songs in 900 groups after their first rows show; on a busy
-    // machine its frames then take one to two seconds each, and the list reaches its full height
-    // only some seconds later than the default five allow.
     await expect
         .poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight), {
-            timeout: 20_000,
+            timeout: longListTimeout,
         })
         .toBe(true)
     await content.evaluate((element) => element.scrollTo(0, element.clientHeight))
