@@ -28,8 +28,9 @@ namespace WaveMP.Service.Tests.IntegrationTests;
 /// configuration, the migrations and the creation of the built-in admin profile, against a real PostgreSQL instance
 /// (local: docker-compose.dev.yml, CI: service container), in the database the test names.
 /// The connection settings come from <see cref="TestDatabaseSettings"/>. The media folder is an empty temporary
-/// folder unless the test passes its own, the data folder (with the cache) is a temporary folder of its own, and no
-/// periodic scan runs during the tests. <c>Program</c> is public without a declaration of its own: since .NET 10,
+/// folder unless the test passes its own, the data folder (with the cache) is a temporary folder of its own, no
+/// periodic scan runs during the tests, and the song analysis runs ffmpeg at the normal process priority.
+/// <c>Program</c> is public without a declaration of its own: since .NET 10,
 /// ASP.NET Core generates it for apps with top-level statements.
 /// </summary>
 /// <param name="databaseName">
@@ -170,6 +171,11 @@ public sealed class WaveMpWebApplicationFactory(
         values["Scanning:StartupDelay"] = "1.00:00:00";
         // Short HLS segments, so the synthetic videos of a few seconds have several.
         values["Transcoding:SegmentDuration"] = "00:00:02";
+        // After every scan with new files the song analysis runs, and the helpers that wait for a scan wait for it too.
+        // At its lowest process priority, ffmpeg gets no processor time while the other test projects, Vitest or any
+        // other program keep the processors busy, so the analysis of a few test songs could take minutes. At the
+        // normal priority it ends in seconds and shares the processors with the other tests.
+        values["Analysis:LowPriority"] = "false";
         // The PIN of the admin profile only comes from the test itself.
         values["ADMIN_PIN"] = string.Empty;
         if (Environment.GetEnvironmentVariable("FFMPEG_PATH") is { Length: > 0 } ffmpeg)

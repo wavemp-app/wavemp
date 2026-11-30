@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -15,6 +16,11 @@ namespace WaveMP.Service.Tests.IntegrationTests.Extensions;
 internal static class HttpClientExtensions
 {
     private static readonly string[] _validationErrorMembers = ["field", "code", "min", "max"];
+
+    /// <summary>
+    /// How long the helpers wait for a scan, a job run or idle jobs.
+    /// </summary>
+    private static readonly TimeSpan _waitLimit = TimeSpan.FromSeconds(60);
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -122,18 +128,12 @@ internal static class HttpClientExtensions
     /// </summary>
     public static async Task<ScanDto> WaitForScanAsync(this HttpClient client, Guid id)
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
-        while (true)
-        {
-            ScanDto scan = await client.GetJsonAsync<ScanDto>($"/api/v1/scans/{id}");
-            if (scan.Status is not (JobRunStatusDto.Queued or JobRunStatusDto.Running))
-            {
-                await client.WaitForJobsIdleAsync();
-                return scan;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
-        }
+        ScanDto scan = await PollAsync(
+            () => client.GetJsonAsync<ScanDto>($"/api/v1/scans/{id}"),
+            scan => scan.Status is not (JobRunStatusDto.Queued or JobRunStatusDto.Running),
+            scan => $"the scan {id} is still {scan.Status}");
+        await client.WaitForJobsIdleAsync();
+        return scan;
     }
 
     /// <summary>
@@ -141,34 +141,46 @@ internal static class HttpClientExtensions
     /// </summary>
     public static async Task WaitForJobsIdleAsync(this HttpClient client)
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
-        while (true)
-        {
-            PageDto<JobDto> jobs = await client.GetJsonAsync<PageDto<JobDto>>("/api/v1/jobs?limit=100");
-            if (jobs.Items.All(job => job.State == JobStateDto.Idle))
-            {
-                return;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
-        }
+        await PollAsync(
+            () => client.GetJsonAsync<PageDto<JobDto>>("/api/v1/jobs?limit=100"),
+            jobs => jobs.Items.All(job => job.State == JobStateDto.Idle),
+            jobs => "jobs still active: " + string.Join(
+                ", ",
+                jobs.Items.Where(job => job.State != JobStateDto.Idle).Select(job => $"{job.Id} {job.State}")));
     }
 
     /// <summary>
     /// Polls a run of a job until it has finished and returns it. Needs an admin client.
     /// </summary>
-    public static async Task<JobRunDto> WaitForJobRunAsync(this HttpClient client, string jobId, Guid runId)
+    public static Task<JobRunDto> WaitForJobRunAsync(this HttpClient client, string jobId, Guid runId)
     {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
+        return PollAsync(
+            () => client.GetJsonAsync<JobRunDto>($"/api/v1/jobs/{jobId}/runs/{runId}"),
+            run => run.Status is not (JobRunStatusDto.Queued or JobRunStatusDto.Running),
+            run => $"the run {runId} of the job {jobId} is still {run.Status}");
+    }
+
+    /// <summary>
+    /// Reads a state every 100 ms until it is done and returns it. After <see cref="_waitLimit"/> the test fails with
+    /// the description of the last state, so a failure tells what was still going on.
+    /// </summary>
+    private static async Task<T> PollAsync<T>(Func<Task<T>> read, Func<T, bool> isDone, Func<T, string> describe)
+    {
+        var watch = Stopwatch.StartNew();
         while (true)
         {
-            JobRunDto run = await client.GetJsonAsync<JobRunDto>($"/api/v1/jobs/{jobId}/runs/{runId}");
-            if (run.Status is not (JobRunStatusDto.Queued or JobRunStatusDto.Running))
+            T state = await read();
+            if (isDone(state))
             {
-                return run;
+                return state;
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
+            if (watch.Elapsed >= _waitLimit)
+            {
+                Assert.Fail($"Not done after {_waitLimit.TotalSeconds} s: {describe(state)}");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
         }
     }
 
