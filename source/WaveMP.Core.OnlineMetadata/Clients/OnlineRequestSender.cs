@@ -100,6 +100,7 @@ internal sealed class OnlineRequestSender(
         {
             OnlineGate.AlbumSearch => settings.Current.Enabled,
             OnlineGate.ArtistPictures => artistSettings.Current.OnlineLookupEnabled,
+            OnlineGate.KeyTest => true,
             _ => false,
         };
     }
@@ -108,7 +109,8 @@ internal sealed class OnlineRequestSender(
         OnlineRequest request,
         CancellationToken cancellationToken)
     {
-        bool artist = request.Gate == OnlineGate.ArtistPictures;
+        // Tests of API keys follow the stricter rules of the artist picture lookup.
+        bool artist = request.Gate is OnlineGate.ArtistPictures or OnlineGate.KeyTest;
         OnlineMetadataOptions current = options.Value;
         int attempts = Math.Max(1, current.MaxAttempts);
         Uri url = request.Url;
@@ -211,6 +213,13 @@ internal sealed class OnlineRequestSender(
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 return Exchange.Done(OnlineStatus.NotFound);
+            }
+
+            if (request.Gate == OnlineGate.KeyTest
+                && response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                logger.LogInformation("{Host} refused the API key of the test", url.Host);
+                return Exchange.Done(OnlineStatus.Rejected);
             }
 
             if (IsBusy(response.StatusCode, artist))

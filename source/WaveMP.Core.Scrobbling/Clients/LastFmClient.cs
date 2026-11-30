@@ -3,24 +3,30 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using WaveMP.Core.Scrobbling.Options;
+using WaveMP.Core.ServiceKeys.Definitions;
+using WaveMP.Core.ServiceKeys.Services;
+using WaveMP.Core.ServiceKeys.Values;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Scrobbling.Clients;
 
 /// <summary>
 /// Calls the Last.fm API over HTTP: every method is a signed <c>POST</c> with form data to the API address, answered
-/// as JSON. Errors are reported by Last.fm as <c>{"error": code, "message": text}</c>, also with HTTP status 200.
+/// as JSON. Errors are reported by Last.fm as <c>{"error": code, "message": text}</c>, also with HTTP status 200. The
+/// API account (API key and shared secret) comes from the settings of services.
 /// </summary>
 internal sealed class LastFmClient(
     HttpClient http,
-    IOptions<ScrobblingOptions> options,
+    IServiceKeyProvider keys,
     ILogger<LastFmClient> logger) : ILastFmClient
 {
     // Error codes of the Last.fm API, see https://www.last.fm/api/errorcodes.
     private const int InvalidParametersError = 6;
     private const int AuthenticationFailedError = 4;
     private const int InvalidSessionKeyError = 9;
+    private const int InvalidApiKeyError = 10;
+    private const int InvalidSignatureError = 13;
+    private const int SuspendedApiKeyError = 26;
     private const int UnauthorizedTokenError = 14;
     private const int ExpiredTokenError = 15;
     private const int OperationFailedError = 8;
@@ -56,6 +62,50 @@ internal sealed class LastFmClient(
             default:
                 return ScrobbleAuthorization.Unavailable;
         }
+    }
+
+    public async Task<ScrobbleAuthorization> CheckSessionAsync(
+        string sessionKey,
+        CancellationToken cancellationToken = default)
+    {
+        // Without a user name, user.getInfo answers with the account of the session, so it checks the session key.
+        LastFmResponse response = await SendAsync("user.getInfo", [new("sk", sessionKey)], cancellationToken);
+        switch (response.Kind)
+        {
+            case LastFmResponseKind.Success:
+                if (response.Body.TryGetProperty("user", out JsonElement user)
+                    && ReadString(user, "name") is { Length: > 0 } name)
+                {
+                    return ScrobbleAuthorization.Authorized(name, sessionKey);
+                }
+
+                logger.LogWarning("Last.fm answered user.getInfo without a user");
+                return ScrobbleAuthorization.Unavailable;
+            case LastFmResponseKind.Error when response.ErrorCode is InvalidSessionKeyError
+                or AuthenticationFailedError:
+                return ScrobbleAuthorization.Invalid;
+            default:
+                return ScrobbleAuthorization.Unavailable;
+        }
+    }
+
+    public async Task<ServiceKeyTestResult> CheckApiAccountAsync(
+        string apiKey,
+        string sharedSecret,
+        CancellationToken cancellationToken = default)
+    {
+        // auth.getToken needs a valid API key and a signature with its shared secret, and changes nothing.
+        LastFmResponse response = await SendWithAsync("auth.getToken", [], apiKey, sharedSecret, cancellationToken);
+        return response.Kind switch
+        {
+            LastFmResponseKind.Success when ReadString(response.Body, "token") is { Length: > 0 } =>
+                ServiceKeyTestResult.Working,
+            LastFmResponseKind.Error when response.ErrorCode is InvalidApiKeyError
+                or InvalidSignatureError
+                or SuspendedApiKeyError
+                or AuthenticationFailedError => ServiceKeyTestResult.Rejected,
+            _ => ServiceKeyTestResult.Unavailable,
+        };
     }
 
     public async Task<ScrobbleSendStatus> UpdateNowPlayingAsync(
@@ -180,7 +230,8 @@ internal sealed class LastFmClient(
     private ScrobbleSendStatus LogConfigurationError(int? code)
     {
         logger.LogWarning(
-            "Last.fm rejected the request with error {ErrorCode}; check LASTFM_API_KEY and LASTFM_SHARED_SECRET",
+            "Last.fm rejected the request with error {ErrorCode}; test the API account of Last.fm in the settings of "
+            + "services",
             code);
         return ScrobbleSendStatus.Unavailable;
     }
@@ -190,20 +241,31 @@ internal sealed class LastFmClient(
         IReadOnlyList<KeyValuePair<string, string>> methodParameters,
         CancellationToken cancellationToken)
     {
-        ScrobblingOptions settings = options.Value;
-        if (!settings.IsLastFmConfigured)
+        ServiceKeyValues? account = await keys.GetAsync(ExternalService.LastFm, cancellationToken);
+        if (account?[ServiceKeyField.ApiKey] is not { } apiKey
+            || account[ServiceKeyField.SharedSecret] is not { } sharedSecret)
         {
-            logger.LogWarning("Last.fm is not configured; set LASTFM_API_KEY and LASTFM_SHARED_SECRET");
+            logger.LogWarning("Last.fm is not set up; enter its API account in the settings of services");
             return LastFmResponse.Unavailable;
         }
 
+        return await SendWithAsync(method, methodParameters, apiKey, sharedSecret, cancellationToken);
+    }
+
+    private async Task<LastFmResponse> SendWithAsync(
+        string method,
+        IReadOnlyList<KeyValuePair<string, string>> methodParameters,
+        string apiKey,
+        string sharedSecret,
+        CancellationToken cancellationToken)
+    {
         List<KeyValuePair<string, string>> parameters =
         [
             new("method", method),
-            new("api_key", settings.LastFmApiKey!),
+            new("api_key", apiKey),
             .. methodParameters,
         ];
-        parameters.Add(new("api_sig", Sign(parameters, settings.LastFmSharedSecret!)));
+        parameters.Add(new("api_sig", Sign(parameters, sharedSecret)));
         parameters.Add(new("format", "json"));
 
         try

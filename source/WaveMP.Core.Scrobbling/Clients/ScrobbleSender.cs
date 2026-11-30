@@ -17,6 +17,19 @@ internal sealed class ScrobbleSender(ILastFmClient lastFm, IListenBrainzClient l
         };
     }
 
+    public Task<ScrobbleAuthorization> CheckAsync(
+        ScrobbleService service,
+        string credential,
+        CancellationToken cancellationToken = default)
+    {
+        return service switch
+        {
+            ScrobbleService.LastFm => lastFm.CheckSessionAsync(credential, cancellationToken),
+            ScrobbleService.ListenBrainz => listenBrainz.ValidateTokenAsync(credential, cancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Unknown scrobbling service."),
+        };
+    }
+
     public Task<ScrobbleSendStatus> SendNowPlayingAsync(
         ScrobbleService service,
         string credential,

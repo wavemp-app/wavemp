@@ -10,10 +10,10 @@ public interface IArtistPictureSettingsService
     Task<ArtistPictureSettings> GetAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Normalizes, checks and saves the changes. Valid changes apply at once: the snapshot is replaced and every
-    /// <see cref="Handlers.ISettingsChangeHandler{T}"/> is told.
+    /// Saves the changes. They apply at once: the snapshot is replaced and every
+    /// <see cref="Handlers.ISettingsChangeHandler{T}"/> is told. Returns the saved settings.
     /// </summary>
-    Task<ArtistPictureSettingsResult> UpdateAsync(
+    Task<ArtistPictureSettings> UpdateAsync(
         UpdateArtistPictureSettingsCommand command,
         CancellationToken cancellationToken = default);
 

@@ -5,6 +5,8 @@ using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.Caching.Images;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.OnlineMetadata.Clients;
+using WaveMP.Core.ServiceKeys.Definitions;
+using WaveMP.Core.ServiceKeys.Services;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data.Entities;
@@ -23,6 +25,7 @@ internal sealed class ArtistPictureLookupService(
     IFanartTvClient fanartTv,
     ICoverImageEncoder encoder,
     IArtistAliasLookupService aliasLookup,
+    IServiceKeyProvider keys,
     ISettingsSnapshot<ArtistPictureSettings> settings,
     ISettingsSnapshot<OnlineMetadataSettings> onlineSettings,
     TimeProvider timeProvider,
@@ -426,7 +429,8 @@ internal sealed class ArtistPictureLookupService(
         List<ArtistCandidateRecord> candidates,
         CancellationToken cancellationToken)
     {
-        if (settings.Current.FanartTvApiKey is not { Length: > 0 } apiKey)
+        if ((await keys.GetAsync(ExternalService.FanartTv, cancellationToken))?[ServiceKeyField.ApiKey]
+            is not { Length: > 0 } apiKey)
         {
             // Without the key of the admin, fanart.tv is never asked and its cached answers are not used.
             return new Source(OnlineStatus.Found);

@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Core.OnlineMetadata.Tests.Fakes;
 using WaveMP.Core.Settings.Groups;
+using WaveMP.Data.Entities;
 using WaveMP.Testing.Logs;
 
 namespace WaveMP.Core.OnlineMetadata.Tests.Clients;
@@ -362,6 +363,57 @@ public class ArtistLookupClientsTests
 
         response.Status.Should().Be(OnlineStatus.Unavailable);
         _clients.Handler.Requests.Should().BeEmpty();
+    }
+
+    [TestCase(HttpStatusCode.OK, "{ \"name\": \"Various Artists\" }")]
+    [TestCase(HttpStatusCode.NotFound, "{ \"status\": \"error\" }")]
+    public async Task CheckApiKeyAsync_KeyAccepted_IsWorkingAndAsksForTheSpecialArtistOnly(
+        HttpStatusCode status,
+        string answer)
+    {
+        _clients.Handler.Respond(status, answer);
+
+        ServiceKeyTestResult result = await _clients.FanartTv.CheckApiKeyAsync($" {ApiKey} ");
+
+        result.Should().Be(ServiceKeyTestResult.Working);
+        StubHandler.RecordedRequest request = _clients.Handler.Requests.Should().ContainSingle().Subject;
+        request.Url.Should().Be("https://webservice.fanart.tv/v3/music/89ad4ac3-39f7-470e-963a-56509c546377");
+        request.Headers.Should().Contain("api-key", ApiKey);
+    }
+
+    [TestCase(HttpStatusCode.Unauthorized)]
+    [TestCase(HttpStatusCode.Forbidden)]
+    public async Task CheckApiKeyAsync_KeyRefused_IsRejectedAndTheKeyIsNeverLogged(HttpStatusCode status)
+    {
+        _clients.Handler.Respond(status, "{ \"status\": \"error\", \"error message\": \"Invalid API key\" }");
+
+        ServiceKeyTestResult result = await _clients.FanartTv.CheckApiKeyAsync(ApiKey);
+
+        result.Should().Be(ServiceKeyTestResult.Rejected);
+        _logs.Entries.Should().AllSatisfy(entry => entry.Should().NotContain(ApiKey));
+    }
+
+    [TestCase(HttpStatusCode.InternalServerError)]
+    [TestCase(HttpStatusCode.TooManyRequests)]
+    public async Task CheckApiKeyAsync_ServiceBroken_IsUnavailable(HttpStatusCode status)
+    {
+        _clients.Handler.Respond(status, "");
+
+        ServiceKeyTestResult result = await _clients.FanartTv.CheckApiKeyAsync(ApiKey);
+
+        result.Should().Be(ServiceKeyTestResult.Unavailable);
+    }
+
+    [Test]
+    public async Task CheckApiKeyAsync_LookupOff_StillTestsTheKey()
+    {
+        _clients.ArtistSettings.Current = new ArtistPictureSettings { OnlineLookupEnabled = false };
+        _clients.Handler.Respond(HttpStatusCode.NotFound, "{}");
+
+        ServiceKeyTestResult result = await _clients.FanartTv.CheckApiKeyAsync(ApiKey);
+
+        result.Should().Be(ServiceKeyTestResult.Working);
+        _clients.Handler.Requests.Should().ContainSingle();
     }
 
     [Test]

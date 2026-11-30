@@ -7,7 +7,6 @@ using WaveMP.Core.Settings.Handlers;
 using WaveMP.Core.Settings.Services;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Core.Settings.Stores;
-using WaveMP.Core.Settings.Validations;
 
 namespace WaveMP.Core.Settings.Tests.Services;
 
@@ -48,87 +47,51 @@ public class ArtistPictureSettingsServiceTests
         await _service.InitializeAsync();
 
         _snapshot.Current.OnlineLookupEnabled.Should().BeFalse();
-        _snapshot.Current.FanartTvApiKey.Should().BeNull();
     }
 
     [Test]
-    public async Task GetAsync_WithAnInvalidSavedKey_ReturnsTheDefaultsThatAreOff()
-    {
-        _saved = new ArtistPictureSettings { OnlineLookupEnabled = true, FanartTvApiKey = "not a key" };
-
-        ArtistPictureSettings settings = await _service.GetAsync();
-
-        settings.OnlineLookupEnabled.Should().BeFalse();
-        settings.FanartTvApiKey.Should().BeNull();
-    }
-
-    [Test]
-    public async Task UpdateAsync_WithValidValues_SavesThemAndTellsTheHandler()
+    public async Task UpdateAsync_WithAValue_SavesItAndTellsTheHandler()
     {
         ArtistPictureSettings previous = _snapshot.Current;
 
-        ArtistPictureSettingsResult result = await _service.UpdateAsync(
-            new UpdateArtistPictureSettingsCommand(true, $"  {Key} "));
+        ArtistPictureSettings result = await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand(true));
 
-        result.IsSuccess.Should().BeTrue();
-        result.Settings!.OnlineLookupEnabled.Should().BeTrue();
-        result.Settings.FanartTvApiKey.Should().Be(Key);
-        _snapshot.Current.Should().BeSameAs(result.Settings);
-        await _store.Received(1)
-            .SaveAsync(ArtistPictureSettings.Key, result.Settings, Arg.Any<CancellationToken>());
-        await _handler.Received(1).OnSettingsChangedAsync(previous, result.Settings, Arg.Any<CancellationToken>());
+        result.OnlineLookupEnabled.Should().BeTrue();
+        _snapshot.Current.Should().BeSameAs(result);
+        await _store.Received(1).SaveAsync(ArtistPictureSettings.Key, result, Arg.Any<CancellationToken>());
+        await _handler.Received(1).OnSettingsChangedAsync(previous, result, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task UpdateAsync_WithoutApiKey_KeepsTheStoredKey()
+    public async Task UpdateAsync_WithoutValue_KeepsTheSavedOne()
     {
-        _saved = new ArtistPictureSettings { FanartTvApiKey = Key };
+        _saved = new ArtistPictureSettings { OnlineLookupEnabled = true };
 
-        ArtistPictureSettingsResult result = await _service.UpdateAsync(
-            new UpdateArtistPictureSettingsCommand(OnlineLookupEnabled: true));
+        ArtistPictureSettings result = await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand());
 
-        result.Settings!.FanartTvApiKey.Should().Be(Key);
-        result.Settings.OnlineLookupEnabled.Should().BeTrue();
+        result.OnlineLookupEnabled.Should().BeTrue();
     }
 
     [Test]
-    public async Task UpdateAsync_WithAnEmptyApiKey_RemovesTheStoredKey()
+    public async Task UpdateAsync_WithAKeyOfAnEarlierVersionThatWasNotMovedYet_KeepsTheKeyForTheNextStart()
     {
-        _saved = new ArtistPictureSettings { OnlineLookupEnabled = true, FanartTvApiKey = Key };
+        _saved = new ArtistPictureSettings { LegacyFanartTvApiKey = Key };
 
-        ArtistPictureSettingsResult result = await _service.UpdateAsync(
-            new UpdateArtistPictureSettingsCommand(FanartTvApiKey: string.Empty));
+        ArtistPictureSettings result = await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand(true));
 
-        result.Settings!.FanartTvApiKey.Should().BeNull();
-        result.Settings.OnlineLookupEnabled.Should().BeTrue();
+        result.LegacyFanartTvApiKey.Should().Be(Key);
+        _saved.LegacyFanartTvApiKey.Should().Be(Key);
+        _logger.Entries.Should().NotContain(entry => entry.Contains(Key, StringComparison.OrdinalIgnoreCase));
     }
 
     [Test]
-    public async Task UpdateAsync_WithAnInvalidApiKey_SavesNothing()
+    public async Task UpdateAsync_SwitchTheLookup_LogsTheChange()
     {
-        ArtistPictureSettings previous = _snapshot.Current;
+        await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand(true));
+        await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand(false));
 
-        ArtistPictureSettingsResult result = await _service.UpdateAsync(
-            new UpdateArtistPictureSettingsCommand(true, "key\nwith a line break"));
-
-        result.IsSuccess.Should().BeFalse();
-        result.Errors.Should().Equal(new ArtistPictureSettingsValidationError(
-            ArtistPictureSettingsField.FanartTvApiKey,
-            SettingsErrorReason.Invalid));
-        _snapshot.Current.Should().BeSameAs(previous);
-        await _store.DidNotReceive()
-            .SaveAsync(Arg.Any<string>(), Arg.Any<ArtistPictureSettings>(), Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task UpdateAsync_SetAndRemoveTheApiKey_LogsOnlyThatItChangedNeverTheKey()
-    {
-        await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand(true, Key));
-        await _service.UpdateAsync(new UpdateArtistPictureSettingsCommand(FanartTvApiKey: string.Empty));
-
-        _logger.Entries.Should().Contain(entry => entry.Contains("fanart.tv set"))
-            .And.Contain(entry => entry.Contains("fanart.tv removed"))
-            .And.NotContain(entry => entry.Contains(Key, StringComparison.OrdinalIgnoreCase));
+        _logger.Entries.Should().Contain(entry => entry.Contains("switched on"))
+            .And.Contain(entry => entry.Contains("switched off"));
     }
 
     /// <summary>

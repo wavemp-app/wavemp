@@ -17,6 +17,15 @@ public interface IScrobbleSender
         string token,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Checks the stored credential of a connection (the session key of Last.fm, the token of ListenBrainz) without
+    /// sending a play.
+    /// </summary>
+    Task<ScrobbleAuthorization> CheckAsync(
+        ScrobbleService service,
+        string credential,
+        CancellationToken cancellationToken = default);
+
     Task<ScrobbleSendStatus> SendNowPlayingAsync(
         ScrobbleService service,
         string credential,

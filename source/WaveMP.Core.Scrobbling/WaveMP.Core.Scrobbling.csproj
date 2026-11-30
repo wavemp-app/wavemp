@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\WaveMP.Core.ServiceKeys\WaveMP.Core.ServiceKeys.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Streaming\WaveMP.Core.Streaming.csproj" />
     <ProjectReference Include="..\WaveMP.Data\WaveMP.Data.csproj" />
   </ItemGroup>

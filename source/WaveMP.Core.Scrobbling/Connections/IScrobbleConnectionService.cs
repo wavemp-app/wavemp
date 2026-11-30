@@ -31,4 +31,13 @@ public interface IScrobbleConnectionService
     /// Removes the connection to the service and its queued scrobbles. Returns <c>false</c> if it was not connected.
     /// </summary>
     Task<bool> DisconnectAsync(Guid userId, ScrobbleService service, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tests the stored access of the connection with the service, without sending a play. A rejected access marks the
+    /// connection as rejected (the user has to connect again); an accepted one makes a rejected connection work again.
+    /// </summary>
+    Task<ScrobbleTestResult> TestAsync(
+        Guid userId,
+        ScrobbleService service,
+        CancellationToken cancellationToken = default);
 }

@@ -25,4 +25,10 @@ public enum OnlineStatus
     /// The online search is switched off; no request was sent.
     /// </summary>
     Disabled,
+
+    /// <summary>
+    /// The service refused the API key of the request (HTTP 401 or 403). Only reported for tests of API keys
+    /// (<see cref="OnlineGate.KeyTest"/>); other requests report it as <see cref="Unavailable"/>.
+    /// </summary>
+    Rejected,
 }

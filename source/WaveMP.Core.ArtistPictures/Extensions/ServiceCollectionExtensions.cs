@@ -9,6 +9,7 @@ using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.OnlineMetadata.Options;
+using WaveMP.Core.ServiceKeys.Testers;
 using WaveMP.Core.Settings.Paths;
 
 namespace WaveMP.Core.ArtistPictures.Extensions;
@@ -58,6 +59,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ArtistLookupCache>();
         services.AddScoped<IArtistAliasLookupService, ArtistAliasLookupService>();
         services.AddScoped<IArtistPictureLookupService, ArtistPictureLookupService>();
+        services.AddSingleton<IServiceKeyTester, FanartTvKeyTester>();
 
         return services;
     }

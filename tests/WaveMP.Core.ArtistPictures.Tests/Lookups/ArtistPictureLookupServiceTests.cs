@@ -8,6 +8,9 @@ using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.ArtistPictures.Tests.Fakes;
 using WaveMP.Core.Caching.Images;
 using WaveMP.Core.OnlineMetadata.Clients;
+using WaveMP.Core.ServiceKeys.Definitions;
+using WaveMP.Core.ServiceKeys.Services;
+using WaveMP.Core.ServiceKeys.Values;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data.Entities;
@@ -47,6 +50,7 @@ public class ArtistPictureLookupServiceTests
     private IFanartTvClient _fanartTv = null!;
     private ICoverImageEncoder _encoder = null!;
     private ISettingsSnapshot<ArtistPictureSettings> _settings = null!;
+    private IServiceKeyProvider _keys = null!;
     private IArtistAliasLookupService _aliasLookup = null!;
     private ArtistPictureLookupService _service = null!;
 
@@ -107,6 +111,7 @@ public class ArtistPictureLookupServiceTests
                 return CoverEncodeStatus.Encoded;
             });
         _settings = Substitute.For<ISettingsSnapshot<ArtistPictureSettings>>();
+        _keys = Substitute.For<IServiceKeyProvider>();
         GivenSettings(enabled: true);
         _aliasLookup = Substitute.For<IArtistAliasLookupService>();
         _aliasLookup.LookUpAsync(default, default)
@@ -126,6 +131,7 @@ public class ArtistPictureLookupServiceTests
             _fanartTv,
             _encoder,
             _aliasLookup,
+            _keys,
             _settings,
             onlineSettings,
             _clock,
@@ -600,7 +606,10 @@ public class ArtistPictureLookupServiceTests
 
     private void GivenSettings(bool enabled, string? apiKey = null)
     {
-        _settings.Current.Returns(new ArtistPictureSettings { OnlineLookupEnabled = enabled, FanartTvApiKey = apiKey });
+        _settings.Current.Returns(new ArtistPictureSettings { OnlineLookupEnabled = enabled });
+        _keys.GetAsync(ExternalService.FanartTv, Arg.Any<CancellationToken>()).Returns(apiKey is null
+            ? null
+            : new ServiceKeyValues(new Dictionary<ServiceKeyField, string> { [ServiceKeyField.ApiKey] = apiKey }));
     }
 
     private void GivenImage(

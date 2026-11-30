@@ -3,13 +3,11 @@ using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Handlers;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Core.Settings.Stores;
-using WaveMP.Core.Settings.Validations;
 
 namespace WaveMP.Core.Settings.Services;
 
 /// <summary>
-/// The settings of the artist pictures. The API key of fanart.tv is a secret: the log only says whether it was set or
-/// removed, never the key.
+/// The settings of the artist pictures. The API key of fanart.tv is not part of them but of the settings of services.
 /// </summary>
 internal sealed class ArtistPictureSettingsService(
     ISettingsStore store,
@@ -17,21 +15,12 @@ internal sealed class ArtistPictureSettingsService(
     IEnumerable<ISettingsChangeHandler<ArtistPictureSettings>> handlers,
     ILogger<ArtistPictureSettingsService> logger) : IArtistPictureSettingsService
 {
-    public async Task<ArtistPictureSettings> GetAsync(CancellationToken cancellationToken = default)
+    public Task<ArtistPictureSettings> GetAsync(CancellationToken cancellationToken = default)
     {
-        ArtistPictureSettings stored = ArtistPictureSettingsValidator.Normalize(
-            await store.GetAsync<ArtistPictureSettings>(ArtistPictureSettings.Key, cancellationToken));
-        if (ArtistPictureSettingsValidator.Validate(stored).Count == 0)
-        {
-            return stored;
-        }
-
-        // Only possible if the stored document was changed outside of WaveMP. The defaults keep the lookup off.
-        logger.LogWarning("The saved settings of the artist pictures are invalid; using the defaults");
-        return new ArtistPictureSettings();
+        return store.GetAsync<ArtistPictureSettings>(ArtistPictureSettings.Key, cancellationToken);
     }
 
-    public async Task<ArtistPictureSettingsResult> UpdateAsync(
+    public async Task<ArtistPictureSettings> UpdateAsync(
         UpdateArtistPictureSettingsCommand command,
         CancellationToken cancellationToken = default)
     {
@@ -39,18 +28,12 @@ internal sealed class ArtistPictureSettingsService(
         try
         {
             ArtistPictureSettings current = await GetAsync(cancellationToken);
-            ArtistPictureSettings changed = ArtistPictureSettingsValidator.Normalize(new ArtistPictureSettings
+            ArtistPictureSettings changed = new()
             {
                 OnlineLookupEnabled = command.OnlineLookupEnabled ?? current.OnlineLookupEnabled,
-                FanartTvApiKey = command.FanartTvApiKey ?? current.FanartTvApiKey,
-            });
-
-            IReadOnlyList<ArtistPictureSettingsValidationError> errors =
-                ArtistPictureSettingsValidator.Validate(changed);
-            if (errors.Count > 0)
-            {
-                return ArtistPictureSettingsResult.Failure(errors);
-            }
+                // A key of an earlier version that the start could not move yet stays for the next attempt.
+                LegacyFanartTvApiKey = current.LegacyFanartTvApiKey,
+            };
 
             await store.SaveAsync(ArtistPictureSettings.Key, changed, cancellationToken);
             ArtistPictureSettings previous = snapshot.Current;
@@ -60,14 +43,6 @@ internal sealed class ArtistPictureSettingsService(
                 logger.LogInformation(
                     "Online lookup of artist pictures switched {State}",
                     changed.OnlineLookupEnabled ? "on" : "off");
-            }
-
-            if (!string.Equals(current.FanartTvApiKey, changed.FanartTvApiKey, StringComparison.Ordinal))
-            {
-                // Only whether there is a key; the key itself never goes into the log.
-                logger.LogInformation(
-                    "API key of fanart.tv {Change}",
-                    changed.FanartTvApiKey is null ? "removed" : "set");
             }
 
             foreach (ISettingsChangeHandler<ArtistPictureSettings> handler in handlers)
@@ -85,7 +60,7 @@ internal sealed class ArtistPictureSettingsService(
                 }
             }
 
-            return ArtistPictureSettingsResult.Success(changed);
+            return changed;
         }
         finally
         {

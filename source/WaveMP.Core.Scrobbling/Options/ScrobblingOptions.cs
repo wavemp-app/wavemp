@@ -2,32 +2,13 @@ namespace WaveMP.Core.Scrobbling.Options;
 
 /// <summary>
 /// Settings of the scrobbling (configuration section <c>Scrobbling</c>, e.g. <c>Scrobbling__RetryDelay</c>). The
-/// credentials of the Last.fm API account come from the environment variables <c>LASTFM_API_KEY</c> and
-/// <c>LASTFM_SHARED_SECRET</c>; without them, Last.fm cannot be connected. ListenBrainz needs no configuration.
+/// API account of Last.fm is one of the keys of the settings of services (or the environment variables
+/// <c>LASTFM_API_KEY</c> and <c>LASTFM_SHARED_SECRET</c>); without it, Last.fm cannot be connected. ListenBrainz needs
+/// no configuration.
 /// </summary>
 public sealed class ScrobblingOptions
 {
     public const string SectionName = "Scrobbling";
-
-    /// <summary>
-    /// Environment variable with the API key of the Last.fm API account.
-    /// </summary>
-    public const string LastFmApiKeyVariable = "LASTFM_API_KEY";
-
-    /// <summary>
-    /// Environment variable with the shared secret of the Last.fm API account.
-    /// </summary>
-    public const string LastFmSharedSecretVariable = "LASTFM_SHARED_SECRET";
-
-    /// <summary>
-    /// API key of the Last.fm API account; <c>null</c> if not set.
-    /// </summary>
-    public string? LastFmApiKey { get; set; }
-
-    /// <summary>
-    /// Shared secret of the Last.fm API account, which signs the requests; <c>null</c> if not set.
-    /// </summary>
-    public string? LastFmSharedSecret { get; set; }
 
     /// <summary>
     /// Address of the Last.fm API.
@@ -79,10 +60,4 @@ public sealed class ScrobblingOptions
     /// Longest time the queue rests without a new play; it is checked again after this time at the latest.
     /// </summary>
     public TimeSpan IdleInterval { get; set; } = TimeSpan.FromMinutes(15);
-
-    /// <summary>
-    /// Whether the Last.fm API account is configured (API key and shared secret).
-    /// </summary>
-    public bool IsLastFmConfigured =>
-        !string.IsNullOrWhiteSpace(LastFmApiKey) && !string.IsNullOrWhiteSpace(LastFmSharedSecret);
 }

@@ -65,11 +65,7 @@ public class ArtistLookupSenderTests
     [Test]
     public async Task Clients_ArtistLookupOff_SendNoRequestAtAll()
     {
-        _clients.ArtistSettings.Current = new ArtistPictureSettings
-        {
-            OnlineLookupEnabled = false,
-            FanartTvApiKey = "key",
-        };
+        _clients.ArtistSettings.Current = new ArtistPictureSettings { OnlineLookupEnabled = false };
         var artist = Guid.NewGuid();
         Uri picture = new("https://upload.wikimedia.org/picture.jpg");
 

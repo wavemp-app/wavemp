@@ -18,4 +18,12 @@ public enum OnlineGate
     /// <see cref="OnlineHostAllowlist"/>).
     /// </summary>
     ArtistPictures,
+
+    /// <summary>
+    /// A test of an API key that an admin asked for in the settings of services. Always open, because the admin asks
+    /// for it explicitly; it follows the rules of <see cref="ArtistPictures"/> (only https addresses of allowed hosts,
+    /// no redirects on its own), sends nothing about the library and reports a refused key as
+    /// <see cref="OnlineStatus.Rejected"/>.
+    /// </summary>
+    KeyTest,
 }

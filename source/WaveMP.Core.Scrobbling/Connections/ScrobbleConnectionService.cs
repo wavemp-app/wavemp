@@ -3,6 +3,9 @@ using WaveMP.Core.Scrobbling.Clients;
 using WaveMP.Core.Scrobbling.Credentials;
 using WaveMP.Core.Scrobbling.Options;
 using WaveMP.Core.Scrobbling.Queues;
+using WaveMP.Core.ServiceKeys.Definitions;
+using WaveMP.Core.ServiceKeys.Services;
+using WaveMP.Core.ServiceKeys.Values;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 
@@ -14,6 +17,7 @@ internal sealed class ScrobbleConnectionService(
     IScrobbleCredentialProtector protector,
     ScrobbleQueueSignal signal,
     TimeProvider timeProvider,
+    IServiceKeyProvider keys,
     IOptions<ScrobblingOptions> options) : IScrobbleConnectionService
 {
     public async Task<IReadOnlyList<ScrobbleServiceState>> GetStatesAsync(
@@ -23,10 +27,15 @@ internal sealed class ScrobbleConnectionService(
         IReadOnlyList<ScrobbleConnection> connections =
             await repository.ListConnectionsAsync(userId, cancellationToken);
         IReadOnlyDictionary<Guid, int> queued = await repository.CountQueuedAsync(userId, cancellationToken);
+        ServiceKeyValues? lastFm = await LastFmAccountAsync(cancellationToken);
         return [.. Enum.GetValues<ScrobbleService>().Select(service =>
         {
             ScrobbleConnection? connection = connections.FirstOrDefault(stored => stored.Service == service);
-            return State(service, connection, connection is null ? 0 : queued.GetValueOrDefault(connection.Id));
+            return State(
+                service,
+                connection,
+                connection is null ? 0 : queued.GetValueOrDefault(connection.Id),
+                lastFm);
         })];
     }
 
@@ -36,7 +45,8 @@ internal sealed class ScrobbleConnectionService(
         string token,
         CancellationToken cancellationToken = default)
     {
-        if (!IsAvailable(service))
+        ServiceKeyValues? lastFm = await LastFmAccountAsync(cancellationToken);
+        if (!IsAvailable(service, lastFm))
         {
             return new ScrobbleConnectResult(ScrobbleConnectStatus.NotConfigured, null);
         }
@@ -70,7 +80,7 @@ internal sealed class ScrobbleConnectionService(
         IReadOnlyDictionary<Guid, int> queued = await repository.CountQueuedAsync(userId, cancellationToken);
         return new ScrobbleConnectResult(
             ScrobbleConnectStatus.Connected,
-            State(service, saved, queued.GetValueOrDefault(saved.Id)));
+            State(service, saved, queued.GetValueOrDefault(saved.Id), lastFm));
     }
 
     public Task<bool> DisconnectAsync(
@@ -81,31 +91,102 @@ internal sealed class ScrobbleConnectionService(
         return repository.DeleteConnectionAsync(userId, service, cancellationToken);
     }
 
-    private ScrobbleServiceState State(ScrobbleService service, ScrobbleConnection? connection, int queued)
+    public async Task<ScrobbleTestResult> TestAsync(
+        Guid userId,
+        ScrobbleService service,
+        CancellationToken cancellationToken = default)
     {
-        bool available = IsAvailable(service);
+        IReadOnlyList<ScrobbleConnection> connections =
+            await repository.ListConnectionsAsync(userId, cancellationToken);
+        ScrobbleConnection? connection = connections.FirstOrDefault(stored => stored.Service == service);
+        if (connection is null)
+        {
+            return new ScrobbleTestResult(
+                ScrobbleTestStatus.NotConnected,
+                await StateAsync(userId, service, null, cancellationToken));
+        }
+
+        ScrobbleTestStatus status;
+        ScrobbleConnectionStatus changed = connection.Status;
+        if (protector.Unprotect(connection.ProtectedCredential) is not { } credential)
+        {
+            status = ScrobbleTestStatus.Unreadable;
+            changed = ScrobbleConnectionStatus.AuthorizationFailed;
+        }
+        else
+        {
+            ScrobbleAuthorization access = await sender.CheckAsync(service, credential, cancellationToken);
+            (status, changed) = access.Status switch
+            {
+                ScrobbleAuthorizationStatus.Authorized => (ScrobbleTestStatus.Working, ScrobbleConnectionStatus.Active),
+                ScrobbleAuthorizationStatus.Invalid => (
+                    ScrobbleTestStatus.Rejected,
+                    ScrobbleConnectionStatus.AuthorizationFailed),
+                _ => (ScrobbleTestStatus.Unavailable, connection.Status),
+            };
+        }
+
+        if (changed != connection.Status)
+        {
+            await repository.SetConnectionStatusAsync(connection.Id, changed, cancellationToken);
+            connection.Status = changed;
+            if (changed == ScrobbleConnectionStatus.Active)
+            {
+                // Scrobbles that waited while the access was marked as rejected go out now.
+                signal.Notify();
+            }
+        }
+
+        return new ScrobbleTestResult(status, await StateAsync(userId, service, connection, cancellationToken));
+    }
+
+    private async Task<ScrobbleServiceState> StateAsync(
+        Guid userId,
+        ScrobbleService service,
+        ScrobbleConnection? connection,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<Guid, int> queued = await repository.CountQueuedAsync(userId, cancellationToken);
+        return State(
+            service,
+            connection,
+            connection is null ? 0 : queued.GetValueOrDefault(connection.Id),
+            await LastFmAccountAsync(cancellationToken));
+    }
+
+    private ScrobbleServiceState State(
+        ScrobbleService service,
+        ScrobbleConnection? connection,
+        int queued,
+        ServiceKeyValues? lastFm)
+    {
+        bool available = IsAvailable(service, lastFm);
         return new ScrobbleServiceState(
             service,
             available,
             connection,
             queued,
-            available && service == ScrobbleService.LastFm ? LastFmAuthorizationUrl() : null);
+            available && service == ScrobbleService.LastFm ? LastFmAuthorizationUrl(lastFm!) : null);
     }
 
-    private bool IsAvailable(ScrobbleService service)
+    private Task<ServiceKeyValues?> LastFmAccountAsync(CancellationToken cancellationToken)
     {
-        return service != ScrobbleService.LastFm || options.Value.IsLastFmConfigured;
+        return keys.GetAsync(ExternalService.LastFm, cancellationToken);
+    }
+
+    private static bool IsAvailable(ScrobbleService service, ServiceKeyValues? lastFm)
+    {
+        return service != ScrobbleService.LastFm || lastFm?[ServiceKeyField.ApiKey] is not null;
     }
 
     /// <summary>
     /// The page of the web authentication of Last.fm with the API key of WaveMP.
     /// </summary>
-    private Uri LastFmAuthorizationUrl()
+    private Uri LastFmAuthorizationUrl(ServiceKeyValues lastFm)
     {
-        ScrobblingOptions settings = options.Value;
-        UriBuilder builder = new(settings.LastFmAuthorizationUrl)
+        UriBuilder builder = new(options.Value.LastFmAuthorizationUrl)
         {
-            Query = "api_key=" + Uri.EscapeDataString(settings.LastFmApiKey!.Trim()),
+            Query = "api_key=" + Uri.EscapeDataString(lastFm.Get(ServiceKeyField.ApiKey).Trim()),
         };
         return builder.Uri;
     }

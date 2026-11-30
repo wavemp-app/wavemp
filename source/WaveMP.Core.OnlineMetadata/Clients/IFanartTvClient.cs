@@ -1,3 +1,5 @@
+using WaveMP.Data.Entities;
+
 namespace WaveMP.Core.OnlineMetadata.Clients;
 
 /// <summary>
@@ -18,6 +20,13 @@ public interface IFanartTvClient
         Guid musicBrainzArtistId,
         string apiKey,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tests an API key for the settings of services: asks for the pictures of the special MusicBrainz artist
+    /// "Various Artists", which sends nothing about the library. A known or unknown artist means the key works, 401 or
+    /// 403 that fanart.tv refuses it. Sent whether the lookup is switched on or not (<see cref="OnlineGate.KeyTest"/>).
+    /// </summary>
+    Task<ServiceKeyTestResult> CheckApiKeyAsync(string apiKey, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads a picture of fanart.tv (an address of <see cref="GetArtistPicturesAsync"/>).

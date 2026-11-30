@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using WaveMP.Core.OnlineMetadata.Options;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.OnlineMetadata.Clients;
 
@@ -25,6 +26,30 @@ internal sealed class FanartTvClient(
     /// Most pictures of one artist that are used.
     /// </summary>
     internal const int MaxPictures = 20;
+
+    /// <summary>
+    /// The special MusicBrainz artist "Various Artists", asked for in tests of an API key.
+    /// </summary>
+    internal static readonly Guid KeyTestArtist = Guid.Parse("89ad4ac3-39f7-470e-963a-56509c546377");
+
+    public async Task<ServiceKeyTestResult> CheckApiKeyAsync(
+        string apiKey,
+        CancellationToken cancellationToken = default)
+    {
+        OnlineResponse<byte[]> response = await sender.SendAsync(
+            new OnlineRequest(ArtistUrl(KeyTestArtist), OnlineGate.KeyTest, options.Value.MaxJsonBytes)
+            {
+                Lane = OnlineLane.FanartTv,
+                Headers = [new KeyValuePair<string, string>(ApiKeyHeader, apiKey.Trim())],
+            },
+            cancellationToken);
+        return response.Status switch
+        {
+            OnlineStatus.Found or OnlineStatus.NotFound => ServiceKeyTestResult.Working,
+            OnlineStatus.Rejected => ServiceKeyTestResult.Rejected,
+            _ => ServiceKeyTestResult.Unavailable,
+        };
+    }
 
     public async Task<OnlineResponse<IReadOnlyList<FanartTvPicture>>> GetArtistPicturesAsync(
         Guid musicBrainzArtistId,

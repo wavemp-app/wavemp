@@ -12,7 +12,10 @@ using WaveMP.Core.Scrobbling.Extensions;
 using WaveMP.Core.Scrobbling.Options;
 using WaveMP.Core.Scrobbling.Plays;
 using WaveMP.Core.Scrobbling.Queues;
+using WaveMP.Core.ServiceKeys.Extensions;
+using WaveMP.Core.ServiceKeys.Testers;
 using WaveMP.Core.Streaming.Histories;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Core.Scrobbling.Tests.Extensions;
@@ -41,34 +44,37 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Test]
-    public void AddWaveMpScrobbling_WithoutSettings_UsesTheDefaultsWithoutLastFm()
+    public void AddWaveMpScrobbling_WithoutSettings_UsesTheDefaults()
     {
         using ServiceProvider provider = CreateServices([]).BuildServiceProvider();
 
         ScrobblingOptions options = provider.GetRequiredService<IOptions<ScrobblingOptions>>().Value;
 
-        options.IsLastFmConfigured.Should().BeFalse();
         options.BatchSize.Should().Be(50);
         options.MaxAge.Should().Be(TimeSpan.FromDays(14));
         options.ListenBrainzApiUrl.Should().Be(new Uri("https://api.listenbrainz.org/"));
     }
 
     [Test]
-    public void AddWaveMpScrobbling_WithLastFmVariables_ConfiguresLastFm()
+    public void AddWaveMpScrobbling_WithSettings_ReadsThem()
     {
         using ServiceProvider provider = CreateServices(new()
         {
-            [ScrobblingOptions.LastFmApiKeyVariable] = " key ",
-            [ScrobblingOptions.LastFmSharedSecretVariable] = "secret",
             ["Scrobbling:RetryDelay"] = "00:00:05",
         }).BuildServiceProvider();
 
         ScrobblingOptions options = provider.GetRequiredService<IOptions<ScrobblingOptions>>().Value;
 
-        options.LastFmApiKey.Should().Be("key");
-        options.LastFmSharedSecret.Should().Be("secret");
-        options.IsLastFmConfigured.Should().BeTrue();
         options.RetryDelay.Should().Be(TimeSpan.FromSeconds(5));
+    }
+
+    [Test]
+    public void AddWaveMpScrobbling_Always_RegistersTheTestOfTheApiAccountOfLastFm()
+    {
+        using ServiceProvider provider = CreateServices([]).BuildServiceProvider();
+
+        provider.GetServices<IServiceKeyTester>().Should().ContainSingle()
+            .Which.Service.Should().Be(ExternalService.LastFm);
     }
 
     [Test]
@@ -92,6 +98,9 @@ public class ServiceCollectionExtensionsTests
         services.AddSingleton<IDataProtectionProvider>(new ReversingProtector());
         services.AddScoped(_ => Substitute.For<IScrobbleRepository>());
         services.AddScoped(_ => Substitute.For<ITrackRepository>());
+        services.AddScoped(_ => Substitute.For<IServiceKeyRepository>());
+        services.AddScoped(_ => Substitute.For<IServiceKeyImportRepository>());
+        services.AddWaveMpServiceKeys();
         services.AddWaveMpScrobbling();
         return services;
     }
