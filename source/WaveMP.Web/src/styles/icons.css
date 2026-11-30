@@ -539,6 +539,14 @@
         --_icon: var(--wmp-icon-search-online);
     }
 
+    [data-icon='image-drop'] {
+        --_icon: var(--wmp-icon-image-drop);
+    }
+
+    [data-icon='load-image'] {
+        --_icon: var(--wmp-icon-load-image);
+    }
+
     [data-icon='upload'] {
         --_icon: var(--wmp-icon-upload);
     }

@@ -29,6 +29,10 @@ const image = vi.hoisted(() => ({
 
 vi.mock('@/profiles/avatarImage', () => image)
 
+const download = vi.hoisted(() => ({ downloadImage: vi.fn() }))
+
+vi.mock('@/images/imageDownloadApi', () => download)
+
 const covers = vi.hoisted(() => ({
     acquire: vi.fn(() => Promise.resolve('blob:cover')),
     release: vi.fn(),
@@ -222,11 +226,52 @@ describe('ArtistPictureDialog', () => {
             'artist-online',
         ])
         expect(wrapper.emitted('changed')).toEqual([[{ ...albumsOnly, name: 'uploaded' }]])
+        // The answer shows no uploaded picture: it went into the folder of the artist.
         expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toBe(
-            'The picture was uploaded.',
+            'The picture was written into the folder of the artist.',
         )
         expect(wrapper.find('[data-part="avatar-crop"]').exists()).toBe(false)
         expect(wrapper.emitted('update:open')).toBeUndefined()
+        wrapper.unmount()
+    })
+
+    it('says when the uploaded picture stays in the data folder', async () => {
+        api.uploadArtistPicture.mockResolvedValue({
+            ...albumsOnly,
+            picture: { ...albumsOnly.picture, kind: 'Uploaded', hasUploadedPicture: true },
+        })
+        const wrapper = await mountDialog()
+
+        await chooseFile(wrapper, new File(['x'], 'alpha.jpg', { type: 'image/jpeg' }))
+        await button(wrapper, 'save-upload').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toBe(
+            'The artist has no folder of its own that can be written, so WaveMP keeps the picture in its ' +
+                'data folder.',
+        )
+        wrapper.unmount()
+    })
+
+    it('takes a dropped picture of another tab through the server', async () => {
+        download.downloadImage.mockResolvedValue(new File(['y'], 'drop.png', { type: 'image/png' }))
+        const wrapper = await mountDialog()
+        const zone = wrapper.get(
+            '[data-part="online-section"][data-item="upload"] [data-part="image-source"]',
+        )
+
+        await zone.trigger('drop', {
+            dataTransfer: {
+                files: [],
+                getData: (format: string) =>
+                    format === 'text/uri-list' ? 'https://example.org/band.png' : '',
+            },
+        })
+        await flushPromises()
+
+        expect(download.downloadImage).toHaveBeenCalledWith('https://example.org/band.png', null)
+        expect(image.loadPicture).toHaveBeenCalled()
+        expect(wrapper.find('[data-part="avatar-crop"]').exists()).toBe(true)
         wrapper.unmount()
     })
 

@@ -24,7 +24,10 @@ const library = vi.hoisted(() => ({
     fetchTrackCover: vi.fn(),
 }))
 
+const download = vi.hoisted(() => ({ downloadImage: vi.fn() }))
+
 vi.mock('@/playlists/api', () => api)
+vi.mock('@/images/imageDownloadApi', () => download)
 vi.mock('@/library/api', () => library)
 vi.mock('@/player/api', () => ({
     getPlayback: vi.fn(),
@@ -289,6 +292,61 @@ describe('PlaylistView', () => {
 
         expect(menuState(wrapper)).toBe('open')
         expect(disabled()).toEqual([true, true, true])
+        wrapper.unmount()
+    })
+
+    it('sets a cover from the address of a picture through the dialog of the cover', async () => {
+        const loaded = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'front.jpg', {
+            type: 'image/jpeg',
+        })
+        download.downloadImage.mockResolvedValue(loaded)
+        api.uploadPlaylistCover.mockResolvedValue({
+            ...playlist,
+            cover: { kind: 'Custom', version: 'v1' },
+        })
+        const wrapper = await mountView()
+
+        await wrapper.get('[data-part="detail-actions"] [data-item="cover"]').trigger('click')
+        await flushPromises()
+        const dialog = wrapper.get('[data-part="dialog"][data-item="playlist-cover"]')
+        await dialog.get('[data-part="image-url"] input').setValue('https://example.org/front.jpg')
+        await dialog.get('[data-item="load-image"]').trigger('click')
+        await flushPromises()
+
+        expect(download.downloadImage).toHaveBeenCalledWith('https://example.org/front.jpg', 'road')
+        expect(api.uploadPlaylistCover).toHaveBeenCalledWith(
+            'road',
+            expect.any(ArrayBuffer),
+            'image/jpeg',
+        )
+        expect(
+            wrapper
+                .find('[data-part="dialog"][data-item="playlist-cover"] [data-part="image-source"]')
+                .exists(),
+        ).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('keeps the dialog of the cover open with the reason when the upload fails', async () => {
+        api.uploadPlaylistCover.mockRejectedValue({
+            responseStatusCode: 422,
+            code: 'cover.unreadable',
+        })
+        const wrapper = await mountView()
+
+        await wrapper.get('[data-part="detail-actions"] [data-item="cover"]').trigger('click')
+        await flushPromises()
+        const dialog = wrapper.get('[data-part="dialog"][data-item="playlist-cover"]')
+        const input = dialog.get('input[type="file"]')
+        const file = new File(['x'], 'broken.png', { type: 'image/png' })
+        Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+        await input.trigger('change')
+        await flushPromises()
+
+        expect(dialog.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'The picture is damaged and cannot be read.',
+        )
+        expect(dialog.find('[data-part="image-source"]').exists()).toBe(true)
         wrapper.unmount()
     })
 })

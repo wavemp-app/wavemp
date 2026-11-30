@@ -17,6 +17,7 @@ import BaseLink from '@/components/base/BaseLink.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
 import MetaItem from '@/components/library/MetaItem.vue'
 import PlaylistCover from '@/components/playlists/PlaylistCover.vue'
+import PlaylistCoverDialog from '@/components/playlists/PlaylistCoverDialog.vue'
 import PlaylistDeleteDialog from '@/components/playlists/PlaylistDeleteDialog.vue'
 import PlaylistEditDialog from '@/components/playlists/PlaylistEditDialog.vue'
 import PlaylistTrackList, {
@@ -37,7 +38,6 @@ import {
     coverFailureKey,
     coverProblemKey,
     coverUploadProblem,
-    coverUploadTypes,
     moveItem,
 } from '@/playlists/presentation'
 import { usePlayerStore } from '@/stores/player'
@@ -73,7 +73,8 @@ let failures = 0
 const renaming = ref(false)
 const deleting = ref(false)
 const deleteError = ref<string | null>(null)
-const coverInput = ref<HTMLInputElement | null>(null)
+const choosingCover = ref(false)
+const coverError = ref<string | null>(null)
 let generation = 0
 
 const rows = computed<PlaylistTrackRow[]>(() =>
@@ -85,7 +86,6 @@ const tracks = computed(() => rows.value.map((row) => row.track))
 const hasAudio = computed(() => tracks.value.some((track) => track.hasAudio))
 const duration = computed(() => durationSeconds(playlist.value?.durationMilliseconds))
 const hasOwnCover = computed(() => playlist.value?.cover?.kind === PlaylistCoverKindObject.Custom)
-const acceptedTypes = coverUploadTypes.join(',')
 
 function setPlaylist(value: Playlist | undefined): void {
     if (value) {
@@ -209,29 +209,25 @@ function play(shuffle: boolean): void {
 }
 
 function chooseCover(): void {
-    coverInput.value?.click()
+    coverError.value = null
+    choosingCover.value = true
 }
 
-async function uploadCover(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) {
-        return
-    }
-
+/** Uploads the picture chosen in the dialog; the dialog stays open with the reason if it fails. */
+async function uploadCover(file: File): Promise<void> {
     const problem = coverUploadProblem(file)
     if (problem) {
-        error.value = t(coverProblemKey(problem))
+        coverError.value = t(coverProblemKey(problem))
         return
     }
 
     await queue(async () => {
-        error.value = null
+        coverError.value = null
         try {
             setPlaylist(await uploadPlaylistCover(props.id, await file.arrayBuffer(), file.type))
+            choosingCover.value = false
         } catch (failure) {
-            error.value = t(coverFailureKey(problemCodeOf(failure)))
+            coverError.value = t(coverFailureKey(problemCodeOf(failure)))
         }
     })
 }
@@ -348,13 +344,6 @@ onActivated(() => {
                         :disabled="busy"
                         @click="deleting = true"
                     />
-                    <input
-                        ref="coverInput"
-                        type="file"
-                        :accept="acceptedTypes"
-                        hidden
-                        @change="uploadCover"
-                    />
                 </template>
             </DetailHeader>
             <BaseAlert v-if="error" tone="error" :message="error" />
@@ -373,6 +362,13 @@ onActivated(() => {
                 @remove="remove"
             />
             <PlaylistEditDialog v-model:open="renaming" :playlist="playlist" @saved="renamed" />
+            <PlaylistCoverDialog
+                v-model:open="choosingCover"
+                :playlist-id="props.id"
+                :busy="busy"
+                :error="coverError"
+                @choose="uploadCover"
+            />
             <PlaylistDeleteDialog
                 v-model:open="deleting"
                 :playlist="playlist"

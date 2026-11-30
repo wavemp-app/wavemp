@@ -911,6 +911,7 @@
     "avatar": "Profile picture",
     "avatarOn": "This profile shows a picture.",
     "avatarOff": "This profile shows its initials.",
+    "avatarAdminOnly": "Only admins change the pictures of profiles.",
     "changeAvatar": "Change picture",
     "developer": {
       "title": "Developer",
@@ -1764,7 +1765,7 @@
       "keepHint": "Leave empty to keep the value of each song."
     },
     "cover": {
-      "dropHint": "Drop a picture here",
+      "dropHint": "Drop a picture here or paste it",
       "choose": "Choose picture",
       "remove": "Remove cover"
     },
@@ -2324,6 +2325,21 @@
     "loadError": "Start and end of the song could not be loaded.",
     "saveError": "Start and end of the song could not be saved."
   },
+  "coverSource": {
+    "title": "New cover",
+    "hint": "WaveMP writes the cover as JPEG next to the music files. A picture there that would hide it is kept in the data folder.",
+    "discard": "Discard picture",
+    "save": "Set cover",
+    "saved": "The cover was saved next to the music files.",
+    "savedInData": "The music folder cannot be written here, so WaveMP keeps the cover in its data folder. It shows the same.",
+    "errors": {
+      "type": "Please choose a JPEG, PNG or WebP picture.",
+      "size": "The picture is too large (at most 10 MB).",
+      "unreadable": "The picture is damaged and cannot be read.",
+      "notFound": "This album or song is no longer in the library.",
+      "failed": "The cover could not be saved."
+    }
+  },
   "coverRule": {
     "title": "Cover",
     "label": "Cover of this song",
@@ -2497,7 +2513,9 @@
       "save": "Upload picture",
       "saved": "The picture was uploaded.",
       "remove": "Remove uploaded picture",
-      "removed": "The uploaded picture was removed."
+      "removed": "The uploaded picture was removed.",
+      "savedInFolder": "The picture was written into the folder of the artist.",
+      "savedInData": "The artist has no folder of its own that can be written, so WaveMP keeps the picture in its data folder."
     },
     "online": {
       "hint": "WaveMP sends the name of the artist to MusicBrainz and the MusicBrainz id to Wikidata, Wikimedia Commons and, with a key, fanart.tv. Nothing is taken over before you choose a picture.",
@@ -2592,6 +2610,17 @@
       "addFailed": "The alias could not be added.",
       "removeFailed": "The alias could not be removed.",
       "importFailed": "The aliases could not be taken from MusicBrainz."
+    }
+  },
+  "images": {
+    "source": {
+      "dropHint": "Drop a picture here or paste it",
+      "choose": "Choose picture",
+      "url": "Address of a picture",
+      "urlPlaceholder": "https://",
+      "load": "Load",
+      "loading": "Loading the picture",
+      "notLoaded": "The picture could not be loaded. Check the address, or save the picture and choose the file."
     }
   },
   "files": {

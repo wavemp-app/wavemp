@@ -1,5 +1,5 @@
 /*
- * Theme "Accent" for WaveMP, theme API version 11 (see THEMING.md).
+ * Theme "Accent" for WaveMP, theme API version 12 (see THEMING.md).
  *
  * Flat panes of frosted glass on a soft-focus field. The field is a quiet wash of mist and a warm
  * glow, crossed by fine contour waves that stay sharp in the gaps and melt under the panes (backdrop
@@ -2174,6 +2174,17 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='cover-drop'][data-state~='dragging'] {
+    border-color: var(--wmp-color-text);
+    background: var(--acc-chip);
+}
+
+/* Where a new picture comes from: framed like the zone of an own album cover. */
+[data-part='image-source'] {
+    border-radius: var(--wmp-radius-l);
+    border-color: color-mix(in srgb, var(--wmp-color-text), transparent 75%);
+}
+
+[data-part='image-source'][data-state='dragging'] {
     border-color: var(--wmp-color-text);
     background: var(--acc-chip);
 }

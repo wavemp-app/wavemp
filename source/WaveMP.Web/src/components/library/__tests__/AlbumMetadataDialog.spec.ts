@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
     fetchCoverRulePreview: vi.fn(),
     getAlbumCoverFallback: vi.fn(),
     setAlbumCoverFallback: vi.fn(),
+    setLibraryCover: vi.fn(),
 }))
 
 vi.mock('@/library/api', () => api)
@@ -37,6 +38,15 @@ function saveButton(wrapper: Wrapper) {
     return wrapper.get('[data-part="dialog-footer"] button[data-variant="primary"]')
 }
 
+async function chooseCover(wrapper: Wrapper, file: File) {
+    const input = wrapper.get('[data-item="cover-source"] input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+}
+
+const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'new.png', { type: 'image/png' })
+
 async function save(wrapper: Wrapper) {
     await saveButton(wrapper).trigger('click')
     await flushPromises()
@@ -45,6 +55,8 @@ async function save(wrapper: Wrapper) {
 describe('AlbumMetadataDialog', () => {
     beforeEach(() => {
         setActivePinia(createPinia())
+        URL.createObjectURL = vi.fn(() => 'blob:chosen')
+        URL.revokeObjectURL = vi.fn()
         for (const mock of Object.values(api)) {
             mock.mockReset()
         }
@@ -146,5 +158,63 @@ describe('AlbumMetadataDialog', () => {
         )
         expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
         wrapper.unmount()
+    })
+
+    it('sets a chosen cover with the save button and closes', async () => {
+        api.setLibraryCover.mockResolvedValue({ storage: 'MediaFolder' })
+        const wrapper = await mountDialog()
+        const section = wrapper.get('[data-part="section"][data-item="cover-source"]')
+        expect(section.get('[data-part="section-title"]').text()).toBe('New cover')
+        expect(section.find('[data-part="cover-source"]').exists()).toBe(false)
+
+        await chooseCover(wrapper, png)
+        expect(section.get('[data-part="cover-source"]').attributes('data-state')).toBe('chosen')
+        expect(api.setLibraryCover).not.toHaveBeenCalled()
+        await save(wrapper)
+
+        expect(api.setLibraryCover).toHaveBeenCalledWith(
+            'album',
+            'album',
+            expect.any(ArrayBuffer),
+            'image/png',
+        )
+        expect(api.setCoverRule).not.toHaveBeenCalled()
+        expect(wrapper.emitted('saved')).toHaveLength(1)
+        expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false])
+    })
+
+    it('stays open and says so when the cover has to stay in the data folder', async () => {
+        api.setLibraryCover.mockResolvedValue({ storage: 'DataFolder' })
+        const wrapper = await mountDialog()
+
+        await chooseCover(wrapper, png)
+        await wrapper.get('[data-item="save-cover"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-item="storage"]').attributes('data-state')).toBe('data-folder')
+        expect(wrapper.get('[data-item="storage"]').text()).toContain('data folder')
+        expect(wrapper.find('[data-part="cover-source"]').exists()).toBe(false)
+        expect(wrapper.emitted('saved')).toHaveLength(1)
+        expect(wrapper.emitted('update:open')).toBeUndefined()
+    })
+
+    it('refuses a file that is no picture and shows why setting a cover failed', async () => {
+        api.setLibraryCover.mockRejectedValue({ responseStatusCode: 422, code: 'cover.unreadable' })
+        const wrapper = await mountDialog()
+
+        await chooseCover(wrapper, new File(['x'], 'notes.txt', { type: 'text/plain' }))
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'Please choose a JPEG, PNG or WebP picture.',
+        )
+        expect(wrapper.find('[data-item="save-cover"]').exists()).toBe(false)
+
+        await chooseCover(wrapper, png)
+        await save(wrapper)
+
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'The picture is damaged and cannot be read.',
+        )
+        expect(wrapper.find('[data-part="cover-source"]').exists()).toBe(true)
+        expect(wrapper.emitted('update:open')).toBeUndefined()
     })
 })

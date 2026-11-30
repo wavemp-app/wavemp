@@ -232,6 +232,8 @@
         --wmp-icon-forget-lyrics-lookup: url('/icons/phosphor/regular/arrow-counter-clockwise.svg');
         --wmp-icon-search-online: url('/icons/phosphor/regular/globe-simple.svg');
         --wmp-icon-upload: url('/icons/phosphor/regular/upload-simple.svg');
+        --wmp-icon-image-drop: url('/icons/phosphor/regular/image-square.svg');
+        --wmp-icon-load-image: url('/icons/phosphor/regular/link-simple.svg');
         --wmp-icon-copy: url('/icons/phosphor/regular/copy.svg');
         --wmp-icon-test-service: url('/icons/phosphor/regular/plugs-connected.svg');
         --wmp-icon-detail-back: url('/icons/phosphor/regular/arrow-left.svg');

@@ -302,6 +302,7 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
                 :track-id="id"
                 :return-to-previous="editRequested"
                 @saved="reload"
+                @cover-saved="reload"
                 @song-segments-saved="(segments) => player.applySongSegments(id, segments)"
             />
             <OnlineMetadataDialog

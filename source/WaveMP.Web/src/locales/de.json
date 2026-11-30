@@ -911,6 +911,7 @@
     "avatar": "Profilbild",
     "avatarOn": "Dieses Profil zeigt ein Bild.",
     "avatarOff": "Dieses Profil zeigt seine Initialen.",
+    "avatarAdminOnly": "Nur Admins ändern die Bilder der Profile.",
     "changeAvatar": "Bild ändern",
     "developer": {
       "title": "Entwickler",
@@ -1764,7 +1765,7 @@
       "keepHint": "Leer lassen, um den Wert jedes Titels zu behalten."
     },
     "cover": {
-      "dropHint": "Bild hierher ziehen",
+      "dropHint": "Bild hierher ziehen oder einfügen",
       "choose": "Bild auswählen",
       "remove": "Cover entfernen"
     },
@@ -2324,6 +2325,21 @@
     "loadError": "Beginn und Ende des Songs konnten nicht geladen werden.",
     "saveError": "Beginn und Ende des Songs konnten nicht gespeichert werden."
   },
+  "coverSource": {
+    "title": "Neues Cover",
+    "hint": "WaveMP schreibt das Cover als JPEG neben die Musikdateien. Ein Bild dort, das es verdecken würde, wird im Datenordner aufbewahrt.",
+    "discard": "Bild verwerfen",
+    "save": "Cover setzen",
+    "saved": "Das Cover wurde neben den Musikdateien gespeichert.",
+    "savedInData": "Der Musikordner ist hier nicht beschreibbar, deshalb bewahrt WaveMP das Cover in seinem Datenordner auf. Es wird genauso angezeigt.",
+    "errors": {
+      "type": "Bitte wähle ein Bild als JPEG, PNG oder WebP.",
+      "size": "Das Bild ist zu groß (höchstens 10 MB).",
+      "unreadable": "Das Bild ist beschädigt und kann nicht gelesen werden.",
+      "notFound": "Dieses Album oder dieser Titel ist nicht mehr in der Bibliothek.",
+      "failed": "Das Cover konnte nicht gespeichert werden."
+    }
+  },
   "coverRule": {
     "title": "Cover",
     "label": "Cover dieses Titels",
@@ -2497,7 +2513,9 @@
       "save": "Bild hochladen",
       "saved": "Das Bild wurde hochgeladen.",
       "remove": "Hochgeladenes Bild entfernen",
-      "removed": "Das hochgeladene Bild wurde entfernt."
+      "removed": "Das hochgeladene Bild wurde entfernt.",
+      "savedInFolder": "Das Bild wurde in den Ordner des Interpreten geschrieben.",
+      "savedInData": "Der Interpret hat keinen eigenen beschreibbaren Ordner, deshalb bewahrt WaveMP das Bild in seinem Datenordner auf."
     },
     "online": {
       "hint": "WaveMP sendet den Namen des Künstlers an MusicBrainz und die MusicBrainz-ID an Wikidata, Wikimedia Commons und, mit einem Schlüssel, fanart.tv. Übernommen wird nichts, bevor du ein Bild wählst.",
@@ -2592,6 +2610,17 @@
       "addFailed": "Der Aliasname konnte nicht hinzugefügt werden.",
       "removeFailed": "Der Aliasname konnte nicht entfernt werden.",
       "importFailed": "Die Aliasnamen konnten nicht von MusicBrainz übernommen werden."
+    }
+  },
+  "images": {
+    "source": {
+      "dropHint": "Bild hierher ziehen oder einfügen",
+      "choose": "Bild wählen",
+      "url": "Adresse eines Bildes",
+      "urlPlaceholder": "https://",
+      "load": "Laden",
+      "loading": "Das Bild wird geladen",
+      "notLoaded": "Das Bild konnte nicht geladen werden. Prüfe die Adresse oder speichere das Bild und wähle die Datei."
     }
   },
   "files": {

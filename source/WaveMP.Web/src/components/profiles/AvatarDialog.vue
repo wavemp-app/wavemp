@@ -9,6 +9,7 @@ import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
+import ImageSourceField from '@/components/images/ImageSourceField.vue'
 import BaseSegmentedControl, {
     type SegmentOption,
 } from '@/components/base/BaseSegmentedControl.vue'
@@ -21,7 +22,6 @@ import {
 } from '@/profiles/avatarApi'
 import {
     avatarUploadProblem,
-    avatarUploadTypes,
     cropRectangle,
     initialCrop,
     type AvatarCrop,
@@ -66,11 +66,8 @@ const presetsFailed = ref(false)
 const chosenPreset = ref<string | null>(null)
 const picture = ref<LoadedPicture | null>(null)
 const crop = ref<AvatarCrop>({ x: 0, y: 0, zoom: 1 })
-const fileInput = ref<HTMLInputElement | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
-
-const acceptedTypes = avatarUploadTypes.join(',')
 
 const modeOptions = computed<SegmentOption[]>(() => [
     { value: 'preset', item: 'preset', label: t('avatars.modes.preset') },
@@ -121,18 +118,8 @@ watch(open, (isOpen) => {
 
 onBeforeUnmount(() => setPicture(null))
 
-function chooseFile(): void {
-    fileInput.value?.click()
-}
-
-async function onFileChosen(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) {
-        return
-    }
-
+/** A picture from a file, a drop, a paste or an address (see ImageSourceField), to be cropped. */
+async function onChoose(file: File): Promise<void> {
     error.value = null
     const problem = avatarUploadProblem(file)
     if (problem) {
@@ -246,19 +233,10 @@ function remove(): Promise<void> {
                     :disabled="busy"
                 />
                 <p v-else data-part="form-note">{{ t('avatars.uploadHint') }}</p>
-                <BaseButton
-                    data-item="choose-file"
-                    icon="change-avatar"
-                    :label="picture ? t('avatars.chooseOther') : t('avatars.choose')"
+                <ImageSourceField
                     :disabled="busy"
-                    @click="chooseFile"
-                />
-                <input
-                    ref="fileInput"
-                    type="file"
-                    :accept="acceptedTypes"
-                    hidden
-                    @change="onFileChosen"
+                    :choose-label="picture ? t('avatars.chooseOther') : t('avatars.choose')"
+                    @choose="onChoose"
                 />
             </template>
         </div>

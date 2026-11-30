@@ -1,6 +1,6 @@
 # WaveMP Theme API
 
-Version 11
+Version 12
 
 This document describes how themes change the look of the WaveMP web app: the parts of the DOM a theme can address, their states, the CSS variables and the icons. It is meant for theme authors.
 
@@ -13,7 +13,7 @@ The DOM is the same for every theme, except where a theme switches on one of the
 The root element carries the active theme, its shown variant and the version of this API:
 
 ```html
-<html lang="en" data-theme="midnight" data-theme-variant="dark" data-theme-api="10">
+<html lang="en" data-theme="midnight" data-theme-variant="dark" data-theme-api="12">
 ```
 
 Every profile chooses its theme on the settings page; the app switches it at once, without reloading the page. A theme can have a light and a dark variant, see [Variants](#variants).
@@ -463,7 +463,7 @@ The color changes with the song; a theme can let it fade with `transition` on th
 | `theme-preview` | `span` | `theme-option`, `theme-item` | Frame of the preview picture; `data-kind` is the variant it shows (the one the profile would see) |
 | `theme-preview-image` | `img` (`alt=""`) | `theme-preview` | Preview picture: `/themes/<id>/preview-<variant>.webp` for shipped themes, the preview of the manifest for uploaded themes; missing while the picture cannot be loaded |
 | `theme-variants` | `span` | `theme-option`, `theme-meta` | The variants of the theme as text, for example "Light and dark" |
-| `avatar-editor` | `div` (`data-state`) | `dialog-body` of the `dialog` `avatar` | Changes the picture of a profile: the current `avatar`, a `segmented-control` `avatar-mode` (`segment`s `preset` and `upload`), an `alert` on errors, then `avatar-presets`, or `avatar-crop` with a `form-note` and the `button` `choose-file` |
+| `avatar-editor` | `div` (`data-state`) | `dialog-body` of the `dialog` `avatar` | Changes the picture of a profile: the current `avatar`, a `segmented-control` `avatar-mode` (`segment`s `preset` and `upload`), an `alert` on errors, then `avatar-presets`, or `avatar-crop` (or a `form-note`) and an `image-source` with the `button` `choose-file` |
 | `avatar-presets` | `div` (`role="radiogroup"`, `aria-label`) | `avatar-editor` | Choice of a built-in picture: an `indicator` and one `avatar-preset` per picture; tells the chosen picture with the runtime variables of an active element, see [Active element of a group](#active-element-of-a-group) |
 | `avatar-preset` | `button` (`role="radio"`, `aria-checked`, `data-item`) | `avatar-presets` | One built-in picture (`data-item` is its id, for example `bubble`) with `avatar-preset-image` and a visually hidden `label` |
 | `avatar-preset-image` | `img` (`alt=""`) | `avatar-preset` | The built-in picture; missing while it loads |
@@ -588,7 +588,7 @@ The color changes with the song; a theme can let it fade with `transition` on th
 | `online-compare-field` | `th` | `online-compare-row` | The `field` with the checkbox that chooses the field or the cover |
 | `online-compare-current` | `td` | `online-compare-row` | The current value as `label` (a text for an empty value), for the cover the current `cover` |
 | `online-compare-suggested` | `td` | `online-compare-row` | The suggested value as `label`, for the cover the `cover` from the Cover Art Archive, a `progress` while it loads or a `label` without one |
-| `artist-picture-editor` | `div` (`data-state`, `aria-busy`) | `dialog-body` of the `dialog` `artist-picture` | Changes the picture of an artist (admins): the `online-section` `sources` with `picture-sources`, the `segmented-control` `artist-picture-mode` (`segment`s `upload` and `online`), `alert`s for errors and results, then for `upload` the `online-section` `upload` (`avatar-crop` of the chosen picture, or the uploaded `cover` with a `form-note`, and `view-actions` with the `button`s `choose-file` and `remove-uploaded`), for `online` the `online-section` `online-picture` (the stored online `cover` and its `artist-credit`), the `form-note` `online-privacy`, the `online-section`s `matches`, `candidates` and `crop` (each with `data-state` and an `online-section-title`) and `view-actions` with the `button`s `find-online`, `change-match` and `remove-online`. The `dialog-footer` holds `upload` or `take-over` |
+| `artist-picture-editor` | `div` (`data-state`, `aria-busy`) | `dialog-body` of the `dialog` `artist-picture` | Changes the picture of an artist (admins): the `online-section` `sources` with `picture-sources`, the `segmented-control` `artist-picture-mode` (`segment`s `upload` and `online`), `alert`s for errors and results, then for `upload` the `online-section` `upload` (`avatar-crop` of the chosen picture, or the uploaded `cover` with a `form-note`, and an `image-source` whose `view-actions` hold the `button`s `choose-file` and `remove-uploaded`), for `online` the `online-section` `online-picture` (the stored online `cover` and its `artist-credit`), the `form-note` `online-privacy`, the `online-section`s `matches`, `candidates` and `crop` (each with `data-state` and an `online-section-title`) and `view-actions` with the `button`s `find-online`, `change-match` and `remove-online`. The `dialog-footer` holds `upload` or `take-over` |
 | `picture-sources` | `ol` | `online-section` `sources` | The sources of the picture in the order in which they win, one `picture-source` each |
 | `picture-source` | `li` (`data-source`, `data-state`, `aria-current`) | `picture-sources` | One source (`data-source` `local`, `uploaded`, `online` or `albums`) with `picture-source-name` and `picture-source-state`; `aria-current="true"` on the one viewers see |
 | `picture-source-name` | `span` | `picture-source` | Name of the source |
@@ -669,7 +669,10 @@ The color changes with the song; a theme can let it fade with `transition` on th
 | `own-album-meta` | `span` | `own-album-info` | Whether it was applied as `badge` (`draft`, `applied` or `changed`), the number of songs and the year as `label`s (`data-field` `songs`, `year`) |
 | `own-album-choices` | `ul` (`aria-label`) | `dialog-body` of the `dialog` `add-to-own-album` | The own albums to add songs to, one `own-album-choice` each |
 | `own-album-choice` | `button` (`data-state`) | `own-album-choices` | One own album: its `cover`, the name and the number of songs as `label`s (`data-field` `title`, `songs`) |
-| `cover-drop` | `div` (`data-state`, `aria-disabled`) | `detail-header` of `data-view="admin-own-album"` | The cover of an own album and where a picture is dropped: its `cover`, a `label` (`data-field="drop-hint"`) and `view-actions` with the `button`s `choose-cover` and `remove-cover` |
+| `cover-drop` | `div` (`data-state`, `aria-disabled`, `aria-busy`, focusable) | `detail-header` of `data-view="admin-own-album"` | The cover of an own album and where a picture is dropped or pasted: its `cover`, a `label` (`data-field="drop-hint"`), `view-actions` with the `button`s `choose-cover` and `remove-cover`, an `image-url`, while an address loads a `progress` and after a failed load an `alert` |
+| `image-source` | `div` (`role="group"`, `data-state`, `aria-labelledby`, `aria-disabled`, `aria-busy`, focusable) | `avatar-editor`, `online-section` `upload` of the `dialog` `artist-picture`, the `dialog` `playlist-cover`, `section` `cover-source` | Where a new picture comes from: a file dropped onto it, a picture dragged from another browser tab (the server loads its address), picture data or an address pasted while it has the focus. Holds an optional preview (for example `cover-source`), the `icon` `image-drop`, a `label` (`data-field="drop-hint"`), `view-actions` with the `button` `choose-file` (and further buttons of its owner), an `image-url`, while an address loads a `progress` and after a failed load an `alert` |
+| `image-url` | `div` | `image-source`, `cover-drop` | The address of a picture to load: the `field` `image-url` (`data-item`, type `url`) and the `button` `load-image` (icon slot `load-image`). The base sets them side by side |
+| `cover-source` | `figure` (`data-state="chosen"`) | `image-source` of the `section` `cover-source` | The picture chosen as new cover of an album or song, as `cover`, until it is set |
 | `own-album-tracks` | `ol` (`aria-label`, `aria-disabled`) | `section` `own-album-tracks` | The songs of an own album in their order, one `own-album-track` each; the rows can be dragged by their `drag-handle` |
 | `own-album-track` | `li` (`data-state`) | `own-album-tracks` | One song: `drag-handle`, `own-album-track-number`, `own-album-track-info` and `own-album-track-actions`; Alt with Arrow up or down moves it |
 | `own-album-track-number` | `span` | `own-album-track` | Its position, the track number it gets |
@@ -909,7 +912,9 @@ The internal component overview (`/dev/components`) uses its own parts starting 
 | `template-preview-item` | `track` or `sample`; additionally `too-long` |
 | `own-album-item` | `draft` (never applied), `applied` or `changed` (changed since it was applied) |
 | `own-album-choice` | `busy` while the songs are added to it |
-| `cover-drop` | `empty` or `filled`; additionally `dragging` while a file is dragged over it |
+| `cover-drop` | `empty` or `filled`; additionally `dragging` while a file or picture is dragged over it and `loading` while the picture of an address loads |
+| `image-source` | `idle`, `dragging` while a file or picture is dragged over it, `loading` while the picture of an address loads |
+| `cover-source` | `chosen` |
 | `own-album-track` | `no-audio` for a song without audio file |
 | `track-picker-item` | `selected` or `disabled` (no audio file, or already in the album) |
 | `review-select` | `disabled` while its checkbox is disabled (the song is reviewed) |
@@ -1047,7 +1052,7 @@ The base links states to graphics: buttons use the variables `--wmp-image-<varia
 | `data-column` | `list-column`, `list-cell` | `number`, `title`, `duration`, `artist`, `rating`, `favorite`; in playlists also `handle` (first column, only where entries can be moved), `album` and `detail` (in "Recently played" the time of the last play, in the favorites the time the song was marked) |
 | `data-count` | `playlist-cover` | Number of song covers (1 to 12) |
 | `data-count` | `pin-dots` | Number of entered digits (0 to 8) |
-| `data-item` | `dialog`, `segmented-control`, `button` and `avatar-preset` of the avatar dialog | `avatar` (the `dialog`), `avatar-mode` (the `segmented-control` with the `segment`s `preset` and `upload`), the `button`s `choose-file`, `remove-avatar` and `save-avatar`, the id of an `avatar-preset` (`bubble`, `leaf`, `drop`, `sun`, `wave`, `cloud`, `star`, `fish`); on the settings page the `section` `avatar` with the `button` `change-avatar`, in `user-actions` the `button`s `edit`, `avatar` and `delete` |
+| `data-item` | `dialog`, `segmented-control`, `button` and `avatar-preset` of the avatar dialog | `avatar` (the `dialog`), `avatar-mode` (the `segmented-control` with the `segment`s `preset` and `upload`), the `button`s `choose-file`, `remove-avatar` and `save-avatar`, the id of an `avatar-preset` (`bubble`, `leaf`, `drop`, `sun`, `wave`, `cloud`, `star`, `fish`); on the settings page the `section` `avatar` with the `button` `change-avatar` (admins) or the `form-note` `avatar-admin-only`, in `user-actions` the `button`s `edit`, `avatar` and `delete` |
 | `data-field` | `form-note` (settings) | `avatar-status`: whether the profile shows a picture |
 | `data-field` | `field` (avatar dialog) | `zoom` |
 | `data-key` | `pin-key` | `0` to `9`, `delete`, `submit` |
@@ -1575,6 +1580,8 @@ The defaults are icons of [Phosphor Icons](https://phosphoricons.com) (MIT) unde
 | `search-online` | `--wmp-icon-search-online` | `/icons/phosphor/regular/globe-simple.svg` | Content (`button` `search-online` on the page of a song or album) |
 | `copy` | `--wmp-icon-copy` | `/icons/phosphor/regular/copy.svg` | Content (`button` `copy` of a `guide-value`) |
 | `test-service` | `--wmp-icon-test-service` | `/icons/phosphor/regular/plugs-connected.svg` | Content (`button` `test` of a `service-item` and of a `scrobble-item`) |
+| `image-drop` | `--wmp-icon-image-drop` | `/icons/phosphor/regular/image-square.svg` | Content (`image-source`) |
+| `load-image` | `--wmp-icon-load-image` | `/icons/phosphor/regular/link-simple.svg` | Content (`button` `load-image` in `image-url`) |
 | `upload` | `--wmp-icon-upload` | `/icons/phosphor/regular/upload-simple.svg` | Content (`button` `upload-theme` and `replace` on the theme page of the administration) |
 | `detail-back` | `--wmp-icon-detail-back` | `/icons/phosphor/regular/arrow-left.svg` | Menus and dialogs |
 | `review-done` | `--wmp-icon-review-done` | `/icons/phosphor/regular/check-circle.svg` | Review inbox |
@@ -1940,6 +1947,8 @@ The themes shipped with WaveMP name the version they are written for in the comm
 
 ### Changelog
 
+- **Version 12:** pictures from files, drops, pastes and addresses. Changed: in the `dialog` `avatar` the `button` `choose-file` no longer lies directly in `avatar-editor` but in the `view-actions` of the new `image-source`; in the `dialog` `artist-picture` the `view-actions` with `choose-file` and `remove-uploaded` lie in an `image-source` in the `online-section` `upload`; the `button` `cover` on the page of a playlist opens the new `dialog` `playlist-cover` (an `image-source`, an `alert` after a failed upload and the `button` to cancel) instead of the file picker. Themes that styled these buttons by their old parents have to select them in `image-source`.
+    - Additions: `image-source` (states `idle`, `dragging` and `loading`), `image-url` with the `field` and `button` `image-url` and `load-image`, `cover-source` (state `chosen`), the `section` `cover-source` before the `section` `cover-rule` in the metadata editor of a song and in the editor of an album (admins: `section-title`, the `form-note` `cover-source-hint`, an `image-source` with the `button`s `discard-cover` and `save-cover` while a picture is chosen, then an `alert`, or the `form-note` `storage` with the state `data-folder` when the cover had to stay in the data folder); in `cover-drop` an `image-url`, a `progress`, an `alert`, the state `loading` and `aria-busy`; on the settings page the `form-note` `avatar-admin-only` for profiles that are no admins; the icon slots `image-drop` and `load-image`.
 - **Version 11:** settings of services. Removed: on the library page of the administration the `field` `fanart-tv-key`, the `button` `remove-fanart-tv-key` and the states `saved` and `missing` of the `form-note` `fanart-tv-key-state`; the key of fanart.tv is now set on the new page `data-view="admin-services"`, and `fanart-tv-key-state` holds the `link` `open-services` to it. Themes that styled the removed field or button need no replacement; the new page uses the general parts `section`, `form`, `field`, `button`, `badge`, `alert` and `disclosure`.
     - Additions: the page `data-view="admin-services"` (states `loading`, `ready` and `error`) with the `section` `services`, `service-list`, `service-item` and its states, `service-info`, `service-name`, `service-meta`, `service-summary` and `service-actions`; the guides of services in a `disclosure` `guide` with `guide-steps`, `guide-step`, `guide-value` (states `copied` and `failed`) and `guide-value-text`, also in every `scrobble-item` together with `service-summary`, the `button` `test` and the `alert` `result`; the `section` `services` on the library page of the administration with a `form-note` and the `link` `open-services` to the new page, which keeps the entry `admin-library` of `admin-nav` active; further values of `data-item` and `data-field`, and the icon slots `copy` and `test-service`.
 - **Version 10:** song segments. Removed: the `section` `video-sync` on the page of a song with the `field` `video-offset` and the `button` `save-video-offset`; where the song starts and ends in the audio file and the video is now set in the `section` `song-segments` of the metadata editor of a song (in the `dialog-body` after the `section` `cover-rule`). Themes that styled `[data-item='video-sync']` or `[data-field='video-offset']` have to style the new parts instead. Added: the parts `song-segments`, `song-segment` (with `data-kind` and its states), `song-segment-header`, `song-segment-title`, `song-segment-status`, `song-strip`, `song-strip-piece` (`--wmp-piece-start`, `--wmp-piece-length`), `song-strip-playhead` (`--wmp-playhead`) and `song-strip-legend`; the `field`s `song-start` and `song-end`; the `button`s `preview-song-start`, `preview-song-end`, `use-analysis` and `analyze-song`; the states `song-segment-unsure` and `song-segment-mismatch` of the `badge` in `review-meta`; the job `song-analysis` with the second `button` `renew` ("Analyze all songs again") in its `job-actions`; the icon slots `song-audio`, `song-video`, `song-segment-notice`, `preview` and `analyze-again`. Uploaded themes written for version 5 to 9 are still accepted.

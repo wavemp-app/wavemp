@@ -125,6 +125,7 @@ const icons: Record<IconStyle, string[]> = {
         'info',
         'keyboard',
         'link-break',
+        'link-simple',
         'list-dashes',
         'list-plus',
         'lock',

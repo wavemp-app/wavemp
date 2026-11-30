@@ -6895,6 +6895,85 @@
         margin: 0;
     }
 
+    /* The address of a picture fills the zone of an own album cover below its buttons. */
+    [data-part='cover-drop'] > [data-part='image-url'] {
+        inline-size: 100%;
+    }
+
+    [data-part='cover-drop'][data-state~='loading'] > [data-part='cover'] {
+        opacity: 0.6;
+    }
+
+    /*
+     * Where a new picture comes from: a framed zone that takes drops and pastes, with the button for
+     * a file and the address of a picture below it. The frame shows where to drop.
+     */
+    [data-part='image-source'] {
+        display: grid;
+        justify-items: center;
+        gap: var(--wmp-space-s);
+        padding: var(--wmp-space-m);
+        border: 2px dashed var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        text-align: center;
+    }
+
+    [data-part='image-source'][data-state='dragging'] {
+        border-color: var(--wmp-color-accent);
+        background: var(--wmp-color-hover);
+    }
+
+    [data-part='image-source'][aria-disabled='true'] {
+        border-style: solid;
+    }
+
+    [data-part='image-source'] > [data-part='icon'] {
+        --wmp-icon-fill: var(--wmp-color-text-muted);
+
+        inline-size: var(--wmp-icon-size-l);
+        block-size: var(--wmp-icon-size-l);
+    }
+
+    [data-part='image-source'] > [data-field='drop-hint'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='image-source'] > [data-part='view-actions'] {
+        justify-content: center;
+        margin: 0;
+    }
+
+    [data-part='image-source'] > [data-part='image-url'],
+    [data-part='image-source'] > [data-part='alert'],
+    [data-part='image-source'] > [data-part='progress'] {
+        justify-self: stretch;
+        text-align: start;
+    }
+
+    /* The address and the button that loads it, side by side; the button sits on the line of the input. */
+    [data-part='image-url'] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='image-url'] > [data-part='field'] {
+        min-inline-size: 0;
+    }
+
+    /* The picture chosen as cover of an album or song before it is set. */
+    [data-part='cover-source'] {
+        margin: 0;
+        inline-size: var(--wmp-cover-size-l);
+        max-inline-size: 100%;
+    }
+
+    [data-part='cover-source'] > [data-part='cover'] {
+        inline-size: 100%;
+    }
+
     [data-part='own-album-tracks'] {
         display: grid;
         margin: 0;

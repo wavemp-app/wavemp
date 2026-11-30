@@ -1,5 +1,5 @@
 /*
- * Theme "Backstage" for WaveMP, theme API version 11 (see THEMING.md).
+ * Theme "Backstage" for WaveMP, theme API version 12 (see THEMING.md).
  *
  * A dark streaming room: the app is a near-black frame, and the library and the page lie in it as
  * two dark gray panels with rounded corners. One bright green carries every action and state: the
@@ -1869,6 +1869,16 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='cover-drop'][data-state~='dragging'] {
+    border-color: var(--bks-green);
+    background: rgb(42 212 110 / 10%);
+}
+
+/* Where a new picture comes from: framed like the zone of an own album cover. */
+[data-part='image-source'] {
+    border-radius: var(--wmp-radius-m);
+}
+
+[data-part='image-source'][data-state='dragging'] {
     border-color: var(--bks-green);
     background: rgb(42 212 110 / 10%);
 }

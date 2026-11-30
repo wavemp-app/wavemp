@@ -63,6 +63,7 @@ import OrganizePreviewPanel from '@/components/organize/OrganizePreviewPanel.vue
 import OrganizeProgress from '@/components/organize/OrganizeProgress.vue'
 import OwnAlbumChoiceList from '@/components/organize/OwnAlbumChoiceList.vue'
 import OwnAlbumCoverField from '@/components/organize/OwnAlbumCoverField.vue'
+import ImageSourceField from '@/components/images/ImageSourceField.vue'
 import OwnAlbumList from '@/components/organize/OwnAlbumList.vue'
 import OwnAlbumTrackList from '@/components/organize/OwnAlbumTrackList.vue'
 import TemplateField from '@/components/organize/TemplateField.vue'
@@ -2245,6 +2246,14 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
             </div>
             <div data-part="view" data-view="admin-own-album" data-state="edit">
                 <OwnAlbumCoverField />
+                <section data-part="section" data-item="cover-source">
+                    <h2 data-part="section-title">{{ t('coverSource.title') }}</h2>
+                    <ImageSourceField>
+                        <figure data-part="cover-source" data-state="chosen">
+                            <BaseCover />
+                        </figure>
+                    </ImageSourceField>
+                </section>
                 <section data-part="section" data-item="own-album-tracks">
                     <h2 data-part="section-title">{{ t('ownAlbums.tracks.title') }}</h2>
                     <OwnAlbumTrackList :tracks="ownAlbumTracks" />

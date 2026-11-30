@@ -13,6 +13,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
+import ImageSourceField from '@/components/images/ImageSourceField.vue'
 import BaseSegmentedControl, {
     type SegmentOption,
 } from '@/components/base/BaseSegmentedControl.vue'
@@ -34,7 +35,6 @@ import {
 } from '@/library/artistPictures'
 import {
     avatarUploadProblem,
-    avatarUploadTypes,
     cropRectangle,
     initialCrop,
     type AvatarCrop,
@@ -85,7 +85,6 @@ const error = ref<string | null>(null)
 const success = ref<string | null>(null)
 
 // Upload
-const fileInput = ref<HTMLInputElement | null>(null)
 const upload = ref<LoadedPicture | null>(null)
 const uploadCrop = ref<AvatarCrop>({ x: 0, y: 0, zoom: 1 })
 
@@ -103,7 +102,6 @@ const previewCrop = ref<AvatarCrop>({ x: 0, y: 0, zoom: 1 })
 let lookupGeneration = 0
 let previewGeneration = 0
 
-const acceptedTypes = avatarUploadTypes.join(',')
 const artistId = computed(() => props.artist.id ?? '')
 const picture = computed(() => props.artist.picture ?? null)
 const sources = computed(() => pictureSourceRows(picture.value))
@@ -206,18 +204,8 @@ onBeforeUnmount(() => {
     setPreview(null)
 })
 
-function chooseFile(): void {
-    fileInput.value?.click()
-}
-
-async function onFileChosen(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) {
-        return
-    }
-
+/** A picture from a file, a drop, a paste or an address (see ImageSourceField), to be cropped. */
+async function onChoose(file: File): Promise<void> {
     error.value = null
     success.value = null
     const problem = avatarUploadProblem(file)
@@ -265,12 +253,20 @@ async function saveUpload(): Promise<void> {
         return
     }
 
+    let stored: Artist | undefined
     const saved = await run(async () => {
         const blob = await drawCrop(loaded, cropRectangle(uploadCrop.value, loaded))
-        return uploadArtistPicture(artistId.value, blob, 'artist.png')
+        stored = await uploadArtistPicture(artistId.value, blob, 'artist.png')
+        return stored
     }, t('artistPictures.upload.saved'))
     if (saved) {
         setUpload(null)
+        // An artist with a folder of its own gets the picture there (it shows as the picture of
+        // the folder); otherwise the server keeps it in its data folder as uploaded picture.
+        const inData = stored?.picture?.hasUploadedPicture ?? true
+        success.value = t(
+            inData ? 'artistPictures.upload.savedInData' : 'artistPictures.upload.savedInFolder',
+        )
     }
 }
 
@@ -495,34 +491,26 @@ async function takeOver(): Promise<void> {
                     />
                     <p data-part="form-note">{{ t('artistPictures.upload.hint') }}</p>
                 </template>
-                <div data-part="view-actions">
-                    <BaseButton
-                        data-item="choose-file"
-                        icon="upload"
-                        :label="
-                            upload
-                                ? t('artistPictures.upload.chooseOther')
-                                : t('artistPictures.upload.choose')
-                        "
-                        :disabled="busy"
-                        @click="chooseFile"
-                    />
-                    <BaseButton
-                        v-if="hasUploaded && !upload"
-                        data-item="remove-uploaded"
-                        icon="delete"
-                        :label="t('artistPictures.upload.remove')"
-                        :disabled="busy"
-                        @click="removeUploaded"
-                    />
-                </div>
-                <input
-                    ref="fileInput"
-                    type="file"
-                    :accept="acceptedTypes"
-                    hidden
-                    @change="onFileChosen"
-                />
+                <ImageSourceField
+                    :disabled="busy"
+                    :choose-label="
+                        upload
+                            ? t('artistPictures.upload.chooseOther')
+                            : t('artistPictures.upload.choose')
+                    "
+                    @choose="onChoose"
+                >
+                    <template #actions>
+                        <BaseButton
+                            v-if="hasUploaded && !upload"
+                            data-item="remove-uploaded"
+                            icon="delete"
+                            :label="t('artistPictures.upload.remove')"
+                            :disabled="busy"
+                            @click="removeUploaded"
+                        />
+                    </template>
+                </ImageSourceField>
             </section>
             <template v-else>
                 <section

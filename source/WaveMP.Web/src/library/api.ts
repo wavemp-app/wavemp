@@ -23,6 +23,7 @@ import type {
     CoverRule,
     CoverRuleOption,
     GenrePage,
+    LibraryCover,
     ListGroupPage,
     MediaFilePage,
     SearchResult,
@@ -194,6 +195,25 @@ function coverRuleOf(owner: CoverRuleOwner, id: string) {
     return owner === 'album'
         ? apiClient.api.v1.albums.byId(id).coverRule
         : apiClient.api.v1.tracks.byId(id).coverRule
+}
+
+/**
+ * Sets the cover of an album or the own cover of a song from a JPEG, PNG or WebP picture (admins
+ * only). The server writes it anew as JPEG next to the media files, or keeps it in its data folder
+ * where it cannot (storage).
+ */
+export function setLibraryCover(
+    owner: CoverRuleOwner,
+    id: string,
+    picture: ArrayBuffer,
+    contentType: string,
+): Promise<LibraryCover | undefined> {
+    const cover =
+        owner === 'album'
+            ? apiClient.api.v1.albums.byId(id).cover
+            : apiClient.api.v1.tracks.byId(id).cover
+    // The generated client only sends the content type when a request configuration follows it.
+    return cover.put(picture, contentType, {})
 }
 
 /** The cover rule of a song or of the songs of an album with the rule it inherits (admins only). */

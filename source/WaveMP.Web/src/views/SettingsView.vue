@@ -647,7 +647,7 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                         : t('settings.avatarOff')
                 }}
             </p>
-            <div data-part="view-actions">
+            <div v-if="session.isAdmin" data-part="view-actions">
                 <BaseButton
                     data-item="change-avatar"
                     icon="change-avatar"
@@ -655,8 +655,12 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                     @click="avatarOpen = true"
                 />
             </div>
+            <p v-else data-part="form-note" data-item="avatar-admin-only">
+                {{ t('settings.avatarAdminOnly') }}
+            </p>
         </section>
         <AvatarDialog
+            v-if="session.isAdmin"
             v-model:open="avatarOpen"
             :target="{ kind: 'me' }"
             :profile="avatarProfile"

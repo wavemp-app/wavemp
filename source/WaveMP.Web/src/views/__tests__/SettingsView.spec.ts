@@ -789,16 +789,36 @@ describe('SettingsView PIN', () => {
         )
     })
 
-    it('tells whether the profile shows a picture and opens the avatar dialog', async () => {
-        const { wrapper, session } = mountView()
+    it('tells profiles that are no admins that only admins change pictures', () => {
+        const { wrapper } = mountView()
         const section = wrapper.get('[data-part="section"][data-item="avatar"]')
 
         expect(section.get('[data-field="avatar-status"]').text()).toBe(
             'This profile shows its initials.',
         )
+        expect(section.find('[data-item="change-avatar"]').exists()).toBe(false)
+        expect(section.get('[data-item="avatar-admin-only"]').text()).toBe(
+            'Only admins change the pictures of profiles.',
+        )
+        expect(wrapper.find('[data-part="dialog"][data-item="avatar"]').exists()).toBe(false)
+    })
+
+    it('tells whether the profile shows a picture and opens the avatar dialog', async () => {
+        const { wrapper, session } = mountView()
+
         session.$patch({
-            profile: { ...session.profile!, avatarVersion: null, avatarPresetId: null },
+            profile: {
+                ...session.profile!,
+                role: 'Admin',
+                avatarVersion: null,
+                avatarPresetId: null,
+            },
         })
+        await flushPromises()
+        const section = wrapper.get('[data-part="section"][data-item="avatar"]')
+        expect(section.get('[data-field="avatar-status"]').text()).toBe(
+            'This profile shows its initials.',
+        )
         await section.get('[data-item="change-avatar"]').trigger('click')
         await flushPromises()
 

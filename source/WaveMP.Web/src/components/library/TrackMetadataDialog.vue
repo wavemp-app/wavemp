@@ -6,6 +6,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BackButton from './BackButton.vue'
 import CoverRuleFields from './CoverRuleFields.vue'
+import CoverSourceFields from './CoverSourceFields.vue'
 import SongSegmentFields from './SongSegmentFields.vue'
 import TrackMetadataForm from './TrackMetadataForm.vue'
 
@@ -31,6 +32,8 @@ const emit = defineEmits<{
     saved: [metadata: TrackMetadata]
     /** Corrections of the song segments were saved; the player applies them at once. */
     songSegmentsSaved: [segments: TrackSongSegments]
+    /** A new cover was set; the covers of the song and its album are loaded again. */
+    coverSaved: []
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -38,6 +41,7 @@ const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()
 const formId = useId()
 const editor = ref<InstanceType<typeof TrackMetadataForm> | null>(null)
+const coverSource = ref<InstanceType<typeof CoverSourceFields> | null>(null)
 const coverRule = ref<InstanceType<typeof CoverRuleFields> | null>(null)
 const songSegments = ref<InstanceType<typeof SongSegmentFields> | null>(null)
 const finishing = ref(false)
@@ -47,13 +51,18 @@ const canSave = computed(
         !finishing.value &&
         !editor.value?.saving &&
         !coverRule.value?.saving &&
+        !coverSource.value?.busy &&
         !songSegments.value?.saving &&
         (!!editor.value?.editable ||
+            !!coverSource.value?.pending ||
             coverRule.value?.state === 'ready' ||
             songSegments.value?.state === 'ready'),
 )
 
-/** Saves cover rule and song segments after the tags; closes the dialog once all are done. */
+/**
+ * Saves the cover rule, the song segments and a chosen cover after the tags; closes the dialog
+ * once all are done, unless the cover had to stay in the data folder, which the dialog then shows.
+ */
 async function finish(): Promise<void> {
     if (finishing.value) {
         return
@@ -63,7 +72,10 @@ async function finish(): Promise<void> {
     try {
         const coverSaved = (await coverRule.value?.save()) ?? true
         const segmentsSaved = (await songSegments.value?.save()) ?? true
-        if (coverSaved && segmentsSaved) {
+        // The cover last: a new cover reloads the previews of the cover rule, which then cannot be saved.
+        const coverSet = (await coverSource.value?.save()) ?? 'none'
+        const coverShown = coverSet === 'none' || coverSet === 'media-folder'
+        if (coverShown && coverSaved && segmentsSaved) {
             open.value = false
         }
     } finally {
@@ -99,6 +111,13 @@ function onSaved(metadata: TrackMetadata): void {
             :form-id="formId"
             @saved="onSaved"
             @unchanged="finish"
+        />
+        <CoverSourceFields
+            ref="coverSource"
+            owner="track"
+            :id="props.trackId"
+            :active="open"
+            @saved="emit('coverSaved')"
         />
         <CoverRuleFields ref="coverRule" owner="track" :id="props.trackId" :active="open" />
         <SongSegmentFields

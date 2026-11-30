@@ -140,7 +140,7 @@ public class ThemesApiTests
                 Name = "Aurora",
                 Author = "Test Author",
                 Version = "1.0.0",
-                ThemeApi = 11,
+                ThemeApi = 12,
                 Variants = new[] { ThemeVariantDto.Light, ThemeVariantDto.Dark },
             });
         theme.StylesheetUrl.Should().MatchRegex("^/api/v1/themes/aurora/files/[0-9a-f]{32}\\.css$");
