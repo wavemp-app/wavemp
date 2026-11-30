@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using WaveMP.Core.Analysis.Decoding;
@@ -119,6 +120,28 @@ public class FfmpegSoundReaderTests
         arguments[^1].Should().Be("pipe:1");
     }
 
+    [Test]
+    public void PriorityOf_Default_IsTheLowestPriority()
+    {
+        FfmpegSoundReader.PriorityOf(new AnalysisOptions()).Should().Be(ProcessPriorityClass.Idle);
+    }
+
+    [Test]
+    public void PriorityOf_LowPriorityOff_KeepsTheNormalPriority()
+    {
+        FfmpegSoundReader.PriorityOf(new AnalysisOptions { LowPriority = false }).Should().BeNull();
+    }
+
+    [Test]
+    public async Task ReadAsync_LowPriorityOff_ReadsTheSoundAsWell()
+    {
+        SoundReading reading = await CreateReader(analysis: new AnalysisOptions { LowPriority = false })
+            .ReadAsync(_album);
+
+        reading.Status.Should().Be(SongAnalysisStatus.Analyzed);
+        reading.Features!.DurationSeconds.Should().BeApproximately(SongMedia.AlbumSeconds, 0.1);
+    }
+
     [TestCase("[Parsed_ebur128_1 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         -14.2 LUFS\n", -14.2)]
     [TestCase("[Parsed_ebur128_1 @ 0x1] Summary:\n  Integrated loudness:\n    I:         -70.0 LUFS\n", null)]
     [TestCase("no summary", null)]
@@ -133,12 +156,12 @@ public class FfmpegSoundReaderTests
         return new Readings(await reader.ReadAsync(_album), await reader.ReadAsync(_video));
     }
 
-    private static FfmpegSoundReader CreateReader(string? ffmpegPath = null)
+    private static FfmpegSoundReader CreateReader(string? ffmpegPath = null, AnalysisOptions? analysis = null)
     {
         return new FfmpegSoundReader(
             Microsoft.Extensions.Options.Options.Create(
                 new TranscodingOptions { FfmpegPath = ffmpegPath ?? FfmpegTool.FfmpegPath }),
-            Microsoft.Extensions.Options.Options.Create(new AnalysisOptions()),
+            Microsoft.Extensions.Options.Options.Create(analysis ?? new AnalysisOptions()),
             NullLogger<FfmpegSoundReader>.Instance);
     }
 

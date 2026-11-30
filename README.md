@@ -195,6 +195,7 @@ The running version is shown under **Settings** and reported by `GET /api/v1/hea
 | `Lyrics__LookUpAgainAfter` | How long WaveMP waits before it looks up the lyrics of a song again that LRCLIB had no lyrics for (or listed as instrumental), and before it checks the tags of a song with lyrics in its tags again; `00:00:00` never looks such a song up again after a wait | `30.00:00:00` |
 | `Analysis__MaxDuration` | How much of the start of a file the song analysis looks at; longer files, such as concerts, are analyzed up to there | `00:20:00` |
 | `Analysis__ReadTimeout` | How long the song analysis may take to read the sound of one file | `00:05:00` |
+| `Analysis__LowPriority` | Runs the song analysis at the lowest process priority, so playback, transcodes and other programs on the server always come first; `false` runs it at the normal priority, so it also goes on while the server is busy | `true` |
 | `Analysis__MaxTranscodeWait` | How long the song analysis waits between two songs while someone plays a transcoded song or video, before it goes on at its low priority | `00:10:00` |
 | `LibraryCheck__DuplicateDurationTolerance` | How far the lengths of two songs of the same artist and title may differ for the library check to list them as possible duplicates | `00:00:05` |
 | `OnlineMetadata__RequestTimeout` | How long a request to MusicBrainz or the Cover Art Archive may take during the online search for album info | `00:00:20` |

@@ -16,8 +16,8 @@ namespace WaveMP.Core.Analysis.Decoding;
 /// Reads the sound with ffmpeg (from <see cref="TranscodingOptions.FfmpegPath"/>, without a shell) in one pass: the
 /// first audio track is split, one branch is measured with the EBU R 128 filter (integrated loudness in the summary of
 /// the error output), the other one is resampled to mono at <see cref="SoundFeatures.SampleRate"/> and read from the
-/// standard output into the <see cref="SoundFeatureBuilder"/>. ffmpeg runs with one thread at the lowest process
-/// priority, so playback and transcodes always come first.
+/// standard output into the <see cref="SoundFeatureBuilder"/>. ffmpeg runs with one thread, by default at the lowest
+/// process priority, so playback and transcodes always come first (<see cref="AnalysisOptions.LowPriority"/>).
 /// </summary>
 internal sealed partial class FfmpegSoundReader(
     IOptions<TranscodingOptions> transcoding,
@@ -58,7 +58,11 @@ internal sealed partial class FfmpegSoundReader(
             return SoundReading.Failed;
         }
 
-        LowerPriority(process);
+        if (PriorityOf(analysis) is { } priority)
+        {
+            SetPriority(process, priority);
+        }
+
         process.ErrorDataReceived += (_, line) => Append(error, line.Data);
         process.BeginErrorReadLine();
         process.StandardInput.Close();
@@ -173,11 +177,19 @@ internal sealed partial class FfmpegSoundReader(
         }
     }
 
-    private static void LowerPriority(Process process)
+    /// <summary>
+    /// The process priority of ffmpeg: the lowest one, or <c>null</c> to keep the normal priority.
+    /// </summary>
+    internal static ProcessPriorityClass? PriorityOf(AnalysisOptions analysis)
+    {
+        return analysis.LowPriority ? ProcessPriorityClass.Idle : null;
+    }
+
+    private static void SetPriority(Process process, ProcessPriorityClass priority)
     {
         try
         {
-            process.PriorityClass = ProcessPriorityClass.Idle;
+            process.PriorityClass = priority;
         }
         catch (Exception exception) when (exception is Win32Exception
             or InvalidOperationException

@@ -25,6 +25,14 @@ public sealed class AnalysisOptions
     public TimeSpan ReadTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
+    /// Runs ffmpeg at the lowest process priority, so playback, transcodes and every other program on the server come
+    /// first; the analysis then only goes on while the processor has time left. <c>false</c> runs it at the normal
+    /// priority, so it ends in a predictable time even while other programs keep the processor busy (the integration
+    /// tests wait for it next to other test processes).
+    /// </summary>
+    public bool LowPriority { get; set; } = true;
+
+    /// <summary>
     /// While transcodes run (someone plays a transcoded song or video), the analysis waits between two songs, checking
     /// again after this time ...
     /// </summary>
