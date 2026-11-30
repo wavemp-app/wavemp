@@ -44,8 +44,9 @@ public class ArtistDataCarryOverApiTests
             "Right/Right Album/01.mp3",
             new TestTags { Artist = "Right", Album = "Right Album", Title = "Right One" });
         var pictured = new TestTags { Artist = "Pictured", Album = "Portraits" };
-        await AudioAsync("Pictured/Portraits/01.mp3", pictured with { Title = "Pictured One" });
-        await AudioAsync("Pictured/Portraits/02.mp3", pictured with { Title = "Pictured Two" });
+        // Not in a folder of the artist, so an uploaded picture stays in the data folder.
+        await AudioAsync("Gallery/Portraits/01.mp3", pictured with { Title = "Pictured One" });
+        await AudioAsync("Gallery/Portraits/02.mp3", pictured with { Title = "Pictured Two" });
         using (TemporaryDirectory upload = new())
         {
             await TestMediaGenerator.CreateImageAsync(upload.Combine("picture.png"), 320, 320);

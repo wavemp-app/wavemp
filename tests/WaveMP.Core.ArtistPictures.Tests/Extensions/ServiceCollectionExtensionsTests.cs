@@ -9,6 +9,11 @@ using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Caching.Extensions;
+using WaveMP.Core.Images.Extensions;
+using WaveMP.Core.Metadata.Files;
+using WaveMP.Core.Scanning.Scans;
+using WaveMP.Core.Settings.Groups;
+using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Files;
 
@@ -86,7 +91,15 @@ public class ServiceCollectionExtensionsTests
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         services.AddScoped(_ => Substitute.For<IArtistPictureRepository>());
         services.AddWaveMpCaching();
+        services.AddWaveMpLibraryImages();
         services.AddWaveMpArtistPictures();
+
+        // The pictures in the folders of the artists need the library; their own tests cover them.
+        services.AddScoped(_ => Substitute.For<ILibraryImageRepository>());
+        services.AddScoped(_ => Substitute.For<IOnlineMetadataRepository>());
+        services.AddSingleton(Substitute.For<ILibraryScanner>());
+        services.AddSingleton(Substitute.For<IMediaFileLocator>());
+        services.AddSingleton(Substitute.For<ISettingsSnapshot<LibrarySettings>>());
 
         // The cover cache needs the settings of the cache; its own tests cover it.
         services.AddSingleton(Substitute.For<ICoverImageCache>());

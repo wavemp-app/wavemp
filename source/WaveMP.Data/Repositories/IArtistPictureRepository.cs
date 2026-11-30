@@ -54,4 +54,11 @@ public interface IArtistPictureRepository
     Task<IReadOnlySet<Guid>> ListExistingIdsAsync(
         IReadOnlyCollection<Guid> pictureIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The artists with a picture of the kind, in the order the pictures were added.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListArtistIdsWithAsync(
+        ArtistPictureKind kind,
+        CancellationToken cancellationToken = default);
 }

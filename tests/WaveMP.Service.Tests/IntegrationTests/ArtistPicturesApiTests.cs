@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AwesomeAssertions;
+using WaveMP.Core.ArtistPictures.Extensions;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
 using WaveMP.Testing.Files;
@@ -32,8 +33,12 @@ public class ArtistPicturesApiTests
         _media = new TemporaryDirectory();
         await AudioAsync("Framed Band/Record/01.mp3", "Framed Band", "Record", "Framed One");
         await TestMediaGenerator.CreateImageAsync(_media.Combine("Framed Band/artist.jpg"), 640, 480);
-        await AudioAsync("Ladder Band/Steps/01.mp3", "Ladder Band", "Steps", "Ladder One");
-        await TestMediaGenerator.CreateImageAsync(_media.Combine("Ladder Band/Steps/cover.jpg"), 300, 300);
+        await AudioAsync("Folder Band/Demo/01.mp3", "Folder Band", "Demo", "Folder One");
+        await AudioAsync("Unsorted/Moving/01.mp3", "Moving Band", "Moving", "Moving One");
+        await TestMediaGenerator.CreateImageAsync(_media.Combine("Folder Band/artist.png"), 300, 200);
+        // Without a folder named after the artist, uploaded pictures stay in the data folder.
+        await AudioAsync("Ladders/Steps/01.mp3", "Ladder Band", "Steps", "Ladder One");
+        await TestMediaGenerator.CreateImageAsync(_media.Combine("Ladders/Steps/cover.jpg"), 300, 300);
         await AudioAsync("Collage Band/Older/01.mp3", "Collage Band", "Older", "Collage One", 2001);
         await TestMediaGenerator.CreateImageAsync(_media.Combine("Collage Band/Older/cover.jpg"), 300, 300);
         await AudioAsync("Collage Band/Newer/01.mp3", "Collage Band", "Newer", "Collage Two", 2020);
@@ -64,6 +69,11 @@ public class ArtistPicturesApiTests
             """{ "fileWatcherEnabled": false }""");
         settings.StatusCode.Should().Be(HttpStatusCode.OK, await settings.Content.ReadAsStringAsync());
 
+        await ScanAsync();
+    }
+
+    private async Task ScanAsync()
+    {
         HttpResponseMessage response = await _admin.PostAsync("/api/v1/scans", null);
         ScanDto queued = (await response.Content.ReadFromJsonAsync<ScanDto>(HttpClientExtensions.JsonOptions))!;
         (await _admin.WaitForScanAsync(queued.Id)).Status.Should().Be(JobRunStatusDto.Succeeded);
@@ -120,7 +130,7 @@ public class ArtistPicturesApiTests
     }
 
     [Test]
-    public async Task GetArtist_PictureInTheArtistFolder_ShowsItBeforeUploadedAndOnlinePictures()
+    public async Task GetArtist_PictureInTheArtistFolder_ShowsItBeforeTheOnlinePicture()
     {
         ArtistDto artist = await ArtistAsync("Framed Band");
         artist.Picture.Should().BeEquivalentTo(new
@@ -133,8 +143,6 @@ public class ArtistPicturesApiTests
         });
         artist.Picture.Version.Should().StartWith("l-");
 
-        HttpResponseMessage uploaded = await _admin.PutAsync(UploadedPath(artist.Id), Upload(_picture));
-        uploaded.StatusCode.Should().Be(HttpStatusCode.OK, await uploaded.Content.ReadAsStringAsync());
         await _factory.AddOnlineArtistPictureAsync(artist.Id, _picture);
 
         ArtistDto stored = await _listener.GetJsonAsync<ArtistDto>($"/api/v1/artists/{artist.Id}");
@@ -143,7 +151,7 @@ public class ArtistPicturesApiTests
             Kind = ArtistPictureKindDto.Local,
             artist.Picture.Version,
             HasLocalPicture = true,
-            HasUploadedPicture = true,
+            HasUploadedPicture = false,
             HasOnlinePicture = true,
         });
         HttpResponseMessage picture = await _listener.GetAsync($"/api/v1/artists/{artist.Id}/picture?size=300");
@@ -151,10 +159,74 @@ public class ArtistPicturesApiTests
         picture.Content.Headers.ContentType!.MediaType.Should().Be("image/webp");
         (await ImageProbe.GetSizeAsync(await picture.Content.ReadAsByteArrayAsync())).Should().Be((300, 225));
 
-        // The hidden uploaded picture stays available to admins.
-        HttpResponseMessage hidden = await _admin.GetAsync($"{UploadedPath(artist.Id)}?size=96");
+        // The hidden online picture stays available to admins.
+        HttpResponseMessage hidden = await _admin.GetAsync($"{OnlinePath(artist.Id)}?size=96");
         hidden.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await ImageProbe.GetSizeAsync(await hidden.Content.ReadAsByteArrayAsync())).Should().Be((96, 96));
+    }
+
+    [Test]
+    public async Task UploadedPicture_ArtistGetsAFolderOfItsOwn_MovesThereOnTheNextStart()
+    {
+        ArtistDto artist = await ArtistAsync("Moving Band");
+        HttpResponseMessage response = await _admin.PutAsync(UploadedPath(artist.Id), Upload(_picture));
+        ArtistDto uploaded = (await response.Content.ReadFromJsonAsync<ArtistDto>(HttpClientExtensions.JsonOptions))!;
+        uploaded.Picture.Kind.Should().Be(ArtistPictureKindDto.Uploaded, "the artist has no folder of its own yet");
+        string stored = Path.Combine(
+            _factory.DataPath,
+            "artist-pictures",
+            uploaded.Picture.Version![2..],
+            "picture-1000.webp");
+        byte[] picture = await File.ReadAllBytesAsync(stored);
+        Directory.Move(_media.Combine("Unsorted"), _media.Combine("Moving Band"));
+        await ScanAsync();
+        (await ArtistAsync("Moving Band")).Picture.Kind.Should().Be(ArtistPictureKindDto.Uploaded);
+
+        await _factory.Services.MoveWaveMpArtistPicturesAsync();
+
+        ArtistDto moved = await ArtistAsync("Moving Band");
+        moved.Picture.Should().BeEquivalentTo(new
+        {
+            Kind = ArtistPictureKindDto.Local,
+            HasLocalPicture = true,
+            HasUploadedPicture = false,
+        });
+        (await File.ReadAllBytesAsync(_media.Combine("Moving Band/artist.webp"))).Should().Equal(picture);
+        File.Exists(stored).Should().BeFalse();
+
+        // A second start finds nothing to do.
+        await _factory.Services.MoveWaveMpArtistPicturesAsync();
+        Directory.EnumerateFiles(_media.Combine("Moving Band")).Select(Path.GetFileName)
+            .Should().Equal("artist.webp");
+    }
+
+    [Test]
+    public async Task UploadArtistPicture_ArtistWithAFolderOfItsOwn_ReplacesThePictureThereAndKeepsACopy()
+    {
+        ArtistDto artist = await ArtistAsync("Folder Band");
+        byte[] old = await File.ReadAllBytesAsync(_media.Combine("Folder Band/artist.png"));
+        artist.Picture.Kind.Should().Be(ArtistPictureKindDto.Local);
+
+        HttpResponseMessage response = await _admin.PutAsync(UploadedPath(artist.Id), Upload(_picture));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        ArtistDto uploaded = (await response.Content.ReadFromJsonAsync<ArtistDto>(HttpClientExtensions.JsonOptions))!;
+        uploaded.Picture.Should().BeEquivalentTo(new
+        {
+            Kind = ArtistPictureKindDto.Local,
+            HasLocalPicture = true,
+            HasUploadedPicture = false,
+        });
+        uploaded.Picture.Version.Should().NotBe(artist.Picture.Version);
+        File.Exists(_media.Combine("Folder Band/artist.png")).Should().BeFalse();
+        byte[] written = await File.ReadAllBytesAsync(_media.Combine("Folder Band/artist.jpg"));
+        (await ImageProbe.GetSizeAsync(written)).Should().Be((250, 250));
+        Directory.EnumerateFiles(
+                Path.Combine(_factory.DataPath, "library-images", "replaced"),
+                "artist.png",
+                SearchOption.AllDirectories)
+            .Select(File.ReadAllBytes)
+            .Should().ContainSingle().Which.Should().Equal(old);
+        Directory.Exists(Path.Combine(_factory.DataPath, "artist-pictures")).Should().BeTrue();
     }
 
     [Test]

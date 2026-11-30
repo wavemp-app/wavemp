@@ -30,8 +30,11 @@ public interface IArtistPictureService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores an uploaded picture (JPEG, PNG or WebP, recognized by its content) as the uploaded picture of the artist,
-    /// cropped to a square around its center, re-encoded without its metadata. Replaces an earlier uploaded picture.
+    /// Stores an uploaded picture (JPEG, PNG or WebP, recognized by its content), cropped to a square around its
+    /// center and written anew without its metadata: as <c>artist.jpg</c> in the folder of the artist if it has a
+    /// single folder of its own that can be written (see <see cref="IArtistPictureFolders"/>; an earlier uploaded
+    /// picture is removed then), otherwise as the uploaded picture of the artist in the data folder, replacing an
+    /// earlier one.
     /// </summary>
     Task<ArtistPictureUploadStatus> UploadAsync(
         Guid artistId,
@@ -43,6 +46,13 @@ public interface IArtistPictureService
     /// artist without such a picture is fine.
     /// </summary>
     Task<bool> RemoveAsync(Guid artistId, ArtistPictureKind kind, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves the uploaded pictures of artists that have no picture in their folder next to the media files (see
+    /// <see cref="IArtistPictureFolders.MoveAsync"/>), unchanged and without replacing a file; a picture is removed
+    /// from the data folder only once the library shows the new file. Returns how many moved. Runs on every start.
+    /// </summary>
+    Task<int> MoveUploadedToFoldersAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the files of pictures that no longer exist, e.g. of artists that were removed by a scan.

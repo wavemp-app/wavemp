@@ -21,8 +21,9 @@ public static class ServiceCollectionExtensions
     /// pictures and pictures taken over from the online lookup in the folder <c>artist-pictures</c> of the data folder
     /// (<c>DATA_PATH</c>, default <c>/data</c>), with settings from the section <c>ArtistPictures</c>, validated when
     /// they are first resolved, and the online lookup with its answers in the cache area <c>artist-lookups</c>. Needs
-    /// <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpCaching</c> (ffmpeg converts the pictures) and
-    /// <c>AddWaveMpOnlineMetadata</c> (the clients of the services). The folder is prepared on start by
+    /// <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpCaching</c> (ffmpeg converts the pictures),
+    /// <c>AddWaveMpOnlineMetadata</c> (the clients of the services) and <c>AddWaveMpLibraryImages</c> (pictures in the
+    /// folders of the artists). The folder is prepared on start by
     /// <see cref="ServiceProviderExtensions.InitializeWaveMpArtistPicturesAsync"/>.
     /// </summary>
     public static IServiceCollection AddWaveMpArtistPictures(this IServiceCollection services)
@@ -54,6 +55,7 @@ public static class ServiceCollectionExtensions
             });
 
         services.AddSingleton<IArtistPictureStore, ArtistPictureStore>();
+        services.AddScoped<IArtistPictureFolders, ArtistPictureFolders>();
         services.AddScoped<IArtistPictureService, ArtistPictureService>();
         services.AddScoped<IAlbumCoverFallback, ArtistPictureAlbumCoverFallback>();
         services.AddSingleton<ArtistLookupCache>();

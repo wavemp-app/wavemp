@@ -29,6 +29,7 @@ public class ArtistPictureServiceTests
 
     private IArtistPictureRepository _repository = null!;
     private IArtistPictureStore _store = null!;
+    private IArtistPictureFolders _folders = null!;
     private ICoverImageCache _covers = null!;
     private ArtistPictureService _service = null!;
 
@@ -37,12 +38,18 @@ public class ArtistPictureServiceTests
     {
         _repository = Substitute.For<IArtistPictureRepository>();
         _store = Substitute.For<IArtistPictureStore>();
+        _folders = Substitute.For<IArtistPictureFolders>();
+        _folders.UploadAsync(_artistId, Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.NoPlace);
+        _folders.MoveAsync(Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.NoPlace);
         _covers = Substitute.For<ICoverImageCache>();
         TimeProvider timeProvider = Substitute.For<TimeProvider>();
         timeProvider.GetUtcNow().Returns(_now.AddTicks(7));
         _service = new ArtistPictureService(
             _repository,
             _store,
+            _folders,
             _covers,
             timeProvider,
             NullLogger<ArtistPictureService>.Instance);
@@ -208,6 +215,83 @@ public class ArtistPictureServiceTests
         status.Should().Be(expected);
         await _repository.DidNotReceiveWithAnyArgs().ReplaceAsync(default!);
         _store.DidNotReceiveWithAnyArgs().Delete(default);
+    }
+
+    [Test]
+    public async Task UploadAsync_FolderOfTheArtist_WritesItThereAndRemovesTheUploadedPicture()
+    {
+        GivenSources(null, _uploaded, null);
+        _folders.UploadAsync(_artistId, Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+        _repository.RemoveAsync(_artistId, ArtistPictureKind.Uploaded, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureRemoval(_uploaded.Id));
+        await using MemoryStream upload = new([1, 2, 3]);
+
+        ArtistPictureUploadStatus status = await _service.UploadAsync(_artistId, upload);
+
+        status.Should().Be(ArtistPictureUploadStatus.Saved);
+        await _folders.Received(1).UploadAsync(
+            _artistId,
+            Arg.Is<ReadOnlyMemory<byte>>(picture => picture.ToArray().SequenceEqual(new byte[] { 1, 2, 3 })),
+            Arg.Any<CancellationToken>());
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default, default!);
+        _store.Received(1).Delete(_uploaded.Id);
+    }
+
+    [TestCase(ArtistPictureFolderStatus.UnsupportedFormat, ArtistPictureUploadStatus.UnsupportedFormat)]
+    [TestCase(ArtistPictureFolderStatus.Unreadable, ArtistPictureUploadStatus.Unreadable)]
+    [TestCase(ArtistPictureFolderStatus.Unavailable, ArtistPictureUploadStatus.Unavailable)]
+    public async Task UploadAsync_InvalidPictureForTheFolder_ChangesNothing(
+        ArtistPictureFolderStatus folder,
+        ArtistPictureUploadStatus expected)
+    {
+        GivenSources(null, _uploaded, null);
+        _folders.UploadAsync(_artistId, Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<CancellationToken>())
+            .Returns(folder);
+
+        (await _service.UploadAsync(_artistId, Stream.Null)).Should().Be(expected);
+
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default, default!);
+        await _repository.DidNotReceiveWithAnyArgs().RemoveAsync(default, default);
+    }
+
+    [Test]
+    public async Task MoveUploadedToFoldersAsync_ArtistWithoutPictureInItsFolder_MovesTheLargestStoredPicture()
+    {
+        var hidden = Guid.NewGuid();
+        var missing = Guid.NewGuid();
+        var stays = Guid.NewGuid();
+        _repository.ListArtistIdsWithAsync(ArtistPictureKind.Uploaded, Arg.Any<CancellationToken>())
+            .Returns([_artistId, hidden, missing, stays]);
+        GivenSources(null, _uploaded, _online);
+        _repository.FindSourcesAsync(hidden, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureSources(hidden, _local, _uploaded, null));
+        ArtistStoredPictureRow gone = new(Guid.NewGuid(), _stored);
+        _repository.FindSourcesAsync(missing, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureSources(missing, null, gone, null));
+        ArtistStoredPictureRow kept = new(Guid.NewGuid(), _stored);
+        _repository.FindSourcesAsync(stays, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureSources(stays, null, kept, null));
+        _store.Open(_uploaded.Id, 1000).Returns(_ => new MemoryStream([7, 7]));
+        _store.Open(kept.Id, 1000).Returns(_ => new MemoryStream([8]));
+        _folders.MoveAsync(_artistId, Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+        _repository.RemoveAsync(_artistId, ArtistPictureKind.Uploaded, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureRemoval(_uploaded.Id));
+
+        int moved = await _service.MoveUploadedToFoldersAsync();
+
+        moved.Should().Be(1);
+        await _folders.Received(1).MoveAsync(
+            _artistId,
+            Arg.Is<byte[]>(picture => picture.SequenceEqual(new byte[] { 7, 7 })),
+            Arg.Any<CancellationToken>());
+        await _folders.DidNotReceive().MoveAsync(hidden, Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        await _folders.DidNotReceive().MoveAsync(missing, Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        _store.Received(1).Delete(_uploaded.Id);
+        _store.DidNotReceive().Delete(kept.Id);
+        await _repository.DidNotReceive()
+            .RemoveAsync(stays, Arg.Any<ArtistPictureKind>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

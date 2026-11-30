@@ -140,4 +140,16 @@ internal sealed class ArtistPictureRepository(WaveMpDbContext dbContext) : IArti
             .ToListAsync(cancellationToken);
         return existing.ToHashSet();
     }
+
+    public async Task<IReadOnlyList<Guid>> ListArtistIdsWithAsync(
+        ArtistPictureKind kind,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ArtistPictures.AsNoTracking()
+            .Where(picture => picture.Kind == kind)
+            .OrderBy(picture => picture.CreatedAt)
+            .ThenBy(picture => picture.Id)
+            .Select(picture => picture.ArtistId)
+            .ToListAsync(cancellationToken);
+    }
 }

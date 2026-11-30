@@ -11,6 +11,7 @@ namespace WaveMP.Core.ArtistPictures.Pictures;
 internal sealed class ArtistPictureService(
     IArtistPictureRepository pictures,
     IArtistPictureStore store,
+    IArtistPictureFolders folders,
     ICoverImageCache covers,
     TimeProvider timeProvider,
     ILogger<ArtistPictureService> logger) : IArtistPictureService
@@ -82,8 +83,103 @@ internal sealed class ArtistPictureService(
             return ArtistPictureUploadStatus.ArtistNotFound;
         }
 
+        using MemoryStream uploaded = new();
+        await content.CopyToAsync(uploaded, cancellationToken);
+        byte[] picture = uploaded.ToArray();
+
+        // Next to the media files if the artist has a folder of its own that can be written, else in the data folder.
+        switch (await folders.UploadAsync(artistId, picture, cancellationToken))
+        {
+            case ArtistPictureFolderStatus.Written:
+                await RemoveAsync(artistId, ArtistPictureKind.Uploaded, CancellationToken.None);
+                return ArtistPictureUploadStatus.Saved;
+            case ArtistPictureFolderStatus.UnsupportedFormat:
+                return ArtistPictureUploadStatus.UnsupportedFormat;
+            case ArtistPictureFolderStatus.Unreadable:
+                return ArtistPictureUploadStatus.Unreadable;
+            case ArtistPictureFolderStatus.Unavailable:
+                return ArtistPictureUploadStatus.Unavailable;
+        }
+
+        return await StoreAsync(artistId, picture, cancellationToken);
+    }
+
+    public async Task<bool> RemoveAsync(
+        Guid artistId,
+        ArtistPictureKind kind,
+        CancellationToken cancellationToken = default)
+    {
+        ArtistPictureRemoval? removal = await pictures.RemoveAsync(artistId, kind, cancellationToken);
+        if (removal is null)
+        {
+            return false;
+        }
+
+        if (removal.RemovedPictureId is { } removed)
+        {
+            store.Delete(removed);
+        }
+
+        return true;
+    }
+
+    public async Task<int> MoveUploadedToFoldersAsync(CancellationToken cancellationToken = default)
+    {
+        int moved = 0;
+        foreach (Guid artistId in await pictures.ListArtistIdsWithAsync(ArtistPictureKind.Uploaded, cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // A picture in the folder hides the uploaded one; writing it there would change the picture shown.
+            ArtistPictureSources? sources = await pictures.FindSourcesAsync(artistId, cancellationToken);
+            if (sources is not { LocalFile: null, Uploaded: { } uploaded })
+            {
+                continue;
+            }
+
+            byte[]? picture = await ReadStoredAsync(uploaded.Id, cancellationToken);
+            if (picture is null)
+            {
+                logger.LogWarning("The uploaded picture of the artist {ArtistId} is missing", artistId);
+                continue;
+            }
+
+            if (await folders.MoveAsync(artistId, picture, cancellationToken) == ArtistPictureFolderStatus.Written)
+            {
+                await RemoveAsync(artistId, ArtistPictureKind.Uploaded, CancellationToken.None);
+                moved++;
+            }
+        }
+
+        if (moved > 0)
+        {
+            logger.LogInformation("Moved {Count} uploaded artist pictures next to the media files", moved);
+        }
+
+        return moved;
+    }
+
+    private async Task<byte[]?> ReadStoredAsync(Guid pictureId, CancellationToken cancellationToken)
+    {
+        await using Stream? content = store.Open(pictureId, CoverSizes.SnapStored(int.MaxValue));
+        if (content is null)
+        {
+            return null;
+        }
+
+        using MemoryStream copy = new();
+        await content.CopyToAsync(copy, cancellationToken);
+        return copy.ToArray();
+    }
+
+    private async Task<ArtistPictureUploadStatus> StoreAsync(
+        Guid artistId,
+        byte[] content,
+        CancellationToken cancellationToken)
+    {
         var pictureId = Guid.CreateVersion7();
-        ArtistPictureSaveResult saved = await store.SaveAsync(pictureId, content, cancellationToken);
+        await using MemoryStream source = new(content, writable: false);
+        ArtistPictureSaveResult saved = await store.SaveAsync(pictureId, source, cancellationToken);
         if (saved.Status != ArtistPictureSaveStatus.Saved)
         {
             return saved.Status switch
@@ -127,25 +223,6 @@ internal sealed class ArtistPictureService(
         }
 
         return ArtistPictureUploadStatus.Saved;
-    }
-
-    public async Task<bool> RemoveAsync(
-        Guid artistId,
-        ArtistPictureKind kind,
-        CancellationToken cancellationToken = default)
-    {
-        ArtistPictureRemoval? removal = await pictures.RemoveAsync(artistId, kind, cancellationToken);
-        if (removal is null)
-        {
-            return false;
-        }
-
-        if (removal.RemovedPictureId is { } removed)
-        {
-            store.Delete(removed);
-        }
-
-        return true;
     }
 
     public async Task RemoveOrphansAsync(CancellationToken cancellationToken = default)
