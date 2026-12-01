@@ -14,6 +14,7 @@ using WaveMP.Core.Metadata.Extensions;
 using WaveMP.Core.OnlineMetadata.Extensions;
 using WaveMP.Core.Organizing.Extensions;
 using WaveMP.Core.Playlists.Extensions;
+using WaveMP.Core.Radio.Extensions;
 using WaveMP.Core.Recaps.Extensions;
 using WaveMP.Core.Scanning.Extensions;
 using WaveMP.Core.Scrobbling.Extensions;
@@ -77,6 +78,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpOrganizing();
         builder.Services.AddWaveMpCollection();
         builder.Services.AddWaveMpAutoplay();
+        builder.Services.AddWaveMpRadio();
         builder.Services.AddWaveMpStreaming();
         builder.Services.AddWaveMpDevices();
         builder.Services.AddWaveMpDeviceHub();

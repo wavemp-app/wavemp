@@ -724,4 +724,10 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("device.online")]
     DeviceOnline,
+
+    /// <summary>
+    /// The genre, mood, artist, album or song a radio starts from does not exist (404).
+    /// </summary>
+    [JsonStringEnumMemberName("radio.seed_not_found")]
+    RadioSeedNotFound,
 }

@@ -11471,6 +11471,114 @@
         }
       }
     },
+    "/api/v1/me/radio/next": {
+      "post": {
+        "tags": [
+          "Radio"
+        ],
+        "summary": "Chooses the next songs of a radio. A radio is no fixed list: clients ask for a few songs at a time while it plays, with the songs it played so far and those the user skipped, and it goes on as long as the library has songs. Everything is computed locally from the library and the listening of the profile. The personal radio prefers music like the music the profile listens to: its artists, genres, moods and decades, songs heard in the same sessions or kept in the same playlists, favorites and stars, recent plays more than old ones. Songs the profile played rarely or never and songs it often skips come less often; about a fifth of the songs are less played but similar songs, which keep it fresh. The radio of a genre or mood only plays songs of it, those the profile likes first. The radio of an artist, an album or a song plays songs like them: of the same and of related artists (heard in the same sessions or kept in the same playlists), genres, moods and decades; the album itself does not play, and the song itself is not chosen either (clients play it first). Skips during the radio make songs of the same artists come less often, songs of the radio marked as favorite make similar songs come more often. Songs with the thumbs down never come, songs with 4 or 5 stars more often, songs with 1 or 2 stars less often, songs played within the last 24 hours less often, the songs of the radio so far only once every other song was played; songs that only have a music video only while the profile includes them in autoplay (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL.",
+        "operationId": "SelectMyRadioTracks",
+        "requestBody": {
+          "description": "The radio, its songs so far and the formats of the client.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadioRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The next songs; empty only if the library has no matching song.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadioResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`), e.g. a radio other than Personal without `station.seedId` (`required`), more than 500 `playedTrackIds`, `skippedTrackIds` or `excludedTrackIds` (`max_items`), a `count` out of range (`out_of_range`) or missing, too many or unknown `audioFormats`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The genre, mood, artist, album or song of the radio does not exist (code `radio.seed_not_found`) or the profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/radio/stations": {
+      "get": {
+        "tags": [
+          "Radio"
+        ],
+        "summary": "Lists the radios offered to the current profile besides its personal radio: genres, moods and artists, each those the profile listened to most (of its last 2000 plays) first, then those with the most songs of the library; at most 8 of each.",
+        "operationId": "ListMyRadioStations",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The radios.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RadioStations"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/random-tracks": {
       "get": {
         "tags": [
@@ -14049,6 +14157,71 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/skips": {
+      "post": {
+        "tags": [
+          "Skips"
+        ],
+        "summary": "Records that the profile skipped a song: the user moved on to another song (next, another song of the queue) before the play counted for the history (see CreateMyHistoryEntry). Songs a profile skips often come less often on its radios. Skips are private and never listed; songs that failed to play are no skips.",
+        "operationId": "CreateMySkip",
+        "requestBody": {
+          "description": "The skip.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSkip"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSkip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The skip was recorded."
+          },
+          "400": {
+            "description": "The request is invalid, for example skippedAt in the future or older than seven days (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`) or the profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -21302,6 +21475,28 @@
         },
         "description": "Selects a profile."
       },
+      "CreateSkip": {
+        "required": [
+          "trackId"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the song the profile skipped.",
+            "format": "uuid"
+          },
+          "skippedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the profile skipped it; now if missing. Like the start of a play, it must not lie in the future or be older than seven days.",
+            "format": "date-time"
+          }
+        },
+        "description": "Records that the current profile skipped a song."
+      },
       "CreateUser": {
         "required": [
           "name"
@@ -25872,7 +26067,8 @@
           "organize.preview_outdated",
           "organize.not_cancelable",
           "device.not_found",
-          "device.online"
+          "device.online",
+          "radio.seed_not_found"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -26022,6 +26218,204 @@
           }
         },
         "description": "A profile referred to by another resource, for example the profile that reviewed a track."
+      },
+      "RadioRequest": {
+        "required": [
+          "station",
+          "audioFormats"
+        ],
+        "type": "object",
+        "properties": {
+          "station": {
+            "description": "The radio.",
+            "$ref": "#/components/schemas/RadioStation"
+          },
+          "playedTrackIds": {
+            "maxItems": 500,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The songs the radio played so far, the oldest first, at most 500 (of a longer radio its last songs). They do not come again while other songs are left; the songs of the radio the user marked as favorite in the meantime make similar songs come more often. Unknown ids are skipped."
+          },
+          "skippedTrackIds": {
+            "maxItems": 500,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The songs of the radio the user skipped, at most 500: songs of their artists come less often."
+          },
+          "excludedTrackIds": {
+            "maxItems": 500,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Further songs that must not be chosen, at most 500, e.g. the songs that already wait in the queue of the client."
+          },
+          "count": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Number of songs wanted, from 1 to 100; 10 if missing.",
+            "format": "int32"
+          },
+          "audioFormats": {
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudioFormat"
+            },
+            "description": "The audio formats the client plays, 1 to 20, as for GetTrackPlayback: they decide the playback of each song."
+          }
+        },
+        "description": "Asks for the next songs of a radio."
+      },
+      "RadioResult": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadioTrack"
+            },
+            "description": "The songs in the order they play, at most as many as requested; empty only if the library has no matching song. Songs the client cannot play (e.g. a file that is gone since the last scan) are left out."
+          }
+        },
+        "description": "The next songs of a radio."
+      },
+      "RadioStation": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "What the radio starts from.",
+            "$ref": "#/components/schemas/RadioStationKind"
+          },
+          "seedId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The id of the genre, mood, artist, album or song; required for every kind except Personal, which ignores it.",
+            "format": "uuid"
+          }
+        },
+        "description": "A radio: what it starts from and, except for the personal radio, the id of its genre, mood, artist, album or song."
+      },
+      "RadioStationKind": {
+        "enum": [
+          "Personal",
+          "Genre",
+          "Mood",
+          "Artist",
+          "Album",
+          "Track"
+        ],
+        "type": "string",
+        "description": "What a radio starts from."
+      },
+      "RadioStationOption": {
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "trackCount"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "What the radio starts from: Genre, Mood or Artist.",
+            "$ref": "#/components/schemas/RadioStationKind"
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the genre, mood or artist, the seedId of the radio.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the genre, mood or artist as shown."
+          },
+          "trackCount": {
+            "type": "integer",
+            "description": "Number of songs of the library with it.",
+            "format": "int32"
+          }
+        },
+        "description": "A genre, mood or artist offered as radio."
+      },
+      "RadioStations": {
+        "required": [
+          "genres",
+          "moods",
+          "artists"
+        ],
+        "type": "object",
+        "properties": {
+          "genres": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadioStationOption"
+            },
+            "description": "Radios by genre, at most 8."
+          },
+          "moods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadioStationOption"
+            },
+            "description": "Radios by mood, at most 8; empty if the songs have no moods."
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadioStationOption"
+            },
+            "description": "Radios by artist, at most 8."
+          }
+        },
+        "description": "The radios offered to the profile besides its personal radio, each kind the most relevant first: those the profile listens to most, then those with the most songs of the library."
+      },
+      "RadioTrack": {
+        "required": [
+          "track",
+          "playback"
+        ],
+        "type": "object",
+        "properties": {
+          "track": {
+            "description": "The song.",
+            "$ref": "#/components/schemas/Track"
+          },
+          "playback": {
+            "description": "How the client plays the song, as GetTrackPlayback answers for the formats of the request, with the signed stream URL. The URL expires (expiresAt); clients ask GetTrackPlayback again for a song whose URL has expired when it is due.",
+            "$ref": "#/components/schemas/TrackPlayback"
+          }
+        },
+        "description": "A song a radio chose, with how the client plays it."
       },
       "RecapPeriod": {
         "enum": [
@@ -31272,6 +31666,9 @@
       "name": "Profiles"
     },
     {
+      "name": "Radio"
+    },
+    {
       "name": "RandomTracks"
     },
     {
@@ -31300,6 +31697,9 @@
     },
     {
       "name": "Settings"
+    },
+    {
+      "name": "Skips"
     },
     {
       "name": "SmartPlaylists"

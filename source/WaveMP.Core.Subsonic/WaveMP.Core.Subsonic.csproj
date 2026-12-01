@@ -15,6 +15,7 @@
     <ProjectReference Include="..\WaveMP.Core.Collection\WaveMP.Core.Collection.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Library\WaveMP.Core.Library.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Playlists\WaveMP.Core.Playlists.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Radio\WaveMP.Core.Radio.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Scrobbling\WaveMP.Core.Scrobbling.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Settings\WaveMP.Core.Settings.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Streaming\WaveMP.Core.Streaming.csproj" />

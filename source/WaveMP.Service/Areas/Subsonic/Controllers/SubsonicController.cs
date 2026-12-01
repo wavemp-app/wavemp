@@ -10,6 +10,7 @@ using WaveMP.Core.Subsonic.Authentication;
 using WaveMP.Core.Subsonic.Browsing;
 using WaveMP.Core.Subsonic.Media;
 using WaveMP.Core.Subsonic.Playlists;
+using WaveMP.Core.Subsonic.Radio;
 using WaveMP.Core.Subsonic.Requests;
 using WaveMP.Core.Subsonic.Responses;
 using WaveMP.Service.Extensions;
@@ -36,6 +37,7 @@ public sealed class SubsonicController(
     ISubsonicAnnotationService annotations,
     ISubsonicMediaService media,
     ISubsonicTranscoder transcoder,
+    ISubsonicRadioService radio,
     ILogger<SubsonicController> logger) : ControllerBase
 {
     private static readonly string _serverVersion = GetServerVersion();
@@ -104,6 +106,8 @@ public sealed class SubsonicController(
             "getrandomsongs" => await browsing.GetRandomSongsAsync(user, parameters, cancellationToken),
             "search3" => await browsing.Search3Async(user, parameters, cancellationToken),
             "getstarred2" => await browsing.GetStarred2Async(user, parameters, cancellationToken),
+            "getsimilarsongs" => await radio.GetSimilarSongsAsync(user, parameters, false, cancellationToken),
+            "getsimilarsongs2" => await radio.GetSimilarSongsAsync(user, parameters, true, cancellationToken),
             "getplaylists" => await playlists.GetPlaylistsAsync(user, parameters, cancellationToken),
             "getplaylist" => await playlists.GetPlaylistAsync(user, parameters, cancellationToken),
             "createplaylist" => await playlists.CreatePlaylistAsync(user, parameters, cancellationToken),
@@ -126,8 +130,9 @@ public sealed class SubsonicController(
     {
         return name.ToLowerInvariant() is "ping" or "getlicense" or "tokeninfo" or "getmusicfolders" or "getindexes"
             or "getartists" or "getartist" or "getalbum" or "getsong" or "getmusicdirectory" or "getalbumlist2"
-            or "getrandomsongs" or "search3" or "getstarred2" or "getplaylists" or "getplaylist" or "createplaylist"
-            or "updateplaylist" or "deleteplaylist" or "star" or "unstar" or "setrating" or "scrobble"
+            or "getrandomsongs" or "search3" or "getstarred2" or "getsimilarsongs" or "getsimilarsongs2"
+            or "getplaylists" or "getplaylist" or "createplaylist" or "updateplaylist" or "deleteplaylist" or "star"
+            or "unstar" or "setrating" or "scrobble"
             or "getnowplaying" or "stream" or "download" or "getcoverart";
     }
 

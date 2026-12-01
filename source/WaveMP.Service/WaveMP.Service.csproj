@@ -47,6 +47,7 @@
     <ProjectReference Include="..\WaveMP.Core.OnlineMetadata\WaveMP.Core.OnlineMetadata.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Organizing\WaveMP.Core.Organizing.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Playlists\WaveMP.Core.Playlists.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Radio\WaveMP.Core.Radio.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Recaps\WaveMP.Core.Recaps.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Scanning\WaveMP.Core.Scanning.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Scrobbling\WaveMP.Core.Scrobbling.csproj" />

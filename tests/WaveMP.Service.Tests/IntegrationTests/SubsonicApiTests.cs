@@ -437,6 +437,48 @@ public class SubsonicApiTests
     }
 
     [Test]
+    public async Task GetSimilarSongs_SongAlbumOrArtist_ListsTheSongsOfItsRadio()
+    {
+        TrackDto first = Track("First");
+
+        JsonElement bySong = (await JsonAsync("getSimilarSongs", $"{_profile.PasswordAuth}&id={first.Id}"))
+            .GetProperty("similarSongs");
+        JsonElement byAlbum = (await JsonAsync("getSimilarSongs", $"{_profile.PasswordAuth}&id={first.Album!.Id}"))
+            .GetProperty("similarSongs");
+        XElement byArtist = (await XmlAsync(
+                "getSimilarSongs",
+                $"{_profile.PasswordAuth}&id={first.Artist!.Id}&count=1"))
+            .Element(_ns + "similarSongs")!;
+
+        bySong.GetProperty("song").EnumerateArray().Select(song => song.GetProperty("title").GetString())
+            .Should().BeEquivalentTo(["Second", "Third"]);
+        byAlbum.GetProperty("song").EnumerateArray().Select(song => song.GetProperty("title").GetString())
+            .Should().Equal("Third");
+        byArtist.Elements(_ns + "song").Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task GetSimilarSongs2_Artist_ListsTheSongsOfItsRadio()
+    {
+        TrackDto third = Track("Third");
+
+        JsonElement songs = (await JsonAsync("getSimilarSongs2", $"{_profile.PasswordAuth}&id={third.Artist!.Id}"))
+            .GetProperty("similarSongs2");
+
+        songs.GetProperty("song").EnumerateArray().Select(song => song.GetProperty("title").GetString())
+            .Should().BeEquivalentTo(["First", "Second", "Third"]);
+    }
+
+    [Test]
+    public async Task GetSimilarSongs_UnknownOrMissingId_Fails()
+    {
+        (await ErrorCodeAsync("getSimilarSongs", $"{_profile.PasswordAuth}&id={Guid.NewGuid()}")).Should().Be(70);
+        (await ErrorCodeAsync("getSimilarSongs2", $"{_profile.PasswordAuth}&id={Track("First").Id}"))
+            .Should().Be(70);
+        (await ErrorCodeAsync("getSimilarSongs", _profile.PasswordAuth)).Should().Be(10);
+    }
+
+    [Test]
     public async Task Search3_FindsArtistsAlbumsAndSongs()
     {
         JsonElement result = (await JsonAsync("search3", $"{_profile.PasswordAuth}&query=Third"))
