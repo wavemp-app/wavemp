@@ -5957,6 +5957,11 @@
         min-inline-size: 0;
     }
 
+    /* The moods right below shown genres: one group of chips instead of two sections. */
+    [data-view='home'] > [data-part='genre-chips'][data-state='ready'] + [data-part='mood-chips'] {
+        margin-block-start: calc(var(--wmp-space-s) - var(--wmp-space-xl));
+    }
+
     [data-part='chip-list'] {
         display: flex;
         gap: var(--wmp-space-s);
