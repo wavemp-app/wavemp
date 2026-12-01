@@ -7,9 +7,9 @@ namespace WaveMP.Core.Radio.Selections;
 /// <summary>
 /// Chooses the songs of a radio from the library and the listening of the profile, all locally:
 /// <list type="number">
-/// <item>The taste of the radio (<see cref="RadioTaste"/>): for the personal radio and the radios of a genre or mood
-/// the history of the profile (recent plays count more, see <see cref="RadioRules.Decay"/>), its favorites and stars and
-/// its favorite artists and albums; for the radio of an artist, an album or a song its songs.</item>
+/// <item>The taste of the radio (<see cref="RadioTaste"/>): for the personal radio and the radios of a genre or
+/// mood the history of the profile (recent plays count more, see <see cref="RadioRules.Decay"/>), its favorites and
+/// stars and its favorite artists and albums; for the radio of an artist, an album or a song its songs.</item>
 /// <item>Neighbors: songs heard in the same sessions (<see cref="RadioSessions"/>) or kept in the same playlists of the
 /// profile as the songs of the taste; their artists are related artists.</item>
 /// <item>Feedback during the radio: songs the user skipped or gave the thumbs down make their artists come less often,
@@ -281,7 +281,11 @@ internal sealed class RadioSelector : IRadioSelector
         int count,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<RadioTrackRow> candidates = await ListCandidatesAsync(request, taste, excluded, cancellationToken);
+        IReadOnlyList<RadioTrackRow> candidates = await ListCandidatesAsync(
+            request,
+            taste,
+            excluded,
+            cancellationToken);
         if (candidates.Count == 0)
         {
             return [];

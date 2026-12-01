@@ -212,7 +212,9 @@ internal sealed class RadioRepository(WaveMpDbContext dbContext) : IRadioReposit
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        IQueryable<Favorite> favorites = dbContext.Favorites.AsNoTracking().Where(favorite => favorite.UserId == userId);
+        IQueryable<Favorite> favorites = dbContext.Favorites
+            .AsNoTracking()
+            .Where(favorite => favorite.UserId == userId);
         List<Guid> artists = await favorites
             .Where(favorite => favorite.Type == FavoriteType.Artist && favorite.ArtistId != null)
             .Select(favorite => favorite.ArtistId!.Value)

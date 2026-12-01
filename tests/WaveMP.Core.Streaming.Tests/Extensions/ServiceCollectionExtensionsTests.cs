@@ -29,6 +29,7 @@ public class ServiceCollectionExtensionsTests
 
         scope.ServiceProvider.GetRequiredService<IStreamService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IPlayHistoryService>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<ISkipHistoryService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IPlaybackStateService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IMediaUrlIssuer>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IMediaUrlSigner>().Should().NotBeNull();
@@ -68,6 +69,7 @@ public class ServiceCollectionExtensionsTests
         services.AddLogging();
         services.AddScoped(_ => Substitute.For<ITrackRepository>());
         services.AddScoped(_ => Substitute.For<IPlayHistoryRepository>());
+        services.AddScoped(_ => Substitute.For<ITrackSkipRepository>());
         services.AddScoped(_ => Substitute.For<IPlaybackStateRepository>());
         services.AddScoped(_ => Substitute.For<IServerSecretRepository>());
         services.AddSingleton(Substitute.For<IMediaFileLocator>());
