@@ -16,7 +16,11 @@ internal sealed class TagLibTagReader : ITagReader
             TagLib.Tag tag = file.Tag;
             return new TagReadResult(
                 TagReadStatus.Read,
-                WithArtists(ToTags(tag), file) with { IsCompilation = IsCompilation(file) },
+                WithArtists(ToTags(tag), file) with
+                {
+                    IsCompilation = IsCompilation(file),
+                    Mood = MoodFields.ReadFirst(file),
+                },
                 ToPicture(tag.Pictures));
         }
         catch (TagLib.UnsupportedFormatException)

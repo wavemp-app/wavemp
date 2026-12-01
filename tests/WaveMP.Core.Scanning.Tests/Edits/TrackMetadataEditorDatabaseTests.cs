@@ -132,6 +132,38 @@ public class TrackMetadataEditorDatabaseTests
     }
 
     [Test]
+    public async Task UpdateAsync_Mood_WritesTheFileKeepsTheOldMoodInTheBackupAndUpdatesTheLibrary()
+    {
+        TestTags album = new() { Artist = "Band", Album = "Album", Genre = "Rock" };
+        await AudioAsync("Band/Album/01 - One.mp3", album with { Title = "One", Mood = "Sad" });
+        await AudioAsync("Band/Album/02 - Two.mp3", album with { Title = "Two", Mood = "happy" });
+        await ScanAsync();
+        Guid trackId = await TrackIdAsync("One");
+
+        TrackMetadataResult result = await UpdateAsync(
+            trackId,
+            new TagChanges { Mood = new TagChange<string?>("Happy") });
+
+        result.IsSuccess.Should().BeTrue();
+        result.Metadata!.Mood.Should().Be("Happy");
+        using (var file = TagLib.File.Create(_media.Combine("Band/Album/01 - One.mp3")))
+        {
+            var tag = (TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2, false);
+            TagLib.Id3v2.TextInformationFrame.Get(tag, "TMOO", false)!.Text.Should().Equal("Happy");
+            (file.Tag.Title, file.Tag.FirstGenre).Should().Be(("One", "Rock"));
+        }
+
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        (await db.TagBackups.SingleAsync()).Moods.Should().Equal("Sad");
+        List<Track> tracks = await db.Tracks.Include(item => item.Mood).ToListAsync();
+        tracks.Select(item => item.MoodId).Distinct().Should().ContainSingle();
+
+        // The typed spelling is taken over by the mood of both songs; the old mood has no songs left and goes.
+        tracks.Should().AllSatisfy(item => item.Mood!.Name.Should().Be("Happy"));
+        (await db.Moods.Select(mood => mood.Name).ToListAsync()).Should().Equal("Happy");
+    }
+
+    [Test]
     public async Task UpdateAsync_OnlyTrackOfAnAlbum_RemovesTheOldAlbumAndArtist()
     {
         await AudioAsync(

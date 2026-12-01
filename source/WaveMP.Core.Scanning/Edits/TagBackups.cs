@@ -33,6 +33,7 @@ public static class TagBackups
             DiscNumber = snapshot.DiscNumber,
             DiscCount = snapshot.DiscCount,
             Genres = [.. snapshot.Genres.Select(value => WithoutNul(value)!)],
+            Moods = [.. snapshot.Moods.Select(value => WithoutNul(value)!)],
             CreatedAt = now,
         };
     }

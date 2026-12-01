@@ -70,4 +70,14 @@ internal sealed class TrackMetadataRepository(WaveMpDbContext dbContext) : ITrac
             .Where(genre => genre.NormalizedName == normalizedName && genre.Name != name)
             .ExecuteUpdateAsync(setters => setters.SetProperty(genre => genre.Name, name), cancellationToken);
     }
+
+    public Task<int> RenameMoodAsync(
+        string normalizedName,
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.Moods
+            .Where(mood => mood.NormalizedName == normalizedName && mood.Name != name)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(mood => mood.Name, name), cancellationToken);
+    }
 }

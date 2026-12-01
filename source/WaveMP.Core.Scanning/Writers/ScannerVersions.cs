@@ -13,9 +13,9 @@ public static class ScannerVersions
     /// compilations. Version 3 adds the MusicBrainz artists of the artist and album artist tags, by which the scan
     /// finds artists before their names. Version 4 adds the artists and album artists as separate values (several
     /// values of the main field and the fields ARTISTS and ALBUMARTISTS), keeps an ID3v2.3 artist such as "AC/DC" as
-    /// one text, and adds all MusicBrainz artists of a song with several artists.
+    /// one text, and adds all MusicBrainz artists of a song with several artists. Version 5 adds the mood.
     /// </summary>
-    public const int AudioMetadata = 4;
+    public const int AudioMetadata = 5;
 
     /// <summary>
     /// Version of the metadata of videos. Version 2 adds the codec of the audio stream and the pixel format, which the

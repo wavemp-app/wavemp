@@ -48,5 +48,10 @@ public class TagBackup
     /// </summary>
     public string[] Genres { get; set; } = [];
 
+    /// <summary>
+    /// All moods of the file; empty in backups made before the metadata editor could change the mood.
+    /// </summary>
+    public string[] Moods { get; set; } = [];
+
     public required DateTimeOffset CreatedAt { get; set; }
 }

@@ -81,6 +81,11 @@ public interface ITrackRepository
     Task<Page<GenreRow>> ListGenresAsync(GenreListQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lists the moods of the tracks; moods with equal normalized names are one mood.
+    /// </summary>
+    Task<Page<MoodRow>> ListMoodsAsync(MoodListQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the years of the tracks.
     /// </summary>
     Task<Page<YearRow>> ListYearsAsync(YearListQuery query, CancellationToken cancellationToken = default);

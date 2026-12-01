@@ -84,6 +84,16 @@ public class MediaMetadataReaderTests
     }
 
     [Test]
+    public void FromProbeTagsAndComplete_Mood_IsTakenFromFfprobeOnlyWithoutAMoodOfTheTags()
+    {
+        MediaTags probe = MediaMetadataReader.FromProbeTags(new Dictionary<string, string> { ["mood"] = " Dreamy " });
+
+        probe.Mood.Should().Be("Dreamy");
+        MediaMetadataReader.Complete(new MediaTags(), probe).Mood.Should().Be("Dreamy");
+        MediaMetadataReader.Complete(new MediaTags { Mood = "Calm" }, probe).Mood.Should().Be("Calm");
+    }
+
+    [Test]
     public void Complete_CompilationFlagOfEitherSource_IsKept()
     {
         MediaMetadataReader.Complete(new MediaTags(), new MediaTags { IsCompilation = true })

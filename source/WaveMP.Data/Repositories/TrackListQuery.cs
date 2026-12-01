@@ -24,6 +24,8 @@ namespace WaveMP.Data.Repositories;
 /// <param name="MinRating">Only tracks the user rated with at least this many stars. Needs <paramref name="UserId"/>.
 /// </param>
 /// <param name="SourceId">Only tracks of this media source.</param>
+/// <param name="Mood">Only tracks of this mood, compared by normalized names (see <see cref="Texts.NameKeys"/>).
+/// </param>
 public sealed record TrackListQuery(
     int Offset,
     int Limit,
@@ -39,4 +41,5 @@ public sealed record TrackListQuery(
     Guid? UserId = null,
     bool MyMusic = false,
     int? MinRating = null,
-    Guid? SourceId = null);
+    Guid? SourceId = null,
+    string? Mood = null);

@@ -63,7 +63,8 @@ public static class TrackMetadataResolver
             hasAlbumArtistTag ? MusicBrainzIds.Single(tags.MusicBrainzAlbumArtistId) : null,
             tags.Album is null ? null : MusicBrainzIds.Single(tags.MusicBrainzReleaseId),
             artists,
-            [.. albumArtists.Select(artist => artist with { Role = ArtistRole.Main })]);
+            [.. albumArtists.Select(artist => artist with { Role = ArtistRole.Main })],
+            tags.Mood);
     }
 
     /// <summary>

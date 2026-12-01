@@ -27,6 +27,7 @@ namespace WaveMP.Core.Metadata.Resolutions;
 /// <c>null</c> takes them from <paramref name="Artist"/>.</param>
 /// <param name="AlbumArtists">The album artists in their order, all main artists; <c>null</c> takes them from
 /// <paramref name="AlbumArtist"/>.</param>
+/// <param name="Mood">Mood of the track; only from the tags.</param>
 public sealed record ResolvedTrackMetadata(
     string Title,
     TrackMetadataSource TitleSource,
@@ -42,7 +43,8 @@ public sealed record ResolvedTrackMetadata(
     Guid? MusicBrainzAlbumArtistId = null,
     Guid? MusicBrainzReleaseId = null,
     IReadOnlyList<ArtistName>? Artists = null,
-    IReadOnlyList<ArtistName>? AlbumArtists = null)
+    IReadOnlyList<ArtistName>? AlbumArtists = null,
+    string? Mood = null)
 {
     /// <summary>
     /// The artists of the track in their order, with their roles.
@@ -73,6 +75,7 @@ public sealed record ResolvedTrackMetadata(
             && DiscNumber == other.DiscNumber
             && Year == other.Year
             && Genre == other.Genre
+            && Mood == other.Mood
             && IsCompilation == other.IsCompilation
             && MusicBrainzArtistId == other.MusicBrainzArtistId
             && MusicBrainzAlbumArtistId == other.MusicBrainzAlbumArtistId

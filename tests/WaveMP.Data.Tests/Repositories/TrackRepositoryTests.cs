@@ -284,6 +284,77 @@ public class TrackRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task ListMoodsAsync_Always_CountsTheTracksAndAlbumsOfEachMoodAndLeavesOutSongsWithoutOne()
+    {
+        LibrarySeed seed = new();
+        Artist artist = seed.Artist("K.Flay");
+        Album album = seed.Album("Solutions", artist);
+        Album other = seed.Album("Inside Voices", artist);
+        seed.Track("Blood in the Cut", artist, album, 1, mood: "Energetic");
+        seed.Track("High Enough", artist, album, 2, mood: "energetic!");
+        seed.Track("Giver", artist, other, 1, mood: "Energetic");
+        seed.Track("Dreamers", artist, other, 2, mood: "Melancholic");
+        seed.Track("Loose Song", artist, mood: "Calm");
+        seed.Track("No Mood", artist, album, 3);
+        await SaveAsync(seed);
+        TrackRepository repository = new(CreateDbContext());
+
+        Page<MoodRow> byName = await repository.ListMoodsAsync(
+            new MoodListQuery(0, 100, MoodSortField.Name, SortDirection.Asc));
+        Page<MoodRow> byCount = await repository.ListMoodsAsync(
+            new MoodListQuery(0, 2, MoodSortField.TrackCount, SortDirection.Desc));
+
+        byName.Items.Select(mood => (mood.Name, mood.TrackCount, mood.AlbumCount))
+            .Should().Equal(("Calm", 1, 0), ("Energetic", 3, 2), ("Melancholic", 1, 1));
+        byName.Total.Should().Be(3);
+        byCount.Items.Select(mood => mood.Name).Should().Equal("Energetic", "Calm");
+        byCount.Total.Should().Be(3);
+    }
+
+    [Test]
+    public async Task ListMoodsAsync_MyMusicAndSource_CountOnlyThoseTracks()
+    {
+        LibrarySeed seed = new();
+        MediaSource second = seed.Source();
+        Artist artist = seed.Artist("K.Flay");
+        Track happy = seed.Track("Happy Song", artist, mood: "Happy");
+        seed.Track("Other Happy Song", artist, mood: "Happy");
+        seed.Track("Sad Song", artist, mood: "Sad", source: second);
+        User user = seed.User();
+        seed.Favorite(user, happy);
+        await SaveAsync(seed);
+        TrackRepository repository = new(CreateDbContext());
+
+        Page<MoodRow> mine = await repository.ListMoodsAsync(
+            new MoodListQuery(0, 100, MoodSortField.Name, SortDirection.Asc, user.Id, MyMusic: true));
+        Page<MoodRow> ofSource = await repository.ListMoodsAsync(
+            new MoodListQuery(0, 100, MoodSortField.Name, SortDirection.Asc, SourceId: second.Id));
+
+        mine.Items.Select(mood => (mood.Name, mood.TrackCount)).Should().Equal(("Happy", 1));
+        ofSource.Items.Select(mood => (mood.Name, mood.TrackCount)).Should().Equal(("Sad", 1));
+    }
+
+    [Test]
+    public async Task ListAsync_MoodFilter_FindsTheSongsOfTheMoodByItsNormalizedNameAndCarriesTheMood()
+    {
+        LibrarySeed seed = new();
+        Artist artist = seed.Artist("K.Flay");
+        Track first = seed.Track("Blood in the Cut", artist, mood: "Feel-Good");
+        seed.Track("High Enough", artist, mood: "Calm");
+        seed.Track("No Mood", artist);
+        await SaveAsync(seed);
+
+        Page<TrackRow> page = await ListAsync(
+            new TrackListQuery(0, 100, TrackSortField.Title, SortDirection.Asc, Mood: "feel good"));
+        TrackRow? found = await new TrackRepository(CreateDbContext()).FindAsync(first.Id);
+
+        page.Items.Select(track => (track.Title, track.Mood)).Should().Equal(("Blood in the Cut", "Feel-Good"));
+        found!.Mood.Should().Be("Feel-Good");
+        (await TitlesAsync(new TrackListQuery(0, 100, TrackSortField.Title, SortDirection.Asc, Mood: "Angry")))
+            .Should().BeEmpty();
+    }
+
+    [Test]
     public async Task ListYearsAsync_Always_CountsTracksAndAlbumsPerYear()
     {
         await SeedStandardLibraryAsync();

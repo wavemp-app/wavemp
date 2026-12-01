@@ -136,6 +136,20 @@ public class TrackMetadataEditorTests
     }
 
     [Test]
+    public async Task GetAsync_Mood_ComesFromTheTagsOtherwiseFromTheLibrary()
+    {
+        _tracks.FindAsync(_trackId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(Row() with { Mood = "Library Mood" });
+
+        TrackMetadata? fromLibrary = await _editor.GetAsync(_trackId);
+        _audio.Tags.Mood = "Tag Mood";
+        TrackMetadata? fromTags = await _editor.GetAsync(_trackId);
+
+        fromLibrary!.Mood.Should().Be("Library Mood");
+        fromTags!.Mood.Should().Be("Tag Mood");
+    }
+
+    [Test]
     public async Task GetAsync_UnknownTrack_ReturnsNull()
     {
         (await _editor.GetAsync(Guid.NewGuid())).Should().BeNull();
@@ -329,6 +343,56 @@ public class TrackMetadataEditorTests
     }
 
     [Test]
+    public void Normalize_Mood_IsTrimmedCutToTheLengthOfTheLibraryAndEmptyRemovesIt()
+    {
+        TagChanges normalized = TrackMetadataEditor.Normalize(
+            new TagChanges { Mood = new TagChange<string?>("  Feel \t Good  ") });
+        TagChanges cut = TrackMetadataEditor.Normalize(
+            new TagChanges { Mood = new TagChange<string?>(new string('m', 200)) });
+        TagChanges empty = TrackMetadataEditor.Normalize(new TagChanges { Mood = new TagChange<string?>("   ") });
+        TagChanges untouched = TrackMetadataEditor.Normalize(new TagChanges { Title = new TagChange<string?>("T") });
+
+        normalized.Mood!.Value.Value.Should().Be("Feel Good");
+        cut.Mood!.Value.Value.Should().Be(new string('m', 128));
+        empty.Mood!.Value.Value.Should().BeNull();
+        untouched.Mood.Should().BeNull();
+    }
+
+    [Test]
+    public async Task UpdateAsync_Mood_WritesItAndTakesOverTheTypedSpelling()
+    {
+        TagChanges? written = null;
+        _tagWriter.Write(_fullPath, MediaFileKind.Audio, Arg.Do<TagChanges>(value => written = value))
+            .Returns(TagWriteStatus.Written);
+
+        TrackMetadataResult result = await _editor.UpdateAsync(
+            _trackId,
+            new TagChanges { Mood = new TagChange<string?>("Feel-Good") });
+
+        result.IsSuccess.Should().BeTrue();
+        written!.Mood.Should().Be(new TagChange<string?>("Feel-Good"));
+        await _repository.Received(1).RenameMoodAsync("feelgood", "Feel-Good", CancellationToken.None);
+        await _repository.Received(1).AddTagBackupAsync(Arg.Any<TagBackup>(), Arg.Any<CancellationToken>());
+        await _scanner.Received(1).RefreshFolderAsync(
+            MediaSource.DefaultId,
+            Directory,
+            Arg.Any<IReadOnlyCollection<string>>(),
+            CancellationToken.None);
+    }
+
+    [Test]
+    public async Task UpdateAsync_RemovedMood_RenamesNothing()
+    {
+        await _editor.UpdateAsync(_trackId, new TagChanges { Mood = new TagChange<string?>(null) });
+
+        await _repository.DidNotReceiveWithAnyArgs().RenameMoodAsync(default!, default!, default);
+        _tagWriter.Received(1).Write(
+            _fullPath,
+            MediaFileKind.Audio,
+            Arg.Is<TagChanges>(changes => changes.Mood == new TagChange<string?>(null)));
+    }
+
+    [Test]
     public void Normalize_LongGenreWithSurrogatePair_DoesNotSplitThePair()
     {
         string genre = new string('g', 127) + "\U0001F3B5";
@@ -348,6 +412,7 @@ public class TrackMetadataEditorTests
             AlbumArtists = ["\0"],
             Album = "Al\0bum",
             Genres = ["Ro\0ck"],
+            Moods = ["Ca\0lm", "Happy"],
         };
 
         TagBackup backup = TagBackups.Create(snapshot, _audio.Id, _audio.RelativePath, _now);
@@ -358,6 +423,7 @@ public class TrackMetadataEditorTests
         backup.Performers.Should().Equal("Artist");
         backup.AlbumArtists.Should().Equal(string.Empty);
         backup.Genres.Should().Equal("Rock");
+        backup.Moods.Should().Equal("Calm", "Happy");
     }
 
     [Test]

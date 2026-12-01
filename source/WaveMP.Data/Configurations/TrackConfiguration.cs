@@ -68,6 +68,11 @@ internal sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
             .HasForeignKey(track => track.GenreId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(track => track.Mood)
+            .WithMany()
+            .HasForeignKey(track => track.MoodId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // A deleted profile leaves its reviews with the time but without the profile.
         builder.HasOne(track => track.ReviewedBy)
             .WithMany()

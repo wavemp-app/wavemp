@@ -184,6 +184,7 @@ public static class FolderProcessor
             Genre = tags.Genre,
             Genres = tags.Genres,
             Composer = tags.Composer,
+            Mood = tags.Mood,
             ReplayGainTrackGain = tags.ReplayGainTrackGain,
             ReplayGainTrackPeak = tags.ReplayGainTrackPeak,
             ReplayGainAlbumGain = tags.ReplayGainAlbumGain,

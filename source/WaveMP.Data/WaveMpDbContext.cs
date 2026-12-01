@@ -37,6 +37,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<Genre> Genres => Set<Genre>();
 
+    public DbSet<Mood> Moods => Set<Mood>();
+
     public DbSet<AlbumMove> AlbumMoves => Set<AlbumMove>();
 
     public DbSet<Track> Tracks => Set<Track>();
@@ -130,6 +132,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new AlbumConfiguration());
         modelBuilder.ApplyConfiguration(new AlbumMoveConfiguration());
         modelBuilder.ApplyConfiguration(new GenreConfiguration());
+        modelBuilder.ApplyConfiguration(new MoodConfiguration());
         modelBuilder.ApplyConfiguration(new TrackConfiguration());
         modelBuilder.ApplyConfiguration(new TrackArtistCreditConfiguration());
         modelBuilder.ApplyConfiguration(new AlbumArtistCreditConfiguration());

@@ -45,6 +45,11 @@ public sealed record TagChanges
     public TagChange<string?>? Genre { get; init; }
 
     /// <summary>
+    /// The mood; replaces all moods of the file (see <see cref="MoodFields"/>).
+    /// </summary>
+    public TagChange<string?>? Mood { get; init; }
+
+    /// <summary>
     /// All album artists; replaces all album artists of the file and wins over <see cref="AlbumArtist"/>. An empty
     /// list removes the field. Puts back the values of a backup.
     /// </summary>
@@ -90,6 +95,7 @@ public sealed record TagChanges
         && TrackNumber is null
         && DiscNumber is null
         && Genre is null
+        && Mood is null
         && AlbumArtists is null
         && Genres is null
         && TrackCount is null

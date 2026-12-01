@@ -42,6 +42,13 @@ public sealed record TestTags
     public string? Compilation { get; init; }
 
     /// <summary>
+    /// Mood, written as the field <c>MOOD</c>: a Vorbis comment in FLAC and Ogg files, a Matroska tag in videos and the
+    /// user text frame <c>TXXX:MOOD</c> in MP3 files (ID3v2.3, which has no frame <c>TMOO</c>). ffmpeg writes no
+    /// mood into MP4 files.
+    /// </summary>
+    public string? Mood { get; init; }
+
+    /// <summary>
     /// MusicBrainz id of the artist (a single id, or several separated by <c>/</c>).
     /// </summary>
     public string? MusicBrainzArtistId { get; init; }
@@ -75,6 +82,7 @@ public sealed record TestTags
             ("REPLAYGAIN_ALBUM_GAIN", ReplayGainAlbumGain),
             ("REPLAYGAIN_ALBUM_PEAK", ReplayGainAlbumPeak),
             ("compilation", Compilation),
+            ("MOOD", Mood),
             (id3 ? "MusicBrainz Artist Id" : "MUSICBRAINZ_ARTISTID", MusicBrainzArtistId),
             (id3 ? "MusicBrainz Album Artist Id" : "MUSICBRAINZ_ALBUMARTISTID", MusicBrainzAlbumArtistId),
             (id3 ? "MusicBrainz Album Id" : "MUSICBRAINZ_ALBUMID", MusicBrainzAlbumId),

@@ -35,6 +35,7 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
             tags.Property(tag => tag.Genre).HasMaxLength(LibraryColumns.GenreMaxLength);
             tags.Property(tag => tag.Genres).HasMaxLength(LibraryColumns.TextMaxLength);
             tags.Property(tag => tag.Composer).HasMaxLength(LibraryColumns.TextMaxLength);
+            tags.Property(tag => tag.Mood).HasMaxLength(LibraryColumns.MoodMaxLength);
             tags.Property(tag => tag.MusicBrainzTrackId).HasMaxLength(LibraryColumns.TechnicalMaxLength);
             tags.Property(tag => tag.MusicBrainzReleaseId).HasMaxLength(LibraryColumns.TechnicalMaxLength);
             tags.Property(tag => tag.MusicBrainzArtistId).HasMaxLength(LibraryColumns.TechnicalMaxLength);

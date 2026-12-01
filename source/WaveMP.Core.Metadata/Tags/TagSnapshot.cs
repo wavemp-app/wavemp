@@ -14,4 +14,11 @@ public sealed record TagSnapshot(
     int? TrackCount,
     int? DiscNumber,
     int? DiscCount,
-    IReadOnlyList<string> Genres);
+    IReadOnlyList<string> Genres,
+    IReadOnlyList<string>? Moods = null)
+{
+    /// <summary>
+    /// All moods of the file (see <see cref="MoodFields"/>).
+    /// </summary>
+    public IReadOnlyList<string> Moods { get; init; } = Moods ?? [];
+}

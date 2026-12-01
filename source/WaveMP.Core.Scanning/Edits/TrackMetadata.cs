@@ -23,6 +23,7 @@ namespace WaveMP.Core.Scanning.Edits;
 /// <param name="AlbumArtists">All album artists in their order, read like the artists.</param>
 /// <param name="HasArtistValues">Whether the tags hold the artists as separate values, so the list is confirmed.
 /// </param>
+/// <param name="Mood">Mood.</param>
 public sealed record TrackMetadata(
     Guid TrackId,
     TrackMetadataStatus Status,
@@ -37,7 +38,8 @@ public sealed record TrackMetadata(
     string? Genre,
     IReadOnlyList<ArtistName> Artists,
     IReadOnlyList<string> AlbumArtists,
-    bool HasArtistValues = false)
+    bool HasArtistValues = false,
+    string? Mood = null)
 {
     public bool Equals(TrackMetadata? other)
     {
@@ -55,7 +57,8 @@ public sealed record TrackMetadata(
             && Genre == other.Genre
             && Artists.SequenceEqual(other.Artists)
             && AlbumArtists.SequenceEqual(other.AlbumArtists)
-            && HasArtistValues == other.HasArtistValues;
+            && HasArtistValues == other.HasArtistValues
+            && Mood == other.Mood;
     }
 
     public override int GetHashCode()

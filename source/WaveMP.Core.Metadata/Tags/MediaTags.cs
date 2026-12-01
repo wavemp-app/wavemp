@@ -60,6 +60,11 @@ public sealed record MediaTags
 
     public string? Composer { get; init; }
 
+    /// <summary>
+    /// The first mood (see <see cref="MoodFields"/>).
+    /// </summary>
+    public string? Mood { get; init; }
+
     public double? ReplayGainTrackGain { get; init; }
 
     public double? ReplayGainTrackPeak { get; init; }

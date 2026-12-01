@@ -104,6 +104,11 @@ public interface ILibraryScanRepository
     Task<Genre?> FindGenreAsync(string normalizedName, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// A mood by its normalized name (see <see cref="Texts.NameKeys"/>), tracked.
+    /// </summary>
+    Task<Mood?> FindMoodAsync(string normalizedName, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The album artists of each of the stored albums in their order (empty for an album without one), untracked; ids
     /// without a stored album are left out. A scan asks for the albums its songs left, to see which artists they left.
     /// </summary>
@@ -244,8 +249,8 @@ public interface ILibraryScanRepository
     /// of the new artist in its own folder (see <see cref="SetArtistLocalPicturesAsync"/>). Nothing is passed on while
     /// the old artist still has songs or albums. Rules of smart playlists that name a deleted album or artist name its
     /// main successor instead; without a successor they keep the name as text and lose the reference. Finally genres
-    /// without tracks are deleted, and rules that name them keep the name as text. Returns the number of deleted
-    /// albums and artists.
+    /// without tracks are deleted, and rules that name them keep the name as text, and so are moods without tracks.
+    /// Returns the number of deleted albums and artists.
     /// </summary>
     Task<(int Albums, int Artists)> DeleteOrphansAsync(
         DateTimeOffset now,

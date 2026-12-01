@@ -64,6 +64,11 @@ public class MediaFileTags
 
     public string? Composer { get; set; }
 
+    /// <summary>
+    /// First mood (Vorbis comment <c>MOOD</c>, ID3v2 <c>TMOO</c>, MP4 <c>MOOD</c>).
+    /// </summary>
+    public string? Mood { get; set; }
+
     public double? ReplayGainTrackGain { get; set; }
 
     public double? ReplayGainTrackPeak { get; set; }

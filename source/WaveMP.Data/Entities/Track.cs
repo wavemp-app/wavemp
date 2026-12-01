@@ -77,6 +77,13 @@ public class Track
     public Genre? Genre { get; set; }
 
     /// <summary>
+    /// The mood of the track (its first mood tag), by id.
+    /// </summary>
+    public Guid? MoodId { get; set; }
+
+    public Mood? Mood { get; set; }
+
+    /// <summary>
     /// Duration of the primary audio file, otherwise of the primary video file.
     /// </summary>
     public TimeSpan? Duration { get; set; }

@@ -235,6 +235,35 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
     }
 
+    public Task<Page<MoodRow>> ListMoodsAsync(MoodListQuery query, CancellationToken cancellationToken = default)
+    {
+        var moods = OfSource(
+                MyMusicOf(dbContext.Tracks.AsNoTracking(), query.UserId, query.MyMusic),
+                query.SourceId)
+            .Where(track => track.Mood != null)
+            .GroupBy(track => new { Id = track.MoodId!.Value, track.Mood!.Name, track.Mood.NormalizedName })
+            .Select(group => new
+            {
+                group.Key.Id,
+                Key = group.Key.NormalizedName,
+                group.Key.Name,
+                TrackCount = group.Count(),
+                AlbumCount = group
+                    .Where(track => track.AlbumId != null)
+                    .Select(track => track.AlbumId)
+                    .Distinct()
+                    .Count(),
+            });
+
+        var sorted = query.Sort == MoodSortField.TrackCount
+            ? moods.OrderBy(mood => mood.TrackCount, query.Direction).ThenBy(mood => mood.Key)
+            : moods.OrderBy(mood => mood.Key, query.Direction);
+
+        return sorted
+            .Select(mood => new MoodRow(mood.Id, mood.Name, mood.TrackCount, mood.AlbumCount))
+            .ToPageAsync(query.Offset, query.Limit, cancellationToken);
+    }
+
     public Task<Page<YearRow>> ListYearsAsync(YearListQuery query, CancellationToken cancellationToken = default)
     {
         return OfSource(MyMusicOf(dbContext.Tracks.AsNoTracking(), query.UserId, query.MyMusic), query.SourceId)
@@ -292,6 +321,12 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
         {
             string? genreKey = NameKeys.Of(genre);
             tracks = tracks.Where(track => track.Genre != null && track.Genre.NormalizedName == genreKey);
+        }
+
+        if (query.Mood is { } mood)
+        {
+            string? moodKey = NameKeys.Of(mood);
+            tracks = tracks.Where(track => track.Mood != null && track.Mood.NormalizedName == moodKey);
         }
 
         if (query.Year is { } year)
@@ -469,6 +504,7 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
                     .Select(credit => new ArtistCreditRow(credit.ArtistId, credit.Artist!.Name, ArtistRole.Main))
                     .ToList()
                 : null,
-            dbContext.TrackDislikes.Any(dislike => dislike.UserId == user && dislike.TrackId == track.Id)));
+            dbContext.TrackDislikes.Any(dislike => dislike.UserId == user && dislike.TrackId == track.Id),
+            track.Mood != null ? track.Mood.Name : null));
     }
 }

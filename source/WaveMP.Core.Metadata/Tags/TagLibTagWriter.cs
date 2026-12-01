@@ -27,7 +27,8 @@ internal sealed class TagLibTagWriter : ITagWriter
                 Positive(tag.TrackCount),
                 Positive(tag.Disc),
                 Positive(tag.DiscCount),
-                Copy(tag.Genres)));
+                Copy(tag.Genres),
+                [.. MoodFields.ReadAll(file)]));
         }
         catch (TagLib.UnsupportedFormatException)
         {
@@ -207,6 +208,11 @@ internal sealed class TagLibTagWriter : ITagWriter
         else if (changes.Genre is { } genre)
         {
             tag.Genres = ToArray(genre.Value);
+        }
+
+        if (changes.Mood is { } mood)
+        {
+            MoodFields.Write(file, mood.Value);
         }
     }
 

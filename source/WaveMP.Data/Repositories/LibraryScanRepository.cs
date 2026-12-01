@@ -166,6 +166,11 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
         return dbContext.Genres.FirstOrDefaultAsync(genre => genre.NormalizedName == normalizedName, cancellationToken);
     }
 
+    public Task<Mood?> FindMoodAsync(string normalizedName, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Moods.FirstOrDefaultAsync(mood => mood.NormalizedName == normalizedName, cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetAlbumArtistIdsAsync(
         IReadOnlyCollection<Guid> albumIds,
         CancellationToken cancellationToken = default)
@@ -570,6 +575,10 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
                 new Dictionary<Guid, Guid>(),
                 cancellationToken);
         }
+
+        await dbContext.Moods
+            .Where(mood => !dbContext.Tracks.Any(track => track.MoodId == mood.Id))
+            .ExecuteDeleteAsync(cancellationToken);
 
         return (albums, artists);
     }

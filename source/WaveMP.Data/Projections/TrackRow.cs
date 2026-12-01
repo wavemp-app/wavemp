@@ -30,6 +30,7 @@ namespace WaveMP.Data.Projections;
 /// <param name="AlbumArtists">All album artists of its album in their order; <c>null</c> where a query does not load
 /// them.</param>
 /// <param name="IsDisliked">Whether the user of the query gave the track the thumbs down; private to that user.</param>
+/// <param name="Mood">Mood of the track.</param>
 public sealed record TrackRow(
     Guid Id,
     string Title,
@@ -53,7 +54,8 @@ public sealed record TrackRow(
     int Rating = 0,
     IReadOnlyList<ArtistCreditRow>? Artists = null,
     IReadOnlyList<ArtistCreditRow>? AlbumArtists = null,
-    bool IsDisliked = false)
+    bool IsDisliked = false,
+    string? Mood = null)
 {
     /// <summary>
     /// All artists of the track in their order: the loaded list, otherwise the first artist alone.

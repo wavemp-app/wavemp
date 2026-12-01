@@ -11,6 +11,7 @@ internal static class LibraryColumns
     public const int TextMaxLength = 512;
 
     public const int GenreMaxLength = 128;
+    public const int MoodMaxLength = 128;
     public const int EnumMaxLength = 32;
     public const int ExtensionMaxLength = 16;
     public const int TechnicalMaxLength = 64;

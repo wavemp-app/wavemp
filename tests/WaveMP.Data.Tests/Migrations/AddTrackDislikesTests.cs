@@ -33,7 +33,7 @@ public class AddTrackDislikesTests
         Seeded seeded = await SeedAsync(database);
         IReadOnlyDictionary<string, string> before = await SnapshotAsync(database);
 
-        await database.MigrateAsync();
+        await database.MigrateAsync(Migration);
 
         IReadOnlyDictionary<string, string> after = await SnapshotAsync(database);
         after.Should().ContainKey("track_dislikes").WhoseValue.Should().Be("0");
@@ -59,15 +59,15 @@ public class AddTrackDislikesTests
             "wavemp_tests_data_migration_dislikes_again",
             PreviousMigration);
         await SeedAsync(database);
-        await database.MigrateAsync();
+        await database.MigrateAsync(Migration);
         IReadOnlyDictionary<string, string> migrated = await SnapshotAsync(database);
 
-        await database.MigrateAsync();
+        await database.MigrateAsync(Migration);
         await database.MigrateAsync(Migration);
 
         (await SnapshotAsync(database)).Should().BeEquivalentTo(migrated);
         await using WaveMpDbContext dbContext = database.CreateDbContext();
-        (await dbContext.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+        (await dbContext.Database.GetPendingMigrationsAsync()).Should().NotContain(Migration);
     }
 
     [Test]
@@ -105,7 +105,7 @@ public class AddTrackDislikesTests
             (await dbContext.Database.GetPendingMigrationsAsync()).Should().Contain(Migration);
         }
 
-        await database.MigrateAsync();
+        await database.MigrateAsync(Migration);
 
         IReadOnlyDictionary<string, string> after = await SnapshotAsync(database);
         after["track_dislikes"].Should().Be("0");
@@ -120,7 +120,7 @@ public class AddTrackDislikesTests
             PreviousMigration);
         Seeded seeded = await SeedAsync(database);
         IReadOnlyDictionary<string, string> before = await SnapshotAsync(database);
-        await database.MigrateAsync();
+        await database.MigrateAsync(Migration);
         await using (WaveMpDbContext dbContext = database.CreateDbContext())
         {
             await new TrackDislikeRepository(dbContext).AddAsync(seeded.Ben.Id, seeded.Other.Id, _time);
@@ -133,9 +133,19 @@ public class AddTrackDislikesTests
 
     /// <summary>
     /// A small collection of two profiles as the previous version stores it: favorite tracks, albums and artists,
-    /// ratings with different stars, playlists, a smart playlist with rules and plays.
+    /// ratings with different stars, playlists, a smart playlist with rules and plays. The entities of the tests match
+    /// the latest migration, so the collection is written with all migrations and the database then goes back to the
+    /// migration before the thumbs down; the later migrations only add columns and tables the collection leaves empty.
     /// </summary>
     private static async Task<Seeded> SeedAsync(TestDatabase database)
+    {
+        await database.MigrateAsync();
+        Seeded seeded = await SeedLatestAsync(database);
+        await database.MigrateAsync(PreviousMigration);
+        return seeded;
+    }
+
+    private static async Task<Seeded> SeedLatestAsync(TestDatabase database)
     {
         LibrarySeed seed = new();
         Artist artist = seed.Artist("K.Flay");

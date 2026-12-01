@@ -692,6 +692,78 @@ public class LibraryScannerTests
     }
 
     [Test]
+    public async Task Scan_MoodTags_AreStoredByIdAndJoinedByTheirNormalizedNames()
+    {
+        await AudioAsync("One/01.flac", AudioFormat.Flac, new TestTags { Title = "First", Mood = "Feel-Good" });
+        await AudioAsync("Two/02.mp3", tags: new TestTags { Title = "Second", Mood = " feel good " });
+        await AudioAsync("Two/03.flac", AudioFormat.Flac, new TestTags { Title = "Third", Mood = "Calm" });
+        await AudioAsync("Two/04.mp3", tags: new TestTags { Title = "Fourth" });
+
+        await ScanAsync();
+
+        await using (WaveMpDbContext db = _database.CreateDbContext())
+        {
+            List<Track> tracks = await db.Tracks.Include(track => track.Mood).ToListAsync();
+            Track first = tracks.Single(track => track.Title == "First");
+            tracks.Single(track => track.Title == "Second").MoodId.Should().Be(first.MoodId);
+            (first.Mood!.Name, first.Mood.NormalizedName).Should().Be(("Feel-Good", "feelgood"));
+            tracks.Single(track => track.Title == "Third").Mood!.Name.Should().Be("Calm");
+            tracks.Single(track => track.Title == "Fourth").MoodId.Should().BeNull();
+            (await db.Moods.CountAsync()).Should().Be(2);
+            (await db.MediaFiles.SingleAsync(file => file.RelativePath == "Two/02.mp3")).Tags.Mood
+                .Should().Be("feel good");
+        }
+
+        // A song that loses its mood tag loses its mood; a mood without songs goes, the other one stays.
+        await ChangeAudioAsync("Two/03.flac", new TestTags { Title = "Third" });
+        await ScanAsync();
+
+        await using WaveMpDbContext after = _database.CreateDbContext();
+        (await after.Tracks.SingleAsync(track => track.Title == "Third")).MoodId.Should().BeNull();
+        (await after.Moods.Select(mood => mood.Name).ToListAsync()).Should().Equal("Feel-Good");
+    }
+
+    [Test]
+    public async Task Rescan_FilesReadBeforeTheMood_GetTheirMoodAndKeepTheSongsWithTheirData()
+    {
+        await AudioAsync("Album/01.mp3", tags: new TestTags { Title = "One", Album = "Album", Mood = "Happy" });
+        await AudioAsync("Other/02.flac", AudioFormat.Flac, new TestTags { Title = "Two", Album = "Other" });
+        await ScanAsync();
+        (User user, Guid trackId) = await GiveSimpleSongDataAsync("Album");
+        Dictionary<string, Guid> ids;
+
+        // The library as the migration to the moods leaves it: files read by the previous version, no moods.
+        await using (WaveMpDbContext db = _database.CreateDbContext())
+        {
+            await db.MediaFiles.ExecuteUpdateAsync(setters => setters
+                .SetProperty(file => file.MetadataVersion, 4)
+                .SetProperty(file => file.Tags.Mood, (string?)null));
+            await db.Tracks.ExecuteUpdateAsync(setters => setters.SetProperty(track => track.MoodId, (Guid?)null));
+            await db.Moods.ExecuteDeleteAsync();
+            ids = await db.Tracks.ToDictionaryAsync(track => track.Title, track => track.Id);
+        }
+
+        ScanResult result = await ScanAsync();
+
+        result.Statistics.FilesUpdated.Should().Be(2);
+        result.Statistics.TracksAdded.Should().Be(0);
+        await using WaveMpDbContext after = _database.CreateDbContext();
+        List<Track> tracks = await after.Tracks.Include(track => track.Mood).ToListAsync();
+        tracks.ToDictionary(track => track.Title, track => track.Id).Should().BeEquivalentTo(ids);
+        tracks.Single(track => track.Title == "One").Mood!.Name.Should().Be("Happy");
+        tracks.Single(track => track.Title == "Two").MoodId.Should().BeNull();
+        (await after.MediaFiles.Select(file => file.MetadataVersion).Distinct().ToListAsync())
+            .Should().Equal(ScannerVersions.AudioMetadata);
+        (await after.Favorites.CountAsync(favorite => favorite.UserId == user.Id && favorite.TrackId == trackId))
+            .Should().Be(1);
+        (await after.TrackRatings.CountAsync(rating => rating.UserId == user.Id && rating.TrackId == trackId))
+            .Should().Be(1);
+        (await after.PlayHistory.CountAsync(play => play.UserId == user.Id && play.TrackId == trackId))
+            .Should().Be(1);
+        (await after.PlaylistEntries.CountAsync(entry => entry.TrackId == trackId)).Should().Be(1);
+    }
+
+    [Test]
     public async Task Scan_SameArtistAndAlbumInSeveralFolders_IsOneAlbumAndFoldersDoNotDefineAlbums()
     {
         await AudioAsync("One/01.mp3", tags: new TestTags { Title = "A", Artist = "K.Flay", Album = "2 Weak" });

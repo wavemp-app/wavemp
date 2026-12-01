@@ -18,6 +18,7 @@ public sealed class LibrarySeed
 
     private readonly List<object> _entities = [];
     private readonly Dictionary<string, Genre> _genres = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Mood> _moods = new(StringComparer.Ordinal);
     private int _counter;
 
     public Artist Artist(string name, DateTimeOffset? firstSeenAt = null)
@@ -79,7 +80,8 @@ public sealed class LibrarySeed
         DateTimeOffset? firstSeenAt = null,
         MediaSource? source = null,
         IReadOnlyList<Artist>? moreArtists = null,
-        IReadOnlyList<Artist>? featuring = null)
+        IReadOnlyList<Artist>? featuring = null,
+        string? mood = null)
     {
         string baseName = $"{++_counter:D4} {title}";
         var trackId = Guid.CreateVersion7();
@@ -112,6 +114,7 @@ public sealed class LibrarySeed
             DiscNumber = disc,
             Year = year,
             GenreId = GenreOf(genre)?.Id,
+            MoodId = MoodOf(mood)?.Id,
             Duration = duration,
             HasAudio = hasAudio,
             HasVideo = hasVideo,
@@ -141,6 +144,26 @@ public sealed class LibrarySeed
         }
 
         return genre;
+    }
+
+    /// <summary>
+    /// The mood of a name, one per normalized name (see <see cref="NameKeys"/>), spelled as first named.
+    /// </summary>
+    public Mood? MoodOf(string? name)
+    {
+        if (NameKeys.Of(name) is not { } key)
+        {
+            return null;
+        }
+
+        if (!_moods.TryGetValue(key, out Mood? mood))
+        {
+            mood = new Mood { Id = Guid.CreateVersion7(), Name = name!, NormalizedName = key };
+            _moods[key] = mood;
+            _entities.Add(mood);
+        }
+
+        return mood;
     }
 
     /// <summary>
@@ -395,11 +418,27 @@ public sealed class LibrarySeed
     }
 
     /// <summary>
-    /// Adds everything built so far to the database. A genre whose normalized name is stored already, e.g. by an
-    /// earlier seed, is not added again; the tracks get the stored one.
+    /// Adds everything built so far to the database. A genre or mood whose normalized name is stored already, e.g. by
+    /// an earlier seed, is not added again; the tracks get the stored one.
     /// </summary>
     public async Task SaveAsync(WaveMpDbContext dbContext)
     {
+        string[] moodKeys = [.. _entities.OfType<Mood>().Select(mood => mood.NormalizedName)];
+        Dictionary<string, Guid> storedMoods = moodKeys.Length == 0
+            ? []
+            : await dbContext.Moods.AsNoTracking()
+                .Where(mood => moodKeys.Contains(mood.NormalizedName))
+                .ToDictionaryAsync(mood => mood.NormalizedName, mood => mood.Id, StringComparer.Ordinal);
+        foreach (Mood mood in _entities.OfType<Mood>().Where(mood => storedMoods.ContainsKey(mood.NormalizedName)))
+        {
+            foreach (Track track in _entities.OfType<Track>().Where(track => track.MoodId == mood.Id))
+            {
+                track.MoodId = storedMoods[mood.NormalizedName];
+            }
+        }
+
+        _entities.RemoveAll(entity => entity is Mood mood && storedMoods.ContainsKey(mood.NormalizedName));
+
         string[] keys = [.. _entities.OfType<Genre>().Select(genre => genre.NormalizedName)];
         Dictionary<string, Guid> stored = keys.Length == 0
             ? []

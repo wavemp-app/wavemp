@@ -37,6 +37,7 @@ public sealed class LibraryWriter(
     ISettingsSnapshot<OrganizingSettings> organizing)
 {
     private const int GenreMaxLength = 128;
+    private const int MoodMaxLength = 128;
 
     /// <summary>
     /// Updates the files of a changed folder of a source with the metadata read for its new and changed files, and its
@@ -414,6 +415,7 @@ public sealed class LibraryWriter(
                 cancellationToken);
             Guid? albumId = await GetAlbumIdAsync(processed.Album, cache, now, cancellationToken);
             Guid? genreId = await GetGenreIdAsync(processed.Metadata.Genre, cache, cancellationToken);
+            Guid? moodId = await GetMoodIdAsync(processed.Metadata.Mood, cache, cancellationToken);
 
             if (!tracks.Remove(processed.Group.NormalizedBaseName, out Track? track))
             {
@@ -433,7 +435,7 @@ public sealed class LibraryWriter(
                 };
                 library.Add(track);
                 added++;
-                Update(track, processed, artists, albumId, genreId);
+                Update(track, processed, artists, albumId, genreId, moodId);
             }
             else
             {
@@ -443,7 +445,7 @@ public sealed class LibraryWriter(
                     previousAlbumId,
                     [.. artists.Select(artist => artist.ArtistId)],
                     albumId));
-                if (Update(track, processed, artists, albumId, genreId) | adopted.Contains(track.Id))
+                if (Update(track, processed, artists, albumId, genreId, moodId) | adopted.Contains(track.Id))
                 {
                     track.UpdatedAt = now;
                     updated++;
@@ -587,7 +589,8 @@ public sealed class LibraryWriter(
         ProcessedTrack processed,
         IReadOnlyList<ArtistCreditId> artists,
         Guid? albumId,
-        Guid? genreId)
+        Guid? genreId,
+        Guid? moodId)
     {
         ResolvedTrackMetadata metadata = processed.Metadata;
         Guid? artistId = artists.Count > 0 ? artists[0].ArtistId : null;
@@ -605,6 +608,7 @@ public sealed class LibraryWriter(
             || track.DiscNumber != metadata.DiscNumber
             || track.Year != metadata.Year
             || track.GenreId != genreId
+            || track.MoodId != moodId
             || track.Duration != processed.Duration
             || track.HasAudio != hasAudio
             || track.HasVideo != hasVideo;
@@ -618,6 +622,7 @@ public sealed class LibraryWriter(
         track.DiscNumber = metadata.DiscNumber;
         track.Year = metadata.Year;
         track.GenreId = genreId;
+        track.MoodId = moodId;
         track.Duration = processed.Duration;
         track.HasAudio = hasAudio;
         track.HasVideo = hasVideo;
@@ -928,6 +933,44 @@ public sealed class LibraryWriter(
     }
 
     /// <summary>
+    /// The mood of a name: the mood with the same normalized name (see <see cref="NameKeys"/>), otherwise a new one.
+    /// The name of an existing mood stays as it is.
+    /// </summary>
+    private async Task<Guid?> GetMoodIdAsync(string? name, EntityCache cache, CancellationToken cancellationToken)
+    {
+        string? displayName = MetadataText.Normalize(name);
+        if (displayName is { Length: > MoodMaxLength })
+        {
+            displayName = displayName[..MoodMaxLength].TrimEnd();
+        }
+
+        if (displayName is null || NameKeys.Of(displayName) is not { } key)
+        {
+            return null;
+        }
+
+        if (cache.Moods.TryGetValue(key, out Guid id))
+        {
+            return id;
+        }
+
+        Mood? mood = await library.FindMoodAsync(key, cancellationToken);
+        if (mood is null)
+        {
+            mood = new Mood
+            {
+                Id = Guid.CreateVersion7(),
+                Name = displayName,
+                NormalizedName = key,
+            };
+            library.Add(mood);
+        }
+
+        cache.Moods[key] = mood.Id;
+        return mood.Id;
+    }
+
+    /// <summary>
     /// An existing album follows the folder written last: the spelling of its title (the key, and so the album, stays
     /// the same) and its year, unless the folder names none. Returns whether anything changed. Artists keep their
     /// first spelling, so their names do not change from folder to folder.
@@ -1055,6 +1098,7 @@ public sealed class LibraryWriter(
             Genre = tags.Genre is { Length: > GenreMaxLength } genre ? genre[..GenreMaxLength] : tags.Genre,
             Genres = tags.Genres,
             Composer = tags.Composer,
+            Mood = tags.Mood is { Length: > MoodMaxLength } mood ? mood[..MoodMaxLength] : tags.Mood,
             ReplayGainTrackGain = tags.ReplayGainTrackGain,
             ReplayGainTrackPeak = tags.ReplayGainTrackPeak,
             ReplayGainAlbumGain = tags.ReplayGainAlbumGain,
@@ -1107,5 +1151,7 @@ public sealed class LibraryWriter(
         public Dictionary<Guid, Guid> MusicBrainzArtists { get; } = [];
 
         public Dictionary<string, Guid> Genres { get; } = new(StringComparer.Ordinal);
+
+        public Dictionary<string, Guid> Moods { get; } = new(StringComparer.Ordinal);
     }
 }

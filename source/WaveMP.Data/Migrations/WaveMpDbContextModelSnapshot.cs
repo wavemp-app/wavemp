@@ -1019,6 +1019,11 @@ namespace WaveMP.Data.Migrations
                                 .HasColumnType("boolean")
                                 .HasColumnName("tags_is_compilation");
 
+                            b1.Property<string>("Mood")
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("tags_mood");
+
                             b1.Property<string>("MusicBrainzAlbumArtistId")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)")
@@ -1215,6 +1220,34 @@ namespace WaveMP.Data.Migrations
                         .HasDatabaseName("ix_media_sources_normalized_name");
 
                     b.ToTable("media_sources", (string)null);
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.Mood", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("normalized_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_moods");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_moods_normalized_name");
+
+                    b.ToTable("moods", (string)null);
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.OnlineCover", b =>
@@ -2328,6 +2361,11 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("media_file_id");
 
+                    b.PrimitiveCollection<string[]>("Moods")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("moods");
+
                     b.PrimitiveCollection<string[]>("Performers")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -2430,6 +2468,10 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("metadata_source");
 
+                    b.Property<Guid?>("MoodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("mood_id");
+
                     b.Property<string>("NormalizedBaseName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -2493,6 +2535,9 @@ namespace WaveMP.Data.Migrations
 
                     b.HasIndex("GenreId")
                         .HasDatabaseName("ix_tracks_genre_id");
+
+                    b.HasIndex("MoodId")
+                        .HasDatabaseName("ix_tracks_mood_id");
 
                     b.HasIndex("ReviewedAt")
                         .HasDatabaseName("ix_tracks_reviewed_at");
@@ -3469,6 +3514,12 @@ namespace WaveMP.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_tracks_genres_genre_id");
 
+                    b.HasOne("WaveMP.Data.Entities.Mood", "Mood")
+                        .WithMany()
+                        .HasForeignKey("MoodId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_tracks_moods_mood_id");
+
                     b.HasOne("WaveMP.Data.Entities.User", "ReviewedBy")
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
@@ -3487,6 +3538,8 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Artist");
 
                     b.Navigation("Genre");
+
+                    b.Navigation("Mood");
 
                     b.Navigation("ReviewedBy");
 

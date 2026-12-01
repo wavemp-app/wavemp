@@ -38,6 +38,22 @@ public class TrackMetadataResolverTests
     }
 
     [Test]
+    public void Resolve_MoodOfTheTags_IsTheMoodOfTheTrackAndTakesPartInTheComparison()
+    {
+        PathMetadata path = PathMetadataParser.Parse(["Artist", "Album"], "01 - Title");
+
+        ResolvedTrackMetadata withMood = TrackMetadataResolver.Resolve(
+            new MediaTags { Title = "Title", Mood = "Happy" },
+            path);
+        ResolvedTrackMetadata withoutMood = TrackMetadataResolver.Resolve(new MediaTags { Title = "Title" }, path);
+
+        withMood.Mood.Should().Be("Happy");
+        withoutMood.Mood.Should().BeNull();
+        withMood.Should().NotBe(withoutMood);
+        withMood.Should().Be(withoutMood with { Mood = "Happy" });
+    }
+
+    [Test]
     public void Resolve_WithIncompleteTags_TakesTheMissingFieldsFromThePath()
     {
         MediaTags tags = new() { Title = "Tagged Title", Artist = "Artist" };

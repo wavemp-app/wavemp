@@ -30,6 +30,7 @@ internal sealed class TrackMetadataEditor(
     ILogger<TrackMetadataEditor> logger) : ITrackMetadataEditor
 {
     private const int GenreMaxLength = 128;
+    private const int MoodMaxLength = 128;
 
     public async Task<TrackMetadata?> GetAsync(Guid trackId, CancellationToken cancellationToken = default)
     {
@@ -65,7 +66,8 @@ internal sealed class TrackMetadataEditor(
             tags?.Genre ?? row.Genre,
             artists,
             albumArtists,
-            tags?.ArtistValues.Count > 0);
+            tags?.ArtistValues.Count > 0,
+            tags?.Mood ?? row.Mood);
     }
 
     public async Task<TrackMetadataResult> UpdateAsync(
@@ -123,6 +125,11 @@ internal sealed class TrackMetadataEditor(
             {
                 await repository.RenameGenreAsync(genreKey, genre, CancellationToken.None);
             }
+
+            if (normalized.Mood?.Value is { } mood && NameKeys.Of(mood) is { } moodKey)
+            {
+                await repository.RenameMoodAsync(moodKey, mood, CancellationToken.None);
+            }
         }
 
         TrackMetadata? metadata = await GetAsync(trackId, CancellationToken.None);
@@ -132,9 +139,9 @@ internal sealed class TrackMetadataEditor(
     }
 
     /// <summary>
-    /// The changes as the scan would store them: texts normalized (an empty text removes the field), the genre cut to
-    /// the length of the library, numbers below 1 removed. Lists of artists lose empty names and names that repeat an
-    /// earlier one apart from case, accents and punctuation (see <see cref="NameKeys"/>).
+    /// The changes as the scan would store them: texts normalized (an empty text removes the field), the genre and the
+    /// mood cut to the length of the library, numbers below 1 removed. Lists of artists lose empty names and names that
+    /// repeat an earlier one apart from case, accents and punctuation (see <see cref="NameKeys"/>).
     /// </summary>
     internal static TagChanges Normalize(TagChanges changes)
     {
@@ -161,6 +168,7 @@ internal sealed class TrackMetadataEditor(
             TrackNumber = Number(changes.TrackNumber),
             DiscNumber = Number(changes.DiscNumber),
             Genre = Text(changes.Genre, GenreMaxLength),
+            Mood = Text(changes.Mood, MoodMaxLength),
         };
     }
 
