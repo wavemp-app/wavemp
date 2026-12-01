@@ -49,6 +49,7 @@ test.describe('on the desktop', () => {
             .toEqual([
                 'play',
                 'shuffle',
+                'start-radio',
                 'add-to-queue',
                 'add-to-playlist',
                 'favorite',
@@ -82,7 +83,7 @@ test.describe('on the desktop', () => {
 
         await row.press('ContextMenu')
         await expect(menuEntry(page, 'play')).toBeFocused()
-        for (let step = 0; step < 6; step++) {
+        for (let step = 0; step < 7; step++) {
             await page.keyboard.press('ArrowDown')
         }
         const rate = menuEntry(page, 'rate')
