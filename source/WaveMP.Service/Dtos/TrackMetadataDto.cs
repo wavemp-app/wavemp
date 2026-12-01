@@ -56,4 +56,9 @@ public sealed class TrackMetadataDto
     public int? DiscNumber { get; init; }
 
     public string? Genre { get; init; }
+
+    /// <summary>
+    /// Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD).
+    /// </summary>
+    public string? Mood { get; init; }
 }

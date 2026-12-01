@@ -23,6 +23,11 @@ public static class LibraryLimits
     /// </summary>
     public const int GenreMaxLength = 128;
 
+    /// <summary>
+    /// Longest mood of the filter, as long as a stored mood.
+    /// </summary>
+    public const int MoodMaxLength = 128;
+
     public const int MinYear = 1;
 
     public const int MaxYear = 9999;

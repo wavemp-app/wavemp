@@ -29,6 +29,7 @@ public static class TrackMetadataMappingExtensions
             TrackNumber = metadata.TrackNumber,
             DiscNumber = metadata.DiscNumber,
             Genre = metadata.Genre,
+            Mood = metadata.Mood,
         };
     }
 
@@ -68,6 +69,7 @@ public static class TrackMetadataMappingExtensions
             TrackNumber = request.HasTrackNumber ? new TagChange<int?>(request.TrackNumber) : null,
             DiscNumber = request.HasDiscNumber ? new TagChange<int?>(request.DiscNumber) : null,
             Genre = request.HasGenre ? new TagChange<string?>(request.Genre) : null,
+            Mood = request.HasMood ? new TagChange<string?>(request.Mood) : null,
         };
     }
 }

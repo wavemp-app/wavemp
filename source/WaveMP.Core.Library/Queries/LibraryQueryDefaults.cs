@@ -44,6 +44,11 @@ public static class LibraryQueryDefaults
         return sort ?? GenreSortField.Name;
     }
 
+    public static MoodSortField MoodSort(MoodSortField? sort)
+    {
+        return sort ?? MoodSortField.Name;
+    }
+
     public static MediaFileSortField FileSort(MediaFileSortField? sort)
     {
         return sort ?? MediaFileSortField.Kind;
@@ -68,6 +73,11 @@ public static class LibraryQueryDefaults
     public static SortDirection Direction(GenreSortField sort, SortDirection? direction)
     {
         return direction ?? Descending(sort == GenreSortField.TrackCount);
+    }
+
+    public static SortDirection Direction(MoodSortField sort, SortDirection? direction)
+    {
+        return direction ?? Descending(sort == MoodSortField.TrackCount);
     }
 
     /// <summary>

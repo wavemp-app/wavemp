@@ -22,6 +22,7 @@ namespace WaveMP.Core.Library.Tracks;
 /// and the sort key <see cref="TrackSortField.Rating"/> refer.</param>
 /// <param name="MyMusic">Only tracks of the "my music" of the profile; ignored without a profile.</param>
 /// <param name="SourceId">Only tracks of this media source.</param>
+/// <param name="Mood">Only tracks of this mood; empty texts filter nothing.</param>
 public sealed record TrackListRequest(
     int Offset,
     int Limit,
@@ -36,4 +37,5 @@ public sealed record TrackListRequest(
     bool? HasVideo = null,
     Guid? UserId = null,
     bool MyMusic = false,
-    Guid? SourceId = null);
+    Guid? SourceId = null,
+    string? Mood = null);

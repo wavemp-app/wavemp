@@ -8,8 +8,8 @@ using WaveMP.Data.Repositories;
 namespace WaveMP.Core.Library.Queries;
 
 /// <summary>
-/// Turns the requests of the clients into queries of the repositories: cleans search text and genre and applies the
-/// defaults of <see cref="LibraryQueryDefaults"/>.
+/// Turns the requests of the clients into queries of the repositories: cleans search text, genre and mood and applies
+/// the defaults of <see cref="LibraryQueryDefaults"/>.
 /// </summary>
 internal static class LibraryQueries
 {
@@ -70,7 +70,8 @@ internal static class LibraryQueries
             request.HasVideo,
             request.UserId,
             IsMyMusic(request.UserId, request.MyMusic),
-            SourceId: request.SourceId);
+            SourceId: request.SourceId,
+            Mood: MetadataText.Normalize(request.Mood));
     }
 
     public static GenreListQuery ToQuery(GenreListRequest request)
@@ -82,6 +83,19 @@ internal static class LibraryQueries
             sort,
             LibraryQueryDefaults.Direction(sort, request.Direction),
             SearchText.Normalize(request.Search),
+            request.UserId,
+            IsMyMusic(request.UserId, request.MyMusic),
+            request.SourceId);
+    }
+
+    public static MoodListQuery ToQuery(MoodListRequest request)
+    {
+        MoodSortField sort = LibraryQueryDefaults.MoodSort(request.Sort);
+        return new MoodListQuery(
+            request.Offset,
+            request.Limit,
+            sort,
+            LibraryQueryDefaults.Direction(sort, request.Direction),
             request.UserId,
             IsMyMusic(request.UserId, request.MyMusic),
             request.SourceId);

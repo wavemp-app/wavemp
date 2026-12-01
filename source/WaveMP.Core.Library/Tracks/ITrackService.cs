@@ -34,5 +34,7 @@ public interface ITrackService
 
     Task<Page<GenreRow>> ListGenresAsync(GenreListRequest request, CancellationToken cancellationToken = default);
 
+    Task<Page<MoodRow>> ListMoodsAsync(MoodListRequest request, CancellationToken cancellationToken = default);
+
     Task<Page<YearRow>> ListYearsAsync(YearListRequest request, CancellationToken cancellationToken = default);
 }

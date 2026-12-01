@@ -63,6 +63,7 @@ public class TrackMetadataApiTests
         await AudioAsync("Unlocked.mp3", new TestTags { Title = "Unlocked" });
         await AudioAsync("Keep.mp3", new TestTags { Title = "Keep", Artist = "Keeper", Genre = "Pop" });
         await AudioAsync("Genre.mp3", new TestTags { Title = "Genre Song", Genre = "Pop" });
+        await AudioAsync("Mood.mp3", new TestTags { Title = "Mood Song", Genre = "Pop", Mood = "Sad" });
         await AudioAsync("Empty.mp3", new TestTags { Title = "Empty" });
         await AudioAsync("Loose.mp3", null);
         await AudioAsync("Duet.mp3", new TestTags { Title = "Duet", Artist = "Bob Sinclar & K.Flay" });
@@ -331,6 +332,37 @@ public class TrackMetadataApiTests
     }
 
     [Test]
+    public async Task UpdateTrackMetadata_Mood_WritesTheFileBacksUpTheOldMoodAndTheListsFollow()
+    {
+        Guid trackId = Track("Mood Song").Id;
+        (await GetMetadataAsync("Mood Song")).Mood.Should().Be("Sad");
+
+        HttpResponseMessage response = await PatchAsync("Mood Song", """{ "mood": " Feel-Good " }""");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadFromJsonAsync<TrackMetadataDto>(HttpClientExtensions.JsonOptions))!.Mood
+            .Should().Be("Feel-Good");
+        (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{trackId}")).Mood.Should().Be("Feel-Good");
+        PageDto<MoodDto> moods = await _admin.GetJsonAsync<PageDto<MoodDto>>("/api/v1/moods");
+        moods.Items.Select(mood => mood.Name).Should().Contain("Feel-Good").And.NotContain("Sad");
+        using (var file = TagLib.File.Create(_media.Combine("Mood.mp3")))
+        {
+            var tag = (TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2, false);
+            TagLib.Id3v2.TextInformationFrame.Get(tag, "TMOO", false)!.Text.Should().Equal("Feel-Good");
+            file.Tag.FirstGenre.Should().Be("Pop");
+        }
+
+        (await BackupsOfAsync("Mood.mp3")).Should().ContainSingle().Which.Moods.Should().Equal("Sad");
+
+        HttpResponseMessage removed = await PatchAsync("Mood Song", """{ "mood": null }""");
+
+        removed.StatusCode.Should().Be(HttpStatusCode.OK, await removed.Content.ReadAsStringAsync());
+        (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{trackId}")).Mood.Should().BeNull();
+        (await BackupsOfAsync("Mood.mp3")).Select(backup => backup.Moods)
+            .Should().BeEquivalentTo([new[] { "Sad" }, ["Feel-Good"]], options => options.WithStrictOrdering());
+    }
+
+    [Test]
     public async Task UpdateTrackMetadata_EmptyObject_ReturnsTheMetadataWithoutWriting()
     {
         DateTime modified = File.GetLastWriteTimeUtc(_media.Combine("Empty.mp3"));
@@ -361,12 +393,18 @@ public class TrackMetadataApiTests
     [Test]
     public async Task UpdateTrackMetadata_TooLongTexts_ReturnsAValidationProblem()
     {
-        string body = $$"""{ "title": "{{new string('t', 513)}}", "genre": "{{new string('g', 129)}}" }""";
+        string body = $$"""
+            {
+              "title": "{{new string('t', 513)}}",
+              "genre": "{{new string('g', 129)}}",
+              "mood": "{{new string('m', 129)}}"
+            }
+            """;
 
         HttpResponseMessage response = await PatchAsync("Empty", body);
 
         IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
-        errors.Select(error => error.Field).Should().BeEquivalentTo("title", "genre");
+        errors.Select(error => error.Field).Should().BeEquivalentTo("title", "genre", "mood");
     }
 
     [Test]
@@ -440,6 +478,7 @@ public class TrackMetadataApiTests
                 "trackNumber",
                 "discNumber",
                 "genre",
+                "mood",
                 "artists",
                 "albumArtists");
     }

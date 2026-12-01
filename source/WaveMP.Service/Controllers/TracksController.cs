@@ -48,6 +48,8 @@ public sealed class TracksController(
     /// <param name="artistId">Only tracks of this artist or on albums of this album artist.</param>
     /// <param name="albumId">Only tracks of this album.</param>
     /// <param name="genre">Only tracks of this genre, without regard to case.</param>
+    /// <param name="mood">Only tracks of this mood (see ListMoods), without regard to case, diacritics, spaces and
+    /// punctuation.</param>
     /// <param name="year">Only tracks of this year.</param>
     /// <param name="hasAudio">Only tracks with (true) or without (false) an audio file.</param>
     /// <param name="hasVideo">Only tracks with (true) or without (false) a video file.</param>
@@ -69,6 +71,7 @@ public sealed class TracksController(
         [FromQuery] Guid? artistId = null,
         [FromQuery] Guid? albumId = null,
         [FromQuery, StringLength(LibraryLimits.GenreMaxLength)] string? genre = null,
+        [FromQuery, StringLength(LibraryLimits.MoodMaxLength)] string? mood = null,
         [FromQuery, Range(LibraryLimits.MinYear, LibraryLimits.MaxYear)] int? year = null,
         [FromQuery] bool? hasAudio = null,
         [FromQuery] bool? hasVideo = null,
@@ -97,7 +100,8 @@ public sealed class TracksController(
             hasVideo,
             User.GetUserId(),
             myMusic,
-            sourceId);
+            sourceId,
+            mood);
         Page<TrackRow> page = await tracks.ListAsync(request, cancellationToken);
         return Ok(page.ToDto(track => track.ToDto()));
     }
@@ -116,6 +120,8 @@ public sealed class TracksController(
     /// <param name="artistId">Only tracks of this artist or on albums of this album artist.</param>
     /// <param name="albumId">Only tracks of this album.</param>
     /// <param name="genre">Only tracks of this genre, without regard to case.</param>
+    /// <param name="mood">Only tracks of this mood (see ListMoods), without regard to case, diacritics, spaces and
+    /// punctuation.</param>
     /// <param name="year">Only tracks of this year.</param>
     /// <param name="hasAudio">Only tracks with (true) or without (false) an audio file.</param>
     /// <param name="hasVideo">Only tracks with (true) or without (false) a video file.</param>
@@ -136,6 +142,7 @@ public sealed class TracksController(
         [FromQuery] Guid? artistId = null,
         [FromQuery] Guid? albumId = null,
         [FromQuery, StringLength(LibraryLimits.GenreMaxLength)] string? genre = null,
+        [FromQuery, StringLength(LibraryLimits.MoodMaxLength)] string? mood = null,
         [FromQuery, Range(LibraryLimits.MinYear, LibraryLimits.MaxYear)] int? year = null,
         [FromQuery] bool? hasAudio = null,
         [FromQuery] bool? hasVideo = null,
@@ -164,7 +171,8 @@ public sealed class TracksController(
             hasVideo,
             User.GetUserId(),
             myMusic,
-            sourceId);
+            sourceId,
+            mood);
         Page<ListGroup> page = await groups.ListTrackGroupsAsync(request, cancellationToken);
         return Ok(page.ToDto(group => group.ToDto()));
     }

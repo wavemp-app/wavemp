@@ -112,6 +112,42 @@ public class TrackServiceTests
     }
 
     [Test]
+    public async Task ListAsync_WithMood_CleansTheMoodAndIgnoresAnEmptyOne()
+    {
+        await _service.ListAsync(new TrackListRequest(0, 50, Mood: "  Feel   Good "));
+        await _service.ListAsync(new TrackListRequest(0, 60, Mood: "   "));
+
+        await _tracks.Received(1).ListAsync(
+            new TrackListQuery(0, 50, TrackSortField.AlbumArtist, SortDirection.Asc, Mood: "Feel Good"),
+            Arg.Any<CancellationToken>());
+        await _tracks.Received(1).ListAsync(
+            new TrackListQuery(0, 60, TrackSortField.AlbumArtist, SortDirection.Asc),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ListMoodsAsync_Always_AppliesTheDefaultsAndPassesTheFilters()
+    {
+        var userId = Guid.NewGuid();
+        var sourceId = Guid.NewGuid();
+
+        await _service.ListMoodsAsync(new MoodListRequest(0, 12, MoodSortField.TrackCount));
+        await _service.ListMoodsAsync(new MoodListRequest(5, 10, UserId: userId, MyMusic: true, SourceId: sourceId));
+        await _service.ListMoodsAsync(new MoodListRequest(0, 10, MyMusic: true));
+
+        await _tracks.Received(1).ListMoodsAsync(
+            new MoodListQuery(0, 12, MoodSortField.TrackCount, SortDirection.Desc),
+            Arg.Any<CancellationToken>());
+        await _tracks.Received(1).ListMoodsAsync(
+            new MoodListQuery(5, 10, MoodSortField.Name, SortDirection.Asc, userId, true, sourceId),
+            Arg.Any<CancellationToken>());
+        // "My music" needs a profile.
+        await _tracks.Received(1).ListMoodsAsync(
+            new MoodListQuery(0, 10, MoodSortField.Name, SortDirection.Asc),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task ListGenresAndYears_WithSource_PassTheSource()
     {
         var sourceId = Guid.NewGuid();

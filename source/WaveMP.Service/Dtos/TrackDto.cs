@@ -36,6 +36,11 @@ public sealed class TrackDto
     public string? Genre { get; init; }
 
     /// <summary>
+    /// Mood of the track (see ListMoods), from the mood tag of its file.
+    /// </summary>
+    public string? Mood { get; init; }
+
+    /// <summary>
     /// Duration in milliseconds: of the audio file, otherwise of the video file.
     /// </summary>
     public long? DurationMilliseconds { get; init; }

@@ -7302,6 +7302,112 @@
         ]
       }
     },
+    "/api/v1/moods": {
+      "get": {
+        "tags": [
+          "Moods"
+        ],
+        "summary": "Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods.",
+        "operationId": "ListMoods",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of moods to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of moods of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; Name by default.",
+            "schema": {
+              "$ref": "#/components/schemas/MoodSort"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Sort direction; descending by default for TrackCount, otherwise ascending.",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
+            }
+          },
+          {
+            "name": "myMusic",
+            "in": "query",
+            "description": "Only moods of the \"my music\" of the current profile, counted over these tracks.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "query",
+            "description": "Only moods of the tracks of this media source, counted over these tracks. Combines with `myMusic`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of moods.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/avatar": {
       "put": {
         "tags": [
@@ -16514,6 +16620,16 @@
             }
           },
           {
+            "name": "mood",
+            "in": "query",
+            "description": "Only tracks of this mood (see ListMoods), without regard to case, diacritics, spaces and punctuation.",
+            "schema": {
+              "maxLength": 128,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
             "name": "year",
             "in": "query",
             "description": "Only tracks of this year.",
@@ -16678,6 +16794,16 @@
             "name": "genre",
             "in": "query",
             "description": "Only tracks of this genre, without regard to case.",
+            "schema": {
+              "maxLength": 128,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "mood",
+            "in": "query",
+            "description": "Only tracks of this mood (see ListMoods), without regard to case, diacritics, spaces and punctuation.",
             "schema": {
               "maxLength": 128,
               "minLength": 0,
@@ -23762,6 +23888,76 @@
         "type": "string",
         "description": "A field of the tags that the review inbox checks; a track lists those its file lacks."
       },
+      "Mood": {
+        "required": [
+          "id",
+          "name",
+          "trackCount",
+          "albumCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the mood as first found in the tracks; use it as mood filter of the track list."
+          },
+          "trackCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "albumCount": {
+            "type": "integer",
+            "description": "Albums with tracks of the mood.",
+            "format": "int32"
+          }
+        },
+        "description": "A mood of the tracks (e.g. \"Happy\" or \"Melancholic\"), read from the mood tag of their files; moods whose names differ only in case, diacritics, spaces or punctuation are one mood."
+      },
+      "MoodPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Mood"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "MoodSort": {
+        "enum": [
+          "Name",
+          "TrackCount"
+        ],
+        "type": "string"
+      },
       "MusicBrainzArtistMatch": {
         "required": [
           "musicBrainzArtistId",
@@ -28077,6 +28273,13 @@
               "string"
             ]
           },
+          "mood": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mood of the track (see ListMoods), from the mood tag of its file."
+          },
           "durationMilliseconds": {
             "type": [
               "null",
@@ -28350,6 +28553,13 @@
               "null",
               "string"
             ]
+          },
+          "mood": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD)."
           }
         },
         "description": "The metadata of a track as the metadata editor shows it: the values of the tags of its audio file; values the tags do not contain come from the library (e.g. derived from the folder and file name)."
@@ -30010,6 +30220,15 @@
             ],
             "description": "New genre; replaces all genres of the file."
           },
+          "mood": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New mood; replaces all moods of the file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD)."
+          },
           "artists": {
             "maxItems": 50,
             "type": [
@@ -31018,6 +31237,9 @@
     },
     {
       "name": "MediaSources"
+    },
+    {
+      "name": "Moods"
     },
     {
       "name": "MyAvatar"

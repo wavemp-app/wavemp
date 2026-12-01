@@ -67,6 +67,8 @@ public class LibraryQueryDefaultsTests
     {
         LibraryQueryDefaults.GenreSort(null).Should().Be(GenreSortField.Name);
         LibraryQueryDefaults.GenreSort(GenreSortField.TrackCount).Should().Be(GenreSortField.TrackCount);
+        LibraryQueryDefaults.MoodSort(null).Should().Be(MoodSortField.Name);
+        LibraryQueryDefaults.MoodSort(MoodSortField.TrackCount).Should().Be(MoodSortField.TrackCount);
         LibraryQueryDefaults.FileSort(null).Should().Be(MediaFileSortField.Kind);
         LibraryQueryDefaults.FileSort(MediaFileSortField.Size).Should().Be(MediaFileSortField.Size);
     }
@@ -96,6 +98,9 @@ public class LibraryQueryDefaultsTests
         LibraryQueryDefaults.Direction(GenreSortField.Name, null).Should().Be(SortDirection.Asc);
         LibraryQueryDefaults.Direction(GenreSortField.TrackCount, null).Should().Be(SortDirection.Desc);
         LibraryQueryDefaults.Direction(GenreSortField.TrackCount, SortDirection.Asc).Should().Be(SortDirection.Asc);
+        LibraryQueryDefaults.Direction(MoodSortField.Name, null).Should().Be(SortDirection.Asc);
+        LibraryQueryDefaults.Direction(MoodSortField.TrackCount, null).Should().Be(SortDirection.Desc);
+        LibraryQueryDefaults.Direction(MoodSortField.TrackCount, SortDirection.Asc).Should().Be(SortDirection.Asc);
         LibraryQueryDefaults.FileDirection(null).Should().Be(SortDirection.Asc);
         LibraryQueryDefaults.YearDirection(null).Should().Be(SortDirection.Desc);
         LibraryQueryDefaults.YearDirection(SortDirection.Asc).Should().Be(SortDirection.Asc);

@@ -63,6 +63,7 @@ public static class LibraryMappingExtensions
             DiscNumber = track.DiscNumber,
             Year = track.Year,
             Genre = track.Genre,
+            Mood = track.Mood,
             DurationMilliseconds = ToMilliseconds(track.Duration),
             HasAudio = track.HasAudio,
             HasVideo = track.HasVideo,
@@ -103,6 +104,17 @@ public static class LibraryMappingExtensions
             Issue = file.Issue?.ToDto(),
             FirstSeenAt = file.FirstSeenAt,
             ScannedAt = file.ScannedAt,
+        };
+    }
+
+    public static MoodDto ToDto(this MoodRow mood)
+    {
+        return new MoodDto
+        {
+            Id = mood.Id,
+            Name = mood.Name,
+            TrackCount = mood.TrackCount,
+            AlbumCount = mood.AlbumCount,
         };
     }
 
@@ -251,6 +263,16 @@ public static class LibraryMappingExtensions
         {
             GenreSortDto.Name => GenreSortField.Name,
             GenreSortDto.TrackCount => GenreSortField.TrackCount,
+            _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, "Unknown sort key."),
+        };
+    }
+
+    public static MoodSortField ToEntity(this MoodSortDto sort)
+    {
+        return sort switch
+        {
+            MoodSortDto.Name => MoodSortField.Name,
+            MoodSortDto.TrackCount => MoodSortField.TrackCount,
             _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, "Unknown sort key."),
         };
     }

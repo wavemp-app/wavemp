@@ -127,6 +127,20 @@ public sealed class UpdateTrackMetadataDto
     }
 
     /// <summary>
+    /// New mood; replaces all moods of the file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD).
+    /// </summary>
+    [StringLength(LibraryLimits.MoodMaxLength)]
+    public string? Mood
+    {
+        get;
+        init
+        {
+            field = value;
+            HasMood = true;
+        }
+    }
+
+    /// <summary>
     /// New artists in their order, each with its role; replaces all artists of the file. The file gets them as
     /// separate values where its format supports it (ARTISTS) and as a readable text in the artist field, e.g.
     /// "Bob Sinclar feat. K.Flay". An empty list removes the artists.
@@ -187,4 +201,7 @@ public sealed class UpdateTrackMetadataDto
 
     [JsonIgnore]
     public bool HasGenre { get; private set; }
+
+    [JsonIgnore]
+    public bool HasMood { get; private set; }
 }

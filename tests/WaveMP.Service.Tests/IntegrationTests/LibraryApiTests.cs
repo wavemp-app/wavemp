@@ -47,11 +47,11 @@ public class LibraryApiTests
         await TestMediaGenerator.CreateAudioAsync(
             _media.Combine("Alpha Band/First Album/01 - Opening.mp3"),
             AudioFormat.Mp3,
-            first with { Title = "Opening", Track = "1" });
+            first with { Title = "Opening", Track = "1", Mood = "Energetic" });
         await TestMediaGenerator.CreateAudioAsync(
             _media.Combine("Alpha Band/First Album/02 - Closing.flac"),
             AudioFormat.Flac,
-            first with { Title = "Closing", Track = "2" });
+            first with { Title = "Closing", Track = "2", Mood = "energetic!" });
         await TestMediaGenerator.CreateVideoAsync(
             _media.Combine("Alpha Band/First Album/02 - Closing.mkv"),
             VideoFormat.Mkv,
@@ -121,6 +121,7 @@ public class LibraryApiTests
         yield return new TestCaseData($"/api/v1/tracks/{id}/cover").SetArgDisplayNames("GetTrackCover");
         yield return new TestCaseData($"/api/v1/tracks/{id}/files").SetArgDisplayNames("ListTrackFiles");
         yield return new TestCaseData("/api/v1/genres").SetArgDisplayNames("ListGenres");
+        yield return new TestCaseData("/api/v1/moods").SetArgDisplayNames("ListMoods");
         yield return new TestCaseData("/api/v1/years").SetArgDisplayNames("ListYears");
         yield return new TestCaseData("/api/v1/search?q=band").SetArgDisplayNames("SearchLibrary");
     }
@@ -297,6 +298,41 @@ public class LibraryApiTests
             options => options.WithStrictOrdering().Excluding(genre => genre.Id));
         genres.Items.Should().OnlyContain(genre => genre.Id != Guid.Empty);
         years.Items.Select(year => year.Year).Should().Equal(2010, 2001);
+    }
+
+    [Test]
+    public async Task ListMoods_Always_GroupsTheTracksByTheNormalizedNameOfTheirMood()
+    {
+        PageDto<MoodDto> byName = await _user.GetJsonAsync<PageDto<MoodDto>>("/api/v1/moods");
+        PageDto<MoodDto> byCount = await _user.GetJsonAsync<PageDto<MoodDto>>(
+            "/api/v1/moods?sort=TrackCount&limit=12");
+        PageDto<MoodDto> mine = await _user.GetJsonAsync<PageDto<MoodDto>>("/api/v1/moods?myMusic=true");
+        HttpResponseMessage invalid = await _user.GetAsync("/api/v1/moods?sort=Mood");
+
+        byName.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Name = "Energetic", TrackCount = 2, AlbumCount = 1 });
+        byName.Items[0].Id.Should().NotBeEmpty();
+        byCount.Items.Select(mood => mood.Name).Should().Equal("Energetic");
+        mine.Items.Should().BeEmpty();
+        await invalid.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "request.invalid");
+    }
+
+    [Test]
+    public async Task ListTracks_MoodFilter_ReturnsTheSongsOfTheMoodWithTheirMood()
+    {
+        PageDto<TrackDto> energetic = await _user.GetJsonAsync<PageDto<TrackDto>>(
+            "/api/v1/tracks?mood=ENERGETIC&sort=Title");
+        PageDto<ListGroupDto> groups = await _user.GetJsonAsync<PageDto<ListGroupDto>>(
+            "/api/v1/tracks/groups?mood=Energetic");
+        PageDto<TrackDto> none = await _user.GetJsonAsync<PageDto<TrackDto>>("/api/v1/tracks?mood=Calm");
+        HttpResponseMessage tooLong = await _user.GetAsync("/api/v1/tracks?mood=" + new string('m', 129));
+
+        energetic.Items.Select(track => (track.Title, track.Mood))
+            .Should().Equal(("Closing", "Energetic"), ("Opening", "Energetic"));
+        groups.Items.Should().ContainSingle();
+        none.Items.Should().BeEmpty();
+        Ballad.Mood.Should().BeNull();
+        await tooLong.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "request.invalid");
     }
 
     [Test]

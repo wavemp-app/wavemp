@@ -45,6 +45,11 @@ internal sealed class TrackService(ITrackRepository tracks) : ITrackService
         return tracks.ListGenresAsync(LibraryQueries.ToQuery(request), cancellationToken);
     }
 
+    public Task<Page<MoodRow>> ListMoodsAsync(MoodListRequest request, CancellationToken cancellationToken = default)
+    {
+        return tracks.ListMoodsAsync(LibraryQueries.ToQuery(request), cancellationToken);
+    }
+
     public Task<Page<YearRow>> ListYearsAsync(YearListRequest request, CancellationToken cancellationToken = default)
     {
         return tracks.ListYearsAsync(LibraryQueries.ToQuery(request), cancellationToken);
