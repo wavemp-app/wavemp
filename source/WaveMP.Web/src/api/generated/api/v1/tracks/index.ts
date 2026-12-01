@@ -72,6 +72,10 @@ export interface TracksRequestBuilderGetQueryParameters {
      */
     limit?: number;
     /**
+     * Only tracks of this mood (see ListMoods), without regard to case, diacritics, spaces and punctuation.
+     */
+    mood?: string;
+    /**
      * Only tracks of the "my music" of the current profile: rated, marked as favorite (also through their album or artist) or in one of its playlists. Combines with all other filters.
      */
     myMusic?: boolean;
@@ -99,7 +103,7 @@ export interface TracksRequestBuilderGetQueryParameters {
 /**
  * Uri template for the request builder.
  */
-export const TracksRequestBuilderUriTemplate = "{+baseurl}/api/v1/tracks{?albumId*,artistId*,direction*,genre*,hasAudio*,hasVideo*,limit*,myMusic*,offset*,q*,sort*,sourceId*,year*}";
+export const TracksRequestBuilderUriTemplate = "{+baseurl}/api/v1/tracks{?albumId*,artistId*,direction*,genre*,hasAudio*,hasVideo*,limit*,mood*,myMusic*,offset*,q*,sort*,sourceId*,year*}";
 /**
  * Metadata for all the navigation properties in the request builder.
  */

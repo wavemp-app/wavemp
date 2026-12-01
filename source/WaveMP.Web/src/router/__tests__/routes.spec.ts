@@ -50,6 +50,7 @@ describe('createRoutes', () => {
             ['/library/albums/a1', 'library-album', 'a1'],
             ['/library/artists/b2', 'library-artist', 'b2'],
             ['/library/genres/Hip%20Hop', 'library-genre', 'Hip Hop'],
+            ['/library/moods/Feel-Good', 'library-mood', 'Feel-Good'],
             ['/library/years/2001', 'library-year', '2001'],
             ['/library/tracks/c3', 'library-track', 'c3'],
         ] as const) {

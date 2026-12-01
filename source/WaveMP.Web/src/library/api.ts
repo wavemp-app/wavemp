@@ -10,6 +10,7 @@ import type { ArtistsRequestBuilderGetQueryParameters } from '@/api/generated/ap
 import type { GroupsRequestBuilderGetQueryParameters as ArtistGroupQuery } from '@/api/generated/api/v1/artists/groups'
 import type * as artistAlbums from '@/api/generated/api/v1/artists/item/albums'
 import type { GenresRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/genres'
+import type { MoodsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/moods'
 import type { TracksRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/tracks'
 import type { GroupsRequestBuilderGetQueryParameters as TrackGroupQuery } from '@/api/generated/api/v1/tracks/groups'
 import type { FilesRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/tracks/item/files'
@@ -24,6 +25,7 @@ import type {
     CoverRule,
     CoverRuleOption,
     GenrePage,
+    MoodPage,
     LibraryCover,
     ListGroupPage,
     MediaFilePage,
@@ -45,6 +47,7 @@ export type TrackQuery = TracksRequestBuilderGetQueryParameters
 export type AlbumQuery = AlbumsRequestBuilderGetQueryParameters
 export type ArtistQuery = ArtistsRequestBuilderGetQueryParameters
 export type GenreQuery = GenresRequestBuilderGetQueryParameters
+export type MoodQuery = MoodsRequestBuilderGetQueryParameters
 export type YearQuery = YearsRequestBuilderGetQueryParameters
 type AlbumTrackQuery = albumTracks.TracksRequestBuilderGetQueryParameters
 type ArtistAlbumQuery = artistAlbums.AlbumsRequestBuilderGetQueryParameters
@@ -179,6 +182,10 @@ export function listArtistAlbums(
 
 export function listGenres(query: GenreQuery): Promise<GenrePage | undefined> {
     return apiClient.api.v1.genres.get({ queryParameters: query })
+}
+
+export function listMoods(query: MoodQuery): Promise<MoodPage | undefined> {
+    return apiClient.api.v1.moods.get({ queryParameters: query })
 }
 
 export function listYears(query: YearQuery): Promise<YearPage | undefined> {

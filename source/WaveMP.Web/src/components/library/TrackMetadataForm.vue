@@ -31,7 +31,7 @@ import { useCoversStore } from '@/stores/covers'
 /**
  * The metadata editor of a track for admins, used in the dialog of a song and in the review
  * inbox: title, artists (each a main or featured artist), album, album artists, year, track and
- * disc number and genre; the artists are token inputs that search the library (ArtistTokenField). The values
+ * disc number, genre and mood; the artists are token inputs that search the library (ArtistTokenField). The values
  * are written into the tags of the audio file of the track; without an audio file or if it cannot
  * be written, the fields are disabled with a hint. Only changed fields are sent; empty fields
  * remove the value from the tags. The buttons belong to the page or dialog around it: a submit
@@ -98,6 +98,7 @@ const labels = computed<Record<MetadataField, string>>(() => ({
     trackNumber: t('trackMetadata.fields.trackNumber'),
     discNumber: t('trackMetadata.fields.discNumber'),
     genre: t('trackMetadata.fields.genre'),
+    mood: t('trackMetadata.fields.mood'),
 }))
 
 const numberFields: readonly MetadataNumberField[] = ['year', 'trackNumber', 'discNumber']
@@ -288,6 +289,15 @@ defineExpose({ state, editable, saving, dirty, save, load })
             :label="labels.genre"
             :error="fieldErrors.genre"
             :maxlength="metadataLimits.genre"
+            :disabled="fieldsDisabled"
+            autocomplete="off"
+        />
+        <BaseTextField
+            v-model="form.mood"
+            :data-field="metadataDataFields.mood"
+            :label="labels.mood"
+            :error="fieldErrors.mood"
+            :maxlength="metadataLimits.mood"
             :disabled="fieldsDisabled"
             autocomplete="off"
         />

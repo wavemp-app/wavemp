@@ -27,7 +27,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useSessionStore } from '@/stores/session'
 
 /**
- * The details of a track: its cover, artist, album, numbers, year, genre, length and media, its
+ * The details of a track: its cover, artist, album, numbers, year, genre, mood, length and media, its
  * rating and the heart that marks it as favorite. Admins also see all its files, edit its
  * metadata and its cover rule, download its lyrics and set the offset of its video; the query
  * edit=metadata opens the editor at once (context menu of a track, library check), edit=online the
@@ -225,6 +225,11 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
                 <MetaItem v-if="track.genre" field="genre" :label="t('list.genre')">
                     <BaseLink :to="{ name: 'library-genre', params: { genre: track.genre } }">
                         {{ track.genre }}
+                    </BaseLink>
+                </MetaItem>
+                <MetaItem v-if="track.mood" field="mood" :label="t('list.mood')">
+                    <BaseLink :to="{ name: 'library-mood', params: { mood: track.mood } }">
+                        {{ track.mood }}
                     </BaseLink>
                 </MetaItem>
                 <MetaItem v-if="duration !== null" field="duration" :label="t('list.duration')">

@@ -48,6 +48,7 @@ const detailSections: Readonly<Record<string, LibrarySection>> = {
     'library-album': 'albums',
     'library-artist': 'artists',
     'library-genre': 'genres',
+    'library-mood': 'songs',
     'library-year': 'years',
     'library-track': 'songs',
 }
@@ -123,6 +124,7 @@ export function buildBreadcrumb(route: RouteInfo, detailTitle?: string | null): 
         case 'library-album':
         case 'library-artist':
         case 'library-genre':
+        case 'library-mood':
         case 'library-year':
         case 'library-track': {
             crumbs.push(library)

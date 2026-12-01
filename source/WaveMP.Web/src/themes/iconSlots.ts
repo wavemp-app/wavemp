@@ -88,6 +88,7 @@ export const iconSlots = {
     album: { file: fill('vinyl-record'), area: 'content' },
     artist: { file: fill('microphone-stage'), area: 'content' },
     genre: { file: fill('guitar'), area: 'content' },
+    mood: { file: fill('smiley'), area: 'content' },
     year: { file: fill('calendar-blank'), area: 'content' },
     playlist: { file: fill('playlist'), area: 'content' },
     'smart-playlist': { file: fill('magic-wand'), area: 'content' },

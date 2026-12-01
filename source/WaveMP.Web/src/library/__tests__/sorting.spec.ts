@@ -69,6 +69,7 @@ describe('sortContext', () => {
         )
         expect(sortContext({ name: 'library-section', params: { section: 'years' } })).toBe('years')
         expect(sortContext({ name: 'library-genre', params: { genre: 'Rock' } })).toBe('tracks')
+        expect(sortContext({ name: 'library-mood', params: { mood: 'Happy' } })).toBe('tracks')
         expect(sortContext({ name: 'library-year', params: { year: '2001' } })).toBe('tracks')
     })
 

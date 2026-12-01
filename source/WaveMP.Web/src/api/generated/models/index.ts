@@ -1699,6 +1699,24 @@ export function createMediaSourcePageFromDiscriminatorValue(parseNode: ParseNode
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {Mood}
+ */
+// @ts-ignore
+export function createMoodFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoMood;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {MoodPage}
+ */
+// @ts-ignore
+export function createMoodPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoMoodPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {MusicBrainzArtistMatch}
  */
 // @ts-ignore
@@ -4673,6 +4691,34 @@ export function deserializeIntoMediaSourcePage(mediaSourcePage: Partial<MediaSou
 }
 /**
  * The deserialization information for the current model
+ * @param Mood The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMood(mood: Partial<Mood> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "albumCount": n => { mood.albumCount = n.getNumberValue(); },
+        "id": n => { mood.id = n.getGuidValue(); },
+        "name": n => { mood.name = n.getStringValue(); },
+        "trackCount": n => { mood.trackCount = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param MoodPage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoMoodPage(moodPage: Partial<MoodPage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { moodPage.items = n.getCollectionOfObjectValues<Mood>(createMoodFromDiscriminatorValue); },
+        "limit": n => { moodPage.limit = n.getNumberValue(); },
+        "offset": n => { moodPage.offset = n.getNumberValue(); },
+        "total": n => { moodPage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param MusicBrainzArtistMatch The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -6055,6 +6101,7 @@ export function deserializeIntoTrack(track: Partial<Track> | undefined = {}) : R
         "id": n => { track.id = n.getGuidValue(); },
         "isDisliked": n => { track.isDisliked = n.getBooleanValue(); },
         "isFavorite": n => { track.isFavorite = n.getBooleanValue(); },
+        "mood": n => { track.mood = n.getStringValue(); },
         "rating": n => { track.rating = n.getNumberValue(); },
         "title": n => { track.title = n.getStringValue(); },
         "trackNumber": n => { track.trackNumber = n.getNumberValue(); },
@@ -6128,6 +6175,7 @@ export function deserializeIntoTrackMetadata(trackMetadata: Partial<TrackMetadat
         "discNumber": n => { trackMetadata.discNumber = n.getNumberValue(); },
         "genre": n => { trackMetadata.genre = n.getStringValue(); },
         "hasArtistValues": n => { trackMetadata.hasArtistValues = n.getBooleanValue(); },
+        "mood": n => { trackMetadata.mood = n.getStringValue(); },
         "status": n => { trackMetadata.status = n.getEnumValue<TrackMetadataStatus>(TrackMetadataStatusObject); },
         "title": n => { trackMetadata.title = n.getStringValue(); },
         "trackId": n => { trackMetadata.trackId = n.getGuidValue(); },
@@ -6692,6 +6740,7 @@ export function deserializeIntoUpdateTrackMetadata(updateTrackMetadata: Partial<
         "artists": n => { updateTrackMetadata.artists = n.getCollectionOfObjectValues<ArtistCreditInput>(createArtistCreditInputFromDiscriminatorValue); },
         "discNumber": n => { updateTrackMetadata.discNumber = n.getNumberValue(); },
         "genre": n => { updateTrackMetadata.genre = n.getStringValue(); },
+        "mood": n => { updateTrackMetadata.mood = n.getStringValue(); },
         "title": n => { updateTrackMetadata.title = n.getStringValue(); },
         "trackNumber": n => { updateTrackMetadata.trackNumber = n.getNumberValue(); },
         "year": n => { updateTrackMetadata.year = n.getNumberValue(); },
@@ -8361,6 +8410,49 @@ export interface MediaSourcePage extends AdditionalDataHolder, Parsable {
     total?: number | null;
 }
 export type MetadataTag = (typeof MetadataTagObject)[keyof typeof MetadataTagObject];
+/**
+ * A mood of the tracks (e.g. "Happy" or "Melancholic"), read from the mood tag of their files; moods whose names differ only in case, diacritics, spaces or punctuation are one mood.
+ */
+export interface Mood extends AdditionalDataHolder, Parsable {
+    /**
+     * Albums with tracks of the mood.
+     */
+    albumCount?: number | null;
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * Name of the mood as first found in the tracks; use it as mood filter of the track list.
+     */
+    name?: string | null;
+    /**
+     * The trackCount property
+     */
+    trackCount?: number | null;
+}
+/**
+ * One page of a collection.
+ */
+export interface MoodPage extends AdditionalDataHolder, Parsable {
+    /**
+     * Items of the page, at most limit.
+     */
+    items?: Mood[] | null;
+    /**
+     * Maximum number of items of the page, as requested.
+     */
+    limit?: number | null;
+    /**
+     * Number of items skipped before this page.
+     */
+    offset?: number | null;
+    /**
+     * Number of items of the whole collection.
+     */
+    total?: number | null;
+}
+export type MoodSort = (typeof MoodSortObject)[keyof typeof MoodSortObject];
 /**
  * An artist of MusicBrainz that may be the artist of the library, for the online lookup of artist pictures. All texts are plain text as MusicBrainz names them.
  */
@@ -11489,6 +11581,36 @@ export function serializeMediaSourcePage(writer: SerializationWriter, mediaSourc
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param Mood The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMood(writer: SerializationWriter, mood: Partial<Mood> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!mood || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("albumCount", mood.albumCount);
+    writer.writeGuidValue("id", mood.id);
+    writer.writeStringValue("name", mood.name);
+    writer.writeNumberValue("trackCount", mood.trackCount);
+    writer.writeAdditionalData(mood.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param MoodPage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeMoodPage(writer: SerializationWriter, moodPage: Partial<MoodPage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!moodPage || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<Mood>("items", moodPage.items, serializeMood);
+    writer.writeNumberValue("limit", moodPage.limit);
+    writer.writeNumberValue("offset", moodPage.offset);
+    writer.writeNumberValue("total", moodPage.total);
+    writer.writeAdditionalData(moodPage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param MusicBrainzArtistMatch The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -12965,6 +13087,7 @@ export function serializeTrack(writer: SerializationWriter, track: Partial<Track
     writer.writeGuidValue("id", track.id);
     writer.writeBooleanValue("isDisliked", track.isDisliked);
     writer.writeBooleanValue("isFavorite", track.isFavorite);
+    writer.writeStringValue("mood", track.mood);
     writer.writeNumberValue("rating", track.rating);
     writer.writeStringValue("title", track.title);
     writer.writeNumberValue("trackNumber", track.trackNumber);
@@ -13042,6 +13165,7 @@ export function serializeTrackMetadata(writer: SerializationWriter, trackMetadat
     writer.writeNumberValue("discNumber", trackMetadata.discNumber);
     writer.writeStringValue("genre", trackMetadata.genre);
     writer.writeBooleanValue("hasArtistValues", trackMetadata.hasArtistValues);
+    writer.writeStringValue("mood", trackMetadata.mood);
     writer.writeEnumValue<TrackMetadataStatus>("status", trackMetadata.status);
     writer.writeStringValue("title", trackMetadata.title);
     writer.writeGuidValue("trackId", trackMetadata.trackId);
@@ -13646,6 +13770,7 @@ export function serializeUpdateTrackMetadata(writer: SerializationWriter, update
     writer.writeCollectionOfObjectValues<ArtistCreditInput>("artists", updateTrackMetadata.artists, serializeArtistCreditInput);
     writer.writeNumberValue("discNumber", updateTrackMetadata.discNumber);
     writer.writeStringValue("genre", updateTrackMetadata.genre);
+    writer.writeStringValue("mood", updateTrackMetadata.mood);
     writer.writeStringValue("title", updateTrackMetadata.title);
     writer.writeNumberValue("trackNumber", updateTrackMetadata.trackNumber);
     writer.writeNumberValue("year", updateTrackMetadata.year);
@@ -14755,6 +14880,10 @@ export interface Track extends AdditionalDataHolder, Parsable {
      */
     isFavorite?: boolean | null;
     /**
+     * Mood of the track (see ListMoods), from the mood tag of its file.
+     */
+    mood?: string | null;
+    /**
      * Rating of the current profile: 1 to 5 stars, 0 if not rated.
      */
     rating?: number | null;
@@ -14906,6 +15035,10 @@ export interface TrackMetadata extends AdditionalDataHolder, Parsable {
      * Whether the tags hold the artists as separate values (ARTISTS, several values of the artist field), so the list of artists is confirmed and not split from a single text.
      */
     hasArtistValues?: boolean | null;
+    /**
+     * Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD).
+     */
+    mood?: string | null;
     /**
      * Whether the editor can write the tags.
      */
@@ -15803,6 +15936,10 @@ export interface UpdateTrackMetadata extends AdditionalDataHolder, Parsable {
      */
     genre?: string | null;
     /**
+     * New mood; replaces all moods of the file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD).
+     */
+    mood?: string | null;
+    /**
      * New title.
      */
     title?: string | null;
@@ -16411,7 +16548,7 @@ export const EqualizerFilterTypeObject = {
     HighShelf: "HighShelf",
 } as const;
 /**
- * The preset.
+ * The selected curve; Flat by default.
  */
 export const EqualizerPresetObject = {
     Flat: "Flat",
@@ -16701,6 +16838,10 @@ export const MetadataTagObject = {
     Year: "Year",
     TrackNumber: "TrackNumber",
     Genre: "Genre",
+} as const;
+export const MoodSortObject = {
+    Name: "Name",
+    TrackCount: "TrackCount",
 } as const;
 /**
  * Where the cover was stored.

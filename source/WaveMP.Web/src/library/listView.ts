@@ -29,6 +29,7 @@ export function viewContext(route: SortRoute): ViewList | null {
         }
         case 'library-artist':
         case 'library-genre':
+        case 'library-mood':
         case 'library-year':
             return 'tracks'
         default:

@@ -1035,8 +1035,8 @@ a[data-part='breadcrumb-link']:hover {
     background: rgb(0 0 0 / 65%);
 }
 
-/* The genres of the library as a row of chips at the top of the home page. */
-[data-view='home'] > [data-part='genre-chips'] {
+/* The genres of the library as a row of chips at the top of the home page, the moods below. */
+[data-view='home'] > :is([data-part='genre-chips'], [data-part='mood-chips']) {
     display: block;
     margin-block-end: 0.5rem;
 }
@@ -1058,6 +1058,16 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='chip']:active {
     background: var(--enc-fill);
     color: #0f0f0f;
+}
+
+/* Moods as outlined chips, so they read apart from the genres above them. */
+[data-part='mood-chips'] [data-part='chip'] {
+    border-color: rgb(255 255 255 / 28%);
+    background: transparent;
+}
+
+[data-part='mood-chips'] [data-part='chip']:hover {
+    background: rgb(255 255 255 / 10%);
 }
 
 /* --- List ------------------------------------------------------------------------------------- */

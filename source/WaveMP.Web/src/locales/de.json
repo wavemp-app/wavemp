@@ -106,6 +106,7 @@
     "album": "Album",
     "artist": "Interpret",
     "genre": "Genre",
+    "mood": "Stimmung",
     "year": "Jahr",
     "videoOnly": "Nur Video",
     "duration": "Länge",
@@ -143,6 +144,7 @@
     "artist": "Platzhalter-Interpret {number}",
     "track": "Platzhalter-Titel {number}",
     "genre": "Platzhalter-Genre {number}",
+    "mood": "Platzhalter-Stimmung {number}",
     "playlist": "Platzhalter-Playlist {number}",
     "lyricsLine": "Platzhalter-Zeile {number} des Songtexts"
   },
@@ -2394,6 +2396,7 @@
       "trackNumber": "Track-Nr.",
       "discNumber": "CD-Nr.",
       "genre": "Genre",
+      "mood": "Stimmung",
       "artists": "Interpreten",
       "albumArtists": "Albuminterpreten"
     },
@@ -2771,6 +2774,7 @@
   "home": {
     "playlists": "Deine Playlists",
     "genres": "Genres",
+    "moods": "Stimmungen",
     "topRated": "Am besten bewertet",
     "showAll": "Alle anzeigen",
     "loadError": "Die Startseite konnte nicht geladen werden.",

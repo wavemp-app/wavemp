@@ -114,6 +114,7 @@ export function sortContext(route: SortRoute): SortList | null {
         case 'library-section':
             return sectionLists[String(route.params.section)] ?? null
         case 'library-genre':
+        case 'library-mood':
         case 'library-year':
             return 'tracks'
         default:

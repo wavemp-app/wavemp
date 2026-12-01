@@ -244,6 +244,7 @@ describe('detail pages', () => {
         expect(activeTreeId({ name: 'library-album', params: {} })).toBe('albums')
         expect(activeTreeId({ name: 'library-artist', params: {} })).toBe('artists')
         expect(activeTreeId({ name: 'library-genre', params: {} })).toBe('genres')
+        expect(activeTreeId({ name: 'library-mood', params: {} })).toBe('songs')
         expect(activeTreeId({ name: 'library-year', params: {} })).toBe('years')
         expect(activeTreeId({ name: 'library-track', params: {} })).toBe('songs')
         expect(activeTreeId({ name: 'library-search', params: {} })).toBeUndefined()

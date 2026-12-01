@@ -19,6 +19,7 @@ const libraryApi = vi.hoisted(() => ({
     fetchAlbumCover: vi.fn(),
     fetchTrackCover: vi.fn(),
     listGenres: vi.fn(),
+    listMoods: vi.fn(),
 }))
 
 vi.mock('@/library/api', () => libraryApi)
@@ -219,6 +220,8 @@ describe('HomeView', () => {
         }
         libraryApi.listGenres.mockReset()
         libraryApi.listGenres.mockResolvedValue({ items: [], offset: 0, limit: 12, total: 0 })
+        libraryApi.listMoods.mockReset()
+        libraryApi.listMoods.mockResolvedValue({ items: [], offset: 0, limit: 12, total: 0 })
     })
 
     afterEach(() => {
@@ -303,6 +306,71 @@ describe('HomeView', () => {
         expect(wrapper.findAll('[data-part=chip]').map((chip) => chip.text())).toEqual([
             'Jazz',
             'Pop',
+        ])
+        wrapper.unmount()
+    })
+
+    it('offers the largest moods as a second row of chips that link to their pages', async () => {
+        api.getHome.mockResolvedValue({ recentlyAdded: page([{ id: 'a1', title: 'Album' }]) })
+        libraryApi.listGenres.mockResolvedValue(page([{ name: 'Rock', trackCount: 9 }]))
+        libraryApi.listMoods.mockResolvedValue(
+            page([
+                { name: 'Feel-Good', trackCount: 5 },
+                { name: '  ', trackCount: 3 },
+                { name: 'Melancholisch', trackCount: 2 },
+            ]),
+        )
+
+        const { wrapper } = await mountWith(HomeView, {})
+
+        expect(libraryApi.listMoods).toHaveBeenCalledWith({ sort: 'TrackCount', limit: 12 })
+        const rows = wrapper.findAll('[data-part=genre-chips], [data-part=mood-chips]')
+        expect(rows.map((row) => row.attributes('data-part'))).toEqual([
+            'genre-chips',
+            'mood-chips',
+        ])
+        const chips = wrapper.get('[data-part=mood-chips]')
+        expect(chips.attributes('aria-label')).toBe('Moods')
+        expect(chips.attributes('data-state')).toBe('ready')
+        expect(chips.attributes('hidden')).toBeUndefined()
+        expect(chips.findAll('[data-part=chip]').map((chip) => chip.text())).toEqual([
+            'Feel-Good',
+            'Melancholisch',
+        ])
+        expect(chips.get('[data-part=chip]').attributes('href')).toBe('/library/moods/Feel-Good')
+        wrapper.unmount()
+    })
+
+    it('hides the row of moods while the library has none or they cannot be loaded', async () => {
+        api.getHome.mockResolvedValue({ recentlyAdded: page([{ id: 'a1', title: 'Album' }]) })
+
+        const { wrapper: empty } = await mountWith(HomeView, {})
+        const none = empty.get('[data-part=mood-chips]')
+        expect(none.attributes('data-state')).toBe('empty')
+        expect(none.attributes('hidden')).toBeDefined()
+        expect(none.find('[data-part=chip-list]').exists()).toBe(false)
+        empty.unmount()
+
+        libraryApi.listMoods.mockRejectedValue(new Error('offline'))
+        const { wrapper: failed } = await mountWith(HomeView, {})
+        const error = failed.get('[data-part=mood-chips]')
+        expect(error.attributes('data-state')).toBe('error')
+        expect(error.attributes('hidden')).toBeDefined()
+        expect(failed.find('[data-part=shelf]').exists()).toBe(true)
+        failed.unmount()
+    })
+
+    it('shows given moods as chips without loading them', async () => {
+        const MoodChips = (await import('../MoodChips.vue')).default
+        const { wrapper } = await mountWith(MoodChips, {
+            moods: [{ name: 'Calm' }, { name: 'calm' }, { name: 'Happy' }],
+        })
+
+        expect(libraryApi.listMoods).not.toHaveBeenCalled()
+        expect(wrapper.attributes('data-state')).toBe('ready')
+        expect(wrapper.findAll('[data-part=chip]').map((chip) => chip.text())).toEqual([
+            'Calm',
+            'Happy',
         ])
         wrapper.unmount()
     })

@@ -26,6 +26,7 @@ import AdminUsersView from '@/views/admin/AdminUsersView.vue'
 import AlbumView from '@/views/library/AlbumView.vue'
 import ArtistView from '@/views/library/ArtistView.vue'
 import GenreView from '@/views/library/GenreView.vue'
+import MoodView from '@/views/library/MoodView.vue'
 import LibraryView from '@/views/library/LibraryView.vue'
 import SearchView from '@/views/library/SearchView.vue'
 import TrackView from '@/views/library/TrackView.vue'
@@ -136,6 +137,13 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             path: '/library/genres/:genre',
             name: 'library-genre',
             component: GenreView,
+            props: true,
+            meta: { tab: 'library', keepAlive: true },
+        },
+        {
+            path: '/library/moods/:mood',
+            name: 'library-mood',
+            component: MoodView,
             props: true,
             meta: { tab: 'library', keepAlive: true },
         },

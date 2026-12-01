@@ -215,6 +215,7 @@ export const parts = [
     'shelf-title',
     'shelf-actions',
     'genre-chips',
+    'mood-chips',
     'chip-list',
     'chip-item',
     'chip',

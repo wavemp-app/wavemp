@@ -5947,11 +5947,12 @@
     }
 
     /*
-     * The genres of the library as chips above the rows: hidden by the base, a theme shows the row
-     * with a display of its own (the genres load only once it is shown). The chips lie in one row
-     * that scrolls sideways, like the tiles of a shelf.
+     * The genres and moods of the library as chips above the rows: hidden by the base, a theme
+     * shows a row with a display of its own (its entries load only once it is shown; the moods
+     * stay hidden while the library has none). The chips lie in one row that scrolls sideways,
+     * like the tiles of a shelf.
      */
-    [data-view='home'] > [data-part='genre-chips'] {
+    [data-view='home'] > :is([data-part='genre-chips'], [data-part='mood-chips']) {
         display: none;
         min-inline-size: 0;
     }

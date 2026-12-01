@@ -22,6 +22,7 @@ export interface TrackFilter {
     readonly artistId?: string
     readonly albumId?: string
     readonly genre?: string
+    readonly mood?: string
     readonly year?: number
     /** Only the "my music" of the profile. */
     readonly myMusic?: boolean
@@ -66,6 +67,7 @@ function query(offset: number, limit: number): TrackQuery {
         artistId: props.filter.artistId,
         albumId: props.filter.albumId,
         genre: props.filter.genre,
+        mood: props.filter.mood,
         year: props.filter.year,
         myMusic: props.filter.myMusic,
         sourceId: props.filter.sourceId,

@@ -143,7 +143,7 @@ describe('TrackMetadataDialog', () => {
         const wrapper = await mountDialog()
 
         const inputs = wrapper.findAll('[data-part="form"] input')
-        expect(inputs).toHaveLength(8)
+        expect(inputs).toHaveLength(9)
         expect(inputs.every((item) => item.attributes('disabled') !== undefined)).toBe(true)
         // The cover rule of the song can still be saved.
         expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()

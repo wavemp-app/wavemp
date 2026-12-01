@@ -1008,8 +1008,8 @@ a[data-part='breadcrumb-link']:hover {
     background: rgb(0 0 0 / 65%);
 }
 
-/* The genres of the library as pills at the top of the home page. */
-[data-view='home'] > [data-part='genre-chips'] {
+/* The genres of the library as pills at the top of the home page, the moods as outlined pills. */
+[data-view='home'] > :is([data-part='genre-chips'], [data-part='mood-chips']) {
     display: block;
 }
 
@@ -1025,6 +1025,15 @@ a[data-part='breadcrumb-link']:hover {
 
 [data-part='chip']:hover {
     background: var(--bks-raised-hover);
+}
+
+[data-part='mood-chips'] [data-part='chip'] {
+    box-shadow: inset 0 0 0 1px var(--bks-line);
+    background: transparent;
+}
+
+[data-part='mood-chips'] [data-part='chip']:hover {
+    background: var(--bks-raised);
 }
 
 /* --- List ------------------------------------------------------------------------------------- */

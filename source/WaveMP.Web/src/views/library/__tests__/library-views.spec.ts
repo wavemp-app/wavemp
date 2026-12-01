@@ -57,6 +57,7 @@ const ArtistView = (await import('../ArtistView.vue')).default
 const AlbumView = (await import('../AlbumView.vue')).default
 const SearchView = (await import('../SearchView.vue')).default
 const TrackView = (await import('../TrackView.vue')).default
+const MoodView = (await import('../MoodView.vue')).default
 
 const alpha = { id: 'alpha', name: 'Alpha Band' }
 const album = { id: 'first', title: 'First Album', artist: alpha, isCompilation: false }
@@ -327,6 +328,36 @@ describe('LibraryView', () => {
         await flushPromises()
 
         expect(wrapper.findAll('[data-part="list-row"]')).toHaveLength(1)
+        wrapper.unmount()
+    })
+})
+
+describe('MoodView', () => {
+    beforeEach(() => {
+        setActivePinia(createPinia())
+        for (const mock of Object.values(api)) {
+            mock.mockReset()
+        }
+    })
+
+    it('shows the songs of the mood grouped by album with the sort order of the route', async () => {
+        api.listTracks.mockResolvedValue({
+            items: [track('One', { mood: 'Feel-Good' }), track('Two', { mood: 'Feel-Good' })],
+            total: 2,
+        })
+
+        const { wrapper } = await mountView(MoodView, '/library/moods/Feel-Good?sort=Title', {
+            mood: 'Feel-Good',
+        })
+
+        expect(wrapper.get('[data-part="view"]').attributes('data-view')).toBe('library-mood')
+        expect(wrapper.get('[data-part="detail-title"]').text()).toBe('Feel-Good')
+        expect(wrapper.find('[data-part="detail-header"] [data-icon="mood"]').exists()).toBe(true)
+        expect(api.listTracks).toHaveBeenCalledWith(
+            expect.objectContaining({ mood: 'Feel-Good', sort: 'Title' }),
+        )
+        expect(wrapper.findAll('[data-part="list-row"]')).toHaveLength(2)
+        expect(usePageTitleStore().title).toBe('Feel-Good')
         wrapper.unmount()
     })
 })
@@ -674,6 +705,27 @@ describe('TrackView', () => {
         expect(wrapper.get('[data-part="section"][data-item="files"]').text()).toContain(
             '02 - Closing.flac',
         )
+        wrapper.unmount()
+    })
+
+    it('links the mood of the song to the page of its mood', async () => {
+        signIn('User')
+        api.getTrack.mockResolvedValue(track('Closing', { genre: 'Rock', mood: 'Feel-Good' }))
+
+        const { wrapper } = await mountView(TrackView, '/library/tracks/Closing', { id: 'Closing' })
+
+        const mood = wrapper.get('[data-part="meta-item"][data-field="mood"]')
+        expect(mood.get('[data-part="label"]').text()).toBe('Mood')
+        expect(mood.get('[data-part="link"]').attributes('href')).toBe('/library/moods/Feel-Good')
+        wrapper.unmount()
+    })
+
+    it('shows no mood for a song without one', async () => {
+        signIn('User')
+
+        const { wrapper } = await mountView(TrackView, '/library/tracks/Closing', { id: 'Closing' })
+
+        expect(wrapper.find('[data-field="mood"]').exists()).toBe(false)
         wrapper.unmount()
     })
 

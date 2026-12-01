@@ -58,6 +58,10 @@ export interface GroupsRequestBuilderGetQueryParameters {
      */
     limit?: number;
     /**
+     * Only tracks of this mood (see ListMoods), without regard to case, diacritics, spaces and punctuation.
+     */
+    mood?: string;
+    /**
      * Only tracks of the "my music" of the current profile.
      */
     myMusic?: boolean;
@@ -85,7 +89,7 @@ export interface GroupsRequestBuilderGetQueryParameters {
 /**
  * Uri template for the request builder.
  */
-export const GroupsRequestBuilderUriTemplate = "{+baseurl}/api/v1/tracks/groups{?albumId*,artistId*,direction*,genre*,hasAudio*,hasVideo*,limit*,myMusic*,offset*,q*,sort*,sourceId*,year*}";
+export const GroupsRequestBuilderUriTemplate = "{+baseurl}/api/v1/tracks/groups{?albumId*,artistId*,direction*,genre*,hasAudio*,hasVideo*,limit*,mood*,myMusic*,offset*,q*,sort*,sourceId*,year*}";
 /**
  * Metadata for all the requests in the request builder.
  */

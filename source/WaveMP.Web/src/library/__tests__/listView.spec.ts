@@ -14,6 +14,7 @@ describe('viewContext', () => {
         ['library-section', { section: 'recently-added' }],
         ['library-artist', { id: 'artist' }],
         ['library-genre', { genre: 'Rock' }],
+        ['library-mood', { mood: 'Happy' }],
         ['library-year', { year: '2001' }],
     ])('offers the views of the songs on %s %o', (name, params) => {
         expect(viewContext({ name, params })).toBe('tracks')

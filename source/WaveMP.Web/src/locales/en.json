@@ -106,6 +106,7 @@
     "album": "Album",
     "artist": "Artist",
     "genre": "Genre",
+    "mood": "Mood",
     "year": "Year",
     "videoOnly": "Video only",
     "duration": "Length",
@@ -143,6 +144,7 @@
     "artist": "Placeholder Artist {number}",
     "track": "Placeholder Track {number}",
     "genre": "Placeholder Genre {number}",
+    "mood": "Placeholder Mood {number}",
     "playlist": "Placeholder Playlist {number}",
     "lyricsLine": "Placeholder line {number} of the lyrics"
   },
@@ -2394,6 +2396,7 @@
       "trackNumber": "Track no.",
       "discNumber": "Disc no.",
       "genre": "Genre",
+      "mood": "Mood",
       "artists": "Artists",
       "albumArtists": "Album artists"
     },
@@ -2771,6 +2774,7 @@
   "home": {
     "playlists": "Your playlists",
     "genres": "Genres",
+    "moods": "Moods",
     "topRated": "Top rated",
     "showAll": "Show all",
     "loadError": "The home page could not be loaded.",

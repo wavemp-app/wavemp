@@ -9,7 +9,7 @@ import {
 } from '@/api/generated/models'
 import type { ArtistEntry } from './artists'
 
-export type MetadataTextField = 'title' | 'album' | 'genre'
+export type MetadataTextField = 'title' | 'album' | 'genre' | 'mood'
 export type MetadataNumberField = 'year' | 'trackNumber' | 'discNumber'
 export type MetadataArtistField = 'artists' | 'albumArtists'
 export type MetadataField = MetadataTextField | MetadataNumberField | MetadataArtistField
@@ -25,6 +25,7 @@ export type MetadataFormErrors = Partial<Record<MetadataField, 'number'>>
 export const metadataLimits = {
     text: 512,
     genre: 128,
+    mood: 128,
     /** Most artists of a song, and most album artists. */
     artists: 50,
     numberDigits: 4,
@@ -32,7 +33,7 @@ export const metadataLimits = {
     maxNumber: 9999,
 } as const
 
-export const metadataTextFields: readonly MetadataTextField[] = ['title', 'album', 'genre']
+export const metadataTextFields: readonly MetadataTextField[] = ['title', 'album', 'genre', 'mood']
 
 export const metadataNumberFields: readonly MetadataNumberField[] = [
     'year',
@@ -50,6 +51,7 @@ export const metadataDataFields: Readonly<Record<MetadataField, string>> = {
     trackNumber: 'number',
     discNumber: 'disc',
     genre: 'genre',
+    mood: 'mood',
 }
 
 export function emptyMetadataForm(): MetadataForm {
@@ -62,6 +64,7 @@ export function emptyMetadataForm(): MetadataForm {
         trackNumber: '',
         discNumber: '',
         genre: '',
+        mood: '',
     }
 }
 
@@ -76,6 +79,7 @@ export function toMetadataForm(metadata: TrackMetadata): MetadataForm {
         trackNumber: numberText(metadata.trackNumber),
         discNumber: numberText(metadata.discNumber),
         genre: metadata.genre ?? '',
+        mood: metadata.mood ?? '',
     }
 }
 

@@ -40,6 +40,7 @@ import BackupList from '@/components/admin/BackupList.vue'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import ThemeList from '@/components/admin/ThemeList.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'
+import MoodChips from '@/components/collection/MoodChips.vue'
 import type { ThemePackageError } from '@/admin/themeErrors'
 import BackupStatusPanel from '@/components/admin/BackupStatus.vue'
 import CacheUsagePanel from '@/components/admin/CacheUsage.vue'
@@ -525,6 +526,11 @@ const selectOptions = computed(() => [
 const sampleGenres = [1, 2, 3].map((number) => ({
     name: t('placeholders.genre', { number }),
     trackCount: 4 - number,
+}))
+/** Moods of the chips of the home page (mood-chips). */
+const sampleMoods = [1, 2].map((number) => ({
+    name: t('placeholders.mood', { number }),
+    trackCount: 3 - number,
 }))
 textFilled.value = t('dev.samples.textValue')
 searchFilled.value = t('dev.samples.searchValue')
@@ -1845,6 +1851,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
             </div>
             <div data-part="view" data-view="home">
                 <GenreChips :genres="sampleGenres" />
+                <MoodChips :moods="sampleMoods" />
                 <HomeShelf
                     item="recently-added"
                     :title="t('library.recentlyAdded')"

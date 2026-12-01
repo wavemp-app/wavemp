@@ -5,6 +5,7 @@ import type { Home, Track } from '@/api/generated/models'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'
+import MoodChips from '@/components/collection/MoodChips.vue'
 import HomeShelf from '@/components/collection/HomeShelf.vue'
 import { getHome } from '@/collection/api'
 import { favoriteTile, homeRowLimit, playableTracks, withIds } from '@/collection/home'
@@ -103,6 +104,7 @@ watch(() => session.token, load, { immediate: true })
         </div>
         <template v-else-if="home">
             <GenreChips />
+            <MoodChips />
             <HomeShelf
                 v-if="playlistTiles.length > 0"
                 item="playlists"

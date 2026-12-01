@@ -38,6 +38,7 @@ describe('toMetadataForm', () => {
             trackNumber: '1',
             discNumber: '',
             genre: 'Rock',
+            mood: '',
         })
     })
 
@@ -142,6 +143,14 @@ describe('metadataChanges', () => {
             year: null,
             trackNumber: null,
         })
+    })
+
+    it('sends a changed mood and removes a cleared one with null', () => {
+        expect(metadataChanges(form({ mood: 'Calm' }), form({ mood: '  Feel   Good ' }))).toEqual({
+            mood: 'Feel Good',
+        })
+        expect(metadataChanges(form({ mood: 'Calm' }), form({ mood: ' ' }))).toEqual({ mood: null })
+        expect(toMetadataForm({ ...metadata, mood: 'Calm' }).mood).toBe('Calm')
     })
 
     it('leaves out invalid numbers', () => {

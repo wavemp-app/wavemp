@@ -616,10 +616,11 @@ describe.each([
 describe('parts that only the new themes show', () => {
     const themeCss = (theme: string) => readCss(path.join(webAssets, 'themes', theme, 'theme.css'))
 
-    it('shows the genre chips of the home page in Backstage and Encore', () => {
+    it('shows the genre and mood chips of the home page in Backstage and Encore', () => {
         for (const theme of ['backstage', 'encore']) {
+            const rows = String.raw`:is\(\[data-part='genre-chips'\], \[data-part='mood-chips'\]\)`
             expect(themeCss(theme), theme).toMatch(
-                /\[data-view='home'\] > \[data-part='genre-chips'\] \{\s*display: block;/,
+                new RegExp(String.raw`\[data-view='home'\] > ${rows} \{\s*display: block;`),
             )
         }
     })

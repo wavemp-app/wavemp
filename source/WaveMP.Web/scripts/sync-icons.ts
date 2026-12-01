@@ -54,6 +54,7 @@ const icons: Record<IconStyle, string[]> = {
         'shuffle',
         'skip-back',
         'skip-forward',
+        'smiley',
         'sort-ascending',
         'speaker-high',
         'speaker-x',

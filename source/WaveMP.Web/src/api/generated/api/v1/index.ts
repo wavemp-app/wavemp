@@ -30,6 +30,8 @@ import { LyricsLookupsRequestBuilderNavigationMetadata, LyricsLookupsRequestBuil
 // @ts-ignore
 import { MeRequestBuilderNavigationMetadata, type MeRequestBuilder } from './me/index.js';
 // @ts-ignore
+import { MoodsRequestBuilderRequestsMetadata, type MoodsRequestBuilder } from './moods/index.js';
+// @ts-ignore
 import { OnlineReleasesRequestBuilderNavigationMetadata, type OnlineReleasesRequestBuilder } from './onlineReleases/index.js';
 // @ts-ignore
 import { OrganizeRequestBuilderNavigationMetadata, type OrganizeRequestBuilder } from './organize/index.js';
@@ -132,6 +134,10 @@ export interface V1RequestBuilder extends BaseRequestBuilder<V1RequestBuilder> {
      * The me property
      */
     get me(): MeRequestBuilder;
+    /**
+     * The moods property
+     */
+    get moods(): MoodsRequestBuilder;
     /**
      * The onlineReleases property
      */
@@ -268,6 +274,9 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     },
     me: {
         navigationMetadata: MeRequestBuilderNavigationMetadata,
+    },
+    moods: {
+        requestsMetadata: MoodsRequestBuilderRequestsMetadata,
     },
     onlineReleases: {
         navigationMetadata: OnlineReleasesRequestBuilderNavigationMetadata,
