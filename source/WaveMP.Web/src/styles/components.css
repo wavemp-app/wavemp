@@ -5996,6 +5996,158 @@
     }
 
     /*
+     * The radio on the home page: the panel of the personal radio (its signal, the text and the
+     * button that starts or stops it) and below it the rows of the radios of genres, moods and
+     * artists. The panel wraps its button below the text where the line is short. While the radio
+     * plays, the bars of the signal move (not with prefers-reduced-motion).
+     */
+    [data-part='radio'] {
+        display: grid;
+        gap: var(--wmp-space-m);
+        min-inline-size: 0;
+    }
+
+    [data-part='radio-personal'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-m) var(--wmp-space-l);
+        padding: var(--wmp-space-l);
+        border: 1px solid var(--wmp-radio-border-color);
+        border-radius: var(--wmp-radius-l);
+        background: var(--wmp-radio-background);
+        color: var(--wmp-radio-color);
+    }
+
+    [data-part='radio-signal'] {
+        display: flex;
+        flex: none;
+        align-items: flex-end;
+        justify-content: center;
+        gap: var(--wmp-space-xs);
+        box-sizing: border-box;
+        inline-size: var(--wmp-radio-signal-size);
+        block-size: var(--wmp-radio-signal-size);
+        padding: var(--wmp-space-m) var(--wmp-space-s);
+        border-radius: var(--wmp-radius-round);
+        background: var(--wmp-color-accent);
+        color: var(--wmp-color-accent-contrast);
+    }
+
+    [data-part='radio-signal-bar'] {
+        flex: 1;
+        block-size: 35%;
+        border-radius: var(--wmp-radius-s);
+        background: currentColor;
+    }
+
+    [data-part='radio-signal-bar']:nth-child(2) {
+        block-size: 70%;
+    }
+
+    [data-part='radio-signal-bar']:nth-child(3) {
+        block-size: 50%;
+    }
+
+    [data-part='radio-signal-bar']:nth-child(4) {
+        block-size: 85%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-part='radio-personal'][data-state='playing'] [data-part='radio-signal-bar'] {
+            transform-origin: bottom;
+            animation: wmp-radio-signal var(--wmp-radio-signal-duration) ease-in-out infinite
+                alternate;
+        }
+
+        [data-part='radio-personal'][data-state='playing']
+            [data-part='radio-signal-bar']:nth-child(2) {
+            animation-delay: calc(var(--wmp-radio-signal-duration) * -0.5);
+        }
+
+        [data-part='radio-personal'][data-state='playing']
+            [data-part='radio-signal-bar']:nth-child(3) {
+            animation-delay: calc(var(--wmp-radio-signal-duration) * -0.25);
+        }
+
+        [data-part='radio-personal'][data-state='playing']
+            [data-part='radio-signal-bar']:nth-child(4) {
+            animation-delay: calc(var(--wmp-radio-signal-duration) * -0.75);
+        }
+    }
+
+    @keyframes wmp-radio-signal {
+        from {
+            scale: 1 0.3;
+        }
+
+        to {
+            scale: 1 1;
+        }
+    }
+
+    [data-part='radio-text'] {
+        display: grid;
+        flex: 1 1 16rem;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='radio-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-xl);
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    /* In the color of the panel: the muted text color is too faint on its tinted background. */
+    [data-part='radio-hint'] {
+        margin: 0;
+        max-inline-size: 60ch;
+    }
+
+    [data-part='radio-status'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-s);
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    /* Without a status it stays in place for screen readers, but takes no room. */
+    [data-part='radio-status']:empty {
+        margin-block-start: calc(var(--wmp-space-xs) * -1);
+    }
+
+    [data-part='radio-stations'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    [data-part='radio-group'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='radio-group-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-s);
+        font-weight: var(--wmp-font-weight-bold);
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='radio-group'] [data-part='chip'] {
+        gap: var(--wmp-space-xs);
+        font: inherit;
+        cursor: pointer;
+    }
+
+    [data-part='radio-group'] [data-part='chip'][aria-pressed='true'] {
+        border-color: var(--wmp-color-accent);
+        background: var(--wmp-color-accent);
+        color: var(--wmp-color-accent-contrast);
+    }
+
+    /*
      * A copy of the cover of the current song in the transport and on Now Playing, for themes that
      * lay it blurred behind the player: hidden by the base. Shown, it fills its parent behind the
      * other content (z-index -1, so the parent needs a stacking context, e.g. isolation: isolate),

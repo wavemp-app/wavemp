@@ -93,9 +93,11 @@ function updateVisualization(change: VisualizationSettingsChange): void {
                 v-if="player.autoplayActive"
                 :entries="player.autoplay"
                 :loading="player.autoplayLoading"
+                :radio="player.radio"
                 @play="player.playAutoplayEntry"
                 @remove="player.removeAutoplayEntry"
                 @turn-off="player.toggleAutoplay"
+                @stop-radio="player.stopRadio"
             />
         </PlayQueue>
     </div>

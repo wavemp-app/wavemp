@@ -9,6 +9,7 @@ import { useFormat } from '@/composables/useFormat'
 import { artistLine, durationSeconds } from '@/library/presentation'
 import type { Track } from '@/api/generated/models'
 import type { AutoplayEntry } from '@/player/autoplay'
+import { stationKindName, type RadioChoice } from '@/player/radio'
 import { useContextMenuStore } from '@/stores/contextMenu'
 
 /**
@@ -16,16 +17,21 @@ import { useContextMenuStore } from '@/stores/contextMenu'
  * plays at once when it is chosen (the songs before it are skipped), its button removes it, and
  * the button of the area turns autoplay off. The context menu of a song (right click, long press,
  * "More options" or the keyboard) is the menu of a song; "Play" plays it like choosing it.
+ * While a radio plays, the same area shows its next songs (data-mode="radio", data-station with
+ * its kind) and its button stops the radio instead.
  */
 const props = defineProps<{
     entries: readonly AutoplayEntry[]
     loading: boolean
+    /** The running radio; null or missing for autoplay. */
+    radio?: RadioChoice | null
 }>()
 
 const emit = defineEmits<{
     play: [key: string]
     remove: [key: string]
     turnOff: []
+    stopRadio: []
 }>()
 
 const { t } = useI18n()
@@ -41,6 +47,16 @@ const state = computed(() => {
     return props.loading ? 'loading' : 'empty'
 })
 
+const title = computed(() => {
+    if (!props.radio) {
+        return t('autoplay.title')
+    }
+
+    return props.radio.name
+        ? t('radio.queueTitleOf', { name: props.radio.name })
+        : t('radio.personal')
+})
+
 const contextMenu = useContextMenuStore()
 
 function openMenu(entry: AutoplayEntry, x: number, y: number): void {
@@ -52,6 +68,14 @@ function openMenu(entry: AutoplayEntry, x: number, y: number): void {
 }
 
 const trigger = useContextMenuTrigger(openMenu)
+
+const statusText = computed(() => {
+    if (props.radio) {
+        return props.loading ? t('radio.loading') : t('radio.exhausted')
+    }
+
+    return props.loading ? t('autoplay.loading') : t('autoplay.empty')
+})
 
 function artistName(track: Track): string {
     return artistLine(track, t)
@@ -67,18 +91,30 @@ function duration(track: Track): string {
     <section
         data-part="autoplay"
         :data-state="state"
+        :data-mode="radio ? 'radio' : 'autoplay'"
+        :data-station="stationKindName(radio?.station)"
         :aria-labelledby="titleId"
         :aria-describedby="hintId"
         :aria-busy="loading ? 'true' : undefined"
     >
-        <h3 :id="titleId" data-part="section-title">{{ t('autoplay.title') }}</h3>
+        <h3 :id="titleId" data-part="section-title">{{ title }}</h3>
         <BaseButton
+            v-if="radio"
+            data-item="stop-radio"
+            icon="radio"
+            :label="t('radio.stop')"
+            @click="emit('stopRadio')"
+        />
+        <BaseButton
+            v-else
             data-item="turn-off-autoplay"
             icon="autoplay"
             :label="t('autoplay.turnOff')"
             @click="emit('turnOff')"
         />
-        <p :id="hintId" data-part="autoplay-hint">{{ t('autoplay.hint') }}</p>
+        <p :id="hintId" data-part="autoplay-hint">
+            {{ radio ? t('radio.queueHint') : t('autoplay.hint') }}
+        </p>
         <ol v-if="entries.length > 0" data-part="autoplay-list">
             <li
                 v-for="entry in entries"
@@ -97,7 +133,11 @@ function duration(track: Track): string {
                 <button
                     type="button"
                     data-part="autoplay-item-info"
-                    :aria-label="t('autoplay.playItem', { title: entry.track.title ?? '' })"
+                    :aria-label="
+                        t(radio ? 'radio.playItem' : 'autoplay.playItem', {
+                            title: entry.track.title ?? '',
+                        })
+                    "
                     @click="emit('play', entry.key)"
                 >
                     <LibraryCover
@@ -114,7 +154,7 @@ function duration(track: Track): string {
                         variant="icon"
                         icon="remove-from-queue"
                         data-item="remove"
-                        :label="t('autoplay.remove')"
+                        :label="radio ? t('radio.remove') : t('autoplay.remove')"
                         @click="emit('remove', entry.key)"
                     />
                     <ItemMenuButton @open="(x: number, y: number) => openMenu(entry, x, y)" />
@@ -122,7 +162,7 @@ function duration(track: Track): string {
             </li>
         </ol>
         <p v-else data-part="autoplay-status" role="status">
-            {{ loading ? t('autoplay.loading') : t('autoplay.empty') }}
+            {{ statusText }}
         </p>
     </section>
 </template>

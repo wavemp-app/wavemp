@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import type { Track } from '@/api/generated/models'
 import { createWaveMpI18n } from '@/i18n'
 import type { AutoplayEntry } from '@/player/autoplay'
+import { personalStation, stationOf, type RadioChoice } from '@/player/radio'
 import type { QueueItem } from '@/player/queue'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import AutoplayList from '../AutoplayList.vue'
@@ -28,7 +29,11 @@ const entries: AutoplayEntry[] = [
     { key: 'a-y', track: track('y', { hasAudio: false, hasVideo: true }) },
 ]
 
-function mountList(props: { entries: readonly AutoplayEntry[]; loading: boolean }) {
+function mountList(props: {
+    entries: readonly AutoplayEntry[]
+    loading: boolean
+    radio?: RadioChoice | null
+}) {
     return mount(AutoplayList, {
         props,
         global: { plugins: [createPinia(), createWaveMpI18n('en')] },
@@ -88,6 +93,39 @@ describe('AutoplayList', () => {
         expect(empty.get('[data-part="autoplay"]').attributes('data-state')).toBe('empty')
         expect(empty.get('[data-part="autoplay-status"]').text()).toContain('No similar songs left')
         empty.unmount()
+    })
+
+    it('shows the next songs of a radio, names it and stops it', async () => {
+        const wrapper = mountList({
+            entries,
+            loading: false,
+            radio: { station: stationOf('Genre', 'g1'), name: 'Rock' },
+        })
+
+        const section = wrapper.get('[data-part="autoplay"]')
+        expect(section.attributes('data-mode')).toBe('radio')
+        expect(section.attributes('data-station')).toBe('genre')
+        expect(section.get('[data-part="section-title"]').text()).toBe('Radio: Rock')
+        expect(wrapper.find('[data-item="turn-off-autoplay"]').exists()).toBe(false)
+        expect(wrapper.findAll('[data-item="remove"]')[0]!.text()).toBe('Remove from radio')
+
+        await wrapper.get('[data-item="stop-radio"]').trigger('click')
+        expect(wrapper.emitted('stopRadio')).toHaveLength(1)
+        expect(wrapper.emitted('turnOff')).toBeUndefined()
+
+        await wrapper.setProps({ entries: [], loading: true, radio: { station: personalStation } })
+        expect(section.attributes('data-station')).toBe('personal')
+        expect(section.get('[data-part="section-title"]').text()).toBe('Your radio')
+        expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe('Picking the next songs…')
+        wrapper.unmount()
+    })
+
+    it('marks autoplay apart from a radio', () => {
+        const wrapper = mountList({ entries, loading: false })
+
+        expect(wrapper.get('[data-part="autoplay"]').attributes('data-mode')).toBe('autoplay')
+        expect(wrapper.get('[data-part="autoplay"]').attributes('data-station')).toBeUndefined()
+        wrapper.unmount()
     })
 
     it('opens the menu of a song, whose "play" plays it like choosing it', async () => {

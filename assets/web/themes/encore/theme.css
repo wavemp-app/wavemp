@@ -1070,6 +1070,12 @@ a[data-part='breadcrumb-link']:hover {
     background: rgb(255 255 255 / 10%);
 }
 
+/* The chip of the radio that plays is filled like a pressed chip. */
+[data-part='radio-group'] [data-part='chip'][aria-pressed='true'] {
+    background: var(--enc-fill);
+    color: #0f0f0f;
+}
+
 /* --- List ------------------------------------------------------------------------------------- */
 
 [data-part='list-header'] {

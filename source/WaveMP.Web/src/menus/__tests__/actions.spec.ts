@@ -33,6 +33,7 @@ function fakeServices(overrides: Partial<MenuServices> = {}): MenuServices {
         playTracks: vi.fn(),
         playNext: vi.fn(),
         addToQueue: vi.fn(),
+        startRadio: vi.fn(),
         isFavorite: (type, id, fallback) => favorites.has(`${type}:${id}`) || !!fallback,
         setFavorite: vi.fn((type, id, value) => {
             if (value) {
@@ -96,7 +97,15 @@ describe('registry', () => {
             { type: 'artist', artist: { ...artist, trackCount: 2 } },
             fakeServices(),
         )
-        expect(summary(entries)).toEqual(['play', 'shuffle', '|', 'favorite', '|', 'extra'])
+        expect(summary(entries)).toEqual([
+            'play',
+            'shuffle',
+            'start-radio',
+            '|',
+            'favorite',
+            '|',
+            'extra',
+        ])
     })
 
     it('runs no action that is hidden or disabled', async () => {
@@ -119,6 +128,7 @@ describe('menu of songs', () => {
             'play',
             'play-next',
             'add-to-queue',
+            'start-radio',
             '|',
             'add-to-playlist',
             'favorite',
@@ -153,6 +163,7 @@ describe('menu of songs', () => {
             '-play',
             '-play-next',
             '-add-to-queue',
+            'start-radio',
             '|',
             'add-to-playlist',
             'favorite',
@@ -344,6 +355,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
         expect(summary(resolveMenu(target, services))).toEqual([
             'play',
             'shuffle',
+            'start-radio',
             'add-to-queue',
             '|',
             'add-to-playlist',
@@ -382,6 +394,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
         expect(summary(entries)).toEqual([
             '-play',
             '-shuffle',
+            '-start-radio',
             '-add-to-queue',
             '|',
             '-add-to-playlist',
@@ -389,6 +402,33 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
             '|',
             '-artist',
         ])
+    })
+
+    it('starts the radio of a song, an album or an artist', async () => {
+        const services = fakeServices()
+
+        await runMenuAction({ type: 'song', tracks: [song] }, 'start-radio', services)
+        await runMenuAction({ type: 'song', tracks: [clip] }, 'start-radio', services)
+        await runMenuAction(
+            { type: 'album', album: { ...album, trackCount: 3 } },
+            'start-radio',
+            services,
+        )
+        await runMenuAction(
+            { type: 'artist', artist: { ...artist, trackCount: 3 } },
+            'start-radio',
+            services,
+        )
+
+        expect(vi.mocked(services.startRadio).mock.calls).toEqual([
+            [{ station: { kind: 'Track', seedId: 'song' }, name: 'Song' }, [song]],
+            [{ station: { kind: 'Track', seedId: 'clip' }, name: 'Clip' }, []],
+            [{ station: { kind: 'Album', seedId: 'album-1' }, name: 'First Album' }],
+            [{ station: { kind: 'Artist', seedId: 'artist-1' }, name: 'Alpha Band' }],
+        ])
+        expect(
+            summary(resolveMenu({ type: 'song', tracks: [song, plain] }, services)),
+        ).not.toContain('start-radio')
     })
 
     it('plays and marks an artist', async () => {

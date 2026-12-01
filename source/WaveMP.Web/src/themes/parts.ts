@@ -210,6 +210,17 @@ export const parts = [
     'segment',
 
     // Home page
+    'radio',
+    'radio-personal',
+    'radio-signal',
+    'radio-signal-bar',
+    'radio-text',
+    'radio-title',
+    'radio-hint',
+    'radio-status',
+    'radio-stations',
+    'radio-group',
+    'radio-group-title',
     'shelf',
     'shelf-header',
     'shelf-title',

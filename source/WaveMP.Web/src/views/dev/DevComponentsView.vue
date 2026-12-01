@@ -40,6 +40,7 @@ import BackupList from '@/components/admin/BackupList.vue'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import ThemeList from '@/components/admin/ThemeList.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'
+import HomeRadio from '@/components/collection/HomeRadio.vue'
 import MoodChips from '@/components/collection/MoodChips.vue'
 import type { ThemePackageError } from '@/admin/themeErrors'
 import BackupStatusPanel from '@/components/admin/BackupStatus.vue'
@@ -532,6 +533,27 @@ const sampleMoods = [1, 2].map((number) => ({
     name: t('placeholders.mood', { number }),
     trackCount: 3 - number,
 }))
+/** Radios of the home page (radio-stations): genres, moods and artists. */
+const sampleRadioStations = {
+    genres: sampleGenres.map((genre, index) => ({
+        kind: 'Genre' as const,
+        id: `genre-${index}`,
+        name: genre.name,
+        trackCount: genre.trackCount,
+    })),
+    moods: sampleMoods.map((mood, index) => ({
+        kind: 'Mood' as const,
+        id: `mood-${index}`,
+        name: mood.name,
+        trackCount: mood.trackCount,
+    })),
+    artists: [1, 2].map((number) => ({
+        kind: 'Artist' as const,
+        id: `artist-${number}`,
+        name: t('placeholders.artist', { number }),
+        trackCount: 3 - number,
+    })),
+}
 textFilled.value = t('dev.samples.textValue')
 searchFilled.value = t('dev.samples.searchValue')
 
@@ -1850,6 +1872,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <ShuffleAllButton />
             </div>
             <div data-part="view" data-view="home">
+                <HomeRadio :stations="sampleRadioStations" />
                 <GenreChips :genres="sampleGenres" />
                 <MoodChips :moods="sampleMoods" />
                 <HomeShelf

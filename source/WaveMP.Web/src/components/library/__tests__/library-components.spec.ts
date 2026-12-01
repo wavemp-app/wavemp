@@ -21,6 +21,8 @@ vi.mock('@/library/api', () => covers)
 vi.mock('@/player/api', () => ({
     getPlayback: vi.fn(),
     recordPlay: vi.fn(),
+    recordSkip: vi.fn(() => Promise.resolve()),
+    getRadioTracks: vi.fn(),
     reportNowPlaying: vi.fn(),
 }))
 
@@ -334,6 +336,7 @@ describe('TrackGroupList', () => {
             'play',
             'play-next',
             'add-to-queue',
+            'start-radio',
             'add-to-playlist',
             'favorite',
             'dislike',
@@ -377,6 +380,7 @@ describe('TrackGroupList', () => {
             '-play',
             '-play-next',
             '-add-to-queue',
+            'start-radio',
             'add-to-playlist',
             'favorite',
             'dislike',
@@ -411,6 +415,7 @@ describe('TrackGroupList', () => {
             '-play',
             '-play-next',
             '-add-to-queue',
+            'start-radio',
             'add-to-playlist',
             'favorite',
             'dislike',

@@ -168,6 +168,7 @@
         --wmp-icon-artist: url('/icons/phosphor/fill/microphone-stage-fill.svg');
         --wmp-icon-genre: url('/icons/phosphor/fill/guitar-fill.svg');
         --wmp-icon-mood: url('/icons/phosphor/fill/smiley-fill.svg');
+        --wmp-icon-radio: url('/icons/phosphor/fill/radio-fill.svg');
         --wmp-icon-year: url('/icons/phosphor/fill/calendar-blank-fill.svg');
         --wmp-icon-playlist: url('/icons/phosphor/fill/playlist-fill.svg');
         --wmp-icon-smart-playlist: url('/icons/phosphor/fill/magic-wand-fill.svg');
@@ -271,6 +272,7 @@
         --wmp-icon-add-dislike: url('/icons/phosphor/regular/thumbs-down.svg');
         --wmp-icon-remove-dislike: url('/icons/phosphor/regular/thumbs-up.svg');
         --wmp-icon-shuffle-play: url('/icons/phosphor/regular/shuffle.svg');
+        --wmp-icon-start-radio: url('/icons/phosphor/regular/radio.svg');
         --wmp-icon-move-up: url('/icons/phosphor/regular/caret-up.svg');
         --wmp-icon-move-down: url('/icons/phosphor/regular/caret-down.svg');
         --wmp-icon-remove-from-queue: url('/icons/phosphor/regular/x.svg');
@@ -398,6 +400,17 @@
         --wmp-list-columns-smart-playlist: 3rem minmax(0, 2fr) 4.5rem minmax(0, 1.5fr)
             minmax(0, 1.5fr) 6.5rem minmax(2rem, auto);
         --wmp-shelf-tile-width: var(--wmp-tile-width);
+
+        /* Radio on the home page: the panel of the personal radio and its signal */
+        --wmp-radio-background: linear-gradient(
+            135deg,
+            color-mix(in srgb, var(--wmp-color-accent) 18%, var(--wmp-color-surface-raised)),
+            var(--wmp-color-surface-raised) 70%
+        );
+        --wmp-radio-color: var(--wmp-color-text);
+        --wmp-radio-border-color: var(--wmp-color-border);
+        --wmp-radio-signal-size: 3.5rem;
+        --wmp-radio-signal-duration: 0.9s;
         --wmp-list-group-info-width: 11rem;
         --wmp-list-badge-width: var(--wmp-icon-size-s);
         --wmp-avatar-size: 2rem;

@@ -283,6 +283,10 @@
         --_icon: var(--wmp-icon-mood);
     }
 
+    [data-icon='radio'] {
+        --_icon: var(--wmp-icon-radio);
+    }
+
     [data-icon='year'] {
         --_icon: var(--wmp-icon-year);
     }
@@ -693,6 +697,10 @@
 
     [data-icon='shuffle-play'] {
         --_icon: var(--wmp-icon-shuffle-play);
+    }
+
+    [data-icon='start-radio'] {
+        --_icon: var(--wmp-icon-start-radio);
     }
 
     [data-icon='move-up'] {

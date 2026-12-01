@@ -1036,6 +1036,12 @@ a[data-part='breadcrumb-link']:hover {
     background: var(--bks-raised);
 }
 
+/* The chip of the radio that plays is filled with the accent. */
+[data-part='radio-group'] [data-part='chip'][aria-pressed='true'] {
+    background: var(--wmp-color-accent);
+    color: var(--wmp-color-accent-contrast);
+}
+
 /* --- List ------------------------------------------------------------------------------------- */
 
 [data-part='list-header'] {

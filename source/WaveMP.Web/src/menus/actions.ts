@@ -9,6 +9,7 @@ import {
     type PlayerViewMode,
     type Track,
 } from '@/api/generated/models'
+import { stationOf } from '@/player/radio'
 import type { IconSlotName } from '@/themes/iconSlots'
 import { registerMenuActions, type MenuAction } from './registry'
 import type {
@@ -157,6 +158,22 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         icon: 'add-to-queue',
         enabled: (target) => withAudio(target.tracks).length > 0,
         run: (target, services) => services.addToQueue(withAudio(target.tracks)),
+    },
+    {
+        id: 'start-radio',
+        group: 'play',
+        label: 'contextMenu.startRadio',
+        icon: 'start-radio',
+        visible: (target) => target.tracks.length === 1,
+        enabled: (target) => !!single(target)?.id,
+        run: (target, services) => {
+            const track = single(target)!
+            // The song plays first (if it has an audio file), then the radio goes on from it.
+            services.startRadio(
+                { station: stationOf('Track', track.id!), name: track.title ?? undefined },
+                withAudio([track]),
+            )
+        },
     },
     {
         id: 'add-to-playlist',
@@ -325,6 +342,18 @@ function albumSource(target: AlbumTarget): TrackSource | undefined {
 export const albumActions: readonly MenuAction<AlbumTarget>[] = [
     ...playActions<AlbumTarget>(albumSource, (target) => (target.album.trackCount ?? 0) > 0),
     {
+        id: 'start-radio',
+        group: 'play',
+        label: 'contextMenu.startRadio',
+        icon: 'start-radio',
+        enabled: (target) => !!albumSource(target) && (target.album.trackCount ?? 0) > 0,
+        run: (target, services) =>
+            services.startRadio({
+                station: stationOf('Album', target.album.id!),
+                name: target.album.title ?? undefined,
+            }),
+    },
+    {
         id: 'add-to-queue',
         group: 'play',
         label: 'contextMenu.addToQueue',
@@ -372,6 +401,18 @@ export const artistActions: readonly MenuAction<ArtistTarget>[] = [
         (target) => (target.artist.id ? { kind: 'artist', id: target.artist.id } : undefined),
         (target) => (target.artist.trackCount ?? 0) > 0,
     ),
+    {
+        id: 'start-radio',
+        group: 'play',
+        label: 'contextMenu.startRadio',
+        icon: 'start-radio',
+        enabled: (target) => !!target.artist.id && (target.artist.trackCount ?? 0) > 0,
+        run: (target, services) =>
+            services.startRadio({
+                station: stationOf('Artist', target.artist.id!),
+                name: target.artist.name ?? undefined,
+            }),
+    },
     favoriteAction<ArtistTarget>(FavoriteTypeObject.Artist, 'collection', (target) => [
         target.artist,
     ]),

@@ -5,6 +5,7 @@ import type { Home, Track } from '@/api/generated/models'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'
+import HomeRadio from '@/components/collection/HomeRadio.vue'
 import MoodChips from '@/components/collection/MoodChips.vue'
 import HomeShelf from '@/components/collection/HomeShelf.vue'
 import { getHome } from '@/collection/api'
@@ -19,6 +20,8 @@ import { useSessionStore } from '@/stores/session'
  * rows of the songs played recently, the albums added recently, its favorites and its best rated
  * songs. Every row shows the first items and links to the whole list; rows without items are left
  * out. Above the rows, themes can show the largest genres of the library as chips (GenreChips).
+ * First of all comes the radio of the profile with the radios of its genres, moods and artists
+ * (HomeRadio).
  */
 const { t } = useI18n()
 const tiles = useLibraryTiles()
@@ -103,6 +106,7 @@ watch(() => session.token, load, { immediate: true })
             <BaseLink :to="{ name: 'library' }">{{ t('library.toLibrary') }}</BaseLink>
         </div>
         <template v-else-if="home">
+            <HomeRadio />
             <GenreChips />
             <MoodChips />
             <HomeShelf

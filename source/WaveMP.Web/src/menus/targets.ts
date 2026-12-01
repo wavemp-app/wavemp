@@ -14,6 +14,7 @@ import type {
     Track,
 } from '@/api/generated/models'
 import type { RouteLocationRaw } from 'vue-router'
+import type { RadioChoice } from '@/player/radio'
 
 /**
  * An entry of a playlist on the page of the playlist: it can be moved and removed there. The values
@@ -121,6 +122,8 @@ export interface MenuServices {
     ): void
     playNext(tracks: readonly Track[]): void
     addToQueue(tracks: readonly Track[]): void
+    /** Starts a radio in place of the queue; the first songs (of a song radio) play first. */
+    startRadio(choice: RadioChoice, first?: readonly Track[]): void
     isFavorite(type: FavoriteType, id: string, fallback?: boolean | null): boolean
     setFavorite(type: FavoriteType, id: string, value: boolean): void
     isDisliked(id: string, fallback?: boolean | null): boolean

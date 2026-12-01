@@ -122,6 +122,7 @@ const services: MenuServices = {
     playTracks: (tracks, start, options) => player.playTracks(tracks, start, options),
     playNext: (tracks) => player.playNext(tracks),
     addToQueue: (tracks) => player.addToQueue(tracks),
+    startRadio: (choice, first) => player.startRadio(choice, first),
     isFavorite: (type, id, fallback) => collection.isFavorite(type, id, fallback),
     setFavorite: (type, id, value) => void collection.setFavorite(type, id, value),
     isDisliked: (id, fallback) => collection.isDisliked(id, fallback),
