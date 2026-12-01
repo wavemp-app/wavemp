@@ -32,6 +32,8 @@ vi.mock('@/library/api', () => library)
 vi.mock('@/player/api', () => ({
     getPlayback: vi.fn(),
     recordPlay: vi.fn(),
+    recordSkip: vi.fn(() => Promise.resolve()),
+    getRadioTracks: vi.fn(),
     reportNowPlaying: vi.fn(),
 }))
 

@@ -2,7 +2,8 @@
 // counts. Reports that fail (offline, server unavailable) are kept while the page is open and sent
 // again with the time the play started, until the server accepts or rejects them. When a play starts
 // to advance, the tracker announces the track once (Now Playing of the scrobbling services); that
-// announcement is best effort and never sent again.
+// announcement is best effort and never sent again. A track the user moves on from after it started
+// but before its play counted is a skip (see skip).
 
 import { statusOf } from '@/api/problems'
 import { historyThreshold, listenedBetween } from './scheduling'
@@ -49,6 +50,19 @@ export class PlayHistoryTracker {
     stop(): void {
         this.trackId = null
         this.startedAt = null
+    }
+
+    /**
+     * The user moves on to another song: returns the current track if it started to play but its
+     * play did not count yet (a skip), once; null otherwise.
+     */
+    skip(): string | null {
+        if (!this.trackId || this.reported || !this.announced) {
+            return null
+        }
+
+        this.reported = true
+        return this.trackId
     }
 
     /** The position after a jump; the jump does not count. */

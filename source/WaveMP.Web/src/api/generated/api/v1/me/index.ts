@@ -26,6 +26,8 @@ import { PlaybackStateRequestBuilderRequestsMetadata, type PlaybackStateRequestB
 // @ts-ignore
 import { PlaylistsRequestBuilderNavigationMetadata, PlaylistsRequestBuilderRequestsMetadata, type PlaylistsRequestBuilder } from './playlists/index.js';
 // @ts-ignore
+import { RadioRequestBuilderNavigationMetadata, type RadioRequestBuilder } from './radio/index.js';
+// @ts-ignore
 import { RandomTracksRequestBuilderRequestsMetadata, type RandomTracksRequestBuilder } from './randomTracks/index.js';
 // @ts-ignore
 import { RecapVideosRequestBuilderRequestsMetadata, type RecapVideosRequestBuilder } from './recapVideos/index.js';
@@ -35,6 +37,8 @@ import { RecentlyPlayedRequestBuilderRequestsMetadata, type RecentlyPlayedReques
 import { ScrobblingRequestBuilderNavigationMetadata, ScrobblingRequestBuilderRequestsMetadata, type ScrobblingRequestBuilder } from './scrobbling/index.js';
 // @ts-ignore
 import { SettingsRequestBuilderRequestsMetadata, type SettingsRequestBuilder } from './settings/index.js';
+// @ts-ignore
+import { SkipsRequestBuilderRequestsMetadata, type SkipsRequestBuilder } from './skips/index.js';
 // @ts-ignore
 import { SmartPlaylistsRequestBuilderNavigationMetadata, SmartPlaylistsRequestBuilderRequestsMetadata, type SmartPlaylistsRequestBuilder } from './smartPlaylists/index.js';
 // @ts-ignore
@@ -97,6 +101,10 @@ export interface MeRequestBuilder extends BaseRequestBuilder<MeRequestBuilder> {
      */
     get playlists(): PlaylistsRequestBuilder;
     /**
+     * The radio property
+     */
+    get radio(): RadioRequestBuilder;
+    /**
      * The randomTracks property
      */
     get randomTracks(): RandomTracksRequestBuilder;
@@ -116,6 +124,10 @@ export interface MeRequestBuilder extends BaseRequestBuilder<MeRequestBuilder> {
      * The settings property
      */
     get settings(): SettingsRequestBuilder;
+    /**
+     * The skips property
+     */
+    get skips(): SkipsRequestBuilder;
     /**
      * The smartPlaylists property
      */
@@ -177,6 +189,9 @@ export const MeRequestBuilderNavigationMetadata: Record<Exclude<keyof MeRequestB
         requestsMetadata: PlaylistsRequestBuilderRequestsMetadata,
         navigationMetadata: PlaylistsRequestBuilderNavigationMetadata,
     },
+    radio: {
+        navigationMetadata: RadioRequestBuilderNavigationMetadata,
+    },
     randomTracks: {
         requestsMetadata: RandomTracksRequestBuilderRequestsMetadata,
     },
@@ -192,6 +207,9 @@ export const MeRequestBuilderNavigationMetadata: Record<Exclude<keyof MeRequestB
     },
     settings: {
         requestsMetadata: SettingsRequestBuilderRequestsMetadata,
+    },
+    skips: {
+        requestsMetadata: SkipsRequestBuilderRequestsMetadata,
     },
     smartPlaylists: {
         requestsMetadata: SmartPlaylistsRequestBuilderRequestsMetadata,

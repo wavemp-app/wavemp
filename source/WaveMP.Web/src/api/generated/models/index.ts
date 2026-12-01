@@ -1210,6 +1210,15 @@ export function createCreateSessionFromDiscriminatorValue(parseNode: ParseNode |
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreateSkip}
+ */
+// @ts-ignore
+export function createCreateSkipFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCreateSkip;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CreateUser}
  */
 // @ts-ignore
@@ -2157,6 +2166,60 @@ export function createProfileReferenceFromDiscriminatorValue(parseNode: ParseNod
     return deserializeIntoProfileReference;
 }
 /**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RadioRequest}
+ */
+// @ts-ignore
+export function createRadioRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRadioRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RadioResult}
+ */
+// @ts-ignore
+export function createRadioResultFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRadioResult;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RadioStation}
+ */
+// @ts-ignore
+export function createRadioStationFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRadioStation;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RadioStationOption}
+ */
+// @ts-ignore
+export function createRadioStationOptionFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRadioStationOption;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RadioStations}
+ */
+// @ts-ignore
+export function createRadioStationsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRadioStations;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RadioTrack}
+ */
+// @ts-ignore
+export function createRadioTrackFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoRadioTrack;
+}
+/**
  * A recap to share with the other profiles. Sharing the same period (kind, days and time zone) again changes the design of the existing share.
  */
 export interface CreateRecapShare extends AdditionalDataHolder, Parsable {
@@ -2400,6 +2463,19 @@ export function createSetPinFromDiscriminatorValue(parseNode: ParseNode | undefi
 // @ts-ignore
 export function createSharedRecapFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoSharedRecap;
+}
+/**
+ * Records that the current profile skipped a song.
+ */
+export interface CreateSkip extends AdditionalDataHolder, Parsable {
+    /**
+     * When the profile skipped it; now if missing. Like the start of a play, it must not lie in the future or be older than seven days.
+     */
+    skippedAt?: Date | null;
+    /**
+     * Id of the song the profile skipped.
+     */
+    trackId?: Guid | null;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3900,6 +3976,18 @@ export function deserializeIntoCreateSession(createSession: Partial<CreateSessio
 }
 /**
  * The deserialization information for the current model
+ * @param CreateSkip The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreateSkip(createSkip: Partial<CreateSkip> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "skippedAt": n => { createSkip.skippedAt = n.getDateValue(); },
+        "trackId": n => { createSkip.trackId = n.getGuidValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param CreateUser The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -5356,6 +5444,84 @@ export function deserializeIntoProfileReference(profileReference: Partial<Profil
     return {
         "id": n => { profileReference.id = n.getGuidValue(); },
         "name": n => { profileReference.name = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RadioRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRadioRequest(radioRequest: Partial<RadioRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "audioFormats": n => { radioRequest.audioFormats = n.getCollectionOfEnumValues<AudioFormat>(AudioFormatObject); },
+        "count": n => { radioRequest.count = n.getNumberValue(); },
+        "excludedTrackIds": n => { radioRequest.excludedTrackIds = n.getCollectionOfPrimitiveValues<Guid>("string"); },
+        "playedTrackIds": n => { radioRequest.playedTrackIds = n.getCollectionOfPrimitiveValues<Guid>("string"); },
+        "skippedTrackIds": n => { radioRequest.skippedTrackIds = n.getCollectionOfPrimitiveValues<Guid>("string"); },
+        "station": n => { radioRequest.station = n.getObjectValue<RadioStation>(createRadioStationFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RadioResult The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRadioResult(radioResult: Partial<RadioResult> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { radioResult.items = n.getCollectionOfObjectValues<RadioTrack>(createRadioTrackFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RadioStation The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRadioStation(radioStation: Partial<RadioStation> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "kind": n => { radioStation.kind = n.getEnumValue<RadioStationKind>(RadioStationKindObject); },
+        "seedId": n => { radioStation.seedId = n.getGuidValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RadioStationOption The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRadioStationOption(radioStationOption: Partial<RadioStationOption> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "id": n => { radioStationOption.id = n.getGuidValue(); },
+        "kind": n => { radioStationOption.kind = n.getEnumValue<RadioStationKind>(RadioStationKindObject); },
+        "name": n => { radioStationOption.name = n.getStringValue(); },
+        "trackCount": n => { radioStationOption.trackCount = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RadioStations The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRadioStations(radioStations: Partial<RadioStations> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "artists": n => { radioStations.artists = n.getCollectionOfObjectValues<RadioStationOption>(createRadioStationOptionFromDiscriminatorValue); },
+        "genres": n => { radioStations.genres = n.getCollectionOfObjectValues<RadioStationOption>(createRadioStationOptionFromDiscriminatorValue); },
+        "moods": n => { radioStations.moods = n.getCollectionOfObjectValues<RadioStationOption>(createRadioStationOptionFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param RadioTrack The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRadioTrack(radioTrack: Partial<RadioTrack> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "playback": n => { radioTrack.playback = n.getObjectValue<TrackPlayback>(createTrackPlaybackFromDiscriminatorValue); },
+        "track": n => { radioTrack.track = n.getObjectValue<Track>(createTrackFromDiscriminatorValue); },
     }
 }
 /**
@@ -9568,6 +9734,109 @@ export interface ProfileReference extends AdditionalDataHolder, Parsable {
      */
     name?: string | null;
 }
+/**
+ * Asks for the next songs of a radio.
+ */
+export interface RadioRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The audio formats the client plays, 1 to 20, as for GetTrackPlayback: they decide the playback of each song.
+     */
+    audioFormats?: AudioFormat[] | null;
+    /**
+     * Number of songs wanted, from 1 to 100; 10 if missing.
+     */
+    count?: number | null;
+    /**
+     * Further songs that must not be chosen, at most 500, e.g. the songs that already wait in the queue of the client.
+     */
+    excludedTrackIds?: Guid[] | null;
+    /**
+     * The songs the radio played so far, the oldest first, at most 500 (of a longer radio its last songs). They do not come again while other songs are left; the songs of the radio the user marked as favorite in the meantime make similar songs come more often. Unknown ids are skipped.
+     */
+    playedTrackIds?: Guid[] | null;
+    /**
+     * The songs of the radio the user skipped, at most 500: songs of their artists come less often.
+     */
+    skippedTrackIds?: Guid[] | null;
+    /**
+     * The radio.
+     */
+    station?: RadioStation | null;
+}
+/**
+ * The next songs of a radio.
+ */
+export interface RadioResult extends AdditionalDataHolder, Parsable {
+    /**
+     * The songs in the order they play, at most as many as requested; empty only if the library has no matching song. Songs the client cannot play (e.g. a file that is gone since the last scan) are left out.
+     */
+    items?: RadioTrack[] | null;
+}
+/**
+ * A radio: what it starts from and, except for the personal radio, the id of its genre, mood, artist, album or song.
+ */
+export interface RadioStation extends AdditionalDataHolder, Parsable {
+    /**
+     * What the radio starts from.
+     */
+    kind?: RadioStationKind | null;
+    /**
+     * The id of the genre, mood, artist, album or song; required for every kind except Personal, which ignores it.
+     */
+    seedId?: Guid | null;
+}
+export type RadioStationKind = (typeof RadioStationKindObject)[keyof typeof RadioStationKindObject];
+/**
+ * A genre, mood or artist offered as radio.
+ */
+export interface RadioStationOption extends AdditionalDataHolder, Parsable {
+    /**
+     * The id of the genre, mood or artist, the seedId of the radio.
+     */
+    id?: Guid | null;
+    /**
+     * What the radio starts from: Genre, Mood or Artist.
+     */
+    kind?: RadioStationKind | null;
+    /**
+     * The name of the genre, mood or artist as shown.
+     */
+    name?: string | null;
+    /**
+     * Number of songs of the library with it.
+     */
+    trackCount?: number | null;
+}
+/**
+ * The radios offered to the profile besides its personal radio, each kind the most relevant first: those the profile listens to most, then those with the most songs of the library.
+ */
+export interface RadioStations extends AdditionalDataHolder, Parsable {
+    /**
+     * Radios by artist, at most 8.
+     */
+    artists?: RadioStationOption[] | null;
+    /**
+     * Radios by genre, at most 8.
+     */
+    genres?: RadioStationOption[] | null;
+    /**
+     * Radios by mood, at most 8; empty if the songs have no moods.
+     */
+    moods?: RadioStationOption[] | null;
+}
+/**
+ * A song a radio chose, with how the client plays it.
+ */
+export interface RadioTrack extends AdditionalDataHolder, Parsable {
+    /**
+     * How the client plays the song, as GetTrackPlayback answers for the formats of the request, with the signed stream URL. The URL expires (expiresAt); clients ask GetTrackPlayback again for a song whose URL has expired when it is due.
+     */
+    playback?: TrackPlayback | null;
+    /**
+     * The song.
+     */
+    track?: Track | null;
+}
 export type RecapPeriod = (typeof RecapPeriodObject)[keyof typeof RecapPeriodObject];
 /**
  * A recap a profile shared with the other profiles of the instance.
@@ -10734,6 +11003,19 @@ export function serializeCreateSession(writer: SerializationWriter, createSessio
     writer.writeStringValue("pin", createSession.pin);
     writer.writeGuidValue("profileId", createSession.profileId);
     writer.writeAdditionalData(createSession.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CreateSkip The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreateSkip(writer: SerializationWriter, createSkip: Partial<CreateSkip> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!createSkip || isSerializingDerivedType) { return; }
+    writer.writeDateValue("skippedAt", createSkip.skippedAt);
+    writer.writeGuidValue("trackId", createSkip.trackId);
+    writer.writeAdditionalData(createSkip.additionalData);
 }
 /**
  * Serializes information the current object
@@ -12292,6 +12574,91 @@ export function serializeProfileReference(writer: SerializationWriter, profileRe
     writer.writeGuidValue("id", profileReference.id);
     writer.writeStringValue("name", profileReference.name);
     writer.writeAdditionalData(profileReference.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RadioRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRadioRequest(writer: SerializationWriter, radioRequest: Partial<RadioRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!radioRequest || isSerializingDerivedType) { return; }
+    if(radioRequest.audioFormats)
+    writer.writeCollectionOfEnumValues<AudioFormat>("audioFormats", radioRequest.audioFormats);
+    writer.writeNumberValue("count", radioRequest.count);
+    writer.writeCollectionOfPrimitiveValues<Guid>("excludedTrackIds", radioRequest.excludedTrackIds);
+    writer.writeCollectionOfPrimitiveValues<Guid>("playedTrackIds", radioRequest.playedTrackIds);
+    writer.writeCollectionOfPrimitiveValues<Guid>("skippedTrackIds", radioRequest.skippedTrackIds);
+    writer.writeObjectValue<RadioStation>("station", radioRequest.station, serializeRadioStation);
+    writer.writeAdditionalData(radioRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RadioResult The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRadioResult(writer: SerializationWriter, radioResult: Partial<RadioResult> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!radioResult || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<RadioTrack>("items", radioResult.items, serializeRadioTrack);
+    writer.writeAdditionalData(radioResult.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RadioStation The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRadioStation(writer: SerializationWriter, radioStation: Partial<RadioStation> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!radioStation || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<RadioStationKind>("kind", radioStation.kind);
+    writer.writeGuidValue("seedId", radioStation.seedId);
+    writer.writeAdditionalData(radioStation.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RadioStationOption The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRadioStationOption(writer: SerializationWriter, radioStationOption: Partial<RadioStationOption> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!radioStationOption || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("id", radioStationOption.id);
+    writer.writeEnumValue<RadioStationKind>("kind", radioStationOption.kind);
+    writer.writeStringValue("name", radioStationOption.name);
+    writer.writeNumberValue("trackCount", radioStationOption.trackCount);
+    writer.writeAdditionalData(radioStationOption.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RadioStations The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRadioStations(writer: SerializationWriter, radioStations: Partial<RadioStations> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!radioStations || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<RadioStationOption>("artists", radioStations.artists, serializeRadioStationOption);
+    writer.writeCollectionOfObjectValues<RadioStationOption>("genres", radioStations.genres, serializeRadioStationOption);
+    writer.writeCollectionOfObjectValues<RadioStationOption>("moods", radioStations.moods, serializeRadioStationOption);
+    writer.writeAdditionalData(radioStations.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RadioTrack The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRadioTrack(writer: SerializationWriter, radioTrack: Partial<RadioTrack> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!radioTrack || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<TrackPlayback>("playback", radioTrack.playback, serializeTrackPlayback);
+    writer.writeObjectValue<Track>("track", radioTrack.track, serializeTrack);
+    writer.writeAdditionalData(radioTrack.additionalData);
 }
 /**
  * Serializes information the current object
@@ -17169,6 +17536,18 @@ export const ProblemCodeObject = {
     OrganizeNot_cancelable: "organize.not_cancelable",
     DeviceNot_found: "device.not_found",
     DeviceOnline: "device.online",
+    RadioSeed_not_found: "radio.seed_not_found",
+} as const;
+/**
+ * What the radio starts from.
+ */
+export const RadioStationKindObject = {
+    Personal: "Personal",
+    Genre: "Genre",
+    Mood: "Mood",
+    Artist: "Artist",
+    Album: "Album",
+    Track: "Track",
 } as const;
 /**
  * How the period of a recap was chosen. The days of a shared recap are fixed when it is shared.

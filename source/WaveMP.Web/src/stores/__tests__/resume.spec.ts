@@ -31,6 +31,8 @@ vi.mock('@/player/api', () => ({
     getPlayback: vi.fn(),
     getVideoPlayback: vi.fn(),
     recordPlay: vi.fn(),
+    recordSkip: vi.fn(() => Promise.resolve()),
+    getRadioTracks: vi.fn(),
     reportNowPlaying: vi.fn(),
     getPlaybackState: vi.fn(),
     savePlaybackState: vi.fn(),

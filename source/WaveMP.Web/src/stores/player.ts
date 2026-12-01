@@ -8,6 +8,7 @@ import {
     SoundSourceObject,
     type AudioFormat,
     type PlayerViewMode,
+    type RadioStation,
     type SongSegment,
     type SoundSource,
     type Track,
@@ -36,8 +37,10 @@ import type { TrackLyrics } from '@/lyrics/timing'
 import {
     getAutoplayTracks,
     getPlayback,
+    getRadioTracks,
     getVideoPlayback,
     recordPlay,
+    recordSkip,
     reportNowPlaying,
 } from '@/player/api'
 import {
@@ -96,6 +99,13 @@ import {
     type Queue,
     type QueueItem,
 } from '@/player/queue'
+import {
+    radioExcluded,
+    radioMaxTracks,
+    radioPlayed,
+    radioSkipped,
+    type RadioChoice,
+} from '@/player/radio'
 import { replayGainFactor } from '@/player/replayGain'
 import { fromSavedState, type PlayerSource, type RestoredState } from '@/player/resume'
 import { shouldPreload, shouldRestart } from '@/player/scheduling'
@@ -404,6 +414,12 @@ export const usePlayerStore = defineStore('player', () => {
     const autoplayLoading = ref(false)
     /** Where the list in the queue came from; null for single songs. */
     const listSource = shallowRef<PlayerSource | null>(null)
+    /** The running radio; null while none plays. */
+    const radio = shallowRef<RadioChoice | null>(null)
+    /** Whether the radio waits for its first songs to start. */
+    const radioStarting = ref(false)
+    /** Why the last radio could not start: it had no songs or its request failed; null otherwise. */
+    const radioFailure = ref<'empty' | 'error' | null>(null)
 
     const current = computed<QueueItem | undefined>(() => currentItem(queue.value))
     const shuffle = computed(() => queue.value.shuffle)
@@ -448,13 +464,15 @@ export const usePlayerStore = defineStore('player', () => {
     )
     /** The songs of the list autoplay goes on from. */
     const autoplayList = computed(() => autoplayContext(queue.value))
-    /** Whether autoplay goes on after the list: on for the profile, repeat off and a list to follow. */
+    /**
+     * Whether autoplay goes on after the list: on for the profile, repeat off and a list to follow.
+     * A running radio goes on the same way, also while autoplay is off for the profile.
+     */
     const autoplayActive = computed(
         () =>
-            session.autoplay.enabled &&
             repeat.value === 'off' &&
-            autoplayList.value.length > 0 &&
-            !remote.value,
+            !remote.value &&
+            (radio.value !== null || (session.autoplay.enabled && autoplayList.value.length > 0)),
     )
 
     let engine: PlayerEngine | null = null
@@ -507,6 +525,10 @@ export const usePlayerStore = defineStore('player', () => {
     const autoplayDismissed = new Set<string>()
     /** Playbacks autoplay already brought for its songs in the queue, by key; each is used once. */
     const autoplayPlaybacks = new Map<string, TrackPlayback>()
+    /** Increases with every radio started, so the waiting songs follow a new radio of the same kind. */
+    let radioRun = 0
+    /** The songs of the running radio the user skipped, the oldest first. */
+    let radioSkippedIds: string[] = []
 
     const history = new PlayHistoryTracker(
         (trackId, playedAt) => recordPlay(trackId, playedAt),
@@ -1189,6 +1211,8 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
+        endRadio()
+        radioFailure.value = null
         const shuffled = options.shuffle ?? queue.value.shuffle
         queue.value = playTracks(tracks, start, shuffled, playerDependencies.random)
         listSource.value = options.source ?? null
@@ -1233,6 +1257,10 @@ export const usePlayerStore = defineStore('player', () => {
     function playItem(key: string): void {
         if (delegated({ kind: 'playItem', key })) {
             return
+        }
+
+        if (key !== current.value?.key) {
+            noteSkip()
         }
 
         queue.value = jumpTo(queue.value, key)
@@ -1361,6 +1389,8 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
+        // First, so a radio choosing its next songs right now already knows the skip.
+        noteSkip()
         let index = nextIndex(queue.value, repeat.value, false)
         if (index === null && playback.value === 'playing') {
             index = promoteAutoplay()
@@ -1482,20 +1512,12 @@ export const usePlayerStore = defineStore('player', () => {
 
         const token = replace ? ++autoplayGeneration : autoplayGeneration
         const waiting = replace ? [] : autoplay.value
-        const list = autoplayList.value
-        const excluded = autoplayExcluded(queue.value, waiting, autoplayDismissed)
+        const station = radio.value?.station ?? null
         autoplayLoading.value = true
         const request = (async () => {
             let items
             try {
-                items = (
-                    await getAutoplayTracks(
-                        list,
-                        excluded,
-                        playerDependencies.audioFormats(),
-                        autoplayBatchSize,
-                    )
-                )?.items
+                items = (await requestAutoplayTracks(station, waiting))?.items
             } catch {
                 items = null
             }
@@ -1506,6 +1528,10 @@ export const usePlayerStore = defineStore('player', () => {
 
             autoplayLoading.value = false
             if (!items) {
+                if (radioStarting.value) {
+                    failRadioStart('error')
+                }
+
                 return
             }
 
@@ -1517,12 +1543,170 @@ export const usePlayerStore = defineStore('player', () => {
             ])
             autoplayExhausted = added.length === 0
             autoplay.value = [...base, ...added]
+            if (radioStarting.value) {
+                beginRadio()
+            }
         })()
         autoplayRequest = request
         await request
         if (autoplayRequest === request) {
             autoplayRequest = null
         }
+    }
+
+    /**
+     * The next songs from the server: those of the radio while one plays, otherwise those of
+     * autoplay for the list.
+     */
+    function requestAutoplayTracks(
+        station: RadioStation | null,
+        waiting: readonly AutoplayEntry[],
+    ): ReturnType<typeof getAutoplayTracks> {
+        const audioFormats = playerDependencies.audioFormats()
+        if (station) {
+            return getRadioTracks({
+                station,
+                playedTrackIds: radioPlayed(queue.value),
+                skippedTrackIds: radioSkipped(radioSkippedIds),
+                excludedTrackIds: radioExcluded(queue.value, waiting, autoplayDismissed),
+                audioFormats,
+                count: autoplayBatchSize,
+            })
+        }
+
+        return getAutoplayTracks(
+            autoplayList.value,
+            autoplayExcluded(queue.value, waiting, autoplayDismissed),
+            audioFormats,
+            autoplayBatchSize,
+        )
+    }
+
+    /**
+     * Starts a radio in place of the queue. With first songs (the song of a song radio), they play
+     * at once and the radio follows them; otherwise the radio plays its first song as soon as the
+     * server chose it. Repeat turns off, since the radio never ends. On a remote, the active device
+     * plays the first songs of the radio as a list.
+     */
+    function startRadio(choice: RadioChoice, first: readonly Track[] = []): void {
+        if (remote.value) {
+            void startRadioRemotely(choice, first)
+            return
+        }
+
+        radioRun++
+        radio.value = choice
+        radioSkippedIds = []
+        radioFailure.value = null
+        repeat.value = 'off'
+        listSource.value = null
+        message.value = null
+        skipped = 0
+        retried = null
+        restoredKey = null
+        autoplayPlaybacks.clear()
+        if (first.length > 0) {
+            radioStarting.value = false
+            queue.value = playTracks(first, 0, false, playerDependencies.random)
+            void startCurrent(true)
+            return
+        }
+
+        stopPlayback()
+        queue.value = emptyQueue
+        radioStarting.value = true
+        loading.value = true
+    }
+
+    /** On a remote: the first songs of the radio play on the active device as a list. */
+    async function startRadioRemotely(choice: RadioChoice, first: readonly Track[]): Promise<void> {
+        radioFailure.value = null
+        radioStarting.value = true
+        let tracks: Track[]
+        try {
+            const result = await getRadioTracks({
+                station: choice.station,
+                playedTrackIds: first.flatMap((track) => (track.id ? [track.id] : [])),
+                skippedTrackIds: [],
+                excludedTrackIds: [],
+                audioFormats: playerDependencies.audioFormats(),
+                count: autoplayBatchSize,
+            })
+            tracks = (result?.items ?? []).flatMap((item) => (item.track ? [item.track] : []))
+        } catch {
+            radioStarting.value = false
+            radioFailure.value = 'error'
+            return
+        }
+
+        radioStarting.value = false
+        const list = [...first, ...tracks]
+        if (list.length === 0) {
+            radioFailure.value = 'empty'
+            return
+        }
+
+        playTrackList(list, 0, { shuffle: false })
+    }
+
+    /** The first songs of a starting radio arrived: the first one plays. */
+    function beginRadio(): void {
+        radioStarting.value = false
+        const index = promoteAutoplay()
+        if (index === null) {
+            failRadioStart('empty')
+            return
+        }
+
+        queue.value = withIndex(queue.value, index)
+        void startCurrent(true)
+    }
+
+    /** A radio could not start: it ends with the reason. */
+    function failRadioStart(failure: 'empty' | 'error'): void {
+        endRadio()
+        radioFailure.value = failure
+        loading.value = false
+    }
+
+    /**
+     * Stops the radio: the song playing now plays on, the songs the radio put after it are taken
+     * back (or autoplay follows the queue, if it is on).
+     */
+    function stopRadio(): void {
+        if (radio.value === null && !radioStarting.value) {
+            return
+        }
+
+        const waitedForFirst = radioStarting.value
+        endRadio()
+        if (waitedForFirst && !current.value) {
+            loading.value = false
+        }
+    }
+
+    /** Forgets the radio, e.g. when another list plays. */
+    function endRadio(): void {
+        radio.value = null
+        radioStarting.value = false
+        radioSkippedIds = []
+    }
+
+    /**
+     * The user moves on from the current song: if it started but its play did not count yet, the
+     * skip is recorded for the profile (best effort) and the radio takes it into account.
+     */
+    function noteSkip(): void {
+        const trackId = history.skip()
+        if (!trackId) {
+            return
+        }
+
+        if (radio.value) {
+            radioSkippedIds = [...radioSkippedIds, trackId].slice(-radioMaxTracks)
+        }
+
+        recordSkip(trackId, new Date()).catch(() => undefined)
     }
 
     /** Loads more songs of autoplay when few are left, unless the list has no more. */
@@ -1588,6 +1772,7 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
+        noteSkip()
         retractAutoplay()
         dismissAutoplay(autoplay.value.slice(0, at))
         autoplay.value = autoplay.value.slice(at)
@@ -2131,6 +2316,8 @@ export const usePlayerStore = defineStore('player', () => {
 
     /** Stops and empties the queue, e.g. when the profile changes. */
     function clear(): void {
+        endRadio()
+        radioFailure.value = null
         restoredKey = null
         sleep.cancel()
         stopPlayback()
@@ -2151,6 +2338,7 @@ export const usePlayerStore = defineStore('player', () => {
      * without an action of the user, so nothing plays by itself.
      */
     function restore(state: RestoredState): void {
+        endRadio()
         stopPlayback()
         queue.value = state.queue
         repeat.value = state.repeat
@@ -2177,12 +2365,13 @@ export const usePlayerStore = defineStore('player', () => {
         },
     )
 
-    // A new list, autoplay turned on or off, repeat or the choice of songs with a video only: the
-    // waiting songs of autoplay follow. Off (or repeat) also takes back those it put into the queue.
+    // A new list or radio, autoplay turned on or off, repeat or the choice of songs with a video
+    // only: the waiting songs of autoplay follow. Off (or repeat) also takes back those it put into
+    // the queue. A radio does not follow the list, so songs added to the queue keep its songs.
     watch(
         [
             autoplayActive,
-            () => autoplaySignature(autoplayList.value),
+            () => (radio.value ? `radio:${radioRun}` : autoplaySignature(autoplayList.value)),
             () => session.autoplay.includeVideoOnly,
         ],
         ([active]) => {
@@ -2421,6 +2610,7 @@ export const usePlayerStore = defineStore('player', () => {
     function enterRemote(): void {
         publisher.dispose()
         sleep.cancel()
+        endRadio()
         stopPlayback()
         resetAutoplay()
         autoplayPlaybacks.clear()
@@ -2648,6 +2838,9 @@ export const usePlayerStore = defineStore('player', () => {
         autoplay,
         autoplayLoading,
         autoplayActive,
+        radio,
+        radioStarting,
+        radioFailure,
         source: listSource,
         restore,
         playTracks: playTrackList,
@@ -2671,6 +2864,8 @@ export const usePlayerStore = defineStore('player', () => {
         toggleAutoplay,
         removeAutoplayEntry,
         playAutoplayEntry,
+        startRadio,
+        stopRadio,
         toggleMute,
         setVolume,
         clear,

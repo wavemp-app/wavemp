@@ -10,6 +10,9 @@ import type {
     PlaybackState,
     PlaybackTarget,
     PlayHistoryEntry,
+    RadioResult,
+    RadioStation,
+    RadioStations,
     SoundSource,
     TrackPlayback,
     TrackVideoPlayback,
@@ -69,6 +72,47 @@ export function getAutoplayTracks(
         audioFormats: [...audioFormats],
         count,
     })
+}
+
+/** What the player sends along when it asks for the next songs of a radio. */
+export interface RadioTracksRequest {
+    readonly station: RadioStation
+    /** The songs the radio played so far, the oldest first. */
+    readonly playedTrackIds: readonly string[]
+    /** The songs of the radio the user skipped. */
+    readonly skippedTrackIds: readonly string[]
+    /** Songs that must not come: those waiting below the queue and those the user removed. */
+    readonly excludedTrackIds: readonly string[]
+    readonly audioFormats: readonly AudioFormat[]
+    readonly count: number
+}
+
+/**
+ * The next songs of a radio, chosen by the server from the library and the listening of the
+ * profile, each with its playback for the formats of the browser.
+ */
+export function getRadioTracks(request: RadioTracksRequest): Promise<RadioResult | undefined> {
+    return apiClient.api.v1.me.radio.next.post({
+        station: request.station,
+        playedTrackIds: [...request.playedTrackIds],
+        skippedTrackIds: [...request.skippedTrackIds],
+        excludedTrackIds: [...request.excludedTrackIds],
+        audioFormats: [...request.audioFormats],
+        count: request.count,
+    })
+}
+
+/** The radios the home page offers the current profile: genres, moods and artists. */
+export function listRadioStations(): Promise<RadioStations | undefined> {
+    return apiClient.api.v1.me.radio.stations.get()
+}
+
+/**
+ * Records that the current profile skipped a song: it moved on before the play counted. Songs it
+ * skips often come less often on its radios.
+ */
+export function recordSkip(trackId: string, skippedAt: Date): Promise<void> {
+    return apiClient.api.v1.me.skips.post({ trackId, skippedAt })
 }
 
 /**

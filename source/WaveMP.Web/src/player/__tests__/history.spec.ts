@@ -25,6 +25,36 @@ describe('PlayHistoryTracker', () => {
         expect(report).toHaveBeenCalledWith('t1', startedAt)
     })
 
+    it('names a track the user moves on from before its play counted as a skip, once', () => {
+        const report = vi.fn().mockResolvedValue(undefined)
+        const tracker = new PlayHistoryTracker(report, () => startedAt)
+
+        tracker.start('t1')
+        expect(tracker.skip()).toBeNull()
+        listen(tracker, 5, 60)
+
+        expect(tracker.skip()).toBe('t1')
+        expect(tracker.skip()).toBeNull()
+        listen(tracker, 59, 60, 5.25)
+        expect(report).not.toHaveBeenCalled()
+    })
+
+    it('names no skip once the play counted or after stop', () => {
+        const tracker = new PlayHistoryTracker(
+            vi.fn().mockResolvedValue(undefined),
+            () => startedAt,
+        )
+
+        tracker.start('t1')
+        listen(tracker, 31, 60)
+        expect(tracker.skip()).toBeNull()
+
+        tracker.start('t2')
+        listen(tracker, 3, 60)
+        tracker.stop()
+        expect(tracker.skip()).toBeNull()
+    })
+
     it('does not count seeking', () => {
         const report = vi.fn().mockResolvedValue(undefined)
         const tracker = new PlayHistoryTracker(report, () => startedAt)
