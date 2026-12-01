@@ -3,8 +3,9 @@ import { findTrackId, updateLibrarySettings, updateTrackMetadata } from './helpe
 
 // The metadata editor with the synthetic test media of scripts/generate-media.sh:
 //   Video Only: a song with a video only, so the editor is greyed out
-//   Loose Song: an MP3 without tags in the root; the test writes genre and year and removes them
-//   again afterwards, so the other tests keep finding E2E Genre and 2026 for First Song only.
+//   Loose Song: an MP3 without tags in the root; the test writes genre, mood and year and removes
+//   them again afterwards, so the other tests keep finding E2E Genre, E2E Mood and 2026 for First
+//   Song only.
 // The media folder must be writable for the container (see README).
 
 test.describe.configure({ mode: 'serial' })
@@ -48,7 +49,7 @@ test('shows the editor greyed out with a hint for a song with a video only', asy
     const dialog = openDialog(page)
     await expect(dialog).toBeVisible()
     await expect(field(dialog, 'title')).toHaveValue('Video Only')
-    for (const name of ['title', 'artist', 'year', 'genre']) {
+    for (const name of ['title', 'artist', 'year', 'genre', 'mood']) {
         await expect(field(dialog, name)).toBeDisabled()
     }
     // No tags to write; the button still saves the cover rule of the song.
@@ -60,7 +61,7 @@ test('shows the editor greyed out with a hint for a song with a video only', asy
     }
 })
 
-test('edits the genre and year of a song', async ({ page, request }, testInfo) => {
+test('edits the genre, mood and year of a song', async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Writes the file; runs in one project only')
 
     const id = await findTrackId(request, 'Loose Song')
@@ -76,6 +77,8 @@ test('edits the genre and year of a song', async ({ page, request }, testInfo) =
         await expect(artistTokens(dialog, 'artist')).toHaveText(['Loose Artist'])
         await expect(field(dialog, 'genre')).toBeEditable()
         await field(dialog, 'genre').fill('E2E Edited Genre')
+        await expect(field(dialog, 'mood')).toHaveValue('')
+        await field(dialog, 'mood').fill('E2E Edited Mood')
         await field(dialog, 'year').fill('1999')
         await dialog.locator("[data-part='dialog-footer'] button[type='submit']").click()
 
@@ -84,12 +87,15 @@ test('edits the genre and year of a song', async ({ page, request }, testInfo) =
         await expect(info.locator("[data-field='genre'] [data-part='meta-value']")).toHaveText(
             'E2E Edited Genre',
         )
+        await expect(info.locator("[data-field='mood'] [data-part='meta-value']")).toHaveText(
+            'E2E Edited Mood',
+        )
         await expect(info.locator("[data-field='year'] [data-part='meta-value']")).toHaveText(
             '1999',
         )
         await expect(part(page, 'detail-title')).toHaveText('Loose Song')
     } finally {
-        await updateTrackMetadata(request, id, { genre: null, year: null })
+        await updateTrackMetadata(request, id, { genre: null, mood: null, year: null })
         await updateLibrarySettings(request, { fileWatcherEnabled: true })
     }
 })
@@ -141,6 +147,7 @@ test.describe('on the desktop', () => {
         const dialog = openDialog(page)
         await expect(field(dialog, 'title')).toHaveValue('First Song')
         await expect(field(dialog, 'genre')).toHaveValue('E2E Genre')
+        await expect(field(dialog, 'mood')).toHaveValue('E2E Mood')
 
         await page.keyboard.press('Escape')
 

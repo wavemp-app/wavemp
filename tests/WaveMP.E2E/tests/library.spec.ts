@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from './helpers/test'
+import { findTrackId } from './helpers/api'
 
 // Browsing and searching the library with the synthetic test media of scripts/generate-media.sh
 // (scanned by library.setup.ts):
-//   E2E Album (E2E Artist, 2026, cover.jpg): First Song (E2E Genre), Second Song (audio and video)
+//   E2E Album (E2E Artist, 2026, cover.jpg): First Song (E2E Genre, E2E Mood), Second Song (audio and
+//   video)
 //   without album: Video Only (E2E Artist, video only), Loose Song (Loose Artist)
 // With E2E_EXPECTED_TRACKS (the CI), the number of songs is checked as well.
 
@@ -112,6 +114,20 @@ test('shows the songs of a genre and of a year', async ({ page }) => {
     await expect(part(page, 'view')).toHaveAttribute('data-view', 'library-year')
     await expect(part(page, 'detail-title')).toHaveText('2026')
     await expect(part(page, 'list-row')).toContainText(['First Song'])
+})
+
+test('leads from the mood of a song to the songs of the mood', async ({ page, request }) => {
+    await page.goto(`/library/tracks/${await findTrackId(request, 'First Song')}`)
+
+    const mood = part(page, 'detail-info').locator("[data-part='meta-item'][data-field='mood']")
+    await expect(mood.locator("[data-part='meta-value']")).toHaveText('E2E Mood')
+    await mood.getByRole('link', { name: 'E2E Mood' }).click()
+
+    await expect(page).toHaveURL(/\/library\/moods\/E2E%20Mood$/)
+    await expect(part(page, 'view')).toHaveAttribute('data-view', 'library-mood')
+    await expect(part(page, 'detail-title')).toHaveText('E2E Mood')
+    await expect(part(page, 'list-row')).toHaveCount(1)
+    await expect(part(page, 'list-row')).toContainText('First Song')
 })
 
 test('shows every song under recently added', async ({ page }) => {

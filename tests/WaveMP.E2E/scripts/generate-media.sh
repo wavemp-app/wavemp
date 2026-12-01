@@ -1,7 +1,8 @@
 #!/bin/sh
 # Creates the synthetic test media of the E2E tests with ffmpeg: sine tones, test pictures and
 # tags written with -metadata, no files from other sources. The result are 4 tracks:
-#   E2E Artist/E2E Album/01 - First Song.mp3          tagged audio (genre E2E Genre, 2026)
+#   E2E Artist/E2E Album/01 - First Song.mp3          tagged audio (genre E2E Genre, 2026, mood
+#                                                      E2E Mood)
 #   E2E Artist/E2E Album/02 - Second Song.flac + .mp4  audio with a portrait music video in
 #                                                      MPEG-4 Part 2, stored lying (320x240) and
 #                                                      turned upright like videos of phones;
@@ -56,7 +57,7 @@ video() {
 audio 440 2 "$album/01 - First Song.mp3" -c:a libmp3lame -b:a 128k \
     -metadata title="First Song" -metadata artist="E2E Artist" \
     -metadata album="E2E Album" -metadata track=1 -metadata date=2026 \
-    -metadata genre="E2E Genre"
+    -metadata genre="E2E Genre" -metadata MOOD="E2E Mood"
 audio 550 2 "$album/02 - Second Song.flac" -c:a flac
 # Portrait like a video of a phone: the picture is stored lying (320x240), the display matrix turns
 # it upright.
