@@ -1,17 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
+using WaveMP.Data.Queries;
 using WaveMP.Data.Texts;
 
 namespace WaveMP.Data.Repositories;
 
 internal sealed class AutoplayRepository(WaveMpDbContext dbContext) : IAutoplayRepository
 {
-    /// <summary>
-    /// Rating that keeps a track out of autoplay.
-    /// </summary>
-    private const int NeverRating = 1;
-
     public async Task<IReadOnlyList<AutoplaySeedRow>> ListSeedsAsync(
         IReadOnlyCollection<Guid> trackIds,
         CancellationToken cancellationToken = default)
@@ -39,11 +35,13 @@ internal sealed class AutoplayRepository(WaveMpDbContext dbContext) : IAutoplayR
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(query.Limit);
         Guid userId = query.UserId;
         Guid[] excluded = [.. query.ExcludedTrackIds.Distinct()];
-        IQueryable<Track> tracks = dbContext.Tracks.AsNoTracking()
+        // A song with the thumbs down of the user is never chosen.
+        IQueryable<Track> tracks = RandomSelection.WithoutDislikes(
+                dbContext.Tracks.AsNoTracking(),
+                dbContext,
+                userId)
             .Where(track => track.HasAudio || (query.IncludeVideoOnly && track.HasVideo))
-            .Where(track => !excluded.Contains(track.Id))
-            .Where(track => !dbContext.TrackRatings.Any(rating =>
-                rating.UserId == userId && rating.TrackId == track.Id && rating.Rating <= NeverRating));
+            .Where(track => !excluded.Contains(track.Id));
 
         if (query.ArtistIds is { } artistIds)
         {

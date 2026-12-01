@@ -17,6 +17,8 @@ namespace WaveMP.Service.Tests.IntegrationTests;
 public class CollectionApiTests
 {
     private const string Favorites = "/api/v1/me/favorites";
+    private const string Dislikes = "/api/v1/me/dislikes";
+    private const string RandomTracks = "/api/v1/me/random-tracks";
 
     private TemporaryDirectory _media = null!;
     private WaveMpWebApplicationFactory _factory = null!;
@@ -349,6 +351,136 @@ public class CollectionApiTests
         errors.Should().ContainSingle().Which.Code.Should().Be(ValidationErrorCodeDto.OutOfRange);
     }
 
+    [Test]
+    public async Task Dislikes_WithoutToken_ReturnUnauthorized()
+    {
+        HttpResponseMessage added = await _anonymous.PutAsync($"{Dislikes}/tracks/{Track("First").Id}", null);
+        HttpResponseMessage removed = await _anonymous.DeleteAsync($"{Dislikes}/tracks/{Track("First").Id}");
+        HttpResponseMessage random = await _anonymous.GetAsync(RandomTracks);
+
+        await added.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+        await removed.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+        await random.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+    }
+
+    [Test]
+    public async Task AddMyDislikedTrack_FavoriteTrack_TakesBackTheHeartAndTheHeartTakesBackTheThumbsDown()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        TrackDto first = Track("First");
+        await MarkAsync(client, "tracks", first.Id);
+        await MarkAsync(client, "albums", first.Album!.Id);
+        await RateAsync(client, first.Id, 2);
+
+        await DislikeAsync(client, first.Id);
+
+        TrackDto disliked = await client.GetJsonAsync<TrackDto>($"/api/v1/tracks/{first.Id}");
+        disliked.IsDisliked.Should().BeTrue();
+        disliked.IsFavorite.Should().BeFalse();
+        disliked.Rating.Should().Be(2);
+        PageDto<FavoriteDto> favorites = await client.GetJsonAsync<PageDto<FavoriteDto>>(Favorites);
+        favorites.Items.Should().ContainSingle().Which.Type.Should().Be(FavoriteTypeDto.Album);
+
+        await MarkAsync(client, "tracks", first.Id);
+
+        TrackDto loved = await client.GetJsonAsync<TrackDto>($"/api/v1/tracks/{first.Id}");
+        loved.IsFavorite.Should().BeTrue();
+        loved.IsDisliked.Should().BeFalse();
+        loved.Rating.Should().Be(2);
+    }
+
+    [Test]
+    public async Task RemoveMyDislikedTrack_Twice_TakesItBackAndSucceedsAgain()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        Guid trackId = Track("Second").Id;
+        await DislikeAsync(client, trackId);
+        // Giving it again keeps it.
+        await DislikeAsync(client, trackId);
+
+        HttpResponseMessage removed = await client.DeleteAsync($"{Dislikes}/tracks/{trackId}");
+        HttpResponseMessage again = await client.DeleteAsync($"{Dislikes}/tracks/{trackId}");
+        HttpResponseMessage unknown = await client.DeleteAsync($"{Dislikes}/tracks/{Guid.NewGuid()}");
+
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        again.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        unknown.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetJsonAsync<TrackDto>($"/api/v1/tracks/{trackId}")).IsDisliked.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AddMyDislikedTrack_UnknownTrack_ReturnsNotFound()
+    {
+        using HttpClient client = await CreateProfileAsync();
+
+        HttpResponseMessage response = await client.PutAsync($"{Dislikes}/tracks/{Guid.NewGuid()}", null);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+    }
+
+    [Test]
+    public async Task Dislikes_OfAnotherProfile_StayPrivate()
+    {
+        using HttpClient owner = await CreateProfileAsync();
+        using HttpClient other = await CreateProfileAsync();
+        Guid trackId = Track("Third").Id;
+        await DislikeAsync(owner, trackId);
+
+        TrackDto seen = await other.GetJsonAsync<TrackDto>($"/api/v1/tracks/{trackId}");
+        PageDto<TrackDto> random = await other.GetJsonAsync<PageDto<TrackDto>>($"{RandomTracks}?limit=10");
+        PageDto<TrackDto> myMusic = await owner.GetJsonAsync<PageDto<TrackDto>>("/api/v1/tracks?myMusic=true");
+
+        seen.IsDisliked.Should().BeFalse();
+        random.Items.Select(track => track.Id).Should().Contain(trackId);
+        // A thumbs down does not make the song part of the own music.
+        myMusic.Items.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ListMyRandomTracks_WithThumbsDownAndStars_NeverChoosesTheDislikedSong()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        Guid fourth = Track("Fourth").Id;
+        await DislikeAsync(client, fourth);
+        await RateAsync(client, Track("First").Id, 1);
+        await RateAsync(client, Track("Second").Id, 5);
+
+        for (int draw = 0; draw < 10; draw++)
+        {
+            PageDto<TrackDto> page = await client.GetJsonAsync<PageDto<TrackDto>>($"{RandomTracks}?limit=10");
+
+            page.Total.Should().Be(3);
+            page.Offset.Should().Be(0);
+            page.Items.Select(track => track.Title).Should().BeEquivalentTo(["First", "Second", "Third"]);
+            page.Items.Should().OnlyContain(track => !track.IsDisliked);
+        }
+
+        PageDto<TrackDto> two = await client.GetJsonAsync<PageDto<TrackDto>>($"{RandomTracks}?limit=2");
+        two.Items.Should().HaveCount(2).And.NotContain(track => track.Id == fourth);
+    }
+
+    [Test]
+    public async Task ListMyRandomTracks_MyMusic_ChoosesOnlyTheOwnMusic()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        await RateAsync(client, Track("Third").Id, 3);
+
+        PageDto<TrackDto> page = await client.GetJsonAsync<PageDto<TrackDto>>($"{RandomTracks}?myMusic=true");
+
+        page.Items.Should().ContainSingle().Which.Title.Should().Be("Third");
+    }
+
+    [TestCase(0)]
+    [TestCase(101)]
+    public async Task ListMyRandomTracks_InvalidLimit_ReturnsValidationProblem(int limit)
+    {
+        using HttpClient client = await CreateProfileAsync();
+
+        HttpResponseMessage response = await client.GetAsync($"{RandomTracks}?limit={limit}");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "request.invalid");
+    }
+
     private TrackDto Track(string title)
     {
         return _tracks.Single(track => track.Title == title);
@@ -372,6 +504,12 @@ public class CollectionApiTests
     private static async Task MarkAsync(HttpClient client, string type, Guid id)
     {
         HttpResponseMessage response = await client.PutAsync($"{Favorites}/{type}/{id}", null);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
+    }
+
+    private static async Task DislikeAsync(HttpClient client, Guid trackId)
+    {
+        HttpResponseMessage response = await client.PutAsync($"{Dislikes}/tracks/{trackId}", null);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 

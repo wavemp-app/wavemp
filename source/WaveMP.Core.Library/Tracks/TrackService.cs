@@ -13,6 +13,13 @@ internal sealed class TrackService(ITrackRepository tracks) : ITrackService
         return tracks.ListAsync(LibraryQueries.ToQuery(request, TrackSortField.AlbumArtist), cancellationToken);
     }
 
+    public Task<Page<TrackRow>> ListRandomAsync(
+        RandomTrackQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        return tracks.ListRandomAsync(query, cancellationToken);
+    }
+
     public Task<TrackRow?> GetAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default)
     {
         return tracks.FindAsync(id, userId, cancellationToken);

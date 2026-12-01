@@ -21,7 +21,7 @@ public enum SmartPlaylistFieldKind
     Date,
 
     /// <summary>
-    /// Favorite, audio, video: IsTrue, IsFalse without a value.
+    /// Favorite, thumbs down, audio, video: IsTrue, IsFalse without a value.
     /// </summary>
     Flag,
 }

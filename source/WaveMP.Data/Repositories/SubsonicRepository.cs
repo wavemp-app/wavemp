@@ -308,8 +308,7 @@ internal sealed class SubsonicRepository(WaveMpDbContext dbContext) : ISubsonicR
             tracks = tracks.Where(track => track.Year != null && track.Year <= toYear);
         }
 
-        return await tracks
-            .OrderBy(_ => EF.Functions.Random())
+        return await RandomSelection.Weighted(tracks, dbContext, query.UserId)
             .Take(query.Size)
             .Select(track => track.Id)
             .ToListAsync(cancellationToken);

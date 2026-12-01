@@ -413,6 +413,30 @@ public class SubsonicApiTests
     }
 
     [Test]
+    public async Task GetRandomSongs_SongWithTheThumbsDown_IsNeverChosenForThatProfile()
+    {
+        SubsonicProfile profile = await CreateProfileAsync();
+        Guid third = _tracks.Single(track => track.Title == "Third").Id;
+        HttpResponseMessage disliked = await profile.Client.PutAsync($"/api/v1/me/dislikes/tracks/{third}", null);
+        disliked.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        List<string?> titles = [];
+        for (int draw = 0; draw < 10; draw++)
+        {
+            JsonElement songs = (await JsonAsync("getRandomSongs", $"{profile.PasswordAuth}&size=10"))
+                .GetProperty("randomSongs");
+            titles.AddRange(songs.GetProperty("song").EnumerateArray()
+                .Select(song => song.GetProperty("title").GetString()));
+        }
+
+        JsonElement others = (await JsonAsync("getRandomSongs", $"{_profile.PasswordAuth}&size=10"))
+            .GetProperty("randomSongs");
+        titles.Should().NotContain("Third").And.Contain("First").And.Contain("Second");
+        others.GetProperty("song").GetArrayLength().Should().Be(3);
+        profile.Client.Dispose();
+    }
+
+    [Test]
     public async Task Search3_FindsArtistsAlbumsAndSongs()
     {
         JsonElement result = (await JsonAsync("search3", $"{_profile.PasswordAuth}&query=Third"))

@@ -1,8 +1,9 @@
 namespace WaveMP.Data.Entities;
 
 /// <summary>
-/// The field of a track a rule of a smart playlist looks at. Rating, favorite, play count and last played are those of
-/// the owner of the smart playlist.
+/// The field of a track a rule of a smart playlist looks at. Rating, favorite, thumbs down, play count and last played
+/// are those of the owner of the smart playlist. The rules store the names of the fields, so new fields are added at
+/// the end.
 /// </summary>
 public enum SmartPlaylistField
 {
@@ -65,4 +66,9 @@ public enum SmartPlaylistField
     /// Whether the track has a video file (yes or no).
     /// </summary>
     HasVideo,
+
+    /// <summary>
+    /// Whether the track has the thumbs down of the owner (yes or no).
+    /// </summary>
+    Disliked,
 }

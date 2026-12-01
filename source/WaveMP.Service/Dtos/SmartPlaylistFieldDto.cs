@@ -5,8 +5,8 @@ namespace WaveMP.Service.Dtos;
 
 /// <summary>
 /// The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre),
-/// number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo).
-/// Rating, Favorite, PlayCount and LastPlayed are those of the current profile.
+/// number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo,
+/// Disliked). Rating, Favorite, Disliked, PlayCount and LastPlayed are those of the current profile.
 /// </summary>
 [JsonConverter(typeof(StrictStringEnumConverter<SmartPlaylistFieldDto>))]
 public enum SmartPlaylistFieldDto
@@ -70,4 +70,9 @@ public enum SmartPlaylistFieldDto
     /// Whether the song has a music video (yes/no).
     /// </summary>
     HasVideo,
+
+    /// <summary>
+    /// Whether the profile gave the song the thumbs down (yes/no).
+    /// </summary>
+    Disliked,
 }

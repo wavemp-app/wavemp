@@ -14,8 +14,8 @@ namespace WaveMP.Core.Autoplay.Selections;
 /// <item>Songs the user played recently are left out. Only if no other song matches, they come back, those played
 /// longest ago first.</item>
 /// </list>
-/// The candidates never contain songs of the list, excluded songs or songs rated with 1 star; songs with the weight 0
-/// are left out anyway.
+/// The candidates never contain songs of the list, excluded songs or songs with the thumbs down of the user; songs with
+/// the weight 0 are left out anyway.
 /// </summary>
 internal static class AutoplayPicker
 {

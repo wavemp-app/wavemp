@@ -51,13 +51,14 @@ public class AutoplayRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task ListCandidatesAsync_TrackRatedWithOneStar_IsLeftOutForThatUserOnly()
+    public async Task ListCandidatesAsync_TrackWithThumbsDown_IsLeftOutForThatUserOnly()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();
         LibrarySeed seed = new();
         User user = seed.User();
         User other = seed.User();
-        seed.Rating(user, library.Closing, 1);
+        seed.Dislike(user, library.Closing);
+        seed.Rating(other, library.Closing, 2);
         await SaveAsync(seed);
         IAutoplayRepository repository = CreateRepository();
 
@@ -69,6 +70,22 @@ public class AutoplayRepositoryTests : LibraryDatabaseTests
         own.Select(row => row.TrackId).Should().BeEquivalentTo([library.Opening.Id, library.HitOne.Id]);
         foreign.Select(row => row.TrackId).Should()
             .BeEquivalentTo([library.Opening.Id, library.Closing.Id, library.HitOne.Id]);
+    }
+
+    [Test]
+    public async Task ListCandidatesAsync_TrackRatedWithOneStar_StaysACandidateWithItsRating()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        LibrarySeed seed = new();
+        User user = seed.User();
+        seed.Rating(user, library.Closing, 1);
+        await SaveAsync(seed);
+
+        IReadOnlyList<AutoplayCandidateRow> candidates = await CreateRepository().ListCandidatesAsync(
+            new AutoplayCandidateQuery(user.Id, 100, true, [], ArtistIds: [library.Alpha.Id]));
+
+        candidates.Single(row => row.TrackId == library.Closing.Id).Rating.Should().Be(1);
+        candidates.Should().HaveCount(3);
     }
 
     [Test]

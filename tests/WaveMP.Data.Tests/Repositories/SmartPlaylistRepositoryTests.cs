@@ -207,6 +207,46 @@ public class SmartPlaylistRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task ListTrackIdsAsync_Disliked_UsesTheThumbsDownOfTheUser()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        LibrarySeed seed = new();
+        User user = seed.User();
+        User other = seed.User();
+        seed.Dislike(user, library.Closing);
+        seed.Dislike(other, library.Duet);
+        await SaveAsync(seed);
+
+        IReadOnlyList<Guid> disliked = await MatchAsync(
+            user,
+            Flag(SmartPlaylistField.Disliked, SmartPlaylistOperator.IsTrue));
+        IReadOnlyList<Guid> others = await MatchAsync(
+            user,
+            Flag(SmartPlaylistField.Disliked, SmartPlaylistOperator.IsFalse));
+
+        disliked.Should().Equal(library.Closing.Id);
+        others.Should().HaveCount(7).And.NotContain(library.Closing.Id).And.Contain(library.Duet.Id);
+    }
+
+    [Test]
+    public async Task ListTrackIdsAsync_RatingOfAnyStars_KeepsDislikedSongsOfTheRule()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        LibrarySeed seed = new();
+        User user = seed.User();
+        seed.Rating(user, library.Closing, 1);
+        seed.Dislike(user, library.Closing);
+        seed.Rating(user, library.Duet, 2);
+        await SaveAsync(seed);
+
+        IReadOnlyList<Guid> poor = await MatchAsync(
+            user,
+            new SmartPlaylistRule(SmartPlaylistField.Rating, SmartPlaylistOperator.Between, Number: 1, NumberTo: 2));
+
+        poor.Should().BeEquivalentTo([library.Closing.Id, library.Duet.Id]);
+    }
+
+    [Test]
     public async Task ListTrackIdsAsync_PlayCountAndLastPlayed_UseThePlaysOfTheUser()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();

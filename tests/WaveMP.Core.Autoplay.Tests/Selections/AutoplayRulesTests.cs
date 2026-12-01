@@ -7,14 +7,14 @@ namespace WaveMP.Core.Autoplay.Tests.Selections;
 public class AutoplayRulesTests
 {
     [TestCase(false, 0, 1.0)]
-    [TestCase(false, 2, 1.0)]
+    [TestCase(false, 1, 0.25)]
+    [TestCase(false, 2, 0.5)]
     [TestCase(false, 3, 1.0)]
-    [TestCase(false, 4, 1.25)]
-    [TestCase(false, 5, 1.5)]
+    [TestCase(false, 4, 1.5)]
+    [TestCase(false, 5, 2.0)]
     [TestCase(true, 0, 1.5)]
-    [TestCase(true, 5, 2.25)]
-    [TestCase(false, 1, 0.0)]
-    [TestCase(true, 1, 0.0)]
+    [TestCase(true, 1, 0.375)]
+    [TestCase(true, 5, 3.0)]
     public void WeightOf_FavoriteAndRating_WeighTheSong(bool isFavorite, int rating, double expected)
     {
         AutoplayRules.WeightOf(isFavorite, rating).Should().Be(expected);

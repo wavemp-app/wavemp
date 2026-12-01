@@ -68,7 +68,7 @@ public static class SmartPlaylistRules
                 or SmartPlaylistField.Duration => SmartPlaylistFieldKind.Number,
             SmartPlaylistField.LastPlayed or SmartPlaylistField.DateAdded => SmartPlaylistFieldKind.Date,
             SmartPlaylistField.Favorite or SmartPlaylistField.HasAudio or SmartPlaylistField.HasVideo
-                => SmartPlaylistFieldKind.Flag,
+                or SmartPlaylistField.Disliked => SmartPlaylistFieldKind.Flag,
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }

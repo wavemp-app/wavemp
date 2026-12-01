@@ -1,3 +1,5 @@
+using WaveMP.Data.Queries;
+
 namespace WaveMP.Core.Autoplay.Selections;
 
 /// <summary>
@@ -10,31 +12,6 @@ public static class AutoplayRules
     /// Songs the user played within this time are chosen only when no other matching song is left.
     /// </summary>
     public static readonly TimeSpan RecentlyPlayedWindow = TimeSpan.FromHours(24);
-
-    /// <summary>
-    /// Weight of a song without favorite and rating (or with 2 or 3 stars).
-    /// </summary>
-    public const double BaseWeight = 1.0;
-
-    /// <summary>
-    /// Factor of a favorite song.
-    /// </summary>
-    public const double FavoriteFactor = 1.5;
-
-    /// <summary>
-    /// Factor of a song with 4 stars.
-    /// </summary>
-    public const double FourStarsFactor = 1.25;
-
-    /// <summary>
-    /// Factor of a song with 5 stars.
-    /// </summary>
-    public const double FiveStarsFactor = 1.5;
-
-    /// <summary>
-    /// Songs with this rating (or less) are never chosen.
-    /// </summary>
-    public const int NeverRating = 1;
 
     /// <summary>
     /// Most songs of the artists of a list that are considered; a random selection if they have more.
@@ -52,28 +29,13 @@ public static class AutoplayRules
     public const int DecadeReach = 10;
 
     /// <summary>
-    /// The weight of a song for the user: favorites and well-rated songs come a bit more often, songs with 1 star never
-    /// (0).
+    /// The weight of a song for the user, the same as in every random selection (see
+    /// <see cref="RandomSelection.WeightOf"/>): 4 and 5 stars and favorites come more often, 1 and 2 stars less often.
+    /// Songs with the thumbs down of the user are never candidates.
     /// </summary>
     public static double WeightOf(bool isFavorite, int rating)
     {
-        if (rating is > 0 and <= NeverRating)
-        {
-            return 0;
-        }
-
-        double weight = BaseWeight;
-        if (isFavorite)
-        {
-            weight *= FavoriteFactor;
-        }
-
-        return rating switch
-        {
-            >= 5 => weight * FiveStarsFactor,
-            4 => weight * FourStarsFactor,
-            _ => weight,
-        };
+        return RandomSelection.WeightOf(isFavorite, rating);
     }
 
     /// <summary>

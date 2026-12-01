@@ -341,6 +341,7 @@ internal sealed class SubsonicBrowsingService(
             string? genre = parameters.Get("genre");
             IReadOnlyList<Guid> ids = await repository.ListRandomTrackIdsAsync(
                 new SubsonicRandomTrackQuery(
+                    user.Id,
                     size,
                     string.IsNullOrWhiteSpace(genre) ? null : genre.Trim(),
                     parameters.GetInt("fromYear"),

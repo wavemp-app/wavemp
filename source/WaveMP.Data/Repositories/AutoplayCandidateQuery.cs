@@ -2,7 +2,7 @@ namespace WaveMP.Data.Repositories;
 
 /// <summary>
 /// The tracks autoplay may choose for a user: those of the artists, or (without artists) those of the genres and
-/// decades. Tracks the user rated with 1 star and the excluded tracks are never part of it.
+/// decades. Tracks with the thumbs down of the user and the excluded tracks are never part of it.
 /// </summary>
 /// <param name="UserId">Id of the user, whose ratings and favorites count.</param>
 /// <param name="Limit">Maximum number of tracks; a random selection if there are more.</param>

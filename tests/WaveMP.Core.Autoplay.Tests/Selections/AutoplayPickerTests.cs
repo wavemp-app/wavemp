@@ -84,7 +84,7 @@ public class AutoplayPickerTests
     }
 
     [Test]
-    public void Pick_FavoritesAndWellRatedSongs_AreChosenABitMoreOften()
+    public void Pick_FavoritesAndWellRatedSongs_AreChosenMoreOften()
     {
         AutoplaySeedRow[] seeds = Seeds(_alpha);
         AutoplayCandidateRow plain = Song(_alpha);
@@ -95,20 +95,42 @@ public class AutoplayPickerTests
         int lovedCount = Enumerable.Range(0, Draws)
             .Count(_ => AutoplayPicker.Pick(seeds, [plain, loved], [], _noPlays, 1, random)[0] == loved.TrackId);
 
-        // Weights 1 and 1.5 * 1.5 = 2.25.
-        ((double)lovedCount / Draws).Should().BeApproximately(2.25 / 3.25, 0.03);
+        // Weights 1 and 2 * 1.5 = 3.
+        ((double)lovedCount / Draws).Should().BeApproximately(3.0 / 4.0, 0.03);
     }
 
     [Test]
-    public void Pick_SongRatedWithOneStar_IsNeverChosen()
+    public void Pick_SongsByStars_AreChosenByTheirWeight()
     {
         AutoplaySeedRow[] seeds = Seeds(_alpha);
-        AutoplayCandidateRow disliked = Song(_alpha, rating: 1);
+        AutoplayCandidateRow[] songs = [.. Enumerable.Range(0, 6).Select(stars => Song(_alpha, rating: stars))];
+        Random random = new(6);
+        const int Draws = 12000;
+        Dictionary<Guid, int> counts = songs.ToDictionary(song => song.TrackId, _ => 0);
+
+        for (int draw = 0; draw < Draws; draw++)
+        {
+            counts[AutoplayPicker.Pick(seeds, songs, [], _noPlays, 1, random)[0]]++;
+        }
+
+        // Weights: no rating 1, 1 star 0.25, 2 stars 0.5, 3 stars 1, 4 stars 1.5, 5 stars 2; 6.25 in total.
+        double[] expected = [1 / 6.25, 0.25 / 6.25, 0.5 / 6.25, 1 / 6.25, 1.5 / 6.25, 2 / 6.25];
+        for (int stars = 0; stars < songs.Length; stars++)
+        {
+            ((double)counts[songs[stars].TrackId] / Draws).Should().BeApproximately(expected[stars], 0.015);
+        }
+    }
+
+    [Test]
+    public void Pick_SongRatedWithOneStar_IsStillChosenWhenNothingElseIsLeft()
+    {
+        AutoplaySeedRow[] seeds = Seeds(_alpha);
+        AutoplayCandidateRow poor = Song(_alpha, rating: 1);
         AutoplayCandidateRow other = Song(_alpha, rating: 2);
 
-        IReadOnlyList<Guid> picked = AutoplayPicker.Pick(seeds, [disliked, other], [], _noPlays, 5, new Random(5));
+        IReadOnlyList<Guid> picked = AutoplayPicker.Pick(seeds, [poor, other], [], _noPlays, 5, new Random(5));
 
-        picked.Should().Equal(other.TrackId);
+        picked.Should().BeEquivalentTo([poor.TrackId, other.TrackId]);
     }
 
     [Test]

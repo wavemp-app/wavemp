@@ -28,6 +28,12 @@ public interface ITrackRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// A random selection of songs for the user, in the order they were drawn (see <see cref="RandomTrackQuery"/>).
+    /// The total of the page counts every song the selection could have chosen.
+    /// </summary>
+    Task<Page<TrackRow>> ListRandomAsync(RandomTrackQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The track with the favorite and rating of <paramref name="userId"/>.
     /// </summary>
     Task<TrackRow?> FindAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default);

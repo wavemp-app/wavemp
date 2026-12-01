@@ -83,7 +83,8 @@ public interface ISubsonicRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The ids of random tracks.
+    /// The ids of random tracks for the user, without the tracks with its thumbs down and weighted by its stars (see
+    /// <see cref="Queries.RandomSelection"/>).
     /// </summary>
     Task<IReadOnlyList<Guid>> ListRandomTrackIdsAsync(
         SubsonicRandomTrackQuery query,

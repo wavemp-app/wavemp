@@ -132,10 +132,12 @@ public class AutoplayApiTests
     }
 
     [Test]
-    public async Task SelectMyAutoplayTracks_ExcludedSongsAndOneStar_AreNeverChosen()
+    public async Task SelectMyAutoplayTracks_ExcludedSongsAndThumbsDown_AreNeverChosen()
     {
         using HttpClient client = await CreateProfileAsync();
-        (await client.PutAsJsonAsync($"/api/v1/tracks/{Track("Four").Id}/rating", new { rating = 1 }))
+        (await client.PutAsync($"/api/v1/me/dislikes/tracks/{Track("Four").Id}", null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PutAsJsonAsync($"/api/v1/tracks/{Track("Three").Id}/rating", new { rating = 1 }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         AutoplayResultDto result = await SelectAsync(

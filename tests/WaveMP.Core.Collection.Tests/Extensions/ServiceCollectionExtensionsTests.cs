@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using WaveMP.Core.Caching.Extensions;
+using WaveMP.Core.Collection.Dislikes;
 using WaveMP.Core.Collection.Extensions;
 using WaveMP.Core.Collection.Favorites;
 using WaveMP.Core.Collection.HomePages;
@@ -24,6 +25,7 @@ public class ServiceCollectionExtensionsTests
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped(_ => Substitute.For<IFavoriteRepository>());
         services.AddScoped(_ => Substitute.For<ITrackRatingRepository>());
+        services.AddScoped(_ => Substitute.For<ITrackDislikeRepository>());
         services.AddScoped(_ => Substitute.For<ITrackRepository>());
         services.AddScoped(_ => Substitute.For<IAlbumRepository>());
         services.AddScoped(_ => Substitute.For<IArtistRepository>());
@@ -42,6 +44,7 @@ public class ServiceCollectionExtensionsTests
 
         scope.ServiceProvider.GetRequiredService<IFavoriteService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IRatingService>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<IDislikeService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IHomePageService>().Should().NotBeNull();
     }
 }

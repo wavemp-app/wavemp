@@ -69,4 +69,10 @@ public sealed class TrackDto
     /// Rating of the current profile: 1 to 5 stars, 0 if not rated.
     /// </summary>
     public required int Rating { get; init; }
+
+    /// <summary>
+    /// Whether the current profile gave the track the thumbs down: random selections never choose it for the profile.
+    /// Never true together with <see cref="IsFavorite"/>. Private to the profile.
+    /// </summary>
+    public required bool IsDisliked { get; init; }
 }

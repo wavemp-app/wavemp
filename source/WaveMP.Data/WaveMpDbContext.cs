@@ -73,6 +73,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<TrackRating> TrackRatings => Set<TrackRating>();
 
+    public DbSet<TrackDislike> TrackDislikes => Set<TrackDislike>();
+
     public DbSet<LyricsDownload> LyricsDownloads => Set<LyricsDownload>();
 
     public DbSet<ScrobbleConnection> ScrobbleConnections => Set<ScrobbleConnection>();
@@ -145,6 +147,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new SmartPlaylistConfiguration());
         modelBuilder.ApplyConfiguration(new FavoriteConfiguration());
         modelBuilder.ApplyConfiguration(new TrackRatingConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackDislikeConfiguration());
         modelBuilder.ApplyConfiguration(new LyricsDownloadConfiguration());
         modelBuilder.ApplyConfiguration(new ScrobbleConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new ScrobbleQueueEntryConfiguration());

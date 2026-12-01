@@ -52,7 +52,8 @@ public sealed class FavoritesController(IFavoriteService favorites) : Controller
     }
 
     /// <summary>
-    /// Marks a track as favorite of the current profile. A track marked before keeps the time it was marked.
+    /// Marks a track as favorite of the current profile and takes back its thumbs down (see AddMyDislikedTrack): a
+    /// track is never a favorite and disliked at once. A track marked before keeps the time it was marked.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="cancellationToken">Aborts the request.</param>

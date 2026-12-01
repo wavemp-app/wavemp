@@ -315,6 +315,21 @@ public sealed class LibrarySeed
     }
 
     /// <summary>
+    /// The thumbs down of the user for the track.
+    /// </summary>
+    public TrackDislike Dislike(User user, Track track, DateTimeOffset? createdAt = null)
+    {
+        TrackDislike dislike = new()
+        {
+            UserId = user.Id,
+            TrackId = track.Id,
+            CreatedAt = createdAt ?? DefaultTime,
+        };
+        _entities.Add(dislike);
+        return dislike;
+    }
+
+    /// <summary>
     /// A play of the track by the user in the play history.
     /// </summary>
     public PlayHistoryEntry Play(User user, Track track, DateTimeOffset playedAt)

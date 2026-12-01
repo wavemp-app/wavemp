@@ -67,6 +67,28 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
         return await keys.ToListAsync(cancellationToken);
     }
 
+    public async Task<Page<TrackRow>> ListRandomAsync(
+        RandomTrackQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(query.Limit);
+        IQueryable<Track> tracks = dbContext.Tracks.AsNoTracking().Where(track => track.HasAudio);
+        tracks = OfSource(tracks, query.SourceId);
+        tracks = MyMusicOf(tracks, query.UserId, query.MyMusic);
+
+        int total = await RandomSelection.WithoutDislikes(tracks, dbContext, query.UserId)
+            .CountAsync(cancellationToken);
+        List<Guid> ids = await RandomSelection.Weighted(tracks, dbContext, query.UserId)
+            .Take(query.Limit)
+            .Select(track => track.Id)
+            .ToListAsync(cancellationToken);
+
+        // The rows in the order of the draw.
+        var rows = (await ListByIdsAsync(ids, query.UserId, cancellationToken)).ToDictionary(row => row.Id);
+        List<TrackRow> items = [.. ids.Where(rows.ContainsKey).Select(id => rows[id])];
+        return new Page<TrackRow>(items, 0, query.Limit, total);
+    }
+
     public Task<TrackRow?> FindAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default)
     {
         return Project(dbContext.Tracks.AsNoTracking().Where(track => track.Id == id), userId)
@@ -396,8 +418,8 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
 
     /// <summary>
     /// A track has a cover if it has its own, its album has one or another track of its album has one, the same
-    /// covers the cover of a track falls back to. Favorite and rating are those of the user; without a user, no track
-    /// is a favorite or rated.
+    /// covers the cover of a track falls back to. Favorite, rating and thumbs down are those of the user; without a
+    /// user, no track is a favorite, rated or disliked.
     /// </summary>
     private IQueryable<TrackRow> Project(IQueryable<Track> tracks, Guid? userId)
     {
@@ -446,6 +468,7 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
                     .OrderBy(credit => credit.Position)
                     .Select(credit => new ArtistCreditRow(credit.ArtistId, credit.Artist!.Name, ArtistRole.Main))
                     .ToList()
-                : null));
+                : null,
+            dbContext.TrackDislikes.Any(dislike => dislike.UserId == user && dislike.TrackId == track.Id)));
     }
 }

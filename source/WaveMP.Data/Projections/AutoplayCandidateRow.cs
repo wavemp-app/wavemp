@@ -9,8 +9,8 @@ namespace WaveMP.Data.Projections;
 /// <param name="Year">Year of the track; <c>null</c> if unknown.</param>
 /// <param name="HasAudio">Whether the track has an audio file; <c>false</c> for songs with a music video only.</param>
 /// <param name="IsFavorite">Whether the user marked the track as favorite.</param>
-/// <param name="Rating">Rating of the user, 2 to 5 stars; 0 if the user did not rate the track. Tracks the user rated
-/// with 1 star are never candidates.</param>
+/// <param name="Rating">Rating of the user, 1 to 5 stars; 0 if the user did not rate the track. Tracks with the thumbs
+/// down of the user are never candidates.</param>
 public sealed record AutoplayCandidateRow(
     Guid TrackId,
     IReadOnlyList<Guid> ArtistIds,

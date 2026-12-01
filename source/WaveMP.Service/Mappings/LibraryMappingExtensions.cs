@@ -70,6 +70,7 @@ public static class LibraryMappingExtensions
             FirstSeenAt = track.FirstSeenAt,
             IsFavorite = track.IsFavorite,
             Rating = track.Rating,
+            IsDisliked = track.IsDisliked,
         };
     }
 

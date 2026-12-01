@@ -2635,7 +2635,7 @@
         "tags": [
           "Autoplay"
         ],
-        "summary": "Chooses the songs that play after a list (album, playlist or queue), in random order: songs of the artists of the list, an artist that appears more often in the list more often; if they are not enough, songs of the same genres and similar decades. Songs of the list and excluded songs never come; songs the profile played within the last 24 hours only when no other song matches. Favorites and songs with 4 or 5 stars come a bit more often, songs with 1 star never; songs that only have a music video only while the profile includes them (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL. Clients call this when a list ends while repeat is off and the autoplay of the profile (setting autoplay.enabled) is on, and again for more songs; the endpoint itself does not check the setting.",
+        "summary": "Chooses the songs that play after a list (album, playlist or queue), in random order: songs of the artists of the list, an artist that appears more often in the list more often; if they are not enough, songs of the same genres and similar decades. Songs of the list and excluded songs never come; songs the profile played within the last 24 hours only when no other song matches. Favorites and songs with 4 or 5 stars come more often, songs with 1 or 2 stars less often, songs with the thumbs down of the profile never; songs that only have a music video only while the profile includes them (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL. Clients call this when a list ends while repeat is off and the autoplay of the profile (setting autoplay.enabled) is on, and again for more songs; the endpoint itself does not check the setting.",
         "operationId": "SelectMyAutoplayTracks",
         "requestBody": {
           "description": "The list and the formats of the client.",
@@ -3904,6 +3904,96 @@
         ]
       }
     },
+    "/api/v1/me/dislikes/tracks/{id}": {
+      "put": {
+        "tags": [
+          "Dislikes"
+        ],
+        "summary": "Gives a track the thumbs down of the current profile and takes back its favorite (see AddMyFavoriteTrack). A track disliked before keeps the time of its thumbs down.",
+        "operationId": "AddMyDislikedTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The track has the thumbs down and is no favorite."
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or the profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Dislikes"
+        ],
+        "summary": "Takes back the thumbs down of the current profile for a track; also succeeds if the track has none.",
+        "operationId": "RemoveMyDislikedTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The track has no thumbs down."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/equalizer": {
       "get": {
         "tags": [
@@ -4025,7 +4115,7 @@
         "tags": [
           "Favorites"
         ],
-        "summary": "Marks a track as favorite of the current profile. A track marked before keeps the time it was marked.",
+        "summary": "Marks a track as favorite of the current profile and takes back its thumbs down (see AddMyDislikedTrack): a track is never a favorite and disliked at once. A track marked before keeps the time it was marked.",
         "operationId": "AddMyFavoriteTrack",
         "parameters": [
           {
@@ -11273,6 +11363,84 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/me/random-tracks": {
+      "get": {
+        "tags": [
+          "RandomTracks"
+        ],
+        "summary": "Draws songs of the library at random for the current profile (\"shuffle all songs\"), in the order they were drawn, each song at most once: only songs with an audio file; never a song with the thumbs down of the profile; songs with 4 or 5 stars come more often (1.5 and 2 times), songs with 1 or 2 stars less often (a quarter and half as often), songs without rating or with 3 stars are neutral, and favorites come 1.5 times as often. Every call draws anew. The page always starts at offset 0; its total counts the songs the selection could choose.",
+        "operationId": "ListMyRandomTracks",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of songs.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "myMusic",
+            "in": "query",
+            "description": "Only songs of the \"my music\" of the current profile.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sourceId",
+            "in": "query",
+            "description": "Only songs of this media source.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The drawn songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/v1/recap-shares": {
@@ -26794,10 +26962,11 @@
           "DateAdded",
           "Duration",
           "HasAudio",
-          "HasVideo"
+          "HasVideo",
+          "Disliked"
         ],
         "type": "string",
-        "description": "The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo). Rating, Favorite, PlayCount and LastPlayed are those of the current profile."
+        "description": "The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo, Disliked). Rating, Favorite, Disliked, PlayCount and LastPlayed are those of the current profile."
       },
       "SmartPlaylistMatch": {
         "enum": [
@@ -27839,7 +28008,8 @@
           "hasCover",
           "firstSeenAt",
           "isFavorite",
-          "rating"
+          "rating",
+          "isDisliked"
         ],
         "type": "object",
         "properties": {
@@ -27940,6 +28110,10 @@
             "type": "integer",
             "description": "Rating of the current profile: 1 to 5 stars, 0 if not rated.",
             "format": "int32"
+          },
+          "isDisliked": {
+            "type": "boolean",
+            "description": "Whether the current profile gave the track the thumbs down: random selections never choose it for the profile. Never true together with bool TrackDto.IsFavorite. Private to the profile."
           }
         },
         "description": "A track of the library: all media files with the same base name in one folder."
@@ -30798,6 +30972,9 @@
       "name": "DeviceHubTickets"
     },
     {
+      "name": "Dislikes"
+    },
+    {
       "name": "Equalizer"
     },
     {
@@ -30871,6 +31048,9 @@
     },
     {
       "name": "Profiles"
+    },
+    {
+      "name": "RandomTracks"
     },
     {
       "name": "RecapShares"

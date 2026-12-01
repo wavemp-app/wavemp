@@ -145,6 +145,10 @@ internal static class SmartPlaylistQueries
                 rule),
             SmartPlaylistField.HasAudio => Flag(track => track.HasAudio, rule),
             SmartPlaylistField.HasVideo => Flag(track => track.HasVideo, rule),
+            SmartPlaylistField.Disliked => Flag(
+                track => dbContext.TrackDislikes.Any(dislike =>
+                    dislike.UserId == userId && dislike.TrackId == track.Id),
+                rule),
             _ => throw new ArgumentException($"Unknown field {rule.Field}.", nameof(rule)),
         };
 

@@ -43,6 +43,19 @@ public class SmartPlaylistRulesTests
             new SmartPlaylistRule(SmartPlaylistField.Favorite, SmartPlaylistOperator.IsTrue));
     }
 
+    [Test]
+    public void Validate_ThumbsDownRule_IsAFlagWithoutValues()
+    {
+        SmartPlaylistValidation validation = SmartPlaylistRules.Validate(Definition(
+            "Skipped",
+            new SmartPlaylistRule(SmartPlaylistField.Disliked, SmartPlaylistOperator.IsFalse, "x", 1, 2)));
+
+        validation.IsValid.Should().BeTrue();
+        SmartPlaylistRules.KindOf(SmartPlaylistField.Disliked).Should().Be(SmartPlaylistFieldKind.Flag);
+        validation.Criteria.Rules.Should().Equal(
+            new SmartPlaylistRule(SmartPlaylistField.Disliked, SmartPlaylistOperator.IsFalse));
+    }
+
     [TestCase(null)]
     [TestCase("   ")]
     public void Validate_MissingName_ReportsTheName(string? name)

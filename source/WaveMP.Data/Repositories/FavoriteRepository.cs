@@ -19,8 +19,9 @@ internal sealed class FavoriteRepository(WaveMpDbContext dbContext) : IFavoriteR
             favorite.UserId,
             async token =>
             {
-                // The lock keeps a scan from removing the target until the favorite is saved.
-                if (!await LockTargetAsync(favorite.Type, itemId, token))
+                // The lock keeps a scan from removing the target until the favorite is saved (for a track also a
+                // thumbs down of the same track).
+                if (!await LockTargetAsync(favorite.UserId, favorite.Type, itemId, token))
                 {
                     return FavoriteChangeStatus.TargetNotFound;
                 }
@@ -34,6 +35,15 @@ internal sealed class FavoriteRepository(WaveMpDbContext dbContext) : IFavoriteR
                     ON CONFLICT DO NOTHING
                     """,
                     token);
+
+                // A favorite track is never disliked as well.
+                if (favorite.Type == FavoriteType.Track)
+                {
+                    await dbContext.TrackDislikes
+                        .Where(dislike => dislike.UserId == favorite.UserId && dislike.TrackId == itemId)
+                        .ExecuteDeleteAsync(token);
+                }
+
                 return added > 0 ? FavoriteChangeStatus.Added : FavoriteChangeStatus.Existing;
             },
             cancellationToken);
@@ -89,11 +99,15 @@ internal sealed class FavoriteRepository(WaveMpDbContext dbContext) : IFavoriteR
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
     }
 
-    private Task<bool> LockTargetAsync(FavoriteType type, Guid itemId, CancellationToken cancellationToken)
+    private Task<bool> LockTargetAsync(
+        Guid userId,
+        FavoriteType type,
+        Guid itemId,
+        CancellationToken cancellationToken)
     {
         return type switch
         {
-            FavoriteType.Track => dbContext.LockTrackAsync(itemId, cancellationToken),
+            FavoriteType.Track => dbContext.LockTrackReactionAsync(userId, itemId, cancellationToken),
             FavoriteType.Album => dbContext.LockAlbumAsync(itemId, cancellationToken),
             FavoriteType.Artist => dbContext.LockArtistAsync(itemId, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown favorite type."),

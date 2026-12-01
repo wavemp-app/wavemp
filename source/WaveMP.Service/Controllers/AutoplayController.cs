@@ -31,12 +31,12 @@ public sealed class AutoplayController(
     /// Chooses the songs that play after a list (album, playlist or queue), in random order: songs of the artists of
     /// the list, an artist that appears more often in the list more often; if they are not enough, songs of the same
     /// genres and similar decades. Songs of the list and excluded songs never come; songs the profile played within
-    /// the last 24 hours only when no other song matches. Favorites and songs with 4 or 5 stars come a bit more often,
-    /// songs with 1 star never; songs that only have a music video only while the profile includes them (setting
-    /// autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as
-    /// GetTrackPlayback answers, including the signed stream URL. Clients call this when a list ends while repeat is
-    /// off and the autoplay of the profile (setting autoplay.enabled) is on, and again for more songs; the endpoint
-    /// itself does not check the setting.
+    /// the last 24 hours only when no other song matches. Favorites and songs with 4 or 5 stars come more often, songs
+    /// with 1 or 2 stars less often, songs with the thumbs down of the profile never; songs that only have a music
+    /// video only while the profile includes them (setting autoplay.includeVideoOnly). Every song comes with its
+    /// playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL. Clients
+    /// call this when a list ends while repeat is off and the autoplay of the profile (setting autoplay.enabled) is
+    /// on, and again for more songs; the endpoint itself does not check the setting.
     /// </summary>
     /// <param name="request">The list and the formats of the client.</param>
     /// <param name="cancellationToken">Aborts the request.</param>

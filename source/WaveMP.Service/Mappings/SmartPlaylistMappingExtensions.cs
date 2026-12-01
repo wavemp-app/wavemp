@@ -137,6 +137,7 @@ public static class SmartPlaylistMappingExtensions
             SmartPlaylistField.Duration => SmartPlaylistFieldDto.Duration,
             SmartPlaylistField.HasAudio => SmartPlaylistFieldDto.HasAudio,
             SmartPlaylistField.HasVideo => SmartPlaylistFieldDto.HasVideo,
+            SmartPlaylistField.Disliked => SmartPlaylistFieldDto.Disliked,
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }
@@ -157,6 +158,7 @@ public static class SmartPlaylistMappingExtensions
             SmartPlaylistFieldDto.Duration => SmartPlaylistField.Duration,
             SmartPlaylistFieldDto.HasAudio => SmartPlaylistField.HasAudio,
             SmartPlaylistFieldDto.HasVideo => SmartPlaylistField.HasVideo,
+            SmartPlaylistFieldDto.Disliked => SmartPlaylistField.Disliked,
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }

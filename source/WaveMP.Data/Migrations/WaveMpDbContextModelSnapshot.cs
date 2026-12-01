@@ -2548,6 +2548,29 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("track_artist_credits", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.TrackDislike", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("track_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "TrackId")
+                        .HasName("pk_track_dislikes");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("ix_track_dislikes_track_id");
+
+                    b.ToTable("track_dislikes", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.TrackFileSelection", b =>
                 {
                     b.Property<Guid>("TrackId")
@@ -3489,6 +3512,27 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Artist");
 
                     b.Navigation("Track");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.TrackDislike", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Track", "Track")
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_track_dislikes_tracks_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_track_dislikes_users_user_id");
+
+                    b.Navigation("Track");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.TrackFileSelection", b =>

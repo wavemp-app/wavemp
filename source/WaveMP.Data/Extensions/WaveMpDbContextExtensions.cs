@@ -68,6 +68,26 @@ internal static class WaveMpDbContextExtensions
     }
 
     /// <summary>
+    /// Locks the pair of user and track for a change of the favorite or the thumbs down of the track, then locks the
+    /// row of the track (see <see cref="LockTrackAsync"/>), until the end of the current transaction. Concurrent changes
+    /// of the same pair wait for each other, so a track never ends up as favorite and disliked at once. Returns
+    /// <c>false</c> if the track does not exist.
+    /// </summary>
+    public static async Task<bool> LockTrackReactionAsync(
+        this WaveMpDbContext dbContext,
+        Guid userId,
+        Guid trackId,
+        CancellationToken cancellationToken)
+    {
+        string key = $"wavemp.track-reaction:{userId:N}:{trackId:N}";
+        await dbContext.Database
+            .SqlQuery<int>(
+                $"""SELECT 1 AS "Value" FROM (SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))) AS locked""")
+            .ToListAsync(cancellationToken);
+        return await dbContext.LockTrackAsync(trackId, cancellationToken);
+    }
+
+    /// <summary>
     /// Locks the rows of the tracks with one query until the end of the current transaction. Returns <c>false</c> if
     /// one of the tracks does not exist; an id may occur more than once. Without ids, nothing is locked.
     /// </summary>
