@@ -93,6 +93,7 @@ export type RemoteTransportState = Pick<
     | 'title'
     | 'artist'
     | 'isFavorite'
+    | 'isDisliked'
     | 'rating'
     | 'position'
     | 'duration'
@@ -128,6 +129,7 @@ export function remoteTransportState(
         title: track?.title ?? undefined,
         artist: track?.artist?.name ?? undefined,
         isFavorite: track?.isFavorite ?? false,
+        isDisliked: track?.isDisliked ?? false,
         rating: track?.rating ?? 0,
         position: livePositionMilliseconds(live, receivedAt, now) / 1000,
         duration: Math.max(0, duration) / 1000,

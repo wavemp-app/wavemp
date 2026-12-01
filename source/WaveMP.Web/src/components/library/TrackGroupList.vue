@@ -6,6 +6,7 @@ import BaseCover from '@/components/base/BaseCover.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseList, { type ListGroup, type ListRowBase } from '@/components/base/BaseList.vue'
+import DislikeButton from '@/components/collection/DislikeButton.vue'
 import FavoriteButton from '@/components/collection/FavoriteButton.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import ArtistNames from './ArtistNames.vue'
@@ -300,6 +301,11 @@ function activate(rowId: string): void {
                     type="Track"
                     :id="row.track.id ?? ''"
                     :favorite="row.track.isFavorite"
+                    :focusable="false"
+                />
+                <DislikeButton
+                    :id="row.track.id ?? ''"
+                    :disliked="row.track.isDisliked"
                     :focusable="false"
                 />
                 <ItemMenuButton

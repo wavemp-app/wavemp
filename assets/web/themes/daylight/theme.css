@@ -1182,7 +1182,8 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='transport'] [data-part='rating-star'][data-state~='off'],
-[data-part='transport'] [data-part='btn-favorite'][data-state~='off'] {
+[data-part='transport'] [data-part='btn-favorite'][data-state~='off'],
+[data-part='transport'] [data-part='btn-dislike'][data-state~='off'] {
     color: #3f5670;
 }
 

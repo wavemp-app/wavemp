@@ -98,6 +98,7 @@ import BaseCover from '@/components/base/BaseCover.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import HomeShelf from '@/components/collection/HomeShelf.vue'
 import LibraryScopeSwitch from '@/components/collection/LibraryScopeSwitch.vue'
+import ShuffleAllButton from '@/components/library/ShuffleAllButton.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
 import LibraryEmpty from '@/components/library/LibraryEmpty.vue'
 import LoadMore from '@/components/library/LoadMore.vue'
@@ -1840,6 +1841,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         :options="sampleSourceOptions"
                     />
                 </div>
+                <ShuffleAllButton />
             </div>
             <div data-part="view" data-view="home">
                 <GenreChips :genres="sampleGenres" />

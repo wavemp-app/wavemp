@@ -78,6 +78,36 @@ function favoriteAction<Target extends SongTarget | AlbumTarget | ArtistTarget>(
     }
 }
 
+function allDisliked(tracks: readonly Track[], services: MenuServices): boolean {
+    const withId = tracks.filter((track) => track.id)
+    return (
+        withId.length > 0 &&
+        withId.every((track) => services.isDisliked(track.id!, track.isDisliked))
+    )
+}
+
+/**
+ * The thumbs down entry: gives it to all songs (which takes back their hearts), or takes it back
+ * when all of them have it already.
+ */
+const dislikeAction: MenuAction<SongTarget> = {
+    id: 'dislike',
+    group: 'collection',
+    label: (target, services) =>
+        allDisliked(target.tracks, services)
+            ? 'contextMenu.removeDislike'
+            : 'contextMenu.addDislike',
+    icon: (target, services) =>
+        allDisliked(target.tracks, services) ? 'remove-dislike' : 'add-dislike',
+    enabled: (target) => idsOf(target.tracks).length > 0,
+    run: (target, services) => {
+        const value = !allDisliked(target.tracks, services)
+        for (const id of idsOf(target.tracks)) {
+            services.setDisliked(id, value)
+        }
+    },
+}
+
 /** Entries of the submenu "Rate": no rating and one to five stars, for all songs at once. */
 function ratingActions(): MenuAction<SongTarget>[] {
     return ratingLabels.map((name, rating) => ({
@@ -137,6 +167,7 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         run: (target, services) => services.addToPlaylist(idsOf(target.tracks)),
     },
     favoriteAction<SongTarget>(FavoriteTypeObject.Track, 'collection', (target) => target.tracks),
+    dislikeAction,
     {
         id: 'rate',
         group: 'collection',

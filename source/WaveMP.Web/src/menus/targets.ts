@@ -123,6 +123,9 @@ export interface MenuServices {
     addToQueue(tracks: readonly Track[]): void
     isFavorite(type: FavoriteType, id: string, fallback?: boolean | null): boolean
     setFavorite(type: FavoriteType, id: string, value: boolean): void
+    isDisliked(id: string, fallback?: boolean | null): boolean
+    /** Gives or takes back the thumbs down of a song; it takes back the heart of the song. */
+    setDisliked(id: string, value: boolean): void
     ratingOf(id: string, fallback?: number | null): number
     rate(id: string, rating: number): void
     navigate(to: RouteLocationRaw): void

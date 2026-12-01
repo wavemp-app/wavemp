@@ -9,6 +9,7 @@ import BaseSegmentedControl, {
     type SegmentOption,
 } from '@/components/base/BaseSegmentedControl.vue'
 import BaseSlider from '@/components/base/BaseSlider.vue'
+import DislikeButton from '@/components/collection/DislikeButton.vue'
 import FavoriteButton from '@/components/collection/FavoriteButton.vue'
 import CastButton from '@/components/player/CastButton.vue'
 import DevicesControl from '@/components/player/DevicesControl.vue'
@@ -463,6 +464,7 @@ function onMiniPlayer(): void {
         >
             <template v-if="state.trackId">
                 <FavoriteButton type="Track" :id="state.trackId" :favorite="state.isFavorite" />
+                <DislikeButton :id="state.trackId" :disliked="state.isDisliked" />
                 <RatingStars :track-id="state.trackId" :rating="state.rating" />
             </template>
         </div>

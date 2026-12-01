@@ -1,27 +1,37 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import type { FavoriteType } from '@/api/generated/models'
-import { addFavorite, removeFavorite, setTrackRating } from '@/collection/api'
+import {
+    addDislike,
+    addFavorite,
+    removeDislike,
+    removeFavorite,
+    setTrackRating,
+} from '@/collection/api'
 import { isValidRating } from '@/collection/presentation'
 import { useSessionStore } from '@/stores/session'
 
-/** What failed last: marking a favorite or rating a track. */
-export type CollectionError = 'favorite' | 'rating'
+/** What failed last: marking a favorite, giving a thumbs down or rating a track. */
+export type CollectionError = 'favorite' | 'dislike' | 'rating'
 
 function key(type: FavoriteType | 'Rating', id: string): string {
     return `${type}:${id}`
 }
 
 /**
- * Favorites and ratings of the current profile that changed since the lists were loaded. Lists
- * show the state of the API (isFavorite, rating) unless the store knows a newer one, so a heart
- * or a star changed in one place shows everywhere at once. Changes are shown at once and taken
- * back if the API rejects them; the error stays until the next change or clearError.
+ * Favorites, thumbs down and ratings of the current profile that changed since the lists were
+ * loaded. Lists show the state of the API (isFavorite, isDisliked, rating) unless the store knows
+ * a newer one, so a heart, a thumbs down or a star changed in one place shows everywhere at once.
+ * The heart and the thumbs down of a song exclude each other, as on the server: setting one takes
+ * back the other. Changes are shown at once and taken back if the API rejects them; the error
+ * stays until the next change or clearError. While the heart or the thumbs down of a song is being
+ * saved, further taps on either of them are ignored, so the server ends in the state shown.
  */
 export const useCollectionStore = defineStore('collection', () => {
     const session = useSessionStore()
     const favorites = ref(new Map<string, boolean>())
     const ratings = ref(new Map<string, number>())
+    const dislikes = ref(new Map<string, boolean>())
     const pending = ref(new Set<string>())
     const error = ref<CollectionError | null>(null)
     /** Increases with every saved change, e.g. to load the home page again. */
@@ -32,13 +42,19 @@ export const useCollectionStore = defineStore('collection', () => {
         return favorites.value.get(key(type, id)) ?? fallback ?? false
     }
 
+    /** Whether the song has the thumbs down: the latest change or the state of the API. */
+    function isDisliked(id: string, fallback?: boolean | null): boolean {
+        return dislikes.value.get(id) ?? fallback ?? false
+    }
+
     /** Stars of a track (0 to 5): the latest change or the state of the API. */
     function ratingOf(id: string, fallback?: number | null): number {
         return ratings.value.get(id) ?? fallback ?? 0
     }
 
-    function isPending(type: FavoriteType | 'Rating', id: string): boolean {
-        return pending.value.has(key(type, id))
+    function isPending(type: FavoriteType | 'Dislike' | 'Rating', id: string): boolean {
+        // The heart and the thumbs down of a song are saved one at a time.
+        return pending.value.has(key(type === 'Dislike' ? 'Track' : type, id))
     }
 
     async function change(
@@ -72,17 +88,63 @@ export const useCollectionStore = defineStore('collection', () => {
         }
     }
 
-    /** Marks or unmarks a favorite; returns whether the API saved it. */
+    /**
+     * Marks or unmarks a favorite; returns whether the API saved it. A favorite song loses its
+     * thumbs down.
+     */
     function setFavorite(type: FavoriteType, id: string, value: boolean): Promise<boolean> {
         const itemKey = key(type, id)
         const previous = favorites.value.get(itemKey)
+        const takesBackDislike = value && type === 'Track'
+        const previousDislike = dislikes.value.get(id)
         return change(
             itemKey,
-            () => favorites.value.set(itemKey, value),
-            () => restore(favorites.value, itemKey, previous),
+            () => {
+                favorites.value.set(itemKey, value)
+                if (takesBackDislike) {
+                    dislikes.value.set(id, false)
+                }
+            },
+            () => {
+                restore(favorites.value, itemKey, previous)
+                if (takesBackDislike) {
+                    restore(dislikes.value, id, previousDislike)
+                }
+            },
             () => (value ? addFavorite(type, id) : removeFavorite(type, id)),
             'favorite',
         )
+    }
+
+    /**
+     * Gives or takes back the thumbs down of a song; returns whether the API saved it. A song with
+     * the thumbs down loses its heart.
+     */
+    function setDisliked(id: string, value: boolean): Promise<boolean> {
+        const favoriteKey = key('Track', id)
+        const previous = dislikes.value.get(id)
+        const previousFavorite = favorites.value.get(favoriteKey)
+        return change(
+            favoriteKey,
+            () => {
+                dislikes.value.set(id, value)
+                if (value) {
+                    favorites.value.set(favoriteKey, false)
+                }
+            },
+            () => {
+                restore(dislikes.value, id, previous)
+                if (value) {
+                    restore(favorites.value, favoriteKey, previousFavorite)
+                }
+            },
+            () => (value ? addDislike(id) : removeDislike(id)),
+            'dislike',
+        )
+    }
+
+    function toggleDislike(id: string, fallback?: boolean | null): Promise<boolean> {
+        return setDisliked(id, !isDisliked(id, fallback))
     }
 
     function toggleFavorite(
@@ -117,6 +179,7 @@ export const useCollectionStore = defineStore('collection', () => {
     function clear(): void {
         favorites.value = new Map()
         ratings.value = new Map()
+        dislikes.value = new Map()
         pending.value = new Set()
         error.value = null
     }
@@ -131,10 +194,13 @@ export const useCollectionStore = defineStore('collection', () => {
         error,
         revision,
         isFavorite,
+        isDisliked,
         ratingOf,
         isPending,
         setFavorite,
         toggleFavorite,
+        setDisliked,
+        toggleDislike,
         rate,
         clearError,
         clear,

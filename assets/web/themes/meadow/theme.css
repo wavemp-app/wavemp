@@ -1008,8 +1008,12 @@ a[data-part='breadcrumb-link']:hover {
     --wmp-icon-fill: #2f55a8;
 }
 
-/* Stars shine like the sun, a favorite is pink; pressed hearts and stars need no pressed box. */
+/*
+ * Stars shine like the sun, a favorite is pink; pressed hearts, thumbs down and stars need no
+ * pressed box.
+ */
 [data-part='btn-favorite'],
+[data-part='btn-dislike'],
 [data-part='rating-star'] {
     --wmp-image-icon-button-active: transparent;
 }
@@ -1063,7 +1067,8 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /* Pressed toggles (shuffle, repeat, crossfade, autoplay, mute) light up in green. */
-[data-part='transport'] [aria-pressed='true']:not([data-part='btn-favorite'], [data-part='rating-star']) {
+[data-part='transport']
+    [aria-pressed='true']:not([data-part='btn-favorite'], [data-part='btn-dislike'], [data-part='rating-star']) {
     --wmp-icon-fill: #b8f5a0;
 }
 
@@ -1106,7 +1111,8 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='transport'] [data-part='rating-star'][data-state~='off'],
-[data-part='transport'] [data-part='btn-favorite'][data-state~='off'] {
+[data-part='transport'] [data-part='btn-favorite'][data-state~='off'],
+[data-part='transport'] [data-part='btn-dislike'][data-state~='off'] {
     --wmp-icon-fill: #c3d5fb;
 
     color: #c3d5fb;

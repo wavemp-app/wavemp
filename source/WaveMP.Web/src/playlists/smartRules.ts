@@ -39,6 +39,7 @@ export const smartFields: readonly SmartPlaylistField[] = [
     SmartPlaylistFieldObject.Year,
     SmartPlaylistFieldObject.Rating,
     SmartPlaylistFieldObject.Favorite,
+    SmartPlaylistFieldObject.Disliked,
     SmartPlaylistFieldObject.PlayCount,
     SmartPlaylistFieldObject.LastPlayed,
     SmartPlaylistFieldObject.DateAdded,
@@ -115,6 +116,7 @@ export function kindOf(field: SmartPlaylistField): FieldKind {
         case SmartPlaylistFieldObject.DateAdded:
             return 'days'
         case SmartPlaylistFieldObject.Favorite:
+        case SmartPlaylistFieldObject.Disliked:
         case SmartPlaylistFieldObject.HasAudio:
         case SmartPlaylistFieldObject.HasVideo:
             return 'flag'

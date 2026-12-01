@@ -65,6 +65,16 @@ describe('playTracks', () => {
         expect(queue.original).toHaveLength(4)
     })
 
+    it('plays every song of an album or playlist, also shuffled and with a thumbs down', () => {
+        const album = [track('a'), { ...track('b'), isDisliked: true }, track('c'), track('d')]
+
+        const inOrder = playTracks(album, 0, false)
+        const shuffled = playTracks(album, -1, true, Math.random)
+
+        expect(ids(inOrder)).toEqual(['a', 'b', 'c', 'd'])
+        expect(new Set(ids(shuffled))).toEqual(new Set(['a', 'b', 'c', 'd']))
+    })
+
     it('gives every entry its own key, also for the same track', () => {
         const queue = playTracks([abcd[0]!, abcd[0]!], 0, false)
 

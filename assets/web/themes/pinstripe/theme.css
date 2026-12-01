@@ -156,13 +156,17 @@
 }
 
 :where([data-part='header'], [data-part='transport'], [data-part='bottom-nav'])
-    [data-variant]:not([data-part='btn-favorite'], [data-part='btn-play']) {
+    [data-variant]:not([data-part='btn-favorite'], [data-part='btn-dislike'], [data-part='btn-play']) {
     --wmp-icon-fill: #2b3036;
 }
 
 /* Lit symbols: teal gel light for pressed toggles and the current page. */
 [data-part='transport']
-    [aria-pressed='true']:not([data-part='btn-favorite'], [data-part='rating-star'])
+    [aria-pressed='true']:not(
+        [data-part='btn-favorite'],
+        [data-part='btn-dislike'],
+        [data-part='rating-star']
+    )
     [data-part='icon'],
 [data-part='bottom-nav'] [aria-current='page'] [data-part='icon'] {
     --wmp-icon-fill: linear-gradient(#0a6570, #053f46);
@@ -477,7 +481,12 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='list-row'][aria-selected='true']
-    :is([data-part='rating-star'], [data-part='btn-favorite'], [data-part='badge']) {
+    :is(
+        [data-part='rating-star'],
+        [data-part='btn-favorite'],
+        [data-part='btn-dislike'],
+        [data-part='badge']
+    ) {
     --wmp-icon-fill: #ffffff;
 }
 
@@ -639,7 +648,8 @@ a[data-part='breadcrumb-link']:hover {
     border: 0;
 }
 
-[data-part='btn-favorite'] {
+[data-part='btn-favorite'],
+[data-part='btn-dislike'] {
     border-radius: var(--wmp-radius-round);
 }
 
@@ -817,8 +827,13 @@ a[data-part='breadcrumb-link']:hover {
     --wmp-icon-fill: #6a7078;
 }
 
-[data-part='btn-favorite'][data-state~='off'] {
+[data-part='btn-favorite'][data-state~='off'],
+[data-part='btn-dislike'][data-state~='off'] {
     --wmp-icon-fill: #6a7078;
+}
+
+[data-part='btn-dislike'][data-state~='on'] {
+    --wmp-icon-fill: var(--wmp-dislike-color, #2b3036);
 }
 
 [data-part='queue'] {

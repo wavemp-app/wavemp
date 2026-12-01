@@ -15,6 +15,7 @@ import { computed, onBeforeUnmount, ref, type ComponentPublicInstance } from 'vu
 import { useI18n } from 'vue-i18n'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseList, { type ListGroup, type ListRowBase } from '@/components/base/BaseList.vue'
+import DislikeButton from '@/components/collection/DislikeButton.vue'
 import FavoriteButton from '@/components/collection/FavoriteButton.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import ArtistNames from '@/components/library/ArtistNames.vue'
@@ -302,6 +303,11 @@ function openRowMenu(rowId: string, x: number, y: number): void {
                     type="Track"
                     :id="row.entry.track.id ?? ''"
                     :favorite="row.entry.track.isFavorite"
+                    :focusable="false"
+                />
+                <DislikeButton
+                    :id="row.entry.track.id ?? ''"
+                    :disliked="row.entry.track.isDisliked"
                     :focusable="false"
                 />
                 <ItemMenuButton

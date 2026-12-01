@@ -1254,7 +1254,7 @@ a[data-part='breadcrumb-link']:hover {
     color: var(--wmp-rating-color);
 }
 
-[data-part='btn-favorite'][data-state~='off'] {
+:is([data-part='btn-favorite'], [data-part='btn-dislike'])[data-state~='off'] {
     color: var(--wmp-color-text-muted);
 }
 
@@ -1262,8 +1262,15 @@ a[data-part='breadcrumb-link']:hover {
     color: var(--wmp-favorite-color);
 }
 
-/* Heart and stars show their state in their symbol, not with a pressed button face. */
-:is([data-part='btn-favorite'], [data-part='rating-star'])[aria-pressed='true']:not(:hover, :disabled) {
+[data-part='btn-dislike'][data-state~='on'] {
+    color: var(--wmp-dislike-color, currentColor);
+}
+
+/* Heart, thumbs down and stars show their state in their symbol, not with a pressed button face. */
+:is([data-part='btn-favorite'], [data-part='btn-dislike'], [data-part='rating-star'])[aria-pressed='true']:not(
+        :hover,
+        :disabled
+    ) {
     background: transparent;
 }
 
@@ -2749,13 +2756,14 @@ a[data-part='breadcrumb-link']:hover {
 
     /*
      * Transport: the title at the start, the controls in the middle with the progress below them
-     * between the elapsed time and the length, the modes at the end; all on the field.
+     * between the elapsed time and the length, the modes at the end; all on the field. The
+     * progress stays narrow enough that heart, thumbs down and stars fit beside the modes.
      */
     [data-part='transport'] {
         grid-template-areas:
             'now-playing-mini transport-controls transport-controls transport-controls mode-switch'
             'now-playing-mini time-elapsed seek time-duration mode-switch';
-        grid-template-columns: minmax(0, 1fr) auto minmax(14rem, 30rem) auto minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto minmax(14rem, 20rem) auto minmax(0, 1fr);
         grid-template-rows: auto auto;
         row-gap: 0;
         column-gap: 0.625rem;

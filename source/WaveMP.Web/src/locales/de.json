@@ -76,6 +76,9 @@
     "toLibrary": "Zur Bibliothek",
     "play": "Abspielen",
     "shufflePlay": "Zufällig abspielen",
+    "shuffleAll": "Alle zufällig abspielen",
+    "shuffleAllError": "Es konnten keine Songs ausgewählt werden. Versuche es erneut.",
+    "shuffleAllEmpty": "Hier gibt es keine Songs zum zufälligen Abspielen.",
     "sourceFilter": {
       "label": "Medienordner",
       "all": "Alle Medienordner"
@@ -510,6 +513,7 @@
       "year": "Jahr",
       "rating": "Bewertung",
       "favorite": "Favorit",
+      "disliked": "Daumen runter",
       "playCount": "Wiedergaben",
       "lastPlayed": "Zuletzt gespielt",
       "dateAdded": "Hinzugefügt",
@@ -532,6 +536,10 @@
       "favorite": {
         "isTrue": "ist ein Favorit",
         "isFalse": "ist kein Favorit"
+      },
+      "disliked": {
+        "isTrue": "hat den Daumen runter",
+        "isFalse": "hat keinen Daumen runter"
       },
       "hasAudio": {
         "isTrue": "vorhanden",
@@ -572,6 +580,10 @@
       "favorite": {
         "isTrue": "Ist ein Favorit",
         "isFalse": "Ist kein Favorit"
+      },
+      "disliked": {
+        "isTrue": "Hat den Daumen runter",
+        "isFalse": "Hat keinen Daumen runter"
       },
       "hasAudio": {
         "isTrue": "Hat eine Audiodatei",
@@ -2696,6 +2708,8 @@
     "addToPlaylist": "Zur Playlist hinzufügen",
     "addFavorite": "Zu Favoriten hinzufügen",
     "removeFavorite": "Aus Favoriten entfernen",
+    "addDislike": "Daumen runter geben",
+    "removeDislike": "Daumen runter zurücknehmen",
     "rate": "Bewerten",
     "rating": {
       "none": "Keine Bewertung",
@@ -2734,6 +2748,7 @@
   },
   "collection": {
     "favorite": "Favorit",
+    "dislike": "Daumen runter",
     "rating": "Bewertung",
     "stars": "{count} von 5 Sternen",
     "rated": "Mit {count} von 5 Sternen bewertet",
@@ -2749,6 +2764,7 @@
     },
     "errors": {
       "favorite": "Der Favorit konnte nicht gespeichert werden.",
+      "dislike": "Der Daumen runter konnte nicht gespeichert werden.",
       "rating": "Die Bewertung konnte nicht gespeichert werden."
     }
   },

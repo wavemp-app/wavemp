@@ -6053,6 +6053,7 @@ export function deserializeIntoTrack(track: Partial<Track> | undefined = {}) : R
         "hasCover": n => { track.hasCover = n.getBooleanValue(); },
         "hasVideo": n => { track.hasVideo = n.getBooleanValue(); },
         "id": n => { track.id = n.getGuidValue(); },
+        "isDisliked": n => { track.isDisliked = n.getBooleanValue(); },
         "isFavorite": n => { track.isFavorite = n.getBooleanValue(); },
         "rating": n => { track.rating = n.getNumberValue(); },
         "title": n => { track.title = n.getStringValue(); },
@@ -12962,6 +12963,7 @@ export function serializeTrack(writer: SerializationWriter, track: Partial<Track
     writer.writeBooleanValue("hasCover", track.hasCover);
     writer.writeBooleanValue("hasVideo", track.hasVideo);
     writer.writeGuidValue("id", track.id);
+    writer.writeBooleanValue("isDisliked", track.isDisliked);
     writer.writeBooleanValue("isFavorite", track.isFavorite);
     writer.writeNumberValue("rating", track.rating);
     writer.writeStringValue("title", track.title);
@@ -14160,7 +14162,7 @@ export interface SmartPlaylistPage extends AdditionalDataHolder, Parsable {
  */
 export interface SmartPlaylistRule extends AdditionalDataHolder, Parsable {
     /**
-     * The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo). Rating, Favorite, PlayCount and LastPlayed are those of the current profile.
+     * The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo, Disliked). Rating, Favorite, Disliked, PlayCount and LastPlayed are those of the current profile.
      */
     field?: SmartPlaylistField | null;
     /**
@@ -14744,6 +14746,10 @@ export interface Track extends AdditionalDataHolder, Parsable {
      * The id property
      */
     id?: Guid | null;
+    /**
+     * Whether the current profile gave the track the thumbs down: random selections never choose it for the profile. Never true together with bool TrackDto.IsFavorite. Private to the profile.
+     */
+    isDisliked?: boolean | null;
     /**
      * Whether the current profile marked the track as favorite.
      */
@@ -16405,7 +16411,7 @@ export const EqualizerFilterTypeObject = {
     HighShelf: "HighShelf",
 } as const;
 /**
- * The selected curve; Flat by default.
+ * The preset.
  */
 export const EqualizerPresetObject = {
     Flat: "Flat",
@@ -17146,7 +17152,7 @@ export const ServiceKeyStatusObject = {
     Failed: "Failed",
 } as const;
 /**
- * The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo). Rating, Favorite, PlayCount and LastPlayed are those of the current profile.
+ * The field of a song a rule of a smart playlist looks at, with the kind of its value: text (Artist, Album, Genre), number (Year, Rating, PlayCount, Duration), days (LastPlayed, DateAdded) or yes/no (Favorite, HasAudio, HasVideo, Disliked). Rating, Favorite, Disliked, PlayCount and LastPlayed are those of the current profile.
  */
 export const SmartPlaylistFieldObject = {
     Artist: "Artist",
@@ -17161,6 +17167,7 @@ export const SmartPlaylistFieldObject = {
     Duration: "Duration",
     HasAudio: "HasAudio",
     HasVideo: "HasVideo",
+    Disliked: "Disliked",
 } as const;
 /**
  * How the rules of a smart playlist are combined.

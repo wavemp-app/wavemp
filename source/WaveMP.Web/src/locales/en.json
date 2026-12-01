@@ -76,6 +76,9 @@
     "toLibrary": "Go to the library",
     "play": "Play",
     "shufflePlay": "Shuffle",
+    "shuffleAll": "Shuffle all",
+    "shuffleAllError": "No songs could be chosen. Try again.",
+    "shuffleAllEmpty": "There are no songs to shuffle here.",
     "sourceFilter": {
       "label": "Media folder",
       "all": "All media folders"
@@ -510,6 +513,7 @@
       "year": "Year",
       "rating": "Rating",
       "favorite": "Favorite",
+      "disliked": "Thumbs down",
       "playCount": "Play count",
       "lastPlayed": "Last played",
       "dateAdded": "Date added",
@@ -532,6 +536,10 @@
       "favorite": {
         "isTrue": "is a favorite",
         "isFalse": "is not a favorite"
+      },
+      "disliked": {
+        "isTrue": "has the thumbs down",
+        "isFalse": "has no thumbs down"
       },
       "hasAudio": {
         "isTrue": "exists",
@@ -572,6 +580,10 @@
       "favorite": {
         "isTrue": "Is a favorite",
         "isFalse": "Is not a favorite"
+      },
+      "disliked": {
+        "isTrue": "Has the thumbs down",
+        "isFalse": "Has no thumbs down"
       },
       "hasAudio": {
         "isTrue": "Has an audio file",
@@ -2696,6 +2708,8 @@
     "addToPlaylist": "Add to playlist",
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
+    "addDislike": "Give a thumbs down",
+    "removeDislike": "Take back the thumbs down",
     "rate": "Rate",
     "rating": {
       "none": "No rating",
@@ -2734,6 +2748,7 @@
   },
   "collection": {
     "favorite": "Favorite",
+    "dislike": "Thumbs down",
     "rating": "Rating",
     "stars": "{count} of 5 stars",
     "rated": "Rated with {count} of 5 stars",
@@ -2749,6 +2764,7 @@
     },
     "errors": {
       "favorite": "The favorite could not be saved.",
+      "dislike": "The thumbs down could not be saved.",
       "rating": "The rating could not be saved."
     }
   },

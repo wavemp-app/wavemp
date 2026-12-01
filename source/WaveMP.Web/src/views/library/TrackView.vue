@@ -7,6 +7,7 @@ import { fetchAllPages } from '@/api/paging'
 import { statusOf } from '@/api/problems'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
+import DislikeButton from '@/components/collection/DislikeButton.vue'
 import FavoriteButton from '@/components/collection/FavoriteButton.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
@@ -249,6 +250,11 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
                         type="Track"
                         :id="track.id ?? id"
                         :favorite="track.isFavorite"
+                    />
+                    <DislikeButton
+                        data-item="dislike"
+                        :id="track.id ?? id"
+                        :disliked="track.isDisliked"
                     />
                     <BaseButton
                         v-if="session.isAdmin"

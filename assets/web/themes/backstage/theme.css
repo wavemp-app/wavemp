@@ -1120,7 +1120,7 @@ a[data-part='breadcrumb-link']:hover {
     color: var(--wmp-rating-color);
 }
 
-[data-part='btn-favorite'][data-state~='off'] {
+:is([data-part='btn-favorite'], [data-part='btn-dislike'])[data-state~='off'] {
     color: var(--bks-muted);
 }
 
@@ -1128,7 +1128,11 @@ a[data-part='breadcrumb-link']:hover {
     color: var(--wmp-favorite-color);
 }
 
-:is([data-part='btn-favorite'], [data-part='rating-star'])[aria-pressed='true']:not(
+[data-part='btn-dislike'][data-state~='on'] {
+    color: var(--wmp-dislike-color, currentColor);
+}
+
+:is([data-part='btn-favorite'], [data-part='btn-dislike'], [data-part='rating-star'])[aria-pressed='true']:not(
         :hover,
         :disabled
     ) {

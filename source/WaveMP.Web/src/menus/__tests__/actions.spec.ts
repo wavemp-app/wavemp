@@ -27,6 +27,7 @@ const clip: Track = { id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true
 function fakeServices(overrides: Partial<MenuServices> = {}): MenuServices {
     const favorites = new Set<string>()
     const ratings = new Map<string, number>()
+    const dislikes = new Set<string>()
     return {
         isAdmin: false,
         playTracks: vi.fn(),
@@ -38,6 +39,14 @@ function fakeServices(overrides: Partial<MenuServices> = {}): MenuServices {
                 favorites.add(`${type}:${id}`)
             } else {
                 favorites.delete(`${type}:${id}`)
+            }
+        }),
+        isDisliked: (id, fallback) => dislikes.has(id) || !!fallback,
+        setDisliked: vi.fn((id, value) => {
+            if (value) {
+                dislikes.add(id)
+            } else {
+                dislikes.delete(id)
             }
         }),
         ratingOf: (id, fallback) => ratings.get(id) ?? fallback ?? 0,
@@ -113,6 +122,7 @@ describe('menu of songs', () => {
             '|',
             'add-to-playlist',
             'favorite',
+            'dislike',
             'rate',
             '|',
             'details',
@@ -146,6 +156,7 @@ describe('menu of songs', () => {
             '|',
             'add-to-playlist',
             'favorite',
+            'dislike',
             'rate',
             '|',
             'details',
@@ -170,6 +181,7 @@ describe('menu of songs', () => {
             '|',
             'add-to-playlist',
             'favorite',
+            'dislike',
             'rate',
             '|',
             '-details',
@@ -216,6 +228,27 @@ describe('menu of songs', () => {
         vi.mocked(services.setFavorite).mockClear()
         await runMenuAction({ type: 'song', tracks: [song] }, 'favorite', services)
         expect(services.setFavorite).toHaveBeenCalledWith('Track', 'song', false)
+    })
+
+    it('gives all songs the thumbs down, and takes it back once all of them have it', async () => {
+        const services = fakeServices()
+        const target: SongTarget = { type: 'song', tracks: [song, { ...plain, isDisliked: true }] }
+
+        expect(resolveMenu(target, services).find((entry) => entry.id === 'dislike')).toMatchObject(
+            { labelKey: 'contextMenu.addDislike', icon: 'add-dislike' },
+        )
+        await runMenuAction(target, 'dislike', services)
+        expect(vi.mocked(services.setDisliked).mock.calls).toEqual([
+            ['song', true],
+            ['plain', true],
+        ])
+        expect(resolveMenu(target, services).find((entry) => entry.id === 'dislike')).toMatchObject(
+            { labelKey: 'contextMenu.removeDislike', icon: 'remove-dislike' },
+        )
+
+        vi.mocked(services.setDisliked).mockClear()
+        await runMenuAction({ type: 'song', tracks: [song] }, 'dislike', services)
+        expect(services.setDisliked).toHaveBeenCalledWith('song', false)
     })
 
     it('plays the list from the song where the list offers it', async () => {

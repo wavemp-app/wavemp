@@ -6,6 +6,8 @@ const api = vi.hoisted(() => ({
     listFavorites: vi.fn(),
     addFavorite: vi.fn(),
     removeFavorite: vi.fn(),
+    addDislike: vi.fn(),
+    removeDislike: vi.fn(),
     setTrackRating: vi.fn(),
     getHome: vi.fn(),
 }))
@@ -116,6 +118,81 @@ describe('collection store', () => {
         expect(await store.rate('t1', 0)).toBe(true)
         expect(api.setTrackRating).toHaveBeenCalledWith('t1', 0)
         expect(store.ratingOf('t1', 3)).toBe(0)
+    })
+
+    it('gives a song the thumbs down and takes back its heart', async () => {
+        api.addDislike.mockResolvedValue(undefined)
+        const store = useCollectionStore()
+
+        expect(await store.toggleDislike('t1', false)).toBe(true)
+
+        expect(api.addDislike).toHaveBeenCalledWith('t1')
+        expect(store.isDisliked('t1', false)).toBe(true)
+        // The song was a favorite in the list; the server took the heart back with the thumbs down.
+        expect(store.isFavorite('Track', 't1', true)).toBe(false)
+        expect(api.removeFavorite).not.toHaveBeenCalled()
+    })
+
+    it('marks a favorite song and takes back its thumbs down', async () => {
+        api.addFavorite.mockResolvedValue(undefined)
+        const store = useCollectionStore()
+
+        expect(await store.toggleFavorite('Track', 't1', false)).toBe(true)
+
+        expect(store.isFavorite('Track', 't1', false)).toBe(true)
+        expect(store.isDisliked('t1', true)).toBe(false)
+        expect(api.removeDislike).not.toHaveBeenCalled()
+    })
+
+    it('keeps the thumbs down when an album or artist of the same id becomes a favorite', async () => {
+        api.addFavorite.mockResolvedValue(undefined)
+        const store = useCollectionStore()
+
+        await store.toggleFavorite('Album', 't1', false)
+
+        expect(store.isDisliked('t1', true)).toBe(true)
+    })
+
+    it('takes back the thumbs down with one more tap', async () => {
+        api.addDislike.mockResolvedValue(undefined)
+        api.removeDislike.mockResolvedValue(undefined)
+        const store = useCollectionStore()
+
+        await store.toggleDislike('t1', false)
+        expect(await store.toggleDislike('t1', false)).toBe(true)
+
+        expect(api.removeDislike).toHaveBeenCalledWith('t1')
+        expect(store.isDisliked('t1', false)).toBe(false)
+        // Taking back the thumbs down does not bring back a heart.
+        expect(store.isFavorite('Track', 't1', true)).toBe(false)
+    })
+
+    it('restores heart and thumbs down if the API rejects the thumbs down', async () => {
+        api.addDislike.mockRejectedValue(new Error('offline'))
+        const store = useCollectionStore()
+
+        expect(await store.toggleDislike('t1', false)).toBe(false)
+
+        expect(store.isDisliked('t1', false)).toBe(false)
+        expect(store.isFavorite('Track', 't1', true)).toBe(true)
+        expect(store.error).toBe('dislike')
+    })
+
+    it('saves heart and thumbs down of a song one at a time', async () => {
+        const request = deferred()
+        api.addDislike.mockReturnValue(request.promise)
+        api.addFavorite.mockResolvedValue(undefined)
+        const store = useCollectionStore()
+
+        const first = store.toggleDislike('t1', false)
+        expect(store.isPending('Dislike', 't1')).toBe(true)
+        expect(await store.toggleFavorite('Track', 't1', false)).toBe(false)
+
+        request.resolve()
+        expect(await first).toBe(true)
+        expect(api.addFavorite).not.toHaveBeenCalled()
+        expect(store.isDisliked('t1', false)).toBe(true)
+        expect(store.isFavorite('Track', 't1', false)).toBe(false)
     })
 
     it('forgets the changes when the profile changes', async () => {

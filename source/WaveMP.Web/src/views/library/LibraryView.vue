@@ -15,6 +15,7 @@ import BaseLink from '@/components/base/BaseLink.vue'
 import FavoritesCollection from '@/components/collection/FavoritesCollection.vue'
 import LibraryScopeSwitch from '@/components/collection/LibraryScopeSwitch.vue'
 import LibrarySourceFilter from '@/components/library/LibrarySourceFilter.vue'
+import ShuffleAllButton from '@/components/library/ShuffleAllButton.vue'
 import TileCollection from '@/components/library/TileCollection.vue'
 import TrackCollection, { type TrackFilter } from '@/components/library/TrackCollection.vue'
 import { isMyMusic, sourceOf } from '@/collection/presentation'
@@ -39,7 +40,7 @@ import { albumTileGrouping, artistTileGrouping } from '@/library/tileGrouping'
  * not for years and favorites), sort order (?sort=, ?direction=) and the "my music" filter
  * (?myMusic=true, not for favorites) and the media folder (?source=<id>, not for favorites) come
  * from the query of the route. Albums are grouped by album artist, letter or year and artists by
- * letter, as far as their sort order allows.
+ * letter, as far as their sort order allows. The songs offer "shuffle all" (not while searching).
  */
 const props = defineProps<{
     /** Section of the library (route parameter), e.g. "songs". */
@@ -170,6 +171,11 @@ function fetchYears(offset: number, limit: number) {
     >
         <LibraryScopeSwitch v-if="scoped" />
         <LibrarySourceFilter v-if="bySource" />
+        <ShuffleAllButton
+            v-if="section === 'songs' && !search"
+            :my-music="myMusic"
+            :source-id="sourceId"
+        />
         <template v-if="search">
             <BaseAlert tone="info" :message="t('library.filteredBy', { query: search })" />
             <BaseLink :to="showAll">{{ t('library.showAll') }}</BaseLink>

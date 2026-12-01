@@ -259,7 +259,8 @@
         [aria-disabled='true'],
         [data-variant='primary'],
         [data-part='rating-star'],
-        [data-part='btn-favorite']
+        [data-part='btn-favorite'],
+        [data-part='btn-dislike']
     ) {
     --wmp-icon-fill: #4cf07a;
 
@@ -315,8 +316,8 @@
     box-shadow: var(--skinned-sunken);
 }
 
-/* Stars and hearts show their state in their symbol only. */
-:is([data-part='rating-star'], [data-part='btn-favorite'])[data-variant='icon']:is(
+/* Stars, hearts and thumbs down show their state in their symbol only. */
+:is([data-part='rating-star'], [data-part='btn-favorite'], [data-part='btn-dislike'])[data-variant='icon']:is(
         :hover,
         :active,
         [aria-pressed='true']
@@ -326,8 +327,13 @@
 }
 
 [data-part='rating-star'][data-state~='off'],
-[data-part='btn-favorite'][data-state~='off'] {
+[data-part='btn-favorite'][data-state~='off'],
+[data-part='btn-dislike'][data-state~='off'] {
     --wmp-icon-fill: #9aa3ad;
+}
+
+[data-part='btn-dislike'][data-state~='on'] {
+    --wmp-icon-fill: var(--wmp-dislike-color, currentColor);
 }
 
 /* --- Segmented controls --------------------------------------------------------------------- */

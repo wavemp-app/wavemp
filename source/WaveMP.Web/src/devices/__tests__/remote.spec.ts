@@ -127,6 +127,7 @@ describe('remoteTransportState', () => {
             title: 'B',
             artist: 'Band',
             isFavorite: true,
+            isDisliked: false,
             rating: 4,
             position: 3,
             duration: 200,

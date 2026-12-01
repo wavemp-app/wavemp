@@ -17,7 +17,7 @@ export interface TracksItemRequestBuilder extends BaseRequestBuilder<TracksItemR
      */
      delete(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<void>;
     /**
-     * Marks a track as favorite of the current profile. A track marked before keeps the time it was marked.
+     * Marks a track as favorite of the current profile and takes back its thumbs down (see AddMyDislikedTrack): a track is never a favorite and disliked at once. A track marked before keeps the time it was marked.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @throws {ProblemDetails} error when the service returns a 401 status code
      * @throws {ProblemDetails} error when the service returns a 404 status code
@@ -30,7 +30,7 @@ export interface TracksItemRequestBuilder extends BaseRequestBuilder<TracksItemR
      */
      toDeleteRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
     /**
-     * Marks a track as favorite of the current profile. A track marked before keeps the time it was marked.
+     * Marks a track as favorite of the current profile and takes back its thumbs down (see AddMyDislikedTrack): a track is never a favorite and disliked at once. A track marked before keeps the time it was marked.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */

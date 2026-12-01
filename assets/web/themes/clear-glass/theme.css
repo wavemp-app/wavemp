@@ -2243,12 +2243,16 @@ a[data-part='breadcrumb-link']:hover {
     opacity: 0.5;
 }
 
-[data-part='transport'] [data-part='btn-favorite'] {
+[data-part='transport'] :is([data-part='btn-favorite'], [data-part='btn-dislike']) {
     color: var(--cg-muted);
 }
 
 [data-part='transport'] [data-part='btn-favorite'][data-state~='on'] {
     color: var(--wmp-favorite-color);
+}
+
+[data-part='transport'] [data-part='btn-dislike'][data-state~='on'] {
+    color: var(--wmp-dislike-color, var(--wmp-transport-color));
 }
 
 /* The play button is a glass marble filled with the color of the cover. */
@@ -3241,7 +3245,7 @@ a[data-part='breadcrumb-link']:hover {
         grid-template-columns: 3rem minmax(0, 1fr) auto minmax(0, 1fr) 3rem;
         grid-template-rows: auto auto;
         justify-self: center;
-        inline-size: min(100%, 72rem);
+        inline-size: min(100%, 80rem);
         column-gap: 0.75rem;
         row-gap: 0;
         margin-block-end: max(0.75rem, env(safe-area-inset-bottom));

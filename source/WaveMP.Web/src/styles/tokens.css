@@ -25,6 +25,7 @@
         --wmp-color-warning: #c98a12;
         --wmp-color-danger: #c83737;
         --wmp-favorite-color: #d6336c;
+        --wmp-dislike-color: currentColor;
         --wmp-rating-color: #e0a100;
         --wmp-backdrop-color: rgb(0 0 0 / 45%);
 
@@ -178,6 +179,8 @@
         --wmp-icon-track: url('/icons/phosphor/fill/music-note-fill.svg');
         --wmp-icon-favorite: url('/icons/phosphor/fill/heart-fill.svg');
         --wmp-icon-favorite-off: url('/icons/phosphor/regular/heart.svg');
+        --wmp-icon-dislike: url('/icons/phosphor/fill/thumbs-down-fill.svg');
+        --wmp-icon-dislike-off: url('/icons/phosphor/regular/thumbs-down.svg');
         --wmp-icon-rating-star: url('/icons/phosphor/fill/star-fill.svg');
         --wmp-icon-rating-star-off: url('/icons/phosphor/regular/star.svg');
         --wmp-icon-shuffle: url('/icons/phosphor/fill/shuffle-fill.svg');
@@ -264,6 +267,8 @@
         --wmp-icon-edit-aliases: url('/icons/phosphor/regular/tag.svg');
         --wmp-icon-add-favorite: url('/icons/phosphor/regular/heart.svg');
         --wmp-icon-remove-favorite: url('/icons/phosphor/regular/heart-break.svg');
+        --wmp-icon-add-dislike: url('/icons/phosphor/regular/thumbs-down.svg');
+        --wmp-icon-remove-dislike: url('/icons/phosphor/regular/thumbs-up.svg');
         --wmp-icon-shuffle-play: url('/icons/phosphor/regular/shuffle.svg');
         --wmp-icon-move-up: url('/icons/phosphor/regular/caret-up.svg');
         --wmp-icon-move-down: url('/icons/phosphor/regular/caret-down.svg');

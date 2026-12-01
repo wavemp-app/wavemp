@@ -269,13 +269,7 @@ onUnmounted(() => {
             <BaseAlert
                 v-if="collection.error"
                 tone="error"
-                :message="
-                    t(
-                        collection.error === 'rating'
-                            ? 'collection.errors.rating'
-                            : 'collection.errors.favorite',
-                    )
-                "
+                :message="t(`collection.errors.${collection.error}`)"
             />
             <BaseAlert v-if="contextMenu.error" tone="error" :message="t(contextMenu.error)" />
             <slot />

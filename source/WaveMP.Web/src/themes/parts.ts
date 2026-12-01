@@ -200,10 +200,12 @@ export const parts = [
 
     // Collection
     'btn-favorite',
+    'btn-dislike',
     'rating',
     'rating-star',
     'scope-switch',
     'source-filter',
+    'library-actions',
     'segmented-control',
     'segment',
 

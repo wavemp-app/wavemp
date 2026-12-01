@@ -10,6 +10,8 @@ import { DeviceHubTicketsRequestBuilderRequestsMetadata, type DeviceHubTicketsRe
 // @ts-ignore
 import { DevicesRequestBuilderNavigationMetadata, DevicesRequestBuilderRequestsMetadata, type DevicesRequestBuilder } from './devices/index.js';
 // @ts-ignore
+import { DislikesRequestBuilderNavigationMetadata, type DislikesRequestBuilder } from './dislikes/index.js';
+// @ts-ignore
 import { FavoritesRequestBuilderNavigationMetadata, FavoritesRequestBuilderRequestsMetadata, type FavoritesRequestBuilder } from './favorites/index.js';
 // @ts-ignore
 import { HistoryRequestBuilderNavigationMetadata, HistoryRequestBuilderRequestsMetadata, type HistoryRequestBuilder } from './history/index.js';
@@ -23,6 +25,8 @@ import { PinRequestBuilderRequestsMetadata, type PinRequestBuilder } from './pin
 import { PlaybackStateRequestBuilderRequestsMetadata, type PlaybackStateRequestBuilder } from './playbackState/index.js';
 // @ts-ignore
 import { PlaylistsRequestBuilderNavigationMetadata, PlaylistsRequestBuilderRequestsMetadata, type PlaylistsRequestBuilder } from './playlists/index.js';
+// @ts-ignore
+import { RandomTracksRequestBuilderRequestsMetadata, type RandomTracksRequestBuilder } from './randomTracks/index.js';
 // @ts-ignore
 import { RecapVideosRequestBuilderRequestsMetadata, type RecapVideosRequestBuilder } from './recapVideos/index.js';
 // @ts-ignore
@@ -61,6 +65,10 @@ export interface MeRequestBuilder extends BaseRequestBuilder<MeRequestBuilder> {
      */
     get devices(): DevicesRequestBuilder;
     /**
+     * The dislikes property
+     */
+    get dislikes(): DislikesRequestBuilder;
+    /**
      * The favorites property
      */
     get favorites(): FavoritesRequestBuilder;
@@ -88,6 +96,10 @@ export interface MeRequestBuilder extends BaseRequestBuilder<MeRequestBuilder> {
      * The playlists property
      */
     get playlists(): PlaylistsRequestBuilder;
+    /**
+     * The randomTracks property
+     */
+    get randomTracks(): RandomTracksRequestBuilder;
     /**
      * The recapVideos property
      */
@@ -138,6 +150,9 @@ export const MeRequestBuilderNavigationMetadata: Record<Exclude<keyof MeRequestB
         requestsMetadata: DevicesRequestBuilderRequestsMetadata,
         navigationMetadata: DevicesRequestBuilderNavigationMetadata,
     },
+    dislikes: {
+        navigationMetadata: DislikesRequestBuilderNavigationMetadata,
+    },
     favorites: {
         requestsMetadata: FavoritesRequestBuilderRequestsMetadata,
         navigationMetadata: FavoritesRequestBuilderNavigationMetadata,
@@ -161,6 +176,9 @@ export const MeRequestBuilderNavigationMetadata: Record<Exclude<keyof MeRequestB
     playlists: {
         requestsMetadata: PlaylistsRequestBuilderRequestsMetadata,
         navigationMetadata: PlaylistsRequestBuilderNavigationMetadata,
+    },
+    randomTracks: {
+        requestsMetadata: RandomTracksRequestBuilderRequestsMetadata,
     },
     recapVideos: {
         requestsMetadata: RecapVideosRequestBuilderRequestsMetadata,

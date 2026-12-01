@@ -5760,7 +5760,7 @@
 
     /* --- Collection: favorites, ratings and "my music" ------------------------------------- */
 
-    [data-part='btn-favorite'] {
+    :is([data-part='btn-favorite'], [data-part='btn-dislike']) {
         --wmp-icon-size: var(--wmp-icon-size-s);
         --wmp-icon-fill: currentColor;
 
@@ -5769,6 +5769,14 @@
 
     [data-part='btn-favorite'][data-state~='on'] {
         color: var(--wmp-favorite-color);
+    }
+
+    /*
+     * The thumbs down set is filled in the color of the text around it (currentColor), quieter
+     * than the heart; a theme can give it a color of its own with --wmp-dislike-color.
+     */
+    [data-part='btn-dislike'][data-state~='on'] {
+        color: var(--wmp-dislike-color);
     }
 
     [data-part='rating'] {
@@ -5822,7 +5830,7 @@
         [data-part='list-row']:not(:hover, [aria-selected='true'], :focus-within)
             [data-part='rating'][data-state~='unrated'],
         [data-part='list-row']:not(:hover, [aria-selected='true'], :focus-within)
-            [data-part='btn-favorite'][data-state~='off'] {
+            :is([data-part='btn-favorite'], [data-part='btn-dislike'])[data-state~='off'] {
             opacity: 0;
         }
     }
@@ -5844,7 +5852,8 @@
         white-space: nowrap;
     }
 
-    [data-part='list-cell'][data-column='favorite'] [data-part='btn-favorite'] {
+    [data-part='list-cell'][data-column='favorite']
+        :is([data-part='btn-favorite'], [data-part='btn-dislike']) {
         min-block-size: 0;
         padding: 0;
     }
@@ -5866,6 +5875,15 @@
         align-items: center;
         column-gap: var(--wmp-space-s);
         justify-content: start;
+    }
+
+    /* Actions of a section of the library, e.g. "shuffle all" of the songs. */
+    [data-part='library-actions'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-s);
+        padding-block-end: var(--wmp-space-s);
     }
 
     [data-part='now-playing-actions'] {

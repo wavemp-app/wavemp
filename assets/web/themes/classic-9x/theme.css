@@ -308,7 +308,8 @@
         :disabled,
         [aria-disabled='true'],
         [data-part='rating-star'],
-        [data-part='btn-favorite']
+        [data-part='btn-favorite'],
+        [data-part='btn-dislike']
     ) > * {
     translate: 1px 1px;
 }
@@ -345,8 +346,8 @@
     box-shadow: var(--c9-thin-sunken);
 }
 
-/* Stars and hearts are no tool buttons: they show their state in their symbol only. */
-:is([data-part='rating-star'], [data-part='btn-favorite'])[data-variant='icon']:is(
+/* Stars, hearts and thumbs down are no tool buttons: they show their state in their symbol only. */
+:is([data-part='rating-star'], [data-part='btn-favorite'], [data-part='btn-dislike'])[data-variant='icon']:is(
         :hover,
         :active,
         [aria-pressed='true']
@@ -356,8 +357,13 @@
 }
 
 [data-part='rating-star'][data-state~='off'],
-[data-part='btn-favorite'][data-state~='off'] {
+[data-part='btn-favorite'][data-state~='off'],
+[data-part='btn-dislike'][data-state~='off'] {
     --wmp-icon-fill: #3b3b3b;
+}
+
+[data-part='btn-dislike'][data-state~='on'] {
+    --wmp-icon-fill: var(--wmp-dislike-color, currentColor);
 }
 
 /* --- Segmented controls --------------------------------------------------------------------- */
@@ -851,6 +857,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='list-row'][aria-selected='true'] :is(
         [data-part='rating-star'],
         [data-part='btn-favorite'],
+        [data-part='btn-dislike'],
         [data-part='badge'],
         [data-part='drag-handle']
     ) {

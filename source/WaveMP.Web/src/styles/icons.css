@@ -327,6 +327,14 @@
         --_icon: var(--wmp-icon-favorite-off);
     }
 
+    [data-icon='dislike'] {
+        --_icon: var(--wmp-icon-dislike);
+    }
+
+    [data-icon='dislike-off'] {
+        --_icon: var(--wmp-icon-dislike-off);
+    }
+
     [data-icon='rating-star'] {
         --_icon: var(--wmp-icon-rating-star);
     }
@@ -669,6 +677,14 @@
 
     [data-icon='remove-favorite'] {
         --_icon: var(--wmp-icon-remove-favorite);
+    }
+
+    [data-icon='add-dislike'] {
+        --_icon: var(--wmp-icon-add-dislike);
+    }
+
+    [data-icon='remove-dislike'] {
+        --_icon: var(--wmp-icon-remove-dislike);
     }
 
     [data-icon='shuffle-play'] {

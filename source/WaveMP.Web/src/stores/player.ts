@@ -2547,6 +2547,7 @@ export const usePlayerStore = defineStore('player', () => {
             title: track?.title ?? undefined,
             artist: artistOf(track),
             isFavorite: track?.isFavorite ?? false,
+            isDisliked: track?.isDisliked ?? false,
             rating: track?.rating ?? 0,
             position: position.value,
             duration: duration.value,
