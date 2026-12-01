@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMediaUrlIssuer, MediaUrlIssuer>();
         services.AddScoped<IStreamService, StreamService>();
         services.AddScoped<IPlayHistoryService, PlayHistoryService>();
+        services.AddScoped<ISkipHistoryService, SkipHistoryService>();
         services.AddScoped<IPlaybackStateService, PlaybackStateService>();
         services.AddScoped<IVideoOffsetService, VideoOffsetService>();
 
