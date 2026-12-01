@@ -1627,7 +1627,11 @@ a[data-part='breadcrumb-link']:hover {
 
 /* --- Administration ------------------------------------------------------------------------ */
 
-/* Folder tabs on a blue rule, side by side; the line of grass slides below the current page. */
+/*
+ * Folder tabs on a blue rule, side by side; the line of grass slides below the current page. On a
+ * phone the tabs wrap onto further rows, so the line lies at the foot of the current tab (its top
+ * plus its height), not at the foot of the whole navigation.
+ */
 [data-part='admin-nav'],
 [data-part='recap-nav'] {
     column-gap: 1px;
@@ -1671,8 +1675,9 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='admin-nav'] > [data-part='indicator'],
 [data-part='recap-nav'] > [data-part='indicator'] {
     display: block;
-    inset-block-start: auto;
-    inset-block-end: 0;
+    inset-block-start: calc(
+        var(--wmp-indicator-y, 0px) + var(--wmp-indicator-height, 0px) - 0.1875rem
+    );
     block-size: 0.1875rem;
     background: linear-gradient(90deg, #4cb53c, #23781e);
 }

@@ -951,23 +951,24 @@ Every group in which one entry is the active one gives the theme the same means 
 - The group has an `indicator` as its first child: empty, `aria-hidden`, hidden by the base (`display: none`) and laid over the active entry (`position: absolute` in the group, `left: var(--wmp-indicator-x)`, `top: var(--wmp-indicator-y)`, `inline-size: var(--wmp-indicator-width)`, `block-size: var(--wmp-indicator-height)`; in a `segmented-control` the whole height). A theme shows it and decides its shape, for example a line below the entry or a sliding pane of glass behind it. The group is a containing block (`position: relative`).
 - The group carries the runtime variables `--wmp-item-count`, `--wmp-active-index`, `--wmp-indicator-x`, `--wmp-indicator-y`, `--wmp-indicator-width` and `--wmp-indicator-height` (see [Runtime variables](#runtime-variables)). The app measures the box again when the active entry changes and when the group or its entries change their size. Without an active entry (`--wmp-active-index: -1`) the box has no size.
 - Two things follow from the measuring, and all shipped themes handle them in CSS only. An indicator without an active entry is a box without size, so it should paint nothing outside its box: no outer `box-shadow`, `outline` or `border` (a glow can be a `filter: drop-shadow()`, which follows painted content and draws nothing for an empty box). And the variables are set for the first time after the page is drawn and again after it is rebuilt, so an indicator with an unconditional `transition` slides in from the corner of the group. Let it move only while the person works with the group (`:hover`, `:focus-within`, `:active`), as the base does with the durations of [Motion](#motion) and as in the example below; a click or an arrow key still animates it, and the screenshots of the regression stay stable.
+- Some groups wrap their entries onto further rows when they do not fit side by side, for example `admin-nav` and `recap-nav` on a phone, `color-picker` and `avatar-presets`. Place the `indicator` with `--wmp-indicator-y` and `--wmp-indicator-height`, not against an edge of the group: a line at the foot of the active entry is `inset-block-start: calc(var(--wmp-indicator-y) + var(--wmp-indicator-height) - <thickness>)`. A line at the foot of the whole group (`inset-block-end: 0`) lies below the last row and therefore under another entry whenever the active one is on an earlier row.
 - `rating` carries `--wmp-item-count` and `--wmp-active-index` only, `playlist-cover` only `--wmp-item-count` (the number of its song covers).
 
-Example of a line that slides below the active tab:
+Example of a line that slides below the active entry, also from row to row in a group that wraps:
 
 ```css
-[data-part='tabs'] > [data-part='indicator'] {
+[data-part='admin-nav'] > [data-part='indicator'] {
     display: block;
-    inset-block-start: auto;
-    inset-block-end: 0;
+    inset-block-start: calc(var(--wmp-indicator-y) + var(--wmp-indicator-height) - 3px);
     block-size: 3px;
     border-radius: 3px;
     background: linear-gradient(90deg, #8fd2ff, #ffffff);
 }
 
-[data-part='tabs']:is(:hover, :focus-within, :active) > [data-part='indicator'] {
+[data-part='admin-nav']:is(:hover, :focus-within, :active) > [data-part='indicator'] {
     transition:
         left var(--wmp-motion-duration-slow) var(--wmp-motion-easing-standard),
+        top var(--wmp-motion-duration-slow) var(--wmp-motion-easing-standard),
         inline-size var(--wmp-motion-duration-slow) var(--wmp-motion-easing-standard);
 }
 ```

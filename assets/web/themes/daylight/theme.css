@@ -1560,12 +1560,15 @@ a[data-part='breadcrumb-link']:hover {
     --wmp-icon-fill: var(--daylight-azure);
 }
 
-/* An azure line under the current page; it slides only while the rail is in use. */
+/*
+ * An azure line under the current page; it slides only while the rail is in use. On a phone the
+ * rail wraps onto further rows, so the line lies at the foot of the current page (its top plus its
+ * height), not at the foot of the whole rail, and slides from row to row as well.
+ */
 [data-part='admin-nav'] > [data-part='indicator'],
 [data-part='recap-nav'] > [data-part='indicator'] {
     display: block;
-    inset-block-start: auto;
-    inset-block-end: 0;
+    inset-block-start: calc(var(--wmp-indicator-y, 0px) + var(--wmp-indicator-height, 0px) - 2px);
     block-size: 2px;
     background: var(--daylight-azure);
 }
@@ -1574,6 +1577,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='recap-nav']:is(:hover, :focus-within, :active) > [data-part='indicator'] {
     transition:
         left var(--wmp-motion-duration-slow) var(--wmp-motion-easing-standard),
+        inset-block-start var(--wmp-motion-duration-slow) var(--wmp-motion-easing-standard),
         inline-size var(--wmp-motion-duration-slow) var(--wmp-motion-easing-standard);
 }
 
