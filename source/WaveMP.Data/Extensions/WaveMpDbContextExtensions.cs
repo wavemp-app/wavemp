@@ -69,9 +69,9 @@ internal static class WaveMpDbContextExtensions
 
     /// <summary>
     /// Locks the pair of user and track for a change of the favorite or the thumbs down of the track, then locks the
-    /// row of the track (see <see cref="LockTrackAsync"/>), until the end of the current transaction. Concurrent changes
-    /// of the same pair wait for each other, so a track never ends up as favorite and disliked at once. Returns
-    /// <c>false</c> if the track does not exist.
+    /// row of the track (see <see cref="LockTrackAsync"/>), until the end of the current transaction. Concurrent
+    /// changes of the same pair wait for each other, so a track never ends up as favorite and disliked at once.
+    /// Returns <c>false</c> if the track does not exist.
     /// </summary>
     public static async Task<bool> LockTrackReactionAsync(
         this WaveMpDbContext dbContext,

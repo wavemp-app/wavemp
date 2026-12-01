@@ -90,7 +90,11 @@ public class AddTrackDislikesTests
             await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync();
             await dbContext.Database.ExecuteSqlRawAsync(script.Replace("{", "{{").Replace("}", "}}"));
             (await dbContext.Database.SqlQueryRaw<int>(
-                    """SELECT count(*)::int AS "Value" FROM information_schema.tables WHERE table_name = 'track_dislikes'""")
+                    """
+                    SELECT count(*)::int AS "Value"
+                    FROM information_schema.tables
+                    WHERE table_name = 'track_dislikes'
+                    """)
                 .SingleAsync()).Should().Be(1);
             await transaction.RollbackAsync();
         }
