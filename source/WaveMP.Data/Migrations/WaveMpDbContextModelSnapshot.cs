@@ -2684,6 +2684,36 @@ namespace WaveMP.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.TrackSkip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("SkippedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("skipped_at");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("track_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_track_skips");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("ix_track_skips_track_id");
+
+                    b.HasIndex("UserId", "TrackId")
+                        .HasDatabaseName("ix_track_skips_user_id_track_id");
+
+                    b.ToTable("track_skips", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3615,6 +3645,27 @@ namespace WaveMP.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_track_ratings_users_user_id");
+
+                    b.Navigation("Track");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.TrackSkip", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Track", "Track")
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_track_skips_tracks_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_track_skips_users_user_id");
 
                     b.Navigation("Track");
 

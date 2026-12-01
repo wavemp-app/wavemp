@@ -369,6 +369,22 @@ public sealed class LibrarySeed
     }
 
     /// <summary>
+    /// A skip of the track by the user.
+    /// </summary>
+    public TrackSkip Skip(User user, Track track, DateTimeOffset? skippedAt = null)
+    {
+        TrackSkip skip = new()
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = user.Id,
+            TrackId = track.Id,
+            SkippedAt = skippedAt ?? DefaultTime,
+        };
+        _entities.Add(skip);
+        return skip;
+    }
+
+    /// <summary>
     /// A playlist of the user with the tracks in the given order.
     /// </summary>
     public Playlist Playlist(User user, string name, params Track[] tracks)

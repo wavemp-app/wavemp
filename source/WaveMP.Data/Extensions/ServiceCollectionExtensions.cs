@@ -57,6 +57,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITrackRatingRepository, TrackRatingRepository>();
         services.AddScoped<ITrackDislikeRepository, TrackDislikeRepository>();
         services.AddScoped<IAutoplayRepository, AutoplayRepository>();
+        services.AddScoped<ITrackSkipRepository, TrackSkipRepository>();
+        services.AddScoped<IRadioRepository, RadioRepository>();
         services.AddScoped<ILyricsRepository, LyricsRepository>();
         services.AddScoped<ITrackReviewRepository, TrackReviewRepository>();
         services.AddScoped<ILibraryIssueRepository, LibraryIssueRepository>();
