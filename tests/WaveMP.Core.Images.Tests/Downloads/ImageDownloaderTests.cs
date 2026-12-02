@@ -69,6 +69,20 @@ public class ImageDownloaderTests
     }
 
     [Test]
+    public async Task DownloadAsync_AddressOfWikimedia_SendsTheUserAgentItsPolicyAsksFor()
+    {
+        const string Address = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Band.png";
+        _web.On(Address, _png, "image/png");
+
+        ImageDownloadResult result = await _downloader.DownloadAsync(Address);
+
+        // Name, version and the public address of the project as contact; a generic agent gets 403 from Wikimedia.
+        result.Succeeded.Should().BeTrue();
+        _web.Requests.Should().ContainSingle().Which.Headers["User-Agent"].Should()
+            .MatchRegex(@"^WaveMP/[0-9][^\s]* \( https://github\.com/wavemp-app/wavemp \)$");
+    }
+
+    [Test]
     public async Task DownloadAsync_WrongContentType_CountsTheContent()
     {
         _web.On("https://example.org/picture", _png, "text/html");

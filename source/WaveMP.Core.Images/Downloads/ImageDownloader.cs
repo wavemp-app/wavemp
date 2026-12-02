@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Net.Http.Headers;
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -26,6 +28,17 @@ internal sealed class ImageDownloader(
     internal const int CheckSize = 16;
 
     private const int BufferSize = 81_920;
+
+    /// <summary>
+    /// The User-Agent of the downloads, with the name, version and public address of the project as contact, e.g.
+    /// <c>WaveMP/1.0.42 ( https://github.com/wavemp-app/wavemp )</c>, as the policies of services such as Wikimedia
+    /// ask for; they refuse generic agents with 403.
+    /// </summary>
+    public static ProductInfoHeaderValue[] UserAgent { get; } =
+    [
+        new("WaveMP", Version()),
+        new("( https://github.com/wavemp-app/wavemp )"),
+    ];
 
     public async Task<ImageDownloadResult> DownloadAsync(
         string address,
@@ -114,7 +127,11 @@ internal sealed class ImageDownloader(
         for (int redirects = 0; ; redirects++)
         {
             using HttpRequestMessage request = new(HttpMethod.Get, current);
-            request.Headers.UserAgent.ParseAdd("WaveMP");
+            foreach (ProductInfoHeaderValue product in UserAgent)
+            {
+                request.Headers.UserAgent.Add(product);
+            }
+
             request.Headers.Accept.ParseAdd("image/jpeg, image/png, image/webp");
             using HttpResponseMessage response = await client.SendAsync(
                 request,
@@ -176,6 +193,16 @@ internal sealed class ImageDownloader(
         }
 
         return copy.ToArray();
+    }
+
+    private static string Version()
+    {
+        string version = typeof(ImageDownloader).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0";
+
+        // The source revision after "+" is no part of the product version.
+        int plus = version.IndexOf('+', StringComparison.Ordinal);
+        return plus > 0 ? version[..plus] : version;
     }
 
     private static bool IsRedirect(HttpStatusCode status)
