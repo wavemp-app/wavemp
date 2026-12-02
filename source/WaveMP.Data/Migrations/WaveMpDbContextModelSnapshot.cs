@@ -1999,6 +1999,54 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("recap_shares", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.ReplacedPicture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CopyPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("copy_path");
+
+                    b.Property<string>("DirectoryPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("directory_path");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("file_name");
+
+                    b.Property<DateTimeOffset>("ReplacedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("replaced_at");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_replaced_pictures");
+
+                    b.HasIndex("SourceId", "DirectoryPath")
+                        .HasDatabaseName("ix_replaced_pictures_source_id_directory_path");
+
+                    b.ToTable("replaced_pictures", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.ScrobbleConnection", b =>
                 {
                     b.Property<Guid>("Id")
