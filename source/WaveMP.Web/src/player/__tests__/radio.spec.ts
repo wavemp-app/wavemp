@@ -5,6 +5,9 @@ import type { Queue } from '../queue'
 import {
     isSameStation,
     personalStation,
+    plainStation,
+    playingRadioOf,
+    radioChoiceOf,
     radioExcluded,
     radioMaxTracks,
     radioPlayed,
@@ -55,6 +58,26 @@ describe('radio', () => {
         expect(played.at(-1)).toBe('t0')
         expect(played[0]).toBe('t11')
         expect(radioSkipped(['a', 'b', 'a'])).toEqual(['b', 'a'])
+    })
+
+    it('reads the radio of a message or saved state and writes it back', () => {
+        expect(radioChoiceOf({ station: { kind: 'Genre', seedId: 'g' }, name: 'Rock' })).toEqual({
+            station: { kind: 'Genre', seedId: 'g' },
+            name: 'Rock',
+        })
+        expect(radioChoiceOf({ station: { kind: 'Personal', seedId: 'x' }, name: null })).toEqual({
+            station: personalStation,
+        })
+        expect(radioChoiceOf({ station: { kind: 'Genre' }, name: 'Rock' })).toBeNull()
+        expect(radioChoiceOf({ station: { kind: 'Unknown' as never, seedId: 'g' } })).toBeNull()
+        expect(radioChoiceOf(null)).toBeNull()
+        expect(radioChoiceOf(undefined)).toBeNull()
+
+        expect(plainStation({ kind: 'Personal', seedId: 'x' })).toEqual({ kind: 'Personal' })
+        expect(playingRadioOf({ station: stationOf('Track', 't') })).toEqual({
+            station: { kind: 'Track', seedId: 't' },
+            name: null,
+        })
     })
 
     it('tells stations apart by kind and seed', () => {

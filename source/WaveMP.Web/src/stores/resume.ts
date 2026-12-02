@@ -42,7 +42,8 @@ export interface ResumeNotice {
 
 /**
  * Resuming playback: where the profile stopped listening is saved on the server and continues
- * after a reload or on another device (see src/player/resume.ts).
+ * after a reload or on another device (see src/player/resume.ts), a running radio included: it
+ * goes on choosing the songs after the queue.
  *
  * On start (and after a change of profile) the saved state loads into the player, which waits
  * paused at the saved position: browsers block playback without an action of the user, so play
@@ -99,6 +100,7 @@ export const useResumeStore = defineStore('resume', () => {
             repeat: player.repeat,
             position: player.position,
             source: player.source,
+            radio: player.radio,
         })
     }
 
@@ -325,9 +327,10 @@ export const useResumeStore = defineStore('resume', () => {
         { immediate: true },
     )
 
-    // The queue, shuffle, repeat or the position while nothing plays (seeking) change: saved soon.
+    // The queue, shuffle, repeat, the radio or the position while nothing plays (seeking) change:
+    // saved soon.
     watch(
-        () => [player.queue, player.repeat, player.source] as const,
+        () => [player.queue, player.repeat, player.source, player.radio] as const,
         () => saveSoon(),
     )
     watch(

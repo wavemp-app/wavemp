@@ -1,9 +1,10 @@
 // The active device publishes the state of its player to the hub (PublishPlayback). Pure functions
 // for the message: the queue as a window of at most 2000 entries around the current one (the same
-// window the saved playback state uses), the status, position, volume and the switches.
+// window the saved playback state uses), the status, position, volume, the switches and the radio.
 
 import type { PlaybackState, RepeatMode } from '@/components/shell/transport'
 import type { Queue } from '@/player/queue'
+import { plainStation, playingRadioOf, type RadioChoice } from '@/player/radio'
 import { apiSourceOf, repeatToApi, savedWindow, type PlayerSource } from '@/player/resume'
 import {
     LivePlaybackStatusObject,
@@ -30,6 +31,8 @@ export interface PlayerLiveSnapshot {
     readonly crossfade: boolean
     readonly autoplay: boolean
     readonly source: PlayerSource | null
+    /** The radio that plays; null while none plays. */
+    readonly radio: RadioChoice | null
 }
 
 /** A publication: the message, the signature of its queue and where its window starts. */
@@ -115,13 +118,14 @@ export function toPublication(
         muted: snapshot.muted,
         crossfade: snapshot.crossfade,
         autoplay: snapshot.autoplay,
+        radio: snapshot.radio ? plainStation(snapshot.radio.station) : null,
     }
     return { input, queueSignature, windowStart }
 }
 
 /**
  * The live playback after the hub accepted a publication of this device: the server sends the
- * change only to the other devices, so this device applies it itself.
+ * change only to the other devices, so this device applies it itself, with the radio it plays.
  */
 export function liveAfterPublication(
     input: LivePlaybackInput,
@@ -129,6 +133,7 @@ export function liveAfterPublication(
     deviceId: string,
     version: number,
     queueVersion: number,
+    radio: RadioChoice | null = null,
 ): LivePlayback {
     return {
         version,
@@ -148,5 +153,6 @@ export function liveAfterPublication(
         crossfade: input.crossfade,
         autoplay: input.autoplay,
         handover: null,
+        radio: radio ? playingRadioOf(radio) : null,
     }
 }

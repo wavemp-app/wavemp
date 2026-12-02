@@ -23,6 +23,7 @@ function snapshot(queue: Queue, extra: Partial<PlayerLiveSnapshot> = {}): Player
         crossfade: false,
         autoplay: true,
         source: null,
+        radio: null,
         ...extra,
     }
 }
@@ -133,6 +134,23 @@ describe('liveAfterPublication', () => {
             currentTrackId: 'c',
             queueLength: 3,
             handover: null,
+            radio: null,
         })
+    })
+
+    it('publishes the station of the radio and keeps its name for this device', () => {
+        const radio = { station: { kind: 'Mood' as const, seedId: 'm1' }, name: 'Calm' }
+        const { input } = toPublication(snapshot(playTracks(abc, 0, false), { radio }), null)
+        expect(input.radio).toEqual({ kind: 'Mood', seedId: 'm1' })
+
+        const live = liveAfterPublication(input, input.queue!, 'me', 7, 5, radio)
+        expect(live.radio).toEqual({ station: { kind: 'Mood', seedId: 'm1' }, name: 'Calm' })
+
+        const personal = toPublication(
+            snapshot(playTracks(abc, 0, false), { radio: { station: { kind: 'Personal' } } }),
+            null,
+        )
+        expect(personal.input.radio).toEqual({ kind: 'Personal' })
+        expect(toPublication(snapshot(playTracks(abc, 0, false)), null).input.radio).toBeNull()
     })
 })

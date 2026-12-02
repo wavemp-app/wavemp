@@ -253,6 +253,22 @@ describe('optimisticLive', () => {
             ),
         ).toBeNull()
     })
+
+    it('stops the radio at once and ignores a stop without one', () => {
+        const radio = { station: { kind: 'Personal' as const }, name: null }
+        expect(
+            optimisticLive({ ...playing, radio }, { targetDeviceId: 'a', type: 'StopRadio' }, 0, 0),
+        ).toMatchObject({ radio: null, status: 'Playing' })
+        expect(optimisticLive(playing, { targetDeviceId: 'a', type: 'StopRadio' }, 0, 0)).toBeNull()
+        expect(
+            optimisticLive(
+                { ...playing, radio },
+                { targetDeviceId: 'a', type: 'StartRadio', radio: { kind: 'Personal' } },
+                0,
+                0,
+            ),
+        ).toBeNull()
+    })
 })
 
 describe('restoredFromLive', () => {
@@ -296,6 +312,24 @@ describe('restoredFromLive', () => {
         expect(restored?.queue.items.map((item) => item.track.id)).toEqual(['a', 'c'])
         expect(restored?.queue.index).toBe(0)
         expect(restored?.position).toBe(0)
+    })
+
+    it('takes over the radio of the active device, which goes on here', () => {
+        const restored = restoredFromLive(
+            live({
+                status: 'Playing',
+                currentIndex: 0,
+                radio: { station: { kind: 'Artist', seedId: 'ar' }, name: 'Band' },
+            }),
+            deviceQueue(abc),
+            0,
+            0,
+        )
+
+        expect(restored?.radio).toEqual({ station: { kind: 'Artist', seedId: 'ar' }, name: 'Band' })
+        expect(
+            restoredFromLive(live({ currentIndex: 0 }), deviceQueue(abc), 0, 0)?.radio,
+        ).toBeNull()
     })
 
     it('has nothing to take over without a queue', () => {

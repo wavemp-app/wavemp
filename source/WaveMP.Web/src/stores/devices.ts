@@ -383,7 +383,8 @@ export const useDevicesStore = defineStore('devices', () => {
             return
         }
 
-        const publication = toPublication(target.snapshot(), publishedSignature, claim)
+        const snapshot = target.snapshot()
+        const publication = toPublication(snapshot, publishedSignature, claim)
         const input = publication.input
         windowStart = publication.windowStart
         if (input.queue) {
@@ -417,6 +418,7 @@ export const useDevicesStore = defineStore('devices', () => {
                     self.id,
                     result.version,
                     result.queueVersion,
+                    snapshot.radio,
                 ),
             )
         }

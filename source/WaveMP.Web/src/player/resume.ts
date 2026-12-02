@@ -1,6 +1,6 @@
 // Resuming playback: the player saves where the profile stopped listening (queue, current entry,
-// position, shuffle, repeat, where the list came from) on the server, so the profile continues
-// after a reload or on another device (GET/PUT /api/v1/me/playback-state). Pure functions, so the
+// position, shuffle, repeat, where the list came from, the radio that plays) on the server, so the
+// profile continues after a reload or on another device (GET/PUT /api/v1/me/playback-state). Pure functions, so the
 // store and its tests share the rules.
 
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/api/generated/models'
 import type { RepeatMode } from '@/components/shell/transport'
 import { toQueueItems, type Queue, type QueueItem } from './queue'
+import { plainStation, radioChoiceOf, type RadioChoice } from './radio'
 
 /** Where a list in the player came from; the same shape as the sources of the menus. */
 export interface PlayerSource {
@@ -42,6 +43,8 @@ export interface PlayerSnapshot {
     /** Position in the current track in seconds. */
     readonly position: number
     readonly source: PlayerSource | null
+    /** The radio that plays; null while none plays. */
+    readonly radio?: RadioChoice | null
 }
 
 /** The saved state as the player takes it over. */
@@ -51,6 +54,8 @@ export interface RestoredState {
     /** Position in the current track in seconds. */
     readonly position: number
     readonly source: PlayerSource | null
+    /** The radio that goes on choosing the songs after the queue; null or missing without one. */
+    readonly radio?: RadioChoice | null
 }
 
 /** The state of the player without device and time, as it is sent to the server. */
@@ -137,6 +142,7 @@ export function toSavedState(snapshot: PlayerSnapshot, max = maxSavedEntries): S
         shuffle: queue.shuffle,
         originalOrder: originalOrder.length === items.length ? originalOrder : [],
         repeat: repeatToApi[snapshot.repeat],
+        ...(snapshot.radio ? { radio: plainStation(snapshot.radio.station) } : {}),
     }
     return snapshot.source
         ? { ...state, source: { kind: sourceToApi[snapshot.source.kind], id: snapshot.source.id } }
@@ -156,7 +162,8 @@ export function savedStateSignature(state: SavedState): string {
 
 /**
  * The saved state as the player takes it over: new entries for the songs (songs without audio are
- * left out), the current entry, the order before shuffling, repeat and the position in seconds.
+ * left out), the current entry, the order before shuffling, repeat, the position in seconds and
+ * the radio.
  */
 export function fromSavedState(state: PlaybackState): RestoredState {
     const saved = state.items ?? []
@@ -200,6 +207,7 @@ export function fromSavedState(state: PlaybackState): RestoredState {
         repeat: repeatFromApi(state.repeat),
         position: index < 0 ? 0 : position,
         source: sourceFromApi(state),
+        radio: radioChoiceOf(state.radio),
     }
 }
 

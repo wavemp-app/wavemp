@@ -3,7 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import type { RadioStations } from '@/api/generated/models'
 import { createWaveMpI18n } from '@/i18n'
-import { personalStation, stationOf } from '@/player/radio'
+import { emptyQueue } from '@/player/queue'
+import { personalStation, stationOf, type RadioChoice } from '@/player/radio'
 import { usePlayerStore } from '@/stores/player'
 
 const playerApi = vi.hoisted(() => ({
@@ -29,6 +30,11 @@ const stations: RadioStations = {
     ],
     moods: [],
     artists: [{ kind: 'Artist', id: 'a1', name: 'Alpha Band', trackCount: 3 }],
+}
+
+/** The player plays the radio, as after a reload with it. */
+function playRadio(player: ReturnType<typeof usePlayerStore>, radio: RadioChoice): void {
+    player.restore({ queue: emptyQueue, repeat: 'off', position: 0, source: null, radio })
 }
 
 async function mountRadio(props: Record<string, unknown> = {}) {
@@ -112,7 +118,7 @@ describe('HomeRadio', () => {
         await wrapper.get('[data-item="start-radio"]').trigger('click')
         expect(start).toHaveBeenCalledWith({ station: personalStation })
 
-        player.radio = { station: personalStation }
+        playRadio(player, { station: personalStation })
         await flushPromises()
         const personal = wrapper.get('[data-part="radio-personal"]')
         expect(personal.attributes('data-state')).toBe('playing')
@@ -147,7 +153,7 @@ describe('HomeRadio', () => {
         expect(wrapper.get('[data-part="radio-personal"]').attributes('data-state')).toBe('idle')
 
         player.radioFailure = null
-        player.radio = { station: stationOf('Artist', 'a1'), name: 'Alpha Band' }
+        playRadio(player, { station: stationOf('Artist', 'a1'), name: 'Alpha Band' })
         await flushPromises()
         expect(chips()[0]!.attributes('data-state')).toBe('idle')
         expect(chips()[2]!.attributes('data-state')).toBe('playing')

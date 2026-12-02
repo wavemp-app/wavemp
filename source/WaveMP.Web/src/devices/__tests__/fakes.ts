@@ -182,6 +182,7 @@ export function live(extra: Partial<LivePlayback> = {}): LivePlayback {
         crossfade: false,
         autoplay: false,
         handover: null,
+        radio: null,
         ...extra,
     }
 }
@@ -224,6 +225,7 @@ export function received(
         shuffle: null,
         index: null,
         toIndex: null,
+        radio: null,
         ...extra,
     }
 }

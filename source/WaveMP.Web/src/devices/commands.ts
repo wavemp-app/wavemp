@@ -5,6 +5,7 @@
 import type { RepeatMode as ApiRepeatMode, Track } from '@/api/generated/models'
 import { nextRepeatMode, type RepeatMode } from '@/components/shell/transport'
 import type { Queue } from '@/player/queue'
+import { plainStation, radioChoiceOf, type RadioChoice } from '@/player/radio'
 import {
     apiSourceOf,
     maxSavedEntries,
@@ -53,6 +54,13 @@ export type RemoteAction =
     | { readonly kind: 'moveItem'; readonly key: string; readonly offset: -1 | 1 }
     | { readonly kind: 'moveItemNext'; readonly key: string }
     | { readonly kind: 'clearQueue' }
+    | {
+          readonly kind: 'startRadio'
+          readonly choice: RadioChoice
+          /** Songs that play first, e.g. the song of a song radio. */
+          readonly first: readonly Track[]
+      }
+    | { readonly kind: 'stopRadio' }
 
 /** What a remote knows when it builds a command. */
 export interface CommandContext {
@@ -213,6 +221,16 @@ export function commandFor(action: RemoteAction, context: CommandContext): Devic
             return command(DeviceCommandTypeObject.ClearQueue, {
                 expectedQueueVersion: queueVersion,
             })
+        case 'startRadio': {
+            // The active device starts the radio as if its own user did; the server names it.
+            const { trackIds } = trackIdsOf(action.first)
+            return command(DeviceCommandTypeObject.StartRadio, {
+                radio: plainStation(action.choice.station),
+                trackIds: trackIds.length > 0 ? trackIds : null,
+            })
+        }
+        case 'stopRadio':
+            return command(DeviceCommandTypeObject.StopRadio)
     }
 }
 
@@ -243,6 +261,9 @@ export interface CommandTarget {
     removeAt(index: number): void
     moveTo(index: number, toIndex: number): void
     clearQueue(): void
+    /** Starts the radio in place of the queue; the songs play first. */
+    startRadio(choice: RadioChoice, first: readonly Track[]): void
+    stopRadio(): void
 }
 
 function repeatOf(value: ApiRepeatMode | null): RepeatMode | null {
@@ -373,6 +394,18 @@ export function runCommand(
         }
         case DeviceCommandTypeObject.ClearQueue:
             target.clearQueue()
+            return true
+        case DeviceCommandTypeObject.StartRadio: {
+            const choice = radioChoiceOf(command.radio)
+            if (!choice) {
+                return false
+            }
+
+            target.startRadio(choice, command.tracks ?? [])
+            return true
+        }
+        case DeviceCommandTypeObject.StopRadio:
+            target.stopRadio()
             return true
         default:
             return false

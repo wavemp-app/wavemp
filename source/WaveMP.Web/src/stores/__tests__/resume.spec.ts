@@ -14,6 +14,7 @@ import {
     clearPlaybackState,
     getPlayback,
     getPlaybackState,
+    getRadioTracks,
     recordPlay,
     reportNowPlaying,
     savePlaybackState,
@@ -167,6 +168,11 @@ describe('resume store', () => {
         vi.mocked(recordPlay).mockReset().mockResolvedValue(undefined)
         vi.mocked(reportNowPlaying).mockReset().mockResolvedValue(undefined)
         vi.mocked(getPlaybackState).mockReset()
+        vi.mocked(getRadioTracks)
+            .mockReset()
+            .mockResolvedValue({
+                items: ['r1', 'r2'].map((id) => ({ track: track(id), playback: direct(id) })),
+            })
         vi.mocked(savePlaybackState).mockReset().mockResolvedValue(undefined)
         vi.mocked(clearPlaybackState).mockReset().mockResolvedValue(undefined)
         playerDependencies.createEngine = (events) => (engine = new FakeEngine(events))
@@ -212,6 +218,26 @@ describe('resume store', () => {
             expect(engine.loaded).toHaveLength(1)
             expect(player.playback).toBe('playing')
             expect(player.current?.track.id).toBe('b')
+        })
+
+        it('goes on with the radio of the saved state, which picks the songs after the queue', async () => {
+            const { player } = await start(
+                saved({
+                    repeat: RepeatModeObject.Off,
+                    source: null,
+                    radio: { station: { kind: 'Genre', seedId: 'g1' }, name: 'Rock' },
+                }),
+            )
+
+            expect(player.radio).toEqual({ station: { kind: 'Genre', seedId: 'g1' }, name: 'Rock' })
+            expect(player.current?.track.id).toBe('b')
+            expect(player.playback).toBe('paused')
+            expect(vi.mocked(getRadioTracks).mock.lastCall![0]).toMatchObject({
+                station: { kind: 'Genre', seedId: 'g1' },
+                playedTrackIds: ['a', 'b'],
+            })
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual(['r1', 'r2'])
+            expect(savePlaybackState).not.toHaveBeenCalled()
         })
 
         it('starts empty without a saved state', async () => {
@@ -309,6 +335,26 @@ describe('resume store', () => {
                     device: { id: 'this-device', name: 'Chrome · Linux' },
                 },
             ])
+        })
+
+        it('saves the radio that plays and forgets it when it stops', async () => {
+            const { player } = await start(notFound())
+
+            player.startRadio({ station: { kind: 'Personal' } })
+            await flushPromises()
+            timers.runTimeouts()
+            await flushPromises()
+
+            expect(savedBodies().at(-1)).toMatchObject({
+                items: [{ trackId: 'r1', autoplay: true }],
+                radio: { kind: 'Personal' },
+            })
+
+            player.stopRadio()
+            await flushPromises()
+            timers.runTimeouts()
+            await flushPromises()
+            expect(savedBodies().at(-1)?.radio).toBeUndefined()
         })
 
         it('saves on a song change, on pause and every few seconds, not on every progress', async () => {

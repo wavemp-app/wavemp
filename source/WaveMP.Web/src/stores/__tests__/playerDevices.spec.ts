@@ -19,6 +19,7 @@ import { getLyrics } from '@/lyrics/api'
 import {
     getPlayback,
     getPlaybackState,
+    getRadioTracks,
     recordPlay,
     reportNowPlaying,
     savePlaybackState,
@@ -141,6 +142,14 @@ describe('player with devices', () => {
         vi.mocked(getPlaybackState).mockReset().mockRejectedValue(new Error('none'))
         vi.mocked(savePlaybackState).mockReset().mockResolvedValue(undefined)
         vi.mocked(getHandoverState).mockReset()
+        vi.mocked(getRadioTracks)
+            .mockReset()
+            .mockResolvedValue({
+                items: [idA, idC].map((trackId) => ({
+                    track: track(trackId),
+                    playback: direct(trackId),
+                })),
+            })
         playerDependencies.createEngine = (events) => (engine = new FakeEngine(events))
         playerDependencies.audioFormats = () => ['Mp3']
         playerDependencies.random = () => 0
@@ -325,6 +334,80 @@ describe('player with devices', () => {
             expect(player.queue.items).toHaveLength(3)
         })
 
+        it('starts and stops the radio on the active device, which chooses its songs', async () => {
+            const { player } = await remote()
+
+            player.startRadio({ station: { kind: 'Track', seedId: idB }, name: 'B' }, [track(idB)])
+            await flushPromises()
+
+            expect(commands()).toEqual([
+                expect.objectContaining({
+                    type: 'StartRadio',
+                    targetDeviceId: 'tv',
+                    radio: { kind: 'Track', seedId: idB },
+                    trackIds: [idB],
+                }),
+            ])
+            expect(getRadioTracks).not.toHaveBeenCalled()
+            expect(player.radio).toBeNull()
+            expect(player.radioFailure).toBeNull()
+
+            // The active device plays the radio and publishes it.
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({
+                    version: 101,
+                    radio: { station: { kind: 'Track', seedId: idB }, name: 'B' },
+                }),
+            )
+            await flushPromises()
+            expect(player.radio).toEqual({ station: { kind: 'Track', seedId: idB }, name: 'B' })
+            expect(player.autoplayActive).toBe(false)
+
+            player.stopRadio()
+            await flushPromises()
+            expect(commands().at(-1)).toMatchObject({ type: 'StopRadio', targetDeviceId: 'tv' })
+        })
+
+        it('shows a radio the active device did not start', async () => {
+            const { player } = await remote()
+            hub.answers.set('SendCommand', () => ({
+                status: 'Invalid',
+                version: 100,
+                queueVersion: 90,
+                errors: [{ field: 'radio.seedId', code: 'InvalidValue' }],
+            }))
+
+            player.startRadio({ station: { kind: 'Genre', seedId: idC }, name: 'Gone' })
+            await flushPromises()
+
+            expect(player.radioFailure).toBe('error')
+        })
+
+        it('goes on with the radio of the active device when it closes', async () => {
+            registerAnswer = {
+                ...registerAnswer,
+                playback: tvPlaying({ radio: { station: { kind: 'Personal' }, name: null } }),
+            }
+            const { player } = await start()
+            await flushPromises()
+            expect(player.radio).toEqual({ station: { kind: 'Personal' } })
+
+            hub.emit('DevicesChanged', {
+                devices: [device('me'), device('tv', { remoteControl: false, online: false })],
+            })
+            await flushPromises()
+
+            expect(player.remote).toBe(false)
+            expect(player.radio).toEqual({ station: { kind: 'Personal' } })
+            expect(player.autoplayActive).toBe(true)
+            expect(vi.mocked(getRadioTracks).mock.lastCall![0]).toMatchObject({
+                station: { kind: 'Personal' },
+                playedTrackIds: [idA, idB],
+            })
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idA, idC])
+        })
+
         it('keeps the sleep timer to the device that plays', async () => {
             const { player } = await remote()
             player.startSleepTimer('duration', 10)
@@ -471,6 +554,42 @@ describe('player with devices', () => {
             await flushPromises()
             expect(player.queue.items.map((item) => item.track.title)).toEqual(['New'])
             expect(player.playback).toBe('playing')
+        })
+
+        it('runs the radio a remote starts as its own and publishes it', async () => {
+            const { player } = await active()
+            player.playTracks(abc, 0)
+            await flushPromises()
+
+            hub.emit(
+                'CommandReceived',
+                received({
+                    type: 'StartRadio',
+                    radio: { station: { kind: 'Artist', seedId: idC }, name: 'Band' },
+                    tracks: [],
+                }),
+            )
+            await flushPromises()
+
+            expect(player.radio).toEqual({ station: { kind: 'Artist', seedId: idC }, name: 'Band' })
+            expect(vi.mocked(getRadioTracks).mock.calls[0]![0].station).toEqual({
+                kind: 'Artist',
+                seedId: idC,
+            })
+            expect(player.current?.track.id).toBe(idA)
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idC])
+            const published = hub.callsOf('PublishPlayback').at(-1) as {
+                playback: { radio: unknown }
+            }
+            expect(published.playback.radio).toEqual({ kind: 'Artist', seedId: idC })
+
+            hub.emit('CommandReceived', received({ type: 'StopRadio' }))
+            await flushPromises()
+            expect(player.radio).toBeNull()
+            const stopped = hub.callsOf('PublishPlayback').at(-1) as {
+                playback: { radio: unknown }
+            }
+            expect(stopped.playback.radio).toBeNull()
         })
 
         it('pauses and becomes a remote when another device takes over, only with permission', async () => {

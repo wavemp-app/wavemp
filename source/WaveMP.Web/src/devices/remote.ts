@@ -208,6 +208,8 @@ export function optimisticLive(
                 positionMilliseconds: position,
                 autoplay: command.enabled ?? live.autoplay,
             }
+        case DeviceCommandTypeObject.StopRadio:
+            return live.radio ? { ...live, positionMilliseconds: position, radio: null } : null
         default:
             return null
     }
@@ -216,8 +218,8 @@ export function optimisticLive(
 /**
  * The live playback as this device takes it over when it stops being a remote (the active device
  * closed or forbade remote control): its queue with new entries (songs that left the library are
- * left out), the current entry at the position of now, repeat and the source. The player waits
- * paused there.
+ * left out), the current entry at the position of now, repeat, the source and the radio, which goes
+ * on choosing songs here. The player waits paused there.
  */
 export function restoredFromLive(
     live: LivePlayback,
@@ -242,6 +244,7 @@ export function restoredFromLive(
         originalOrder: [],
         repeat: live.repeat,
         source: queue.source,
+        radio: live.radio ?? null,
     }
     const restored = fromSavedState(state)
     return { ...restored, source: playerSourceOf(queue.source) }

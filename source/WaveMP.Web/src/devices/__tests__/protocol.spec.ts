@@ -111,6 +111,7 @@ describe('device hub protocol', () => {
                 crossfade: true,
                 autoplay: false,
                 source: { kind: 'album', id: 'al' },
+                radio: { station: { kind: 'Genre', seedId: 'g1' }, name: 'Rock' },
             },
             null,
         )
@@ -158,6 +159,12 @@ describe('device hub protocol', () => {
             { kind: 'moveItem', key: mirror.items[1]!.key, offset: 1 },
             { kind: 'moveItemNext', key: mirror.items[2]!.key },
             { kind: 'clearQueue' },
+            {
+                kind: 'startRadio',
+                choice: { station: { kind: 'Track', seedId: 'x' }, name: 'X' },
+                first: tracks,
+            },
+            { kind: 'stopRadio' },
         ]
 
         const types = actions.map((action) => {

@@ -2063,6 +2063,15 @@ export function createPlayHistoryEntryPageFromDiscriminatorValue(parseNode: Pars
     return deserializeIntoPlayHistoryEntryPage;
 }
 /**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayingRadio}
+ */
+// @ts-ignore
+export function createPlayingRadioFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayingRadio;
+}
+/**
  * Creates a playlist of the current profile.
  */
 export interface CreatePlaylist extends AdditionalDataHolder, Parsable {
@@ -5257,6 +5266,7 @@ export function deserializeIntoPlaybackState(playbackState: Partial<PlaybackStat
         "items": n => { playbackState.items = n.getCollectionOfObjectValues<PlaybackStateItem>(createPlaybackStateItemFromDiscriminatorValue); },
         "originalOrder": n => { playbackState.originalOrder = n.getCollectionOfPrimitiveValues<number>("number"); },
         "positionMilliseconds": n => { playbackState.positionMilliseconds = n.getNumberValue(); },
+        "radio": n => { playbackState.radio = n.getObjectValue<PlayingRadio>(createPlayingRadioFromDiscriminatorValue); },
         "repeat": n => { playbackState.repeat = n.getEnumValue<RepeatMode>(RepeatModeObject); },
         "shuffle": n => { playbackState.shuffle = n.getBooleanValue(); },
         "source": n => { playbackState.source = n.getObjectValue<PlaybackSource>(createPlaybackSourceFromDiscriminatorValue); },
@@ -5299,6 +5309,18 @@ export function deserializeIntoPlayHistoryEntryPage(playHistoryEntryPage: Partia
         "limit": n => { playHistoryEntryPage.limit = n.getNumberValue(); },
         "offset": n => { playHistoryEntryPage.offset = n.getNumberValue(); },
         "total": n => { playHistoryEntryPage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayingRadio The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayingRadio(playingRadio: Partial<PlayingRadio> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "name": n => { playingRadio.name = n.getStringValue(); },
+        "station": n => { playingRadio.station = n.getObjectValue<RadioStation>(createRadioStationFromDiscriminatorValue); },
     }
 }
 /**
@@ -6805,6 +6827,7 @@ export function deserializeIntoUpdatePlaybackState(updatePlaybackState: Partial<
         "items": n => { updatePlaybackState.items = n.getCollectionOfObjectValues<UpdatePlaybackStateItem>(createUpdatePlaybackStateItemFromDiscriminatorValue); },
         "originalOrder": n => { updatePlaybackState.originalOrder = n.getCollectionOfPrimitiveValues<number>("number"); },
         "positionMilliseconds": n => { updatePlaybackState.positionMilliseconds = n.getNumberValue(); },
+        "radio": n => { updatePlaybackState.radio = n.getObjectValue<RadioStation>(createRadioStationFromDiscriminatorValue); },
         "repeat": n => { updatePlaybackState.repeat = n.getEnumValue<RepeatMode>(RepeatModeObject); },
         "shuffle": n => { updatePlaybackState.shuffle = n.getBooleanValue(); },
         "source": n => { updatePlaybackState.source = n.getObjectValue<PlaybackSource>(createPlaybackSourceFromDiscriminatorValue); },
@@ -9411,7 +9434,7 @@ export interface PlaybackSource extends AdditionalDataHolder, Parsable {
 }
 export type PlaybackSourceKind = (typeof PlaybackSourceKindObject)[keyof typeof PlaybackSourceKindObject];
 /**
- * Where the current profile stopped listening: the queue, its current entry and position, shuffle and repeat, where the list came from and the device that changed it last. Entries of songs that left the library are left out.
+ * Where the current profile stopped listening: the queue, its current entry and position, shuffle and repeat, where the list came from, the radio that plays and the device that changed it last. Entries of songs that left the library are left out.
  */
 export interface PlaybackState extends AdditionalDataHolder, Parsable {
     /**
@@ -9438,6 +9461,10 @@ export interface PlaybackState extends AdditionalDataHolder, Parsable {
      * Position within the current song in milliseconds; 0 if the saved current song left the library and the next entry took its place.
      */
     positionMilliseconds?: number | null;
+    /**
+     * The radio property
+     */
+    radio?: PlayingRadio | null;
     /**
      * Repeat mode of a player.
      */
@@ -9503,6 +9530,19 @@ export interface PlayHistoryEntryPage extends AdditionalDataHolder, Parsable {
      * Number of items of the whole collection.
      */
     total?: number | null;
+}
+/**
+ * A radio that plays in a player: the radio and the name of what it starts from.
+ */
+export interface PlayingRadio extends AdditionalDataHolder, Parsable {
+    /**
+     * The name of the genre, mood or artist, or the title of the album or song, as shown; null for the personal radio and for a radio whose genre, mood, artist, album or song left the library.
+     */
+    name?: string | null;
+    /**
+     * A radio: what it starts from and, except for the personal radio, the id of its genre, mood, artist, album or song.
+     */
+    station?: RadioStation | null;
 }
 /**
  * A playlist of the current profile.
@@ -12373,6 +12413,7 @@ export function serializePlaybackState(writer: SerializationWriter, playbackStat
     writer.writeCollectionOfObjectValues<PlaybackStateItem>("items", playbackState.items, serializePlaybackStateItem);
     writer.writeCollectionOfPrimitiveValues<number>("originalOrder", playbackState.originalOrder);
     writer.writeNumberValue("positionMilliseconds", playbackState.positionMilliseconds);
+    writer.writeObjectValue<PlayingRadio>("radio", playbackState.radio, serializePlayingRadio);
     writer.writeEnumValue<RepeatMode>("repeat", playbackState.repeat);
     writer.writeBooleanValue("shuffle", playbackState.shuffle);
     writer.writeObjectValue<PlaybackSource>("source", playbackState.source, serializePlaybackSource);
@@ -12419,6 +12460,19 @@ export function serializePlayHistoryEntryPage(writer: SerializationWriter, playH
     writer.writeNumberValue("offset", playHistoryEntryPage.offset);
     writer.writeNumberValue("total", playHistoryEntryPage.total);
     writer.writeAdditionalData(playHistoryEntryPage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayingRadio The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayingRadio(writer: SerializationWriter, playingRadio: Partial<PlayingRadio> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playingRadio || isSerializingDerivedType) { return; }
+    writer.writeStringValue("name", playingRadio.name);
+    writer.writeObjectValue<RadioStation>("station", playingRadio.station, serializeRadioStation);
+    writer.writeAdditionalData(playingRadio.additionalData);
 }
 /**
  * Serializes information the current object
@@ -14028,6 +14082,7 @@ export function serializeUpdatePlaybackState(writer: SerializationWriter, update
     writer.writeCollectionOfObjectValues<UpdatePlaybackStateItem>("items", updatePlaybackState.items, serializeUpdatePlaybackStateItem);
     writer.writeCollectionOfPrimitiveValues<number>("originalOrder", updatePlaybackState.originalOrder);
     writer.writeNumberValue("positionMilliseconds", updatePlaybackState.positionMilliseconds);
+    writer.writeObjectValue<RadioStation>("radio", updatePlaybackState.radio, serializeRadioStation);
     writer.writeEnumValue<RepeatMode>("repeat", updatePlaybackState.repeat);
     writer.writeBooleanValue("shuffle", updatePlaybackState.shuffle);
     writer.writeObjectValue<PlaybackSource>("source", updatePlaybackState.source, serializePlaybackSource);
@@ -16178,6 +16233,10 @@ export interface UpdatePlaybackState extends AdditionalDataHolder, Parsable {
      * Position within the current song in milliseconds.
      */
     positionMilliseconds?: number | null;
+    /**
+     * The radio property
+     */
+    radio?: RadioStation | null;
     /**
      * The repeat property
      */

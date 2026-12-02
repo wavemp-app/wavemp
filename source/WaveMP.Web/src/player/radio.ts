@@ -7,6 +7,7 @@
 
 import {
     RadioStationKindObject,
+    type PlayingRadio,
     type RadioStation,
     type RadioStationKind,
 } from '@/api/generated/models'
@@ -29,6 +30,40 @@ export const personalStation: RadioStation = { kind: RadioStationKindObject.Pers
 /** The radio of a genre, mood, artist, album or song. */
 export function stationOf(kind: RadioStationKind, seedId: string): RadioStation {
     return { kind, seedId }
+}
+
+/**
+ * The radio a hub message or a saved playback state names, as the player keeps it: a plain station
+ * (the personal radio without seed) and its name. Null without one, for an unknown kind and for a
+ * radio other than the personal one without its seed.
+ */
+export function radioChoiceOf(playing: PlayingRadio | null | undefined): RadioChoice | null {
+    const kind = playing?.station?.kind
+    const seedId = playing?.station?.seedId
+    const kinds: readonly string[] = Object.values(RadioStationKindObject)
+    if (!kind || !kinds.includes(kind)) {
+        return null
+    }
+
+    if (kind !== RadioStationKindObject.Personal && !seedId) {
+        return null
+    }
+
+    const station =
+        kind === RadioStationKindObject.Personal ? personalStation : stationOf(kind, seedId!)
+    return playing?.name ? { station, name: playing.name } : { station }
+}
+
+/** The station of a radio as messages and saved states carry it: only its kind and seed. */
+export function plainStation(station: RadioStation): RadioStation {
+    return station.kind === RadioStationKindObject.Personal || !station.seedId
+        ? { kind: station.kind }
+        : { kind: station.kind, seedId: station.seedId }
+}
+
+/** A radio of the player as a hub message names it: its station and name. */
+export function playingRadioOf(choice: RadioChoice): PlayingRadio {
+    return { station: plainStation(choice.station), name: choice.name ?? null }
 }
 
 /** Whether two stations are the same radio. */

@@ -172,6 +172,33 @@ describe('commandFor', () => {
         expect(commandFor({ kind: 'playItem', key: 'unknown' }, ctx)).toBeNull()
     })
 
+    it('starts a radio with its first songs and stops it', () => {
+        const ctx = context()
+        const choice = { station: { kind: 'Track' as const, seedId: 'b' }, name: 'B' }
+
+        expect(commandFor({ kind: 'startRadio', choice, first: [track('b')] }, ctx)).toEqual({
+            targetDeviceId: 'tv',
+            type: 'StartRadio',
+            radio: { kind: 'Track', seedId: 'b' },
+            trackIds: ['b'],
+        })
+        expect(
+            commandFor(
+                { kind: 'startRadio', choice: { station: { kind: 'Personal' } }, first: [] },
+                ctx,
+            ),
+        ).toEqual({
+            targetDeviceId: 'tv',
+            type: 'StartRadio',
+            radio: { kind: 'Personal' },
+            trackIds: null,
+        })
+        expect(commandFor({ kind: 'stopRadio' }, ctx)).toEqual({
+            targetDeviceId: 'tv',
+            type: 'StopRadio',
+        })
+    })
+
     it('moves an entry after the current one like the player does', () => {
         const ctx = context(2)
         const key = (at: number) => ctx.mirror.items[at]!.key
@@ -207,6 +234,8 @@ function target(): CommandTarget {
         removeAt: vi.fn(),
         moveTo: vi.fn(),
         clearQueue: vi.fn(),
+        startRadio: vi.fn(),
+        stopRadio: vi.fn(),
     }
 }
 
@@ -288,6 +317,32 @@ describe('runCommand', () => {
         expect(player.clearQueue).toHaveBeenCalledOnce()
     })
 
+    it('starts the radio the server named with its first songs and stops it', () => {
+        const player = target()
+        const tracks = [track('s')]
+        runCommand(
+            received({
+                type: 'StartRadio',
+                radio: { station: { kind: 'Track', seedId: 's' }, name: 'S' },
+                tracks,
+            }),
+            player,
+        )
+        runCommand(
+            received({ type: 'StartRadio', radio: { station: { kind: 'Personal' }, name: null } }),
+            player,
+        )
+        runCommand(received({ type: 'StopRadio' }), player)
+
+        expect(player.startRadio).toHaveBeenNthCalledWith(
+            1,
+            { station: { kind: 'Track', seedId: 's' }, name: 'S' },
+            tracks,
+        )
+        expect(player.startRadio).toHaveBeenNthCalledWith(2, { station: { kind: 'Personal' } }, [])
+        expect(player.stopRadio).toHaveBeenCalledOnce()
+    })
+
     it('ignores commands without what their type needs', () => {
         const player = target()
         expect(runCommand(received({ type: 'Seek' }), player)).toBe(false)
@@ -298,6 +353,13 @@ describe('runCommand', () => {
         expect(runCommand(received({ type: 'AddToQueue' }), player)).toBe(false)
         expect(runCommand(received({ type: 'PlayQueueEntry' }), player)).toBe(false)
         expect(runCommand(received({ type: 'MoveQueueEntry', index: 1 }), player)).toBe(false)
+        expect(runCommand(received({ type: 'StartRadio' }), player)).toBe(false)
+        expect(
+            runCommand(
+                received({ type: 'StartRadio', radio: { station: { kind: 'Genre' }, name: 'X' } }),
+                player,
+            ),
+        ).toBe(false)
         expect(Object.values(player).every((fn) => vi.mocked(fn).mock.calls.length === 0)).toBe(
             true,
         )

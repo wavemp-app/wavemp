@@ -50,6 +50,22 @@ describe('toSavedState', () => {
         })
     })
 
+    it('saves the station of a running radio', () => {
+        const queue = playTracks(abcd, 0, false)
+
+        expect(
+            toSavedState(
+                snapshot(queue, {
+                    radio: { station: { kind: 'Genre', seedId: 'g' }, name: 'Rock' },
+                }),
+            ).radio,
+        ).toEqual({ kind: 'Genre', seedId: 'g' })
+        expect(
+            toSavedState(snapshot(queue, { radio: { station: { kind: 'Personal' } } })).radio,
+        ).toEqual({ kind: 'Personal' })
+        expect(toSavedState(snapshot(queue)).radio).toBeUndefined()
+    })
+
     it('marks the songs autoplay added', () => {
         const queue = playTracks(abcd.slice(0, 2), 0, false)
         const items = [queue.items[0]!, { ...queue.items[1]!, autoplay: true }]
@@ -147,6 +163,23 @@ describe('fromSavedState', () => {
         expect(restored.position).toBe(42.5)
         expect(restored.repeat).toBe('all')
         expect(restored.source).toEqual({ kind: 'album', id: 'al1' })
+    })
+
+    it('restores the radio with its name and leaves out one it cannot play', () => {
+        expect(
+            fromSavedState(
+                savedState({ radio: { station: { kind: 'Album', seedId: 'al' }, name: 'First' } }),
+            ).radio,
+        ).toEqual({ station: { kind: 'Album', seedId: 'al' }, name: 'First' })
+        expect(
+            fromSavedState(savedState({ radio: { station: { kind: 'Personal' }, name: null } }))
+                .radio,
+        ).toEqual({ station: { kind: 'Personal' } })
+        expect(
+            fromSavedState(savedState({ radio: { station: { kind: 'Mood' }, name: 'Calm' } }))
+                .radio,
+        ).toBeNull()
+        expect(fromSavedState(savedState()).radio).toBeNull()
     })
 
     it('restores the autoplay marks and the order before shuffling', () => {

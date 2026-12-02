@@ -29,6 +29,7 @@ import {
 } from '@/components/shell/transport'
 import { getHandoverState } from '@/devices/api'
 import { runCommand, type CommandTarget, type RemoteAction } from '@/devices/commands'
+import { CommandStatusObject } from '@/devices/protocol'
 import { PlaybackPublisher } from '@/devices/publisher'
 import { livePositionMilliseconds } from '@/devices/remote'
 import { artistsOf, artistText, plainArtistSeparators } from '@/library/artists'
@@ -100,6 +101,7 @@ import {
     type QueueItem,
 } from '@/player/queue'
 import {
+    radioChoiceOf,
     radioExcluded,
     radioMaxTracks,
     radioPlayed,
@@ -414,13 +416,20 @@ export const usePlayerStore = defineStore('player', () => {
     const autoplayLoading = ref(false)
     /** Where the list in the queue came from; null for single songs. */
     const listSource = shallowRef<PlayerSource | null>(null)
-    /** The running radio; null while none plays. */
-    const radio = shallowRef<RadioChoice | null>(null)
+    /** The radio this device plays; null while none plays here. */
+    const ownRadio = shallowRef<RadioChoice | null>(null)
     /** Whether the radio waits for its first songs to start. */
     const radioStarting = ref(false)
     /** Why the last radio could not start: it had no songs or its request failed; null otherwise. */
     const radioFailure = ref<'empty' | 'error' | null>(null)
 
+    /**
+     * The running radio: the one this device plays, or as a remote the one the active device plays
+     * (from its live state); null while none plays.
+     */
+    const radio = computed<RadioChoice | null>(() =>
+        remote.value ? radioChoiceOf(devices.live?.radio) : ownRadio.value,
+    )
     const current = computed<QueueItem | undefined>(() => currentItem(queue.value))
     const shuffle = computed(() => queue.value.shuffle)
     const hasVideo = computed(() => current.value?.track.hasVideo === true)
@@ -472,7 +481,8 @@ export const usePlayerStore = defineStore('player', () => {
         () =>
             repeat.value === 'off' &&
             !remote.value &&
-            (radio.value !== null || (session.autoplay.enabled && autoplayList.value.length > 0)),
+            (ownRadio.value !== null ||
+                (session.autoplay.enabled && autoplayList.value.length > 0)),
     )
 
     let engine: PlayerEngine | null = null
@@ -1512,7 +1522,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         const token = replace ? ++autoplayGeneration : autoplayGeneration
         const waiting = replace ? [] : autoplay.value
-        const station = radio.value?.station ?? null
+        const station = ownRadio.value?.station ?? null
         autoplayLoading.value = true
         const request = (async () => {
             let items
@@ -1586,18 +1596,16 @@ export const usePlayerStore = defineStore('player', () => {
      * Starts a radio in place of the queue. With first songs (the song of a song radio), they play
      * at once and the radio follows them; otherwise the radio plays its first song as soon as the
      * server chose it. Repeat turns off, since the radio never ends. On a remote, the active device
-     * plays the first songs of the radio as a list.
+     * starts the radio as if its own user did and goes on choosing its songs there.
      */
     function startRadio(choice: RadioChoice, first: readonly Track[] = []): void {
+        radioFailure.value = null
         if (remote.value) {
             void startRadioRemotely(choice, first)
             return
         }
 
-        radioRun++
-        radio.value = choice
-        radioSkippedIds = []
-        radioFailure.value = null
+        beginOwnRadio(choice)
         repeat.value = 'off'
         listSource.value = null
         message.value = null
@@ -1618,35 +1626,22 @@ export const usePlayerStore = defineStore('player', () => {
         loading.value = true
     }
 
-    /** On a remote: the first songs of the radio play on the active device as a list. */
+    /** The radio this device plays from now on; its skips start anew. */
+    function beginOwnRadio(choice: RadioChoice): void {
+        radioRun++
+        ownRadio.value = choice
+        radioSkippedIds = []
+    }
+
+    /**
+     * On a remote: the active device starts the radio (StartRadio). Its live state then shows the
+     * radio here; a command the hub did not accept shows the failure.
+     */
     async function startRadioRemotely(choice: RadioChoice, first: readonly Track[]): Promise<void> {
-        radioFailure.value = null
-        radioStarting.value = true
-        let tracks: Track[]
-        try {
-            const result = await getRadioTracks({
-                station: choice.station,
-                playedTrackIds: first.flatMap((track) => (track.id ? [track.id] : [])),
-                skippedTrackIds: [],
-                excludedTrackIds: [],
-                audioFormats: playerDependencies.audioFormats(),
-                count: autoplayBatchSize,
-            })
-            tracks = (result?.items ?? []).flatMap((item) => (item.track ? [item.track] : []))
-        } catch {
-            radioStarting.value = false
+        const status = await devices.sendAction({ kind: 'startRadio', choice, first })
+        if (status !== CommandStatusObject.Accepted) {
             radioFailure.value = 'error'
-            return
         }
-
-        radioStarting.value = false
-        const list = [...first, ...tracks]
-        if (list.length === 0) {
-            radioFailure.value = 'empty'
-            return
-        }
-
-        playTrackList(list, 0, { shuffle: false })
     }
 
     /** The first songs of a starting radio arrived: the first one plays. */
@@ -1674,7 +1669,15 @@ export const usePlayerStore = defineStore('player', () => {
      * back (or autoplay follows the queue, if it is on).
      */
     function stopRadio(): void {
-        if (radio.value === null && !radioStarting.value) {
+        if (remote.value) {
+            if (radio.value) {
+                void devices.sendAction({ kind: 'stopRadio' })
+            }
+
+            return
+        }
+
+        if (ownRadio.value === null && !radioStarting.value) {
             return
         }
 
@@ -1687,7 +1690,7 @@ export const usePlayerStore = defineStore('player', () => {
 
     /** Forgets the radio, e.g. when another list plays. */
     function endRadio(): void {
-        radio.value = null
+        ownRadio.value = null
         radioStarting.value = false
         radioSkippedIds = []
     }
@@ -1702,7 +1705,7 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
-        if (radio.value) {
+        if (ownRadio.value) {
             radioSkippedIds = [...radioSkippedIds, trackId].slice(-radioMaxTracks)
         }
 
@@ -2339,9 +2342,16 @@ export const usePlayerStore = defineStore('player', () => {
      */
     function restore(state: RestoredState): void {
         endRadio()
+        radioFailure.value = null
         stopPlayback()
         queue.value = state.queue
         repeat.value = state.repeat
+        if (state.radio) {
+            // The radio goes on choosing the songs after the queue, as before the reload.
+            beginOwnRadio(state.radio)
+            repeat.value = 'off'
+        }
+
         listSource.value = state.source
         message.value = null
         skipped = 0
@@ -2371,7 +2381,7 @@ export const usePlayerStore = defineStore('player', () => {
     watch(
         [
             autoplayActive,
-            () => (radio.value ? `radio:${radioRun}` : autoplaySignature(autoplayList.value)),
+            () => (ownRadio.value ? `radio:${radioRun}` : autoplaySignature(autoplayList.value)),
             () => session.autoplay.includeVideoOnly,
         ],
         ([active]) => {
@@ -2574,6 +2584,8 @@ export const usePlayerStore = defineStore('player', () => {
             forgetPrepared()
         },
         clearQueue,
+        startRadio,
+        stopRadio,
     }
 
     /**
@@ -2650,6 +2662,7 @@ export const usePlayerStore = defineStore('player', () => {
             crossfade: session.crossfade.enabled,
             autoplay: session.autoplay.enabled,
             source: listSource.value,
+            radio: ownRadio.value,
         }),
         playing: () => playback.value === 'playing',
         execute: (command, windowStart) => {
@@ -2695,6 +2708,13 @@ export const usePlayerStore = defineStore('player', () => {
         if (value === 'playing' && before !== 'playing' && !devices.isActive) {
             publisher.now(true)
         } else if (devices.isActive) {
+            publisher.now()
+        }
+    })
+
+    // A radio that starts or stops publishes at once, so the remotes show it.
+    watch(ownRadio, () => {
+        if (publishing()) {
             publisher.now()
         }
     })

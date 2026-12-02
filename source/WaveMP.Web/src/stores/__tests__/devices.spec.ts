@@ -34,6 +34,7 @@ function fakePlayer(state: Partial<PlayerLiveSnapshot> = {}) {
         crossfade: false,
         autoplay: false,
         source: null,
+        radio: null,
         ...state,
     }
     return {

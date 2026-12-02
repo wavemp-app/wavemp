@@ -10,6 +10,8 @@ import type {
     Device,
     DeviceType,
     PlaybackSource,
+    PlayingRadio,
+    RadioStation,
     RepeatMode,
     Track,
     ValidationError,
@@ -78,6 +80,8 @@ export const DeviceCommandTypeObject = {
     RemoveQueueEntry: 'RemoveQueueEntry',
     MoveQueueEntry: 'MoveQueueEntry',
     ClearQueue: 'ClearQueue',
+    StartRadio: 'StartRadio',
+    StopRadio: 'StopRadio',
 } as const
 export type DeviceCommandType =
     (typeof DeviceCommandTypeObject)[keyof typeof DeviceCommandTypeObject]
@@ -137,6 +141,8 @@ export interface LivePlaybackInput {
     muted: boolean
     crossfade: boolean
     autoplay: boolean
+    /** The radio the device plays, which chooses the songs that follow; null while none plays. */
+    radio?: RadioStation | null
 }
 
 export interface LiveQueueInput {
@@ -174,6 +180,8 @@ export interface DeviceCommand {
     shuffle?: boolean | null
     index?: number | null
     toIndex?: number | null
+    /** StartRadio: the radio. */
+    radio?: RadioStation | null
 }
 
 /** Result of a command, a hand-over or a change of the permission. */
@@ -238,6 +246,11 @@ export interface LivePlayback {
     crossfade: boolean
     autoplay: boolean
     handover: PlaybackHandover | null
+    /**
+     * The radio the active device plays, with the name of what it starts from; null while none
+     * plays (and missing from an older server).
+     */
+    radio?: PlayingRadio | null
 }
 
 export interface PlaybackHandover {
@@ -262,6 +275,8 @@ export interface ReceivedCommand {
     shuffle: boolean | null
     index: number | null
     toIndex: number | null
+    /** StartRadio: the radio with its name; tracks are the songs that play first. */
+    radio?: PlayingRadio | null
 }
 
 /** No members. */
