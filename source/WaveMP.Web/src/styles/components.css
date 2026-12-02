@@ -5340,13 +5340,8 @@
         cursor: pointer;
     }
 
-    [data-part='letter']:hover:not([aria-disabled='true']) {
+    [data-part='letter']:hover {
         background: var(--wmp-color-hover);
-    }
-
-    [data-part='letter'][aria-disabled='true'] {
-        color: var(--wmp-color-text-disabled);
-        cursor: default;
     }
 
     [data-part='letter'][data-state~='current'] {

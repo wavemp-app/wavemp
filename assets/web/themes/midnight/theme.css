@@ -1,5 +1,5 @@
 /*
- * Theme "Midnight" for WaveMP, theme API version 13 (see THEMING.md).
+ * Theme "Midnight" for WaveMP, theme API version 14 (see THEMING.md).
  *
  * A dark glass look: a glossy black header and transport bar with round glass buttons and a
  * glowing blue play button, a light toolbar, a white sidebar and a white library list grouped by
@@ -1590,7 +1590,7 @@ a[data-part="breadcrumb-link"]:hover {
     color: #d7dce3;
 }
 
-[data-part="letter"]:hover:not([aria-disabled="true"]) {
+[data-part="letter"]:hover {
     background: radial-gradient(
         80% 80% at 50% 50%,
         rgb(120 190 255 / 35%),
@@ -1599,9 +1599,6 @@ a[data-part="breadcrumb-link"]:hover {
     color: #ffffff;
 }
 
-[data-part="letter"][aria-disabled="true"] {
-    color: #5b636d;
-}
 
 [data-part="letter"][data-state~="current"] {
     background: linear-gradient(#2a78d8, #1c69cc 50%, #155dbe 51%, #1a66c8);

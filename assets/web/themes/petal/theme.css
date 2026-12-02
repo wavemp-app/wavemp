@@ -1,5 +1,5 @@
 /*
- * Theme "Petal" for WaveMP, theme API version 13 (see THEMING.md).
+ * Theme "Petal" for WaveMP, theme API version 14 (see THEMING.md).
  *
  * A bright, calm music room: large artwork with soft shadows on clean white pages, a sidebar of
  * frosted glass over a quiet wash of rose and lilac, and one red-pink for everything that plays or
@@ -1820,13 +1820,10 @@ a[data-part='breadcrumb-link']:hover {
     font-weight: 700;
 }
 
-[data-part='letter']:hover:not([aria-disabled='true']) {
+[data-part='letter']:hover {
     background: var(--pet-raised);
 }
 
-[data-part='letter'][aria-disabled='true'] {
-    color: var(--wmp-color-text-disabled);
-}
 
 [data-part='letter'][data-state~='current'] {
     background: var(--pet-accent);

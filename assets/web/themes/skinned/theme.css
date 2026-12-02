@@ -1,5 +1,5 @@
 /*
- * Theme "Skinned" for WaveMP, theme API version 13 (see THEMING.md).
+ * Theme "Skinned" for WaveMP, theme API version 14 (see THEMING.md).
  *
  * The look of a classic skinnable desktop music player: a compact body of dark gunmetal plastic
  * with small bevelled buttons and one lit, green dot-matrix display for the title, the artist and
@@ -2076,14 +2076,10 @@ a[data-part='breadcrumb-link']:hover {
     text-shadow: 0 0 4px rgb(76 240 122 / 55%);
 }
 
-[data-part='letter']:hover:not([aria-disabled='true']) {
+[data-part='letter']:hover {
     background: rgb(76 240 122 / 14%);
 }
 
-[data-part='letter'][aria-disabled='true'] {
-    color: #1f4a2b;
-    text-shadow: none;
-}
 
 [data-part='letter'][data-state~='current'] {
     background: #ffcf5c;

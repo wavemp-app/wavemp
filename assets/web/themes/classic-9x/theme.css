@@ -1,5 +1,5 @@
 /*
- * Theme "Classic 9x" for WaveMP, theme API version 13 (see THEMING.md).
+ * Theme "Classic 9x" for WaveMP, theme API version 14 (see THEMING.md).
  *
  * The look of a late-1990s desktop application window: gray surfaces with sharp 3D bevels,
  * raised buttons that press in, a dark blue title bar with a gradient, sunken white fields for
@@ -2094,18 +2094,12 @@ a[data-part='breadcrumb-link']:hover {
     color: #000000;
 }
 
-[data-part='letter']:hover:not([aria-disabled='true']) {
+[data-part='letter']:hover {
     background: #c3c3c3;
 }
 
-[data-part='letter']:active:not([aria-disabled='true']) {
+[data-part='letter']:active {
     box-shadow: var(--c9-pressed);
-}
-
-/* Letters without groups are etched like disabled buttons. */
-[data-part='letter'][aria-disabled='true'] {
-    color: #808080;
-    text-shadow: 1px 1px #ffffff;
 }
 
 [data-part='letter'][data-state~='current'] {
