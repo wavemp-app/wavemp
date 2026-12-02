@@ -178,6 +178,7 @@ internal sealed class OnlineMetadataApplier(
                 (response.Value, null),
             OnlineStatus.NotFound => (null, OnlineApplyError.CoverNotFound),
             OnlineStatus.Disabled => (null, OnlineApplyError.Disabled),
+            OnlineStatus.RateLimited => (null, OnlineApplyError.RateLimited),
             _ => (null, OnlineApplyError.Unavailable),
         };
     }

@@ -122,15 +122,16 @@ public class OnlineMetadataApplierTests
             .UpdateAsync(Arg.Any<Guid>(), Arg.Any<TagChanges>(), Arg.Any<CancellationToken>());
     }
 
-    [Test]
-    public async Task ApplyToTrackAsync_CoverArchiveUnavailable_WritesNoTags()
+    [TestCase(OnlineStatus.Unavailable, OnlineApplyError.Unavailable)]
+    [TestCase(OnlineStatus.RateLimited, OnlineApplyError.RateLimited)]
+    public async Task ApplyToTrackAsync_CoverArchiveFails_WritesNoTags(OnlineStatus answer, OnlineApplyError expected)
     {
         _coverArtArchive.GetFrontCoverAsync(_releaseId, Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
-            .Returns(OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable));
+            .Returns(OnlineResponse<byte[]>.Failed(answer));
 
         TrackApplyResult result = await _applier.ApplyToTrackAsync(_trackId, TitleChange(), _releaseId);
 
-        result.Error.Should().Be(OnlineApplyError.Unavailable);
+        result.Error.Should().Be(expected);
         await _editor.DidNotReceive()
             .UpdateAsync(Arg.Any<Guid>(), Arg.Any<TagChanges>(), Arg.Any<CancellationToken>());
     }

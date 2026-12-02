@@ -394,11 +394,25 @@ public enum ProblemCodeDto
     ArtistPictureLookupDisabled,
 
     /// <summary>
-    /// MusicBrainz, Wikidata, Wikimedia Commons or fanart.tv cannot be reached, failed, kept refusing requests or
-    /// answered something that cannot be used (502).
+    /// MusicBrainz, Wikidata, Wikimedia Commons or fanart.tv cannot be reached (no connection, timeout), failed,
+    /// refused the request or answered something that cannot be read (502).
     /// </summary>
     [JsonStringEnumMemberName("artist.picture_lookup_unavailable")]
     ArtistPictureLookupUnavailable,
+
+    /// <summary>
+    /// MusicBrainz, Wikidata, Wikimedia Commons or fanart.tv limits the requests of WaveMP for a while (503); WaveMP
+    /// sends it no request until the wait it named has passed. The client asks the admin to try again later.
+    /// </summary>
+    [JsonStringEnumMemberName("artist.picture_lookup_rate_limited")]
+    ArtistPictureLookupRateLimited,
+
+    /// <summary>
+    /// The service has no usable picture for the candidate (404): it no longer has the picture, or delivered no JPEG,
+    /// PNG or WebP picture that can be decoded.
+    /// </summary>
+    [JsonStringEnumMemberName("artist.picture_lookup_no_picture")]
+    ArtistPictureLookupNoPicture,
 
     /// <summary>
     /// The candidate of the online lookup does not exist, expired or belongs to another artist (404); the client
@@ -607,6 +621,13 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("lookup.unavailable")]
     LookupUnavailable,
+
+    /// <summary>
+    /// MusicBrainz or the Cover Art Archive limits the requests of WaveMP for a while (503); WaveMP sends it no
+    /// request until the wait it named has passed. The client asks the admin to try again later.
+    /// </summary>
+    [JsonStringEnumMemberName("lookup.rate_limited")]
+    LookupRateLimited,
 
     /// <summary>
     /// The release has no cover in the Cover Art Archive (404).

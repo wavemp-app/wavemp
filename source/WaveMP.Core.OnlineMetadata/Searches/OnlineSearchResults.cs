@@ -27,6 +27,11 @@ public enum OnlineSearchStatus
     /// MusicBrainz cannot be reached (no internet connection) or failed.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// MusicBrainz limits the requests for a while; try again later.
+    /// </summary>
+    RateLimited,
 }
 
 /// <summary>

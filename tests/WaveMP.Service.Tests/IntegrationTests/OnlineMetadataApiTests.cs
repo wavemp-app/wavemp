@@ -269,6 +269,36 @@ public class OnlineMetadataApiTests
     }
 
     [Test]
+    public async Task SearchTrackOnlineMatches_ServiceLimitsTheRequests_ReturnsRateLimited()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Offline");
+        var limited = Guid.NewGuid();
+        _musicBrainz.SearchRecordingsAsync(
+                Arg.Is<string>(query => query.Contains("Offline", StringComparison.Ordinal)),
+                Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.RateLimited));
+        _coverArtArchive.GetFrontCoverAsync(limited, Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<byte[]>.Failed(OnlineStatus.RateLimited));
+
+        try
+        {
+            HttpResponseMessage search = await _admin.GetAsync($"/api/v1/tracks/{track.Id}/online-matches");
+            HttpResponseMessage cover = await _admin.GetAsync($"/api/v1/online-releases/{limited}/cover");
+
+            await search.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "lookup.rate_limited");
+            await cover.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "lookup.rate_limited");
+        }
+        finally
+        {
+            _musicBrainz.SearchRecordingsAsync(
+                    Arg.Is<string>(query => query.Contains("Offline", StringComparison.Ordinal)),
+                    Arg.Any<CancellationToken>())
+                .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.Unavailable));
+        }
+    }
+
+    [Test]
     public async Task SearchTrackOnlineMatches_UnknownTrack_ReturnsNotFound()
     {
         await SetEnabledAsync(true);

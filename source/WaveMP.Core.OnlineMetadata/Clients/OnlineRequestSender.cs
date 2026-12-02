@@ -12,8 +12,11 @@ namespace WaveMP.Core.OnlineMetadata.Clients;
 /// Sends the GET requests to the online services. Every request depends on a switch (<see cref="OnlineGate"/>) that is
 /// checked immediately before every request that leaves, so nothing is sent while the feature is off. Requests to
 /// MusicBrainz wait in the <see cref="MusicBrainzRequestQueue"/>, requests of a <see cref="OnlineLane"/> are sent one
-/// after the other, and a busy service (503, for artist pictures also 429) is asked again after a growing wait or the
-/// one it names. The request carries the User-Agent of <see cref="OnlineUserAgent"/>. Requests of the artist picture
+/// after the other, and a busy service (429 or 503) is asked again after a growing wait or the one it names
+/// (Retry-After), as long as that wait is not longer than <see cref="OnlineMetadataOptions.MaxRetryDelay"/>. If it is,
+/// or the service stays busy, the answer is <see cref="OnlineStatus.RateLimited"/> and its host is not asked again
+/// before the wait has passed (see <see cref="OnlineRateLimits"/>). The request carries the User-Agent of
+/// <see cref="OnlineUserAgent"/>. Requests of the artist picture
 /// lookup use a client of their own that never follows redirects on its own: up to <see cref="MaxRedirects"/>
 /// redirects are followed here, and only to addresses of the <see cref="OnlineHostAllowlist"/>. Never throws for
 /// network errors; the answer says what happened. Logs name the host only, never the address or a header.
@@ -35,6 +38,8 @@ internal sealed class OnlineRequestSender(
     internal const int MaxRedirects = 3;
 
     private readonly SemaphoreSlim[] _lanes = [.. Enum.GetValues<OnlineLane>().Select(_ => new SemaphoreSlim(1, 1))];
+
+    private readonly OnlineRateLimits _rateLimits = new(timeProvider);
 
     /// <summary>
     /// The content of the answer to a GET request of the online search for album info, at most
@@ -134,6 +139,15 @@ internal sealed class OnlineRequestSender(
                     return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
                 }
 
+                if (_rateLimits.Remaining(url) is { } remaining)
+                {
+                    logger.LogInformation(
+                        "{Host} limits the requests; no request is sent to it for another {Remaining}",
+                        url.Host,
+                        remaining);
+                    return OnlineResponse<byte[]>.Failed(OnlineStatus.RateLimited);
+                }
+
                 exchange = await ExchangeAsync(request, url, artist, cancellationToken);
                 if (exchange.Redirect is { } next)
                 {
@@ -150,20 +164,36 @@ internal sealed class OnlineRequestSender(
 
             if (exchange.Response is { } done)
             {
+                if (done.Status is OnlineStatus.Found or OnlineStatus.NotFound)
+                {
+                    _rateLimits.Clear(url);
+                }
+
                 return done;
             }
 
-            if (attempt >= attempts)
+            // Asking again before the named time would ignore the service and prolong the limit.
+            if (attempt >= attempts || exchange.RetryAfter > current.MaxRetryDelay)
             {
-                logger.LogWarning("{Host} refused the request {Attempts} times as busy", url.Host, attempts);
-                return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
-            }
+                if (!exchange.IsLimit)
+                {
+                    logger.LogWarning("{Host} answered 503 {Attempts} times; giving up", url.Host, attempt);
+                    return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
+                }
 
-            if (artist && exchange.RetryAfter > current.MaxRetryDelay)
-            {
-                // Asking again before the named time would ignore the service; the admin tries again later.
-                logger.LogWarning("{Host} asks to wait {Wait}; giving up", url.Host, exchange.RetryAfter);
-                return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
+                TimeSpan blocked = _rateLimits.Block(
+                    url,
+                    exchange.RetryAfter,
+                    current.RateLimitWait,
+                    current.MaxRateLimitWait);
+                logger.LogWarning(
+                    "{Host} limits the requests ({StatusCode}, Retry-After {RetryAfter}); no request is sent to it "
+                    + "for {Blocked}",
+                    url.Host,
+                    (int)exchange.Busy!,
+                    exchange.RetryAfter,
+                    blocked);
+                return OnlineResponse<byte[]>.Failed(OnlineStatus.RateLimited);
             }
 
             TimeSpan wait = RetryDelay(attempt, exchange.RetryAfter, current.RetryDelay, current.MaxRetryDelay);
@@ -222,9 +252,15 @@ internal sealed class OnlineRequestSender(
                 return Exchange.Done(OnlineStatus.Rejected);
             }
 
-            if (IsBusy(response.StatusCode, artist))
+            if (IsBusy(response.StatusCode))
             {
-                return new Exchange(null, null, RetryAfter(response));
+                TimeSpan? retryAfter = RetryAfter(response);
+
+                // MusicBrainz limits with 503; other services mean an outage by 503 unless they name a wait.
+                bool limit = response.StatusCode == HttpStatusCode.TooManyRequests
+                    || request.Queued
+                    || retryAfter is not null;
+                return new Exchange(null, null, retryAfter) { Busy = response.StatusCode, IsLimit = limit };
             }
 
             return new Exchange(await ReadAsync(url, response, request.MaxBytes, token, cancellationToken), null, null);
@@ -269,9 +305,9 @@ internal sealed class OnlineRequestSender(
             or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
     }
 
-    private static bool IsBusy(HttpStatusCode status, bool artist)
+    private static bool IsBusy(HttpStatusCode status)
     {
-        return status == HttpStatusCode.ServiceUnavailable || (artist && status == HttpStatusCode.TooManyRequests);
+        return status is HttpStatusCode.ServiceUnavailable or HttpStatusCode.TooManyRequests;
     }
 
     /// <summary>
@@ -302,7 +338,16 @@ internal sealed class OnlineRequestSender(
     {
         if (!response.IsSuccessStatusCode)
         {
-            logger.LogWarning("{Host} answered {StatusCode}", url.Host, (int)response.StatusCode);
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                // Services such as Wikimedia answer 403 to clients that do not follow their policy for bots.
+                logger.LogWarning("{Host} refused the request (403)", url.Host);
+            }
+            else
+            {
+                logger.LogWarning("{Host} answered {StatusCode}", url.Host, (int)response.StatusCode);
+            }
+
             return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
         }
 
@@ -355,6 +400,17 @@ internal sealed class OnlineRequestSender(
     /// </summary>
     private sealed record Exchange(OnlineResponse<byte[]>? Response, Uri? Redirect, TimeSpan? RetryAfter)
     {
+        /// <summary>
+        /// The status of a busy service (429 or 503).
+        /// </summary>
+        public HttpStatusCode? Busy { get; init; }
+
+        /// <summary>
+        /// Whether the busy answer limits the requests (429, 503 of MusicBrainz or with Retry-After) rather than
+        /// telling of an outage.
+        /// </summary>
+        public bool IsLimit { get; init; }
+
         public static Exchange Done(OnlineStatus status)
         {
             return new Exchange(OnlineResponse<byte[]>.Failed(status), null, null);

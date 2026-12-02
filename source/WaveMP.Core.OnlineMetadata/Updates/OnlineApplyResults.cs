@@ -42,6 +42,11 @@ public enum OnlineApplyError
     /// The Cover Art Archive cannot be reached or failed.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// The Cover Art Archive limits the requests for a while; nothing was applied.
+    /// </summary>
+    RateLimited,
 }
 
 /// <summary>

@@ -41,7 +41,8 @@ public sealed class OnlineMetadataController(
     /// <response code="200">The matches; empty if MusicBrainz knows none.</response>
     /// <response code="404">The song does not exist (code <c>track.not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
-    /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>).</response>
+    /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
+    /// requests for a while (code <c>lookup.rate_limited</c>).</response>
     [HttpGet("api/v1/tracks/{id:guid}/online-matches", Name = "SearchTrackOnlineMatches")]
     [ProducesResponseType<OnlineTrackMatchesDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -73,7 +74,8 @@ public sealed class OnlineMetadataController(
     /// <response code="200">The matches; empty if MusicBrainz knows none.</response>
     /// <response code="404">The album does not exist (code <c>album.not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
-    /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>).</response>
+    /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
+    /// requests for a while (code <c>lookup.rate_limited</c>).</response>
     [HttpGet("api/v1/albums/{id:guid}/online-matches", Name = "SearchAlbumOnlineMatches")]
     [ProducesResponseType<OnlineAlbumMatchesDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -109,7 +111,7 @@ public sealed class OnlineMetadataController(
     /// <response code="404">The release has no cover (code <c>lookup.cover_not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
-    /// <c>lookup.unavailable</c>).</response>
+    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>).</response>
     [HttpGet("api/v1/online-releases/{releaseId:guid}/cover", Name = "GetOnlineReleaseCover")]
     [ProducesResponseType<Stream>(
         StatusCodes.Status200OK,
@@ -139,6 +141,8 @@ public sealed class OnlineMetadataController(
         {
             OnlineStatus.NotFound => this.Problem(ProblemCodeDto.LookupCoverNotFound, StatusCodes.Status404NotFound),
             OnlineStatus.Disabled => this.Problem(ProblemCodeDto.LookupDisabled, StatusCodes.Status409Conflict),
+            OnlineStatus.RateLimited =>
+                this.Problem(ProblemCodeDto.LookupRateLimited, StatusCodes.Status503ServiceUnavailable),
             _ => this.Problem(ProblemCodeDto.LookupUnavailable, StatusCodes.Status503ServiceUnavailable),
         };
     }
@@ -160,7 +164,7 @@ public sealed class OnlineMetadataController(
     /// file (code <c>track.no_audio</c>) or its audio file cannot be written (code
     /// <c>track.not_writable</c>).</response>
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
-    /// <c>lookup.unavailable</c>).</response>
+    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>).</response>
     [HttpPost("api/v1/tracks/{id:guid}/online-metadata", Name = "ApplyTrackOnlineMetadata")]
     [Consumes("application/json")]
     [ProducesResponseType<OnlineTrackApplyResultDto>(StatusCodes.Status200OK, "application/json")]
@@ -198,7 +202,7 @@ public sealed class OnlineMetadataController(
     /// <c>lookup.cover_not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
-    /// <c>lookup.unavailable</c>).</response>
+    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>).</response>
     [HttpPost("api/v1/albums/{id:guid}/online-metadata", Name = "ApplyAlbumOnlineMetadata")]
     [Consumes("application/json")]
     [ProducesResponseType<OnlineAlbumApplyResultDto>(StatusCodes.Status200OK, "application/json")]
@@ -235,6 +239,8 @@ public sealed class OnlineMetadataController(
             OnlineSearchStatus.Disabled => this.Problem(ProblemCodeDto.LookupDisabled, StatusCodes.Status409Conflict),
             OnlineSearchStatus.Unavailable =>
                 this.Problem(ProblemCodeDto.LookupUnavailable, StatusCodes.Status503ServiceUnavailable),
+            OnlineSearchStatus.RateLimited =>
+                this.Problem(ProblemCodeDto.LookupRateLimited, StatusCodes.Status503ServiceUnavailable),
             _ => this.Problem(notFound, StatusCodes.Status404NotFound),
         };
     }
@@ -253,6 +259,8 @@ public sealed class OnlineMetadataController(
                 this.Problem(ProblemCodeDto.LookupCoverNotFound, StatusCodes.Status404NotFound),
             OnlineApplyError.Unavailable =>
                 this.Problem(ProblemCodeDto.LookupUnavailable, StatusCodes.Status503ServiceUnavailable),
+            OnlineApplyError.RateLimited =>
+                this.Problem(ProblemCodeDto.LookupRateLimited, StatusCodes.Status503ServiceUnavailable),
             _ => this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound),
         };
     }

@@ -1,7 +1,7 @@
 namespace WaveMP.Core.OnlineMetadata.Clients;
 
 /// <summary>
-/// The answer of MusicBrainz or the Cover Art Archive to a request.
+/// The answer of an online service to a request.
 /// </summary>
 public enum OnlineStatus
 {
@@ -16,8 +16,8 @@ public enum OnlineStatus
     NotFound,
 
     /// <summary>
-    /// The service cannot be reached (no internet connection, timeout), failed, kept refusing requests (HTTP 503) or
-    /// answered something that cannot be read.
+    /// The service cannot be reached (no internet connection, timeout), failed, refused the request (e.g. HTTP 403)
+    /// or answered something that cannot be read.
     /// </summary>
     Unavailable,
 
@@ -31,4 +31,11 @@ public enum OnlineStatus
     /// (<see cref="OnlineGate.KeyTest"/>); other requests report it as <see cref="Unavailable"/>.
     /// </summary>
     Rejected,
+
+    /// <summary>
+    /// The service limits the requests (HTTP 429, or 503 with which MusicBrainz limits them) and asked for a longer
+    /// wait than WaveMP waits, or kept refusing them. Until the wait it asked for has passed (see
+    /// <see cref="OnlineRateLimits"/>), no further request is sent to its host; try again later.
+    /// </summary>
+    RateLimited,
 }

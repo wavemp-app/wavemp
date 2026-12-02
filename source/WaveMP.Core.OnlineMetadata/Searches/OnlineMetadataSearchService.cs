@@ -171,6 +171,11 @@ internal sealed class OnlineMetadataSearchService(
 
     private static OnlineSearchStatus ToStatus(OnlineStatus status)
     {
-        return status == OnlineStatus.Disabled ? OnlineSearchStatus.Disabled : OnlineSearchStatus.Unavailable;
+        return status switch
+        {
+            OnlineStatus.Disabled => OnlineSearchStatus.Disabled,
+            OnlineStatus.RateLimited => OnlineSearchStatus.RateLimited,
+            _ => OnlineSearchStatus.Unavailable,
+        };
     }
 }

@@ -33,6 +33,17 @@ public sealed class OnlineMetadataOptions
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
+    /// How long no request is sent to a host after it limited the requests and named no wait (no Retry-After); it
+    /// doubles with every further limit in a row. A wait the service names always applies instead.
+    /// </summary>
+    public TimeSpan RateLimitWait { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Longest time no request is sent to a host after it limited the requests, also when it names a longer wait.
+    /// </summary>
+    public TimeSpan MaxRateLimitWait { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>
     /// How many results MusicBrainz is asked for per search.
     /// </summary>
     public int SearchLimit { get; set; } = 25;

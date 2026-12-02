@@ -215,7 +215,7 @@ public class ArtistLookupSenderTests
     }
 
     [Test]
-    public async Task SendAsync_RetryAfterLongerThanTheLongestWait_GivesUpInsteadOfAskingEarlier()
+    public async Task SendAsync_RetryAfterLongerThanTheLongestWait_IsRateLimitedInsteadOfAskingEarlier()
     {
         _clients.Handler.Respond(
             HttpStatusCode.TooManyRequests,
@@ -224,7 +224,7 @@ public class ArtistLookupSenderTests
 
         OnlineResponse<byte[]> response = await SendAsync(_commons, TimeSpan.FromSeconds(5));
 
-        response.Status.Should().Be(OnlineStatus.Unavailable);
+        response.Status.Should().Be(OnlineStatus.RateLimited);
         _clients.Handler.Requests.Should().ContainSingle();
         _clients.Clock.Delays.Should().BeEmpty();
     }

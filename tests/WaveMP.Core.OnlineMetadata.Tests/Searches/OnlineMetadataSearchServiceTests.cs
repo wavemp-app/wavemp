@@ -77,15 +77,16 @@ public class OnlineMetadataSearchServiceTests
         _musicBrainz.ReceivedCalls().Should().BeEmpty();
     }
 
-    [Test]
-    public async Task SearchTrackAsync_ServiceUnavailable_IsUnavailable()
+    [TestCase(OnlineStatus.Unavailable, OnlineSearchStatus.Unavailable)]
+    [TestCase(OnlineStatus.RateLimited, OnlineSearchStatus.RateLimited)]
+    public async Task SearchTrackAsync_ServiceFails_TellsWhy(OnlineStatus answer, OnlineSearchStatus expected)
     {
         _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.Unavailable));
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(answer));
 
         TrackSearchResult result = await _service.SearchTrackAsync(_trackId);
 
-        result.Status.Should().Be(OnlineSearchStatus.Unavailable);
+        result.Status.Should().Be(expected);
     }
 
     [Test]
