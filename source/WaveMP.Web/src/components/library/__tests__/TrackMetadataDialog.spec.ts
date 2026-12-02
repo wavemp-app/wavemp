@@ -21,6 +21,15 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/library/api', () => api)
 
+const versions = vi.hoisted(() => ({
+    listPictureVersions: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
+    fetchPictureVersion: vi.fn(),
+    restorePictureVersion: vi.fn(),
+    pictureVersionPageSize: 12,
+}))
+
+vi.mock('@/library/pictureVersionApi', () => versions)
+
 const TrackMetadataDialog = (await import('../TrackMetadataDialog.vue')).default
 const { useCoversStore } = await import('@/stores/covers')
 

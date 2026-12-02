@@ -4,12 +4,18 @@
 // @ts-ignore
 import { createProblemDetailsFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, type ProblemDetails, type ValidationProblem } from '../../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { type VersionsRequestBuilder, VersionsRequestBuilderNavigationMetadata, VersionsRequestBuilderRequestsMetadata } from './versions/index.js';
+// @ts-ignore
+import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/artists/{id}/picture
  */
 export interface PictureRequestBuilder extends BaseRequestBuilder<PictureRequestBuilder> {
+    /**
+     * The versions property
+     */
+    get versions(): VersionsRequestBuilder;
     /**
      * Returns the shown picture of an artist: the picture file in its folder, scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up; never enlarged; as stored if it cannot be scaled), otherwise the uploaded, otherwise the online picture as square WebP of 96, 300 or 1000 pixels. Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Artists without a picture of their own answer 404; clients show the collage of picture.albumIds instead.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -39,6 +45,15 @@ export interface PictureRequestBuilderGetQueryParameters {
  * Uri template for the request builder.
  */
 export const PictureRequestBuilderUriTemplate = "{+baseurl}/api/v1/artists/{id}/picture{?size*}";
+/**
+ * Metadata for all the navigation properties in the request builder.
+ */
+export const PictureRequestBuilderNavigationMetadata: Record<Exclude<keyof PictureRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    versions: {
+        requestsMetadata: VersionsRequestBuilderRequestsMetadata,
+        navigationMetadata: VersionsRequestBuilderNavigationMetadata,
+    },
+};
 /**
  * Metadata for all the requests in the request builder.
  */

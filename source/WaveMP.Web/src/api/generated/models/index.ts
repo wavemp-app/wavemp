@@ -1989,6 +1989,24 @@ export function createOwnAlbumTracksFromDiscriminatorValue(parseNode: ParseNode 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PictureVersion}
+ */
+// @ts-ignore
+export function createPictureVersionFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPictureVersion;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PictureVersionPage}
+ */
+// @ts-ignore
+export function createPictureVersionPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPictureVersionPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {PinStatus}
  */
 // @ts-ignore
@@ -5214,6 +5232,35 @@ export function deserializeIntoOwnAlbumTrackPage(ownAlbumTrackPage: Partial<OwnA
 export function deserializeIntoOwnAlbumTracks(ownAlbumTracks: Partial<OwnAlbumTracks> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "trackIds": n => { ownAlbumTracks.trackIds = n.getCollectionOfPrimitiveValues<Guid>("string"); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PictureVersion The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPictureVersion(pictureVersion: Partial<PictureVersion> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "fileName": n => { pictureVersion.fileName = n.getStringValue(); },
+        "id": n => { pictureVersion.id = n.getGuidValue(); },
+        "isCurrent": n => { pictureVersion.isCurrent = n.getBooleanValue(); },
+        "replacedAt": n => { pictureVersion.replacedAt = n.getDateValue(); },
+        "size": n => { pictureVersion.size = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PictureVersionPage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPictureVersionPage(pictureVersionPage: Partial<PictureVersionPage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { pictureVersionPage.items = n.getCollectionOfObjectValues<PictureVersion>(createPictureVersionFromDiscriminatorValue); },
+        "limit": n => { pictureVersionPage.limit = n.getNumberValue(); },
+        "offset": n => { pictureVersionPage.offset = n.getNumberValue(); },
+        "total": n => { pictureVersionPage.total = n.getNumberValue(); },
     }
 }
 /**
@@ -9393,6 +9440,52 @@ export interface OwnAlbumTracks extends AdditionalDataHolder, Parsable {
 }
 export type OwnAlbumTrackState = (typeof OwnAlbumTrackStateObject)[keyof typeof OwnAlbumTrackStateObject];
 /**
+ * An earlier picture of an album, a song or an artist that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the picture was replaced.
+ */
+export interface PictureVersion extends AdditionalDataHolder, Parsable {
+    /**
+     * The name the picture had in the media folder, e.g. `cover.png`.
+     */
+    fileName?: string | null;
+    /**
+     * Id of the earlier picture; its content comes from GetPictureVersionPicture.
+     */
+    id?: Guid | null;
+    /**
+     * Whether the album, song or artist shows a picture with the same content in the media folder right now, e.g. after this one was restored.
+     */
+    isCurrent?: boolean | null;
+    /**
+     * When the picture was replaced.
+     */
+    replacedAt?: Date | null;
+    /**
+     * Size of the picture in bytes.
+     */
+    size?: number | null;
+}
+/**
+ * One page of a collection.
+ */
+export interface PictureVersionPage extends AdditionalDataHolder, Parsable {
+    /**
+     * Items of the page, at most limit.
+     */
+    items?: PictureVersion[] | null;
+    /**
+     * Maximum number of items of the page, as requested.
+     */
+    limit?: number | null;
+    /**
+     * Number of items skipped before this page.
+     */
+    offset?: number | null;
+    /**
+     * Number of items of the whole collection.
+     */
+    total?: number | null;
+}
+/**
  * Whether a profile is protected by a PIN. The PIN itself is never returned.
  */
 export interface PinStatus extends AdditionalDataHolder, Parsable {
@@ -12358,6 +12451,37 @@ export function serializeOwnAlbumTracks(writer: SerializationWriter, ownAlbumTra
     if (!ownAlbumTracks || isSerializingDerivedType) { return; }
     writer.writeCollectionOfPrimitiveValues<Guid>("trackIds", ownAlbumTracks.trackIds);
     writer.writeAdditionalData(ownAlbumTracks.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PictureVersion The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePictureVersion(writer: SerializationWriter, pictureVersion: Partial<PictureVersion> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!pictureVersion || isSerializingDerivedType) { return; }
+    writer.writeStringValue("fileName", pictureVersion.fileName);
+    writer.writeGuidValue("id", pictureVersion.id);
+    writer.writeBooleanValue("isCurrent", pictureVersion.isCurrent);
+    writer.writeDateValue("replacedAt", pictureVersion.replacedAt);
+    writer.writeNumberValue("size", pictureVersion.size);
+    writer.writeAdditionalData(pictureVersion.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PictureVersionPage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePictureVersionPage(writer: SerializationWriter, pictureVersionPage: Partial<PictureVersionPage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!pictureVersionPage || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<PictureVersion>("items", pictureVersionPage.items, serializePictureVersion);
+    writer.writeNumberValue("limit", pictureVersionPage.limit);
+    writer.writeNumberValue("offset", pictureVersionPage.offset);
+    writer.writeNumberValue("total", pictureVersionPage.total);
+    writer.writeAdditionalData(pictureVersionPage.additionalData);
 }
 /**
  * Serializes information the current object
@@ -17277,6 +17401,7 @@ export const OnlineCoverOutcomeObject = {
     MediaFolder: "MediaFolder",
     DataFolder: "DataFolder",
     NotSaved: "NotSaved",
+    BackupFailed: "BackupFailed",
 } as const;
 /**
  * Size of the preview of a cover from the Cover Art Archive.
@@ -17528,6 +17653,9 @@ export const ProblemCodeObject = {
     CoverUnsupported_format: "cover.unsupported_format",
     CoverToo_large: "cover.too_large",
     CoverUnreadable: "cover.unreadable",
+    PictureBackup_failed: "picture.backup_failed",
+    PictureVersion_not_found: "picture.version_not_found",
+    PictureVersion_damaged: "picture.version_damaged",
     ImageNot_loaded: "image.not_loaded",
     AvatarNot_found: "avatar.not_found",
     AvatarUnsupported_format: "avatar.unsupported_format",

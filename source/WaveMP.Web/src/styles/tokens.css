@@ -288,6 +288,7 @@
         --wmp-icon-organize-preview: url('/icons/phosphor/regular/eye.svg');
         --wmp-icon-organize-apply: url('/icons/phosphor/regular/folders.svg');
         --wmp-icon-organize-undo: url('/icons/phosphor/regular/arrow-u-up-left.svg');
+        --wmp-icon-restore-picture: url('/icons/phosphor/regular/clock-counter-clockwise.svg');
         --wmp-icon-organize-stop: url('/icons/phosphor/regular/stop-circle.svg');
         --wmp-icon-device-desktop: url('/icons/phosphor/regular/desktop.svg');
         --wmp-icon-device-phone: url('/icons/phosphor/regular/device-mobile.svg');
@@ -359,6 +360,7 @@
         --wmp-cover-size-mini: 2.5rem;
         --wmp-cover-size-queue: 2.5rem;
         --wmp-cover-size-queue-pane: 3.5rem;
+        --wmp-cover-size-picture-version: 4rem;
         --wmp-cover-size-l: 12rem;
         /* Artists are portraits among square sleeves: their pictures and collages are round. */
         --wmp-artist-picture-radius: 50%;

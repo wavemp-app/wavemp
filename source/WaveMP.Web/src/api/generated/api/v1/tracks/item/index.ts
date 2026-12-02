@@ -4,7 +4,7 @@
 // @ts-ignore
 import { createProblemDetailsFromDiscriminatorValue, createTrackFromDiscriminatorValue, type ProblemDetails, type Track } from '../../../../models/index.js';
 // @ts-ignore
-import { CoverRequestBuilderRequestsMetadata, type CoverRequestBuilder } from './cover/index.js';
+import { CoverRequestBuilderNavigationMetadata, CoverRequestBuilderRequestsMetadata, type CoverRequestBuilder } from './cover/index.js';
 // @ts-ignore
 import { CoverRuleRequestBuilderNavigationMetadata, CoverRuleRequestBuilderRequestsMetadata, type CoverRuleRequestBuilder } from './coverRule/index.js';
 // @ts-ignore
@@ -131,6 +131,7 @@ export const TracksItemRequestBuilderUriTemplate = "{+baseurl}/api/v1/tracks/{id
 export const TracksItemRequestBuilderNavigationMetadata: Record<Exclude<keyof TracksItemRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
     cover: {
         requestsMetadata: CoverRequestBuilderRequestsMetadata,
+        navigationMetadata: CoverRequestBuilderNavigationMetadata,
     },
     coverRule: {
         requestsMetadata: CoverRuleRequestBuilderRequestsMetadata,

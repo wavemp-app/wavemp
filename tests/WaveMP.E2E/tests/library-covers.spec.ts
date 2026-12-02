@@ -189,6 +189,78 @@ test.describe('covers of albums and songs', () => {
         await expect(source).toHaveAttribute('data-state', 'idle')
         await expect(section.locator("[data-part='cover-source']")).toHaveCount(0)
     })
+
+    test('lists the replaced covers of an album and restores one', async ({ page, request }) => {
+        const albumId = await findAlbumId(request, 'E2E Album')
+        // The real server lists no replaced cover of the test media.
+        const listed = await request.get(`/api/v1/albums/${albumId}/cover/versions`, {
+            headers: await adminHeaders(request),
+        })
+        expect(listed.status()).toBe(200)
+        expect((await listed.json()).total).toBe(0)
+
+        const png = await drawnPng(page)
+        const kept = {
+            id: '0196a0a0-0000-7000-8000-0000000000a1',
+            fileName: 'cover.png',
+            replacedAt: '2026-11-28T09:30:00Z',
+            size: png.length,
+            isCurrent: false,
+        }
+        const newer = {
+            ...kept,
+            id: '0196a0a0-0000-7000-8000-0000000000a2',
+            fileName: 'folder.jpg',
+            replacedAt: '2026-12-01T18:05:00Z',
+        }
+        let versions = [newer, kept]
+        const restored: string[] = []
+        await page.route(/\/api\/v1\/albums\/[0-9a-f-]+\/cover\/versions(\?.*)?$/, (route) =>
+            route.fulfill({
+                json: { items: versions, offset: 0, limit: 12, total: versions.length },
+            }),
+        )
+        await page.route(/\/api\/v1\/picture-versions\/[0-9a-f-]+\/picture$/, (route) =>
+            route.fulfill({ body: png, contentType: 'image/png' }),
+        )
+        await page.route(/\/cover\/versions\/[0-9a-f-]+\/restorations$/, async (route) => {
+            restored.push(route.request().url())
+            versions = [
+                { ...newer, id: '0196a0a0-0000-7000-8000-0000000000a3', fileName: 'cover.jpg' },
+                newer,
+                { ...kept, isCurrent: true },
+            ]
+            await route.fulfill({ json: { storage: 'MediaFolder' } })
+        })
+
+        const section = await openAlbumEditor(page, albumId)
+        const list = section.locator("[data-part='picture-versions']")
+        await expect(list).toHaveAttribute('data-state', 'ready')
+        await expect(list.locator("[data-part='picture-versions-title']")).toHaveText(
+            'Replaced pictures',
+        )
+        const items = list.locator("[data-part='picture-version']")
+        await expect(items).toHaveCount(2)
+        await expect(items.nth(1).locator("[data-part='picture-version-details']")).toContainText(
+            'cover.png',
+        )
+        await expect(items.nth(1).locator("[data-part='cover-image']")).toBeVisible()
+
+        await items.nth(1).locator("[data-item='restore-picture']").click()
+
+        await expect(list.locator("[data-part='alert']")).toHaveText('The picture was restored.')
+        await expect(items).toHaveCount(3)
+        await expect(items.nth(2)).toHaveAttribute('data-state', 'current')
+        await expect(items.nth(2).locator("[data-part='picture-version-state']")).toHaveText(
+            'Shown now',
+        )
+        await expect(items.nth(2).locator("[data-item='restore-picture']")).toHaveCount(0)
+        expect(restored).toEqual([
+            expect.stringContaining(
+                `/api/v1/albums/${albumId}/cover/versions/${kept.id}/restorations`,
+            ),
+        ])
+    })
 })
 
 test.describe('loading pictures from addresses', () => {

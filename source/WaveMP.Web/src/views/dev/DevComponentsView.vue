@@ -5,6 +5,7 @@
 import '@/styles/dev.css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatDate, formatFileSize } from '@/i18n/format'
 import type {
     Backup,
     CacheUsage,
@@ -220,6 +221,22 @@ import {
 
 const i18n = useI18n({ useScope: 'global' })
 const { t } = i18n
+
+// Replaced pictures of the section cover-source: one kept, one shown now again.
+const pictureVersionSamples = computed(() =>
+    [
+        { id: 'kept', name: 'cover.jpg', size: 184_220, at: Date.UTC(2026, 11, 1, 18, 5) },
+        { id: 'current', name: 'Folder.png', size: 1_532_004, at: Date.UTC(2026, 10, 28, 9, 30) },
+    ].map((sample) => ({
+        id: sample.id,
+        current: sample.id === 'current',
+        date: formatDate(sample.at, i18n.locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+        details: t('pictureVersions.details', {
+            name: sample.name,
+            size: formatFileSize(sample.size, i18n.locale.value),
+        }),
+    })),
+)
 const format = useFormat()
 
 function switchLanguage(locale: string): void {
@@ -2285,6 +2302,48 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                             <BaseCover />
                         </figure>
                     </ImageSourceField>
+                    <section
+                        data-part="picture-versions"
+                        data-state="ready"
+                        aria-labelledby="dev-picture-versions"
+                    >
+                        <h3 id="dev-picture-versions" data-part="picture-versions-title">
+                            {{ t('pictureVersions.title') }}
+                        </h3>
+                        <p data-part="form-note" data-item="picture-versions-hint">
+                            {{ t('pictureVersions.hint') }}
+                        </p>
+                        <ul data-part="picture-version-list">
+                            <li
+                                v-for="version in pictureVersionSamples"
+                                :key="version.id"
+                                data-part="picture-version"
+                                :data-state="version.current ? 'current' : 'kept'"
+                                :aria-current="version.current ? 'true' : undefined"
+                            >
+                                <BaseCover />
+                                <span data-part="picture-version-info">
+                                    <span data-part="picture-version-date">{{ version.date }}</span>
+                                    <span data-part="picture-version-details">
+                                        {{ version.details }}
+                                    </span>
+                                </span>
+                                <span v-if="version.current" data-part="picture-version-state">
+                                    {{ t('pictureVersions.current') }}
+                                </span>
+                                <BaseButton
+                                    v-else
+                                    data-item="restore-picture"
+                                    icon="restore-picture"
+                                    :label="t('pictureVersions.restore')"
+                                />
+                            </li>
+                        </ul>
+                        <BaseButton
+                            data-item="more-picture-versions"
+                            :label="t('pictureVersions.more')"
+                        />
+                    </section>
                 </section>
                 <section data-part="section" data-item="own-album-tracks">
                     <h2 data-part="section-title">{{ t('ownAlbums.tracks.title') }}</h2>

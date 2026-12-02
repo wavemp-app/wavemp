@@ -4,12 +4,18 @@
 // @ts-ignore
 import { createLibraryCoverFromDiscriminatorValue, createProblemDetailsFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, type LibraryCover, type ProblemDetails, type ValidationProblem } from '../../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { type VersionsRequestBuilder, VersionsRequestBuilderNavigationMetadata, VersionsRequestBuilderRequestsMetadata } from './versions/index.js';
+// @ts-ignore
+import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/albums/{id}/cover
  */
 export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuilder> {
+    /**
+     * The versions property
+     */
+    get versions(): VersionsRequestBuilder;
     /**
      * Returns the cover of an album as picture: its own cover (its online cover, the picture in its folder, otherwise a picture embedded in one of its tracks); without one, the picture of its album artist if the rule of the album allows it (GetAlbumCoverFallback), never the cover of another album or a picture with the name of a song. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -20,7 +26,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      */
      get(requestConfiguration?: RequestConfiguration<CoverRequestBuilderGetQueryParameters> | undefined) : Promise<ArrayBuffer | undefined>;
     /**
-     * Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are moved into the data folder first. If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.
+     * Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are replaced; each is copied into the data folder and checked byte by byte first (ListAlbumCoverVersions, RestoreAlbumCoverVersion). If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.
      * @param body Binary request body
      * @param contentType The request body content type.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -41,7 +47,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<CoverRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
     /**
-     * Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are moved into the data folder first. If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.
+     * Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are replaced; each is copied into the data folder and checked byte by byte first (ListAlbumCoverVersions, RestoreAlbumCoverVersion). If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.
      * @param body Binary request body
      * @param contentType The request body content type.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -62,6 +68,15 @@ export interface CoverRequestBuilderGetQueryParameters {
  * Uri template for the request builder.
  */
 export const CoverRequestBuilderUriTemplate = "{+baseurl}/api/v1/albums/{id}/cover{?size*}";
+/**
+ * Metadata for all the navigation properties in the request builder.
+ */
+export const CoverRequestBuilderNavigationMetadata: Record<Exclude<keyof CoverRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    versions: {
+        requestsMetadata: VersionsRequestBuilderRequestsMetadata,
+        navigationMetadata: VersionsRequestBuilderNavigationMetadata,
+    },
+};
 /**
  * Metadata for all the requests in the request builder.
  */

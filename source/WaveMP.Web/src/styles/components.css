@@ -7150,6 +7150,104 @@
         inline-size: 100%;
     }
 
+    /* The pictures the admin replaced: a preview, when and what, and the restore button. On phones the
+       button moves below the text; from a width of 26rem it sits at the end of the row. */
+    [data-part='picture-versions'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        container: wavemp-picture-versions / inline-size;
+    }
+
+    [data-part='picture-versions-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-m);
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='picture-version-list'] {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+        list-style: none;
+    }
+
+    [data-part='picture-version'] {
+        display: grid;
+        grid-template-columns: var(--wmp-cover-size-picture-version) minmax(0, 1fr);
+        grid-template-areas:
+            'cover info'
+            'cover action';
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-m);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s);
+    }
+
+    [data-part='picture-version'] + [data-part='picture-version'] {
+        border-block-start: 1px solid var(--wmp-color-border);
+    }
+
+    @container wavemp-picture-versions (width >= 26rem) {
+        [data-part='picture-version'] {
+            grid-template-columns: var(--wmp-cover-size-picture-version) minmax(0, 1fr) auto;
+            grid-template-areas: 'cover info action';
+        }
+    }
+
+    [data-part='picture-version'] > [data-part='cover'] {
+        grid-area: cover;
+        inline-size: var(--wmp-cover-size-picture-version);
+        border-radius: var(--wmp-radius-s);
+    }
+
+    [data-part='picture-version'] > :is([data-part='button'], [data-part='picture-version-state']) {
+        grid-area: action;
+        justify-self: start;
+    }
+
+    @container wavemp-picture-versions (width >= 26rem) {
+        [data-part='picture-version']
+            > :is([data-part='button'], [data-part='picture-version-state']) {
+            justify-self: end;
+        }
+    }
+
+    [data-part='picture-version-info'] {
+        display: grid;
+        grid-area: info;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='picture-version-date'] {
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    :is([data-part='picture-version-details'], [data-part='picture-version-state']) {
+        min-inline-size: 0;
+        overflow: hidden;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-part='picture-version'][data-state='current'] {
+        box-shadow: inset 3px 0 0 var(--wmp-color-accent);
+    }
+
+    [data-part='picture-version'][data-state='restoring'] {
+        opacity: 0.6;
+    }
+
+    [data-part='picture-versions'] > [data-part='button'] {
+        justify-self: start;
+    }
+
     [data-part='own-album-tracks'] {
         display: grid;
         margin: 0;

@@ -21,6 +21,15 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/library/artistPictureApi', () => api)
 
+const versions = vi.hoisted(() => ({
+    listPictureVersions: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
+    fetchPictureVersion: vi.fn(),
+    restorePictureVersion: vi.fn(),
+    pictureVersionPageSize: 12,
+}))
+
+vi.mock('@/library/pictureVersionApi', () => versions)
+
 const image = vi.hoisted(() => ({
     loadPicture: vi.fn(),
     releasePicture: vi.fn(),

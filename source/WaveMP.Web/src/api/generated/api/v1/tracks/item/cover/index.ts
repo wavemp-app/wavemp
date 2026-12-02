@@ -4,12 +4,18 @@
 // @ts-ignore
 import { createLibraryCoverFromDiscriminatorValue, createProblemDetailsFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, type LibraryCover, type ProblemDetails, type ValidationProblem } from '../../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { type VersionsRequestBuilder, VersionsRequestBuilderNavigationMetadata, VersionsRequestBuilderRequestsMetadata } from './versions/index.js';
+// @ts-ignore
+import { type BaseRequestBuilder, type Guid, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/tracks/{id}/cover
  */
 export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuilder> {
+    /**
+     * The versions property
+     */
+    get versions(): VersionsRequestBuilder;
     /**
      * Returns the cover of a track as picture: a cover chosen in its files first, then by default its own cover (an online cover of the track, a picture with its base name) before the cover of its album (the online cover of the album, a picture in its folder, a picture embedded in the track or another track of the album); the rule of the track, of its album or of the library settings may put the album cover first or show only the own cover. A track never shows the picture of an artist; without any cover it has none. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Besides the session token, it accepts the signed cover URL of the playback endpoints for casting devices (query uid, sid, exp and sig), because they cannot send a token header.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -20,7 +26,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      */
      get(requestConfiguration?: RequestConfiguration<CoverRequestBuilderGetQueryParameters> | undefined) : Promise<ArrayBuffer | undefined>;
     /**
-     * Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are moved into the data folder first. If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.
+     * Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are replaced, each copied into the data folder and checked first (ListTrackCoverVersions, RestoreTrackCoverVersion). If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.
      * @param body Binary request body
      * @param contentType The request body content type.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -41,7 +47,7 @@ export interface CoverRequestBuilder extends BaseRequestBuilder<CoverRequestBuil
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<CoverRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
     /**
-     * Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are moved into the data folder first. If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.
+     * Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are replaced, each copied into the data folder and checked first (ListTrackCoverVersions, RestoreTrackCoverVersion). If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.
      * @param body Binary request body
      * @param contentType The request body content type.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
@@ -78,6 +84,15 @@ export interface CoverRequestBuilderGetQueryParameters {
  * Uri template for the request builder.
  */
 export const CoverRequestBuilderUriTemplate = "{+baseurl}/api/v1/tracks/{id}/cover{?exp*,sid*,sig*,size*,uid*}";
+/**
+ * Metadata for all the navigation properties in the request builder.
+ */
+export const CoverRequestBuilderNavigationMetadata: Record<Exclude<keyof CoverRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    versions: {
+        requestsMetadata: VersionsRequestBuilderRequestsMetadata,
+        navigationMetadata: VersionsRequestBuilderNavigationMetadata,
+    },
+};
 /**
  * Metadata for all the requests in the request builder.
  */

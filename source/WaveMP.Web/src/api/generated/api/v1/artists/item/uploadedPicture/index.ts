@@ -29,7 +29,7 @@ export interface UploadedPictureRequestBuilder extends BaseRequestBuilder<Upload
      */
      get(requestConfiguration?: RequestConfiguration<UploadedPictureRequestBuilderGetQueryParameters> | undefined) : Promise<ArrayBuffer | undefined>;
     /**
-     * Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in `file` (10 MiB at most by default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It is shown unless there is a picture file in the artist folder.
+     * Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in `file` (10 MiB at most by default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It is shown unless there is a picture file in the artist folder. If the artist has a single folder of its own that can be written, the picture is written there as `artist.jpg` instead, replacing the artist pictures there; each is copied into the data folder and checked byte by byte first (ListArtistPictureVersions).
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<Artist>}
@@ -56,7 +56,7 @@ export interface UploadedPictureRequestBuilder extends BaseRequestBuilder<Upload
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<UploadedPictureRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
     /**
-     * Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in `file` (10 MiB at most by default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It is shown unless there is a picture file in the artist folder.
+     * Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in `file` (10 MiB at most by default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It is shown unless there is a picture file in the artist folder. If the artist has a single folder of its own that can be written, the picture is written there as `artist.jpg` instead, replacing the artist pictures there; each is copied into the data folder and checked byte by byte first (ListArtistPictureVersions).
      * @param body The request body
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}

@@ -14,7 +14,7 @@ import { OnlinePictureRequestBuilderRequestsMetadata, type OnlinePictureRequestB
 // @ts-ignore
 import { OnlinePictureCandidatesRequestBuilderNavigationMetadata, OnlinePictureCandidatesRequestBuilderRequestsMetadata, type OnlinePictureCandidatesRequestBuilder } from './onlinePictureCandidates/index.js';
 // @ts-ignore
-import { PictureRequestBuilderRequestsMetadata, type PictureRequestBuilder } from './picture/index.js';
+import { PictureRequestBuilderNavigationMetadata, PictureRequestBuilderRequestsMetadata, type PictureRequestBuilder } from './picture/index.js';
 // @ts-ignore
 import { type UploadedPictureRequestBuilder, UploadedPictureRequestBuilderRequestsMetadata } from './uploadedPicture/index.js';
 // @ts-ignore
@@ -94,6 +94,7 @@ export const ArtistsItemRequestBuilderNavigationMetadata: Record<Exclude<keyof A
     },
     picture: {
         requestsMetadata: PictureRequestBuilderRequestsMetadata,
+        navigationMetadata: PictureRequestBuilderNavigationMetadata,
     },
     uploadedPicture: {
         requestsMetadata: UploadedPictureRequestBuilderRequestsMetadata,

@@ -2367,7 +2367,7 @@
   },
   "coverSource": {
     "title": "Neues Cover",
-    "hint": "WaveMP schreibt das Cover als JPEG neben die Musikdateien. Ein Bild dort, das es verdecken würde, wird im Datenordner aufbewahrt.",
+    "hint": "WaveMP schreibt das Cover als JPEG neben die Musikdateien. Ein Bild dort, das es ersetzt, wird vorher in den Datenordner kopiert, damit du es wiederherstellen kannst.",
     "discard": "Bild verwerfen",
     "save": "Cover setzen",
     "saved": "Das Cover wurde neben den Musikdateien gespeichert.",
@@ -2377,7 +2377,25 @@
       "size": "Das Bild ist zu groß (höchstens 10 MB).",
       "unreadable": "Das Bild ist beschädigt und kann nicht gelesen werden.",
       "notFound": "Dieses Album oder dieser Titel ist nicht mehr in der Bibliothek.",
+      "backupFailed": "Das Cover wurde nicht geändert: Das Bild, das es ersetzt, konnte nicht in den Datenordner kopiert werden. Prüfe den freien Speicher und die Rechte des Datenordners.",
       "failed": "Das Cover konnte nicht gespeichert werden."
+    }
+  },
+  "pictureVersions": {
+    "title": "Ersetzte Bilder",
+    "hint": "WaveMP bewahrt jedes Bild, das du hier ersetzt hast, in seinem Datenordner auf. Beim Wiederherstellen bleibt auch das jetzt angezeigte Bild erhalten.",
+    "details": "{name}, {size}",
+    "current": "Wird angezeigt",
+    "restore": "Wiederherstellen",
+    "restored": "Das Bild wurde wiederhergestellt.",
+    "more": "Mehr anzeigen",
+    "errors": {
+      "loadFailed": "Die ersetzten Bilder konnten nicht geladen werden.",
+      "notFound": "Dieses Bild wird nicht mehr aufbewahrt. Öffne den Dialog erneut, um die aktuelle Liste zu sehen.",
+      "damaged": "Die aufbewahrte Kopie dieses Bildes ist beschädigt und wurde nicht wiederhergestellt.",
+      "backupFailed": "Nichts wurde wiederhergestellt: Das jetzt angezeigte Bild konnte nicht in den Datenordner kopiert werden.",
+      "ownerNotFound": "Dieses Album, dieser Titel oder dieser Interpret ist nicht mehr in der Bibliothek.",
+      "failed": "Das Bild konnte nicht wiederhergestellt werden."
     }
   },
   "coverRule": {
@@ -2488,7 +2506,8 @@
       "coverMediaFolder": "Das Cover wurde im Musikordner gespeichert.",
       "coverDataFolder": "Der Musikordner ist nicht beschreibbar, deshalb bewahrt WaveMP das Cover in seinem Datenordner auf.",
       "coverAlbum": "Das Cover wurde für dieses Album gespeichert.",
-      "coverNotSaved": "Das Cover konnte nicht gespeichert werden."
+      "coverNotSaved": "Das Cover konnte nicht gespeichert werden.",
+      "coverBackupFailed": "Das Cover wurde nicht geändert: Das Bild, das es ersetzt, konnte nicht in den Datenordner kopiert werden."
     },
     "errors": {
       "coverUnavailable": "Das Cover Art Archive ist nicht erreichbar. Es wurde nichts geändert; versuche es später erneut.",
@@ -2604,6 +2623,7 @@
       "unavailable": "Der Dienst ist nicht erreichbar oder lieferte kein brauchbares Bild. Versuche es später erneut.",
       "candidateExpired": "Dieses Bild ist nicht mehr bekannt. Suche erneut.",
       "processing": "Bilder können gerade nicht verarbeitet werden. Prüfe, ob ffmpeg verfügbar ist.",
+      "backupFailed": "Das Bild wurde nicht geändert: Das Bild, das es ersetzt, konnte nicht in den Datenordner kopiert werden. Prüfe den freien Speicher und die Rechte des Datenordners.",
       "saveFailed": "Das Bild konnte nicht geändert werden."
     }
   },

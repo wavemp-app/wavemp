@@ -38,6 +38,8 @@ import { OrganizeRequestBuilderNavigationMetadata, type OrganizeRequestBuilder }
 // @ts-ignore
 import { OwnAlbumsRequestBuilderNavigationMetadata, OwnAlbumsRequestBuilderRequestsMetadata, type OwnAlbumsRequestBuilder } from './ownAlbums/index.js';
 // @ts-ignore
+import { PictureVersionsRequestBuilderNavigationMetadata, type PictureVersionsRequestBuilder } from './pictureVersions/index.js';
+// @ts-ignore
 import { ProfilesRequestBuilderRequestsMetadata, type ProfilesRequestBuilder } from './profiles/index.js';
 // @ts-ignore
 import { RecapSharesRequestBuilderNavigationMetadata, RecapSharesRequestBuilderRequestsMetadata, type RecapSharesRequestBuilder } from './recapShares/index.js';
@@ -150,6 +152,10 @@ export interface V1RequestBuilder extends BaseRequestBuilder<V1RequestBuilder> {
      * The ownAlbums property
      */
     get ownAlbums(): OwnAlbumsRequestBuilder;
+    /**
+     * The pictureVersions property
+     */
+    get pictureVersions(): PictureVersionsRequestBuilder;
     /**
      * The profiles property
      */
@@ -287,6 +293,9 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     ownAlbums: {
         requestsMetadata: OwnAlbumsRequestBuilderRequestsMetadata,
         navigationMetadata: OwnAlbumsRequestBuilderNavigationMetadata,
+    },
+    pictureVersions: {
+        navigationMetadata: PictureVersionsRequestBuilderNavigationMetadata,
     },
     profiles: {
         requestsMetadata: ProfilesRequestBuilderRequestsMetadata,

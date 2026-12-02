@@ -7,6 +7,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCover from '@/components/base/BaseCover.vue'
 import ImageSourceField from '@/components/images/ImageSourceField.vue'
+import PictureVersionList from '@/components/images/PictureVersionList.vue'
 import { setLibraryCover, type CoverRuleOwner } from '@/library/api'
 import { coverUploadProblem } from '@/playlists/presentation'
 import { ruleCoverKinds, useCoversStore } from '@/stores/covers'
@@ -20,7 +21,8 @@ export type CoverSourceResult = 'none' | 'media-folder' | 'data-folder' | 'faile
  * ImageSourceField) and shows in the part cover-source until it is set with the button save-cover
  * or the save button of the editor, which calls save. The server writes it anew as JPEG next to the
  * media files; where it cannot, it keeps it in its data folder and the section says so (form-note
- * storage with the state data-folder).
+ * storage with the state data-folder). A picture it replaces in the music folder is kept as a
+ * verified copy in the data folder first; picture-versions lists these pictures and restores them.
  */
 const props = withDefaults(
     defineProps<{
@@ -46,6 +48,8 @@ const previewSrc = ref<string | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const result = ref<CoverSourceResult>('none')
+// Loads the replaced pictures again after a new cover was set.
+const versionsKey = ref(0)
 
 const pending = computed(() => !!chosen.value)
 
@@ -93,6 +97,8 @@ function failureKey(failure: unknown): string {
             return 'coverSource.errors.size'
         case ProblemCodeObject.CoverUnreadable:
             return 'coverSource.errors.unreadable'
+        case ProblemCodeObject.PictureBackup_failed:
+            return 'coverSource.errors.backupFailed'
         case ProblemCodeObject.AlbumNot_found:
         case ProblemCodeObject.TrackNot_found:
             return 'coverSource.errors.notFound'
@@ -121,6 +127,7 @@ async function save(): Promise<CoverSourceResult> {
         covers.invalidate([...ruleCoverKinds])
         result.value =
             cover?.storage === LibraryImageStorageObject.DataFolder ? 'data-folder' : 'media-folder'
+        versionsKey.value++
         emit('saved')
     } catch (failure) {
         error.value = t(failureKey(failure))
@@ -130,6 +137,14 @@ async function save(): Promise<CoverSourceResult> {
     }
 
     return result.value
+}
+
+/** A replaced picture was put back: the covers show it from now on. */
+function onRestored(): void {
+    result.value = 'none'
+    error.value = null
+    covers.invalidate([...ruleCoverKinds])
+    emit('saved')
 }
 
 defineExpose({ pending, busy, save })
@@ -182,5 +197,13 @@ defineExpose({ pending, busy, save })
         >
             {{ t('coverSource.savedInData') }}
         </p>
+        <PictureVersionList
+            :owner="owner"
+            :id="id"
+            :active="active"
+            :reload-key="versionsKey"
+            :disabled="busy"
+            @restored="onRestored"
+        />
     </section>
 </template>

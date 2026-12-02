@@ -256,6 +256,8 @@ function coverMessage(outcome: OnlineCoverOutcome | null | undefined): string | 
                 : t('onlineMetadata.results.coverDataFolder')
         case OnlineCoverOutcomeObject.NotSaved:
             return t('onlineMetadata.results.coverNotSaved')
+        case OnlineCoverOutcomeObject.BackupFailed:
+            return t('onlineMetadata.results.coverBackupFailed')
         default:
             return null
     }

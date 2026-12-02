@@ -14,6 +14,7 @@ import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
 import ImageSourceField from '@/components/images/ImageSourceField.vue'
+import PictureVersionList from '@/components/images/PictureVersionList.vue'
 import BaseSegmentedControl, {
     type SegmentOption,
 } from '@/components/base/BaseSegmentedControl.vue'
@@ -87,6 +88,8 @@ const success = ref<string | null>(null)
 // Upload
 const upload = ref<LoadedPicture | null>(null)
 const uploadCrop = ref<AvatarCrop>({ x: 0, y: 0, zoom: 1 })
+// Loads the replaced pictures again after an upload replaced the picture in the artist folder.
+const versionsKey = ref(0)
 
 // Online lookup
 const matchState = ref<MatchState>('idle')
@@ -261,6 +264,7 @@ async function saveUpload(): Promise<void> {
     }, t('artistPictures.upload.saved'))
     if (saved) {
         setUpload(null)
+        versionsKey.value++
         // An artist with a folder of its own gets the picture there (it shows as the picture of
         // the folder); otherwise the server keeps it in its data folder as uploaded picture.
         const inData = stored?.picture?.hasUploadedPicture ?? true
@@ -268,6 +272,14 @@ async function saveUpload(): Promise<void> {
             inData ? 'artistPictures.upload.savedInData' : 'artistPictures.upload.savedInFolder',
         )
     }
+}
+
+/** A replaced picture was put back into the artist folder; the dialog shows the new state. */
+function onRestored(): void {
+    error.value = null
+    success.value = null
+    covers.invalidate(['artist', ...artistPictureSlotKinds])
+    emit('changed')
 }
 
 function removeUploaded(): Promise<boolean> {
@@ -511,6 +523,14 @@ async function takeOver(): Promise<void> {
                         />
                     </template>
                 </ImageSourceField>
+                <PictureVersionList
+                    owner="artist"
+                    :id="artistId"
+                    :active="open"
+                    :reload-key="versionsKey"
+                    :disabled="busy"
+                    @restored="onRestored"
+                />
             </section>
             <template v-else>
                 <section

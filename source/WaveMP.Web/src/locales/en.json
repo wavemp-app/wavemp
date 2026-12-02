@@ -2367,7 +2367,7 @@
   },
   "coverSource": {
     "title": "New cover",
-    "hint": "WaveMP writes the cover as JPEG next to the music files. A picture there that would hide it is kept in the data folder.",
+    "hint": "WaveMP writes the cover as JPEG next to the music files. A picture there that it replaces is first copied to the data folder, so you can restore it.",
     "discard": "Discard picture",
     "save": "Set cover",
     "saved": "The cover was saved next to the music files.",
@@ -2377,7 +2377,25 @@
       "size": "The picture is too large (at most 10 MB).",
       "unreadable": "The picture is damaged and cannot be read.",
       "notFound": "This album or song is no longer in the library.",
+      "backupFailed": "The cover was not changed: the picture it replaces could not be copied to the data folder. Check the free space and the permissions of the data folder.",
       "failed": "The cover could not be saved."
+    }
+  },
+  "pictureVersions": {
+    "title": "Replaced pictures",
+    "hint": "WaveMP keeps every picture you replaced here in its data folder. Restoring one keeps the picture shown now as well.",
+    "details": "{name}, {size}",
+    "current": "Shown now",
+    "restore": "Restore",
+    "restored": "The picture was restored.",
+    "more": "Show more",
+    "errors": {
+      "loadFailed": "The replaced pictures could not be loaded.",
+      "notFound": "This picture is no longer kept. Reopen the dialog to see the current list.",
+      "damaged": "The kept copy of this picture is damaged and was not restored.",
+      "backupFailed": "Nothing was restored: the picture shown now could not be copied to the data folder.",
+      "ownerNotFound": "This album, song or artist is no longer in the library.",
+      "failed": "The picture could not be restored."
     }
   },
   "coverRule": {
@@ -2488,7 +2506,8 @@
       "coverMediaFolder": "The cover was saved in the music folder.",
       "coverDataFolder": "The music folder cannot be written, so WaveMP keeps the cover in its data folder.",
       "coverAlbum": "The cover was saved for this album.",
-      "coverNotSaved": "The cover could not be saved."
+      "coverNotSaved": "The cover could not be saved.",
+      "coverBackupFailed": "The cover was not changed: the picture it replaces could not be copied to the data folder."
     },
     "errors": {
       "coverUnavailable": "The Cover Art Archive cannot be reached. Nothing was changed; try again later.",
@@ -2604,6 +2623,7 @@
       "unavailable": "The service cannot be reached or delivered no usable picture. Try again later.",
       "candidateExpired": "This picture is no longer known. Search again.",
       "processing": "Pictures cannot be processed right now. Check that ffmpeg is available.",
+      "backupFailed": "The picture was not changed: the picture it replaces could not be copied to the data folder. Check the free space and the permissions of the data folder.",
       "saveFailed": "The picture could not be changed."
     }
   },

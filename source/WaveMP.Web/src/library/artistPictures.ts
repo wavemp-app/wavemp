@@ -238,6 +238,8 @@ export function pictureFailureKey(code: string | null | undefined): string {
             return 'artistPictures.errors.candidateExpired'
         case ProblemCodeObject.ServiceUnavailable:
             return 'artistPictures.errors.processing'
+        case ProblemCodeObject.PictureBackup_failed:
+            return 'artistPictures.errors.backupFailed'
         default:
             return 'artistPictures.errors.saveFailed'
     }

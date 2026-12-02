@@ -4,7 +4,7 @@
 // @ts-ignore
 import { createAlbumFromDiscriminatorValue, createProblemDetailsFromDiscriminatorValue, type Album, type ProblemDetails } from '../../../../models/index.js';
 // @ts-ignore
-import { CoverRequestBuilderRequestsMetadata, type CoverRequestBuilder } from './cover/index.js';
+import { CoverRequestBuilderNavigationMetadata, CoverRequestBuilderRequestsMetadata, type CoverRequestBuilder } from './cover/index.js';
 // @ts-ignore
 import { CoverFallbackRequestBuilderRequestsMetadata, type CoverFallbackRequestBuilder } from './coverFallback/index.js';
 // @ts-ignore
@@ -71,6 +71,7 @@ export const AlbumsItemRequestBuilderUriTemplate = "{+baseurl}/api/v1/albums/{id
 export const AlbumsItemRequestBuilderNavigationMetadata: Record<Exclude<keyof AlbumsItemRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
     cover: {
         requestsMetadata: CoverRequestBuilderRequestsMetadata,
+        navigationMetadata: CoverRequestBuilderNavigationMetadata,
     },
     coverFallback: {
         requestsMetadata: CoverFallbackRequestBuilderRequestsMetadata,
