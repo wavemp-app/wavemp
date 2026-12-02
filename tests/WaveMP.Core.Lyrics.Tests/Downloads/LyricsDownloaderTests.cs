@@ -66,7 +66,8 @@ public class LyricsDownloaderTests
             _lyrics,
             _lrclib,
             new LyricsSaver(_repository, _files, _scanner, TimeProvider.System, NullLogger<LyricsSaver>.Instance),
-            _settings);
+            _settings,
+            NullLogger<LyricsDownloader>.Instance);
     }
 
     [Test]
@@ -607,7 +608,52 @@ public class LyricsDownloaderTests
         await _files.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default!, default);
     }
 
-    private static LyricsTrackRow Row(string? lyricsFile = null, string? album = "Album", string directory = "Band")
+    [Test]
+    public async Task SaveCandidateAsync_PlainLinesOfAnotherVersionInAFile_NeverReplacesTheFile()
+    {
+        // The song analysis is a background job: even a file an earlier download wrote stays as it is.
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(
+            lyricsFile: "Band/Song.lrc",
+            download: new LyricsDownloadRow(
+                LyricsDownloadStatus.SavedToFile,
+                null,
+                DateTimeOffset.UnixEpoch,
+                OtherVersion: true)));
+
+        LyricsDownloadResult result = await _downloader.SaveCandidateAsync(_trackId, _synced);
+
+        result.Outcome.Should().Be(LyricsDownloadOutcome.LyricsFileExists);
+        await _files.DidNotReceiveWithAnyArgs().ReplaceAsync(default, default!, default!, default);
+        await _files.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+    }
+
+    [Test]
+    public async Task SaveCandidateAsync_PlainLinesOfAnotherVersionInTheDatabase_CreatesTheFileWithoutReplacing()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(
+            download: new LyricsDownloadRow(
+                LyricsDownloadStatus.SavedToDatabase,
+                "Plain",
+                DateTimeOffset.UnixEpoch,
+                OtherVersion: true)));
+
+        LyricsDownloadResult result = await _downloader.SaveCandidateAsync(_trackId, _synced);
+
+        (result.Outcome, result.OtherVersion).Should().Be((LyricsDownloadOutcome.SavedToFile, false));
+        await _files.Received(1).CreateAsync(
+            MediaSource.DefaultId,
+            "Band/Song.lrc",
+            "[00:01.00]Synced",
+            Arg.Any<CancellationToken>());
+        await _files.DidNotReceiveWithAnyArgs().ReplaceAsync(default, default!, default!, default);
+    }
+
+    private static LyricsTrackRow Row(
+        string? lyricsFile = null,
+        string? album = "Album",
+        string directory = "Band",
+        LyricsDownloadRow? download = null)
     {
         return new LyricsTrackRow(
             _trackId,
@@ -621,6 +667,6 @@ public class LyricsDownloaderTests
             lyricsFile,
             $"{directory}/Song.mp3",
             null,
-            null);
+            download);
     }
 }

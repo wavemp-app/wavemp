@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using WaveMP.Core.Lyrics.Saving;
 using WaveMP.Core.Lyrics.Services;
 using WaveMP.Core.Settings.Groups;
@@ -14,14 +15,15 @@ namespace WaveMP.Core.Lyrics.Downloads;
 /// and if that finds no track with the names of the track, by the free-text search; synchronized lyrics are preferred
 /// (see <see cref="LrclibMatcher"/>). If no track fits the duration, the plain lyrics of another version of the song
 /// (same title and artist) are kept and marked. Found lyrics are saved by the <see cref="LyricsSaver"/>; an existing
-/// lyrics file is never replaced by the lookup, only by lyrics an admin chose.
+/// lyrics file is never replaced by the lookup or the song analysis, only by lyrics an admin chose.
 /// </summary>
 internal sealed class LyricsDownloader(
     ILyricsRepository repository,
     ILyricsService lyrics,
     ILrclibClient lrclib,
     LyricsSaver saver,
-    ISettingsSnapshot<LibrarySettings> settings) : ILyricsDownloader
+    ISettingsSnapshot<LibrarySettings> settings,
+    ILogger<LyricsDownloader> logger) : ILyricsDownloader
 {
     public async Task<LyricsDownloadResult> DownloadAsync(
         Guid trackId,
@@ -191,16 +193,24 @@ internal sealed class LyricsDownloader(
                 : LyricsDownloadOutcome.NotFound);
         }
 
-        // Only plain lines the download kept of another version are replaced, never lyrics from elsewhere.
-        bool replace = track.Download is { OtherVersion: true } download
-            && download.Status is LyricsDownloadStatus.SavedToFile or LyricsDownloadStatus.SavedToDatabase;
-        if (track.LyricsFilePath is not null && !replace)
+        // The song analysis saves these lyrics, a background job: it never replaces a file in the media folder, not
+        // even the plain lines an earlier download of another version wrote there. Lyrics kept in the database are
+        // replaced.
+        if (track.LyricsFilePath is not null)
         {
+            if (track.Download is { OtherVersion: true, Status: LyricsDownloadStatus.SavedToFile })
+            {
+                logger.LogInformation(
+                    "Better lyrics of track {TrackId} were found; the lyrics file {File} stays as it is",
+                    trackId,
+                    track.LyricsFilePath);
+            }
+
             return new LyricsDownloadResult(LyricsDownloadOutcome.LyricsFileExists);
         }
 
         return ToResult(
-            await saver.SaveAsync(track, text, LyricsOrigin.Download, otherVersion, replace, cancellationToken),
+            await saver.SaveAsync(track, text, LyricsOrigin.Download, otherVersion, replace: false, cancellationToken),
             otherVersion);
     }
 

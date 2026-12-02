@@ -46,8 +46,8 @@ public interface ILyricsDownloader
     /// <summary>
     /// Saves lyrics found by <see cref="FindCandidateAsync"/> like a download: synchronized if the duration of the
     /// song (the length of its song segment once the analysis found it) fits the track of LRCLIB, otherwise only their
-    /// plain lines, marked as another version. Lyrics the download saved before as another version are replaced; any
-    /// other lyrics file stays.
+    /// plain lines, marked as another version. Lyrics the download kept before in the database are replaced; a lyrics
+    /// file is never replaced (the song analysis is a background job), also not one the download wrote.
     /// </summary>
     /// <param name="trackId">Id of the track.</param>
     /// <param name="record">The track of LRCLIB.</param>
