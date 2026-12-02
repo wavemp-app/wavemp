@@ -219,6 +219,18 @@ export function lifeSpanOf(match: MusicBrainzArtistMatch): {
     return begin ? { begin, end: year(match.lifeSpanEnd) } : null
 }
 
+/**
+ * Whether the signed previewUrl of a candidate has expired at that time; the candidates must then
+ * be listed again for new addresses.
+ */
+export function previewExpired(
+    candidate: Pick<ArtistPictureCandidate, 'previewUrlExpiresAt'>,
+    now: Date,
+): boolean {
+    const expiresAt = candidate.previewUrlExpiresAt
+    return !!expiresAt && expiresAt.getTime() <= now.getTime()
+}
+
 /** Message key of a failed action of the artist picture dialog by the problem code. */
 export function pictureFailureKey(code: string | null | undefined): string {
     switch (code) {
@@ -234,6 +246,10 @@ export function pictureFailureKey(code: string | null | undefined): string {
             return 'artistPictures.online.disabled'
         case ProblemCodeObject.ArtistPicture_lookup_unavailable:
             return 'artistPictures.errors.unavailable'
+        case ProblemCodeObject.ArtistPicture_lookup_rate_limited:
+            return 'artistPictures.errors.rateLimited'
+        case ProblemCodeObject.ArtistPicture_lookup_no_picture:
+            return 'artistPictures.errors.noPicture'
         case ProblemCodeObject.ArtistPicture_candidate_not_found:
             return 'artistPictures.errors.candidateExpired'
         case ProblemCodeObject.ServiceUnavailable:

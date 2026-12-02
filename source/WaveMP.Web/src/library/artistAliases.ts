@@ -32,6 +32,8 @@ export function aliasFailureKey(code: string | null | undefined, action: AliasAc
             return 'artistAliases.errors.musicBrainzArtistMissing'
         case ProblemCodeObject.ArtistPicture_lookup_unavailable:
             return 'artistAliases.errors.unavailable'
+        case ProblemCodeObject.ArtistPicture_lookup_rate_limited:
+            return 'artistAliases.errors.rateLimited'
         default:
             return `artistAliases.errors.${action}Failed`
     }

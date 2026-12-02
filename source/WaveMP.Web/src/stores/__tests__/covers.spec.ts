@@ -20,13 +20,11 @@ const artistApi = vi.hoisted(() => ({
     fetchArtistPicture: vi.fn(),
     fetchUploadedArtistPicture: vi.fn(),
     fetchOnlineArtistPicture: vi.fn(),
-    fetchCandidatePreview: vi.fn(),
 }))
 
 vi.mock('@/library/artistPictureApi', () => artistApi)
 
-const { artistCandidateId, artistPictureSlotKinds, maxCachedCovers, useCoversStore } =
-    await import('../covers')
+const { artistPictureSlotKinds, maxCachedCovers, useCoversStore } = await import('../covers')
 
 describe('covers store', () => {
     let created = 0
@@ -116,22 +114,18 @@ describe('covers store', () => {
         expect(api.fetchAlbumCover).not.toHaveBeenCalled()
     })
 
-    it('loads the pictures of artists and the previews of candidates through their endpoints', async () => {
+    it('loads the pictures of artists through their endpoints', async () => {
         const store = useCoversStore()
 
         expect(await store.acquire('artist', 'a', 96, 'u-1')).toBe('blob:cover-1')
         expect(await store.acquire('artist', 'a', 96, 'u-2')).toBe('blob:cover-2')
         expect(await store.acquire('artist-uploaded', 'a', 300)).toBe('blob:cover-3')
         expect(await store.acquire('artist-online', 'a', 1000)).toBe('blob:cover-4')
-        expect(await store.acquire('artist-candidate', artistCandidateId('a', 'c1'), 300)).toBe(
-            'blob:cover-5',
-        )
 
         expect(artistApi.fetchArtistPicture).toHaveBeenCalledTimes(2)
         expect(artistApi.fetchArtistPicture).toHaveBeenCalledWith('a', 96)
         expect(artistApi.fetchUploadedArtistPicture).toHaveBeenCalledWith('a', 300)
         expect(artistApi.fetchOnlineArtistPicture).toHaveBeenCalledWith('a', 1000)
-        expect(artistApi.fetchCandidatePreview).toHaveBeenCalledWith('a', 'c1', 300)
         expect(api.fetchAlbumCover).not.toHaveBeenCalled()
     })
 

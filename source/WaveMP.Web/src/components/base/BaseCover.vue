@@ -11,8 +11,10 @@ const props = withDefaults(
         src?: string | null
         /** Part of the element: the cover, or a decorative copy of it such as artwork-backdrop. */
         part?: PartName
+        /** Whether the browser loads the picture only when it comes near the viewport. */
+        lazy?: boolean
     }>(),
-    { placeholder: true, src: null, part: 'cover' },
+    { placeholder: true, src: null, part: 'cover', lazy: false },
 )
 
 const isPlaceholder = computed(() => !props.src && props.placeholder)
@@ -24,7 +26,14 @@ const isPlaceholder = computed(() => !props.src && props.placeholder)
         :data-state="isPlaceholder ? 'placeholder' : undefined"
         aria-hidden="true"
     >
-        <img v-if="src" data-part="cover-image" :src="src" alt="" draggable="false" />
+        <img
+            v-if="src"
+            data-part="cover-image"
+            :src="src"
+            alt=""
+            draggable="false"
+            :loading="lazy ? 'lazy' : undefined"
+        />
         <slot v-else-if="placeholder || $slots.default">
             <BaseIcon name="cover-placeholder" />
         </slot>

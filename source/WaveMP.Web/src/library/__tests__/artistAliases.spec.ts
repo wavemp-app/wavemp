@@ -17,6 +17,7 @@ describe('aliasFailureKey', () => {
         ['artist.picture_lookup_disabled', 'artistAliases.errors.lookupDisabled'],
         ['artist.musicbrainz_artist_missing', 'artistAliases.errors.musicBrainzArtistMissing'],
         ['artist.picture_lookup_unavailable', 'artistAliases.errors.unavailable'],
+        ['artist.picture_lookup_rate_limited', 'artistAliases.errors.rateLimited'],
     ])('names the message of %s', (code, key) => {
         expect(aliasFailureKey(code, 'import')).toBe(key)
     })

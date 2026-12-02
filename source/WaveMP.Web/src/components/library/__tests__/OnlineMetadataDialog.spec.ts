@@ -308,6 +308,18 @@ describe('OnlineMetadataDialog', () => {
         wrapper.unmount()
     })
 
+    it('tells that MusicBrainz limits the requests for a while', async () => {
+        api.searchTrackOnline.mockRejectedValueOnce(problem('lookup.rate_limited'))
+        const wrapper = await mountDialog()
+
+        expect(search(wrapper).attributes('data-state')).toBe('rateLimited')
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'MusicBrainz is limiting requests right now. Try again in a few minutes.',
+        )
+        expect(wrapper.find('[data-item="search-again"]').exists()).toBe(true)
+        wrapper.unmount()
+    })
+
     it('says when there is no match', async () => {
         api.searchTrackOnline.mockResolvedValue({ ...trackMatches, matches: [] })
         const wrapper = await mountDialog()
@@ -329,6 +341,20 @@ describe('OnlineMetadataDialog', () => {
             'The Cover Art Archive cannot be reached. Nothing was changed; try again later.',
         )
         expect((checkbox(wrapper, 'album').element as HTMLInputElement).checked).toBe(true)
+        wrapper.unmount()
+    })
+
+    it('tells that the Cover Art Archive limits the requests when applying fails', async () => {
+        api.applyTrackOnline.mockRejectedValue(problem('lookup.rate_limited'))
+        const wrapper = await mountDialog()
+
+        await applyButton(wrapper).trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'The Cover Art Archive is limiting requests right now. Nothing was changed; try again in a few ' +
+                'minutes.',
+        )
         wrapper.unmount()
     })
 

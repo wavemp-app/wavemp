@@ -17,8 +17,9 @@ import type { CoverSize } from './covers'
 
 /**
  * The server already repeats a request that a service refuses as busy and then answers itself
- * (artist.picture_lookup_unavailable). The client does not repeat that answer, otherwise every
- * busy answer would cause several further requests to the services and keep the admin waiting.
+ * (artist.picture_lookup_unavailable, or artist.picture_lookup_rate_limited while a service limits
+ * the requests). The client does not repeat that answer, otherwise every busy answer would cause
+ * several further requests to the services and keep the admin waiting.
  */
 const once = { options: [new RetryHandlerOptions({ maxRetries: 0 })] }
 
@@ -98,7 +99,11 @@ export function listPictureCandidates(
     })
 }
 
-/** The preview of a candidate as WebP (300 or 500 pixels), downloaded by the server. */
+/**
+ * The preview of a candidate as WebP (300 or 500 pixels), downloaded by the server, for the crop:
+ * through the API client, so a failure carries its problem code. Lists show the signed previewUrl
+ * of the candidate in an img element instead.
+ */
 export function fetchCandidatePreview(
     id: string,
     candidateId: string,

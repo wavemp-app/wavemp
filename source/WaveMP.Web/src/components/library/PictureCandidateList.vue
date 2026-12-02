@@ -1,23 +1,24 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ArtistPictureCandidate } from '@/api/generated/models'
 import { nextSegmentIndex, segmentTabStop } from '@/components/base/segmented'
 import { useFormat } from '@/composables/useFormat'
 import { indicatorVariables, useIndicator } from '@/composables/useIndicator'
-import { creditPartsOf } from '@/library/artistPictures'
-import { artistCandidateId } from '@/stores/covers'
-import LibraryCover from './LibraryCover.vue'
+import BaseCover from '@/components/base/BaseCover.vue'
+import { creditPartsOf, previewExpired } from '@/library/artistPictures'
 
 /**
- * Pictures of an artist found online, as a radio group: each with its preview (loaded through the
- * server, which also keeps the address of the viewer away from the services), the service, the
- * author, the license and the size in pixels, all as text. Nothing is taken over before the admin
- * confirms. Like the other radio groups, the list holds an indicator part and tells themes the
- * position of the chosen picture. v-model is the id of the candidate.
+ * Pictures of an artist found online, as a radio group: each with its preview, the service, the
+ * author, the license and the size in pixels, all as text. The preview comes from the signed,
+ * short-lived previewUrl of the server, which fetches and converts the picture once; the browser
+ * never loads a picture from a service, which also keeps the address of the viewer away from them.
+ * A preview that cannot be loaded shows the placeholder of the theme; once the addresses expired,
+ * the list emits expired so the dialog lists the candidates again. Nothing is taken over before
+ * the admin confirms. Like the other radio groups, the list holds an indicator part and tells
+ * themes the position of the chosen picture. v-model is the id of the candidate.
  */
 const props = defineProps<{
-    artistId: string
     candidates: readonly ArtistPictureCandidate[]
     /** Element with the accessible name of the group. */
     labelledby: string
@@ -25,6 +26,11 @@ const props = defineProps<{
 }>()
 
 const selected = defineModel<string | null>({ default: null })
+
+const emit = defineEmits<{
+    /** A preview failed after its signed address expired; new addresses need a new list. */
+    expired: []
+}>()
 
 const { t } = useI18n()
 const format = useFormat()
@@ -43,6 +49,28 @@ const indicator = useIndicator(group, '[aria-checked="true"]', () => [
     checked.value,
     props.candidates.length,
 ])
+
+/**
+ * Candidates whose preview cannot be loaded; they show the placeholder. The error event of a
+ * picture does not bubble, so the candidate listens in the capture phase.
+ */
+const failed = reactive(new Set<string>())
+
+watch(
+    () => props.candidates,
+    () => failed.clear(),
+)
+
+function onPreviewError(candidate: ArtistPictureCandidate): void {
+    if (candidate.id) {
+        failed.add(candidate.id)
+    }
+
+    // A new list brings new addresses and shows the previews again.
+    if (previewExpired(candidate, new Date())) {
+        emit('expired')
+    }
+}
 
 function choose(candidate: ArtistPictureCandidate): void {
     if (!props.disabled && candidate.id) {
@@ -114,11 +142,11 @@ const rows = computed(() =>
             :aria-disabled="disabled ? 'true' : undefined"
             :tabindex="index === tabStop ? 0 : -1"
             @click="choose(candidate)"
+            @error.capture="onPreviewError(candidate)"
         >
-            <LibraryCover
-                kind="artist-candidate"
-                :id="artistCandidateId(artistId, candidate.id ?? '')"
-                :available="!!candidate.id"
+            <BaseCover
+                :src="candidate.id && !failed.has(candidate.id) ? candidate.previewUrl : null"
+                lazy
             />
             <span data-part="picture-candidate-provider">{{ provider }}</span>
             <span v-if="author" data-part="picture-candidate-author">{{ author }}</span>

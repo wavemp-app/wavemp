@@ -52,7 +52,6 @@ const covers = vi.hoisted(() => ({
 vi.mock('@/stores/covers', () => ({
     useCoversStore: () => covers,
     artistPictureSlotKinds: ['artist-uploaded', 'artist-online'],
-    artistCandidateId: (artistId: string, candidateId: string) => `${artistId}/${candidateId}`,
 }))
 
 const { default: ArtistPictureDialog } = await import('../ArtistPictureDialog.vue')
@@ -97,8 +96,18 @@ const candidates = [
         sourceUrl: 'https://commons.wikimedia.org/wiki/File:Alpha.jpg',
         width: 1280,
         height: 640,
+        previewUrl:
+            '/api/v1/artists/alpha/online-picture-candidates/c1/preview?uid=u&sid=s&exp=1&sig=a',
+        previewUrlExpiresAt: new Date(Date.now() + 15 * 60_000),
     },
-    { id: 'c2', provider: 'FanartTv' as const, sourceUrl: 'https://fanart.tv/artist/mb-1' },
+    {
+        id: 'c2',
+        provider: 'FanartTv' as const,
+        sourceUrl: 'https://fanart.tv/artist/mb-1',
+        previewUrl:
+            '/api/v1/artists/alpha/online-picture-candidates/c2/preview?uid=u&sid=s&exp=1&sig=b',
+        previewUrlExpiresAt: new Date(Date.now() + 15 * 60_000),
+    },
 ]
 
 async function mountDialog(artist: Artist = albumsOnly) {
@@ -389,7 +398,19 @@ describe('ArtistPictureDialog', () => {
         expect(pictures[0]!.get('[data-part="picture-candidate-size"]').text()).toBe(
             '1,280 × 640 pixels',
         )
-        expect(covers.acquire).toHaveBeenCalledWith('artist-candidate', 'alpha/c1', 300, undefined)
+        // The previews come from the signed addresses of the server, never from the services.
+        const images = wrapper.findAll('[data-part="picture-candidate"] [data-part="cover-image"]')
+        expect(images.map((image) => image.attributes('src'))).toEqual([
+            candidates[0]!.previewUrl,
+            candidates[1]!.previewUrl,
+        ])
+        expect(images[0]!.attributes('loading')).toBe('lazy')
+        expect(covers.acquire).not.toHaveBeenCalledWith(
+            expect.stringContaining('candidate'),
+            expect.anything(),
+            expect.anything(),
+            undefined,
+        )
         expect(wrapper.get('[data-item="candidates"] [data-part="artist-credit"]').text()).toBe(
             'Photo: <script>alert(1)</script>, CC BY-SA 4.0, Wikimedia Commons',
         )
@@ -480,10 +501,7 @@ describe('ArtistPictureDialog', () => {
     })
 
     it('takes a picture over without crop when its preview cannot be shown', async () => {
-        api.fetchCandidatePreview.mockRejectedValue({
-            responseStatusCode: 502,
-            code: 'artist.picture_lookup_unavailable',
-        })
+        api.fetchCandidatePreview.mockRejectedValue({ responseStatusCode: 500 })
         const wrapper = await mountDialog()
         await online(wrapper)
         await button(wrapper, 'find-online').trigger('click')
@@ -494,6 +512,112 @@ describe('ArtistPictureDialog', () => {
         await flushPromises()
 
         expect(api.takeOverPicture).toHaveBeenCalledWith('alpha', 'c1', null)
+        wrapper.unmount()
+    })
+
+    it.each([
+        [
+            'artist.picture_lookup_unavailable',
+            502,
+            'unavailable',
+            'The service with this picture cannot be reached right now. Try again later.',
+        ],
+        [
+            'artist.picture_lookup_rate_limited',
+            503,
+            'rateLimited',
+            'The service with this picture is limiting requests right now. Try again in a few minutes.',
+        ],
+        [
+            'artist.picture_lookup_no_picture',
+            404,
+            'noPicture',
+            'The service no longer has a usable picture here. Choose another picture.',
+        ],
+    ])('tells why the preview is missing (%s)', async (code, status, state, message) => {
+        api.fetchCandidatePreview.mockRejectedValueOnce({ responseStatusCode: status, code })
+        const wrapper = await mountDialog()
+        await online(wrapper)
+        await button(wrapper, 'find-online').trigger('click')
+        await flushPromises()
+
+        const crop = wrapper.get('[data-item="crop"]')
+        expect(crop.attributes('data-state')).toBe(state)
+        expect(crop.get('[data-part="form-note"][data-item="preview-failure"]').text()).toBe(
+            message,
+        )
+        if (state === 'noPicture') {
+            expect(crop.find('[data-item="retry-preview"]').exists()).toBe(false)
+            expect(button(wrapper, 'take-over').attributes('disabled')).toBeDefined()
+        } else {
+            await button(wrapper, 'retry-preview').trigger('click')
+            await flushPromises()
+            expect(api.fetchCandidatePreview).toHaveBeenCalledTimes(2)
+            expect(wrapper.get('[data-item="crop"]').attributes('data-state')).toBe('ready')
+        }
+        wrapper.unmount()
+    })
+
+    it('tells that a service limits the requests for a while', async () => {
+        api.listMusicBrainzMatches.mockRejectedValueOnce({
+            responseStatusCode: 503,
+            code: 'artist.picture_lookup_rate_limited',
+        })
+        const wrapper = await mountDialog()
+        await online(wrapper)
+        await button(wrapper, 'find-online').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-item="matches"]').attributes('data-state')).toBe('rateLimited')
+        expect(wrapper.get('[data-item="matches"] [data-part="alert"]').text()).toBe(
+            'MusicBrainz is limiting requests right now. Try again in a few minutes.',
+        )
+
+        api.listPictureCandidates.mockRejectedValueOnce({
+            responseStatusCode: 503,
+            code: 'artist.picture_lookup_rate_limited',
+        })
+        await button(wrapper, 'change-match').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-item="candidates"]').attributes('data-state')).toBe('rateLimited')
+        expect(wrapper.get('[data-item="candidates"] [data-part="alert"]').text()).toBe(
+            'Wikimedia Commons or fanart.tv is limiting requests right now. Try again in a few minutes.',
+        )
+        wrapper.unmount()
+    })
+
+    it('shows the placeholder for a preview that fails and lists again once the addresses expired', async () => {
+        const wrapper = await mountDialog()
+        await online(wrapper)
+        await button(wrapper, 'find-online').trigger('click')
+        await flushPromises()
+
+        const first = () => wrapper.findAll('[data-part="picture-candidate"]')[0]!
+        await first().get('img').trigger('error')
+        expect(first().get('[data-part="cover"]').attributes('data-state')).toBe('placeholder')
+        expect(api.listPictureCandidates).toHaveBeenCalledTimes(1)
+
+        const renewed = candidates.map((candidate) => ({
+            ...candidate,
+            previewUrl: `${candidate.previewUrl}-renewed`,
+            previewUrlExpiresAt: new Date(Date.now() + 15 * 60_000),
+        }))
+        api.listPictureCandidates.mockResolvedValueOnce({ items: renewed, total: 2 })
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(Date.now() + 16 * 60_000)
+        try {
+            await wrapper.findAll('[data-part="picture-candidate"]')[1]!.get('img').trigger('error')
+            await flushPromises()
+        } finally {
+            vi.useRealTimers()
+        }
+
+        expect(api.listPictureCandidates).toHaveBeenCalledTimes(2)
+        expect(api.listPictureCandidates).toHaveBeenLastCalledWith('alpha', 'mb-1')
+        expect(first().get('img').attributes('src')).toBe(renewed[0]!.previewUrl)
+        expect(first().attributes('aria-checked')).toBe('true')
+        expect(api.fetchCandidatePreview).toHaveBeenCalledTimes(1)
         wrapper.unmount()
     })
 })

@@ -20,6 +20,17 @@ interface ArtistItem {
     }
 }
 
+/** A signed address of a preview as the server names it; the browser routes answer it. */
+function signedPreviewUrl(artistId: string, candidateId: string): string {
+    const query =
+        'uid=00000000-0000-0000-0000-000000000001&sid=00000000-0000-0000-0000-000000000002'
+    const expires = Math.floor(Date.now() / 1000) + 900
+    return (
+        `/api/v1/artists/${artistId}/online-picture-candidates/${candidateId}/preview?${query}` +
+        `&exp=${expires}&sig=e2e`
+    )
+}
+
 async function findArtist(request: APIRequestContext, name: string): Promise<ArtistItem> {
     const response = await request.get('/api/v1/artists?limit=100', {
         headers: await adminHeaders(request),
@@ -310,6 +321,8 @@ test.describe('online lookup', () => {
                 },
             }),
         )
+        const candidateId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'
+        const previewUrl = signedPreviewUrl(artist.id, candidateId)
         const credit = {
             author: '<b>Jane</b> Doe',
             license: 'CC BY-SA 4.0',
@@ -321,11 +334,13 @@ test.describe('online lookup', () => {
                 json: {
                     items: [
                         {
-                            id: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+                            id: candidateId,
                             provider: 'Wikimedia',
                             musicBrainzArtistId,
                             width: 1280,
                             height: 853,
+                            previewUrl,
+                            previewUrlExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
                             ...credit,
                         },
                     ],
@@ -380,7 +395,10 @@ test.describe('online lookup', () => {
         const candidate = dialog.locator("[data-part='picture-candidate']")
         await expect(candidate).toHaveCount(1)
         await expect(candidate).toHaveAttribute('data-provider', 'Wikimedia')
-        await expect(candidate.locator("[data-part='cover-image']")).toBeVisible()
+        // The list shows the preview from the signed address of the server.
+        const image = candidate.locator("[data-part='cover-image']")
+        await expect(image).toBeVisible()
+        await expect(image).toHaveAttribute('src', previewUrl)
         // Texts of the services are text, never markup.
         await expect(candidate.locator('b')).toHaveCount(0)
 
@@ -392,7 +410,7 @@ test.describe('online lookup', () => {
         await expect(dialog.locator("[data-part='alert']")).toContainText(
             'The online picture was taken over.',
         )
-        expect(takeOver).toMatchObject({ candidateId: 'a1b2c3d4e5f60718293a4b5c6d7e8f90' })
+        expect(takeOver).toMatchObject({ candidateId })
         await dialog.locator("[data-part='dialog-footer'] [data-part='button']").first().click()
         await expect(dialog).toBeHidden()
 
@@ -417,5 +435,89 @@ test.describe('online lookup', () => {
         ).toEqual([])
         // The server stored nothing.
         expect((await findArtist(request, 'E2E Artist')).picture?.kind).toBe('Albums')
+    })
+
+    test('tells that the service of a picture limits the requests and loads the preview again', async ({
+        page,
+        request,
+    }) => {
+        const artist = await findArtist(request, 'E2E Artist')
+        const base = `**/api/v1/artists/${artist.id}`
+        const musicBrainzArtistId = '5b11f4ce-a62d-471e-81fc-a69a8278c7da'
+        const candidateId = 'b1b2c3d4e5f60718293a4b5c6d7e8f90'
+        const png = await landscapePng(page)
+        await page.route(`${base}/online-picture-candidates?**`, (route) =>
+            route.fulfill({
+                json: {
+                    items: [
+                        {
+                            id: candidateId,
+                            provider: 'Wikimedia',
+                            musicBrainzArtistId,
+                            width: 1517,
+                            height: 938,
+                            license: 'CC BY 3.0',
+                            sourceUrl: 'https://commons.wikimedia.org/wiki/File:E2E_Artist.jpg',
+                            previewUrl: signedPreviewUrl(artist.id, candidateId),
+                            previewUrlExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+                        },
+                    ],
+                    offset: 0,
+                    limit: 50,
+                    total: 1,
+                },
+            }),
+        )
+        // The crop asks with the session token (size=500) and first gets the answer of a server
+        // whose picture service limits the requests; the list loads its signed address.
+        let limited = true
+        await page.route(`${base}/online-picture-candidates/*/preview?**`, (route) => {
+            const signed = new URL(route.request().url()).searchParams.has('sig')
+            if (!signed && limited) {
+                return route.fulfill({
+                    status: 503,
+                    contentType: 'application/problem+json',
+                    json: {
+                        type: 'about:blank',
+                        status: 503,
+                        code: 'artist.picture_lookup_rate_limited',
+                    },
+                })
+            }
+
+            return route.fulfill({ body: png, contentType: 'image/png' })
+        })
+
+        const dialog = await openPictureDialog(page, artist.id)
+        await dialog.locator("[role='radio'][data-item='online']").click()
+        const find = dialog.locator("[data-item='find-online']")
+        // E2E Artist has no MusicBrainz artist chosen yet, so the matches are asked first.
+        await page.route(`${base}/musicbrainz-matches?**`, (route) =>
+            route.fulfill({
+                json: {
+                    items: [{ musicBrainzArtistId, name: 'E2E Artist', score: 100 }],
+                    offset: 0,
+                    limit: 10,
+                    total: 1,
+                },
+            }),
+        )
+        await find.click()
+
+        const crop = dialog.locator("[data-part='online-section'][data-item='crop']")
+        await expect(crop).toHaveAttribute('data-state', 'rateLimited')
+        await expect(
+            crop.locator("[data-part='form-note'][data-item='preview-failure']"),
+        ).toHaveText(
+            'The service with this picture is limiting requests right now. Try again in a few minutes.',
+        )
+        await expect(
+            dialog.locator("[data-part='picture-candidate'] [data-part='cover-image']"),
+        ).toBeVisible()
+
+        limited = false
+        await crop.locator("[data-item='retry-preview']").click()
+        await expect(crop).toHaveAttribute('data-state', 'ready')
+        await expect(crop.locator("[data-part='avatar-crop-frame']")).toBeVisible()
     })
 })

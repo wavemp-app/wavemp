@@ -8,6 +8,7 @@ import {
     maxCollageCovers,
     pictureFailureKey,
     pictureSourceRows,
+    previewExpired,
     providerKey,
     takeOverCropOf,
 } from '../artistPictures'
@@ -232,6 +233,12 @@ describe('pictureFailureKey', () => {
         expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_unavailable)).toBe(
             'artistPictures.errors.unavailable',
         )
+        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_rate_limited)).toBe(
+            'artistPictures.errors.rateLimited',
+        )
+        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_no_picture)).toBe(
+            'artistPictures.errors.noPicture',
+        )
         expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_candidate_not_found)).toBe(
             'artistPictures.errors.candidateExpired',
         )
@@ -239,5 +246,24 @@ describe('pictureFailureKey', () => {
             'artistPictures.errors.processing',
         )
         expect(pictureFailureKey(undefined)).toBe('artistPictures.errors.saveFailed')
+    })
+})
+
+describe('previewExpired', () => {
+    const now = new Date('2026-12-02T10:00:00Z')
+
+    it('is true from the time the signed address names', () => {
+        expect(previewExpired({ previewUrlExpiresAt: new Date('2026-12-02T10:00:01Z') }, now)).toBe(
+            false,
+        )
+        expect(previewExpired({ previewUrlExpiresAt: now }, now)).toBe(true)
+        expect(previewExpired({ previewUrlExpiresAt: new Date('2026-12-02T09:45:00Z') }, now)).toBe(
+            true,
+        )
+    })
+
+    it('is false without a time', () => {
+        expect(previewExpired({ previewUrlExpiresAt: null }, now)).toBe(false)
+        expect(previewExpired({}, now)).toBe(false)
     })
 })

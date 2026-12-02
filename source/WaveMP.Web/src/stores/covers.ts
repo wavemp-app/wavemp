@@ -4,7 +4,6 @@ import { statusOf } from '@/api/problems'
 import { fetchAlbumCover, fetchTrackCover } from '@/library/api'
 import {
     fetchArtistPicture,
-    fetchCandidatePreview,
     fetchOnlineArtistPicture,
     fetchUploadedArtistPicture,
 } from '@/library/artistPictureApi'
@@ -15,8 +14,8 @@ import { fetchAvatar, fetchAvatarPreset } from '@/profiles/avatarApi'
 /**
  * What a picture belongs to: covers of albums, tracks and playlists, avatars of profiles (by the id
  * of the profile), built-in avatars (by their id), the picture an artist shows, its uploaded and
- * its online picture (for the admin, by the id of the artist) and the previews of pictures found
- * online (by artistCandidateId()).
+ * its online picture (for the admin, by the id of the artist). The previews of pictures found
+ * online are no covers: they come from signed addresses (see PictureCandidateList).
  */
 export type CoverKind =
     | 'album'
@@ -27,15 +26,9 @@ export type CoverKind =
     | 'artist'
     | 'artist-uploaded'
     | 'artist-online'
-    | 'artist-candidate'
 
 /** Kinds of the pictures an admin changes in the dialog of an artist picture. */
 export const artistPictureSlotKinds: readonly CoverKind[] = ['artist-uploaded', 'artist-online']
-
-/** The id of the preview of a picture found online for an artist, for the kind artist-candidate. */
-export function artistCandidateId(artistId: string, candidateId: string): string {
-    return `${artistId}/${candidateId}`
-}
 
 /** Covers kept loaded without a component that shows them, the least recently used go first. */
 export const maxCachedCovers = 100
@@ -92,10 +85,6 @@ export const useCoversStore = defineStore('covers', () => {
                 return fetchUploadedArtistPicture(id, size)
             case 'artist-online':
                 return fetchOnlineArtistPicture(id, size)
-            case 'artist-candidate': {
-                const [artistId = '', candidateId = ''] = id.split('/')
-                return fetchCandidatePreview(artistId, candidateId, size)
-            }
             default:
                 return fetchTrackCover(id, size)
         }

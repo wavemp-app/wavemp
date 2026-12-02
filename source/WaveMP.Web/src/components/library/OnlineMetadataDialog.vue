@@ -64,7 +64,15 @@ const emit = defineEmits<{
 const open = defineModel<boolean>('open', { default: false })
 
 type State =
-    'loading' | 'ready' | 'disabled' | 'unavailable' | 'notFound' | 'error' | 'applying' | 'applied'
+    | 'loading'
+    | 'ready'
+    | 'disabled'
+    | 'unavailable'
+    | 'rateLimited'
+    | 'notFound'
+    | 'error'
+    | 'applying'
+    | 'applied'
 
 const { t } = useI18n()
 const format = useFormat()
@@ -233,6 +241,8 @@ async function search(): Promise<void> {
             state.value = 'disabled'
         } else if (code === ProblemCodeObject.LookupUnavailable) {
             state.value = 'unavailable'
+        } else if (code === ProblemCodeObject.LookupRate_limited) {
+            state.value = 'rateLimited'
         } else if (
             code === ProblemCodeObject.TrackNot_found ||
             code === ProblemCodeObject.AlbumNot_found
@@ -267,6 +277,8 @@ function applyFailure(failure: unknown): string {
     switch (problemCodeOf(failure)) {
         case ProblemCodeObject.LookupUnavailable:
             return t('onlineMetadata.errors.coverUnavailable')
+        case ProblemCodeObject.LookupRate_limited:
+            return t('onlineMetadata.errors.coverRateLimited')
         case ProblemCodeObject.LookupCover_not_found:
             return t('onlineMetadata.errors.coverNotFound')
         case ProblemCodeObject.TrackNot_writable:
@@ -377,13 +389,17 @@ onBeforeUnmount(freeCover)
                     {{ t('onlineMetadata.toSettings') }}
                 </BaseLink>
             </template>
-            <template v-else-if="state === 'unavailable' || state === 'error'">
+            <template
+                v-else-if="state === 'unavailable' || state === 'rateLimited' || state === 'error'"
+            >
                 <BaseAlert
                     tone="error"
                     :message="
                         state === 'unavailable'
                             ? t('onlineMetadata.unavailable')
-                            : t('onlineMetadata.searchFailed')
+                            : state === 'rateLimited'
+                              ? t('onlineMetadata.rateLimited')
+                              : t('onlineMetadata.searchFailed')
                     "
                 />
                 <div data-part="view-actions">

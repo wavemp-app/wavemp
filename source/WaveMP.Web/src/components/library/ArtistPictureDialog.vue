@@ -55,8 +55,10 @@ import PictureCandidateList from './PictureCandidateList.vue'
  * square like an avatar and uploaded. Online: only on request, the artist is looked up in
  * MusicBrainz (or the one chosen last time is used), then its pictures on Wikimedia Commons and,
  * with a key, fanart.tv are shown with previews; the chosen picture can be cropped and is taken
- * over only on confirmation. The dialog stays open after a change and shows the new state; emits
- * changed with the artist from the answer, or without one when the page must load it again.
+ * over only on confirmation. A failure of a service tells whether it cannot be reached, limits the
+ * requests for a while (try again later) or has no usable picture; details stay in the server log.
+ * The dialog stays open after a change and shows the new state; emits changed with the artist from
+ * the answer, or without one when the page must load it again.
  */
 const props = defineProps<{
     artist: Artist
@@ -69,9 +71,10 @@ const emit = defineEmits<{
 const open = defineModel<boolean>('open', { default: false })
 
 type Mode = 'upload' | 'online'
-type MatchState = 'idle' | 'loading' | 'ready' | 'disabled' | 'unavailable' | 'error'
-type CandidateState = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
-type PreviewState = 'idle' | 'loading' | 'ready' | 'error'
+type LookupFailure = 'unavailable' | 'rateLimited' | 'error'
+type MatchState = 'idle' | 'loading' | 'ready' | 'disabled' | LookupFailure
+type CandidateState = 'idle' | 'loading' | 'ready' | LookupFailure
+type PreviewState = 'idle' | 'loading' | 'ready' | 'noPicture' | LookupFailure
 
 const { t } = useI18n()
 const covers = useCoversStore()
@@ -104,6 +107,9 @@ const preview = ref<LoadedPicture | null>(null)
 const previewCrop = ref<AvatarCrop>({ x: 0, y: 0, zoom: 1 })
 let lookupGeneration = 0
 let previewGeneration = 0
+let refreshing = false
+// The MusicBrainz artist of the shown candidates (null: the one remembered for the artist).
+let candidatesOf: string | null = null
 
 const artistId = computed(() => props.artist.id ?? '')
 const picture = computed(() => props.artist.picture ?? null)
@@ -131,6 +137,8 @@ const canTakeOver = computed(
         mode.value === 'online' &&
         !!chosenCandidate.value?.id &&
         previewState.value !== 'loading' &&
+        // The service has no usable picture for it any more, so the take-over would fail as well.
+        previewState.value !== 'noPicture' &&
         !busy.value,
 )
 
@@ -296,14 +304,49 @@ function removeOnline(): Promise<boolean> {
     }, t('artistPictures.online.removed'))
 }
 
-function lookupState(failure: unknown): 'disabled' | 'unavailable' | 'error' {
+function lookupState(failure: unknown): 'disabled' | 'noPicture' | LookupFailure {
     switch (problemCodeOf(failure)) {
         case ProblemCodeObject.ArtistPicture_lookup_disabled:
             return 'disabled'
         case ProblemCodeObject.ArtistPicture_lookup_unavailable:
             return 'unavailable'
+        case ProblemCodeObject.ArtistPicture_lookup_rate_limited:
+            return 'rateLimited'
+        case ProblemCodeObject.ArtistPicture_lookup_no_picture:
+            return 'noPicture'
         default:
             return 'error'
+    }
+}
+
+/** The message of a failed lookup of artists (MusicBrainz) or of pictures (the other services). */
+function lookupMessage(state: MatchState | CandidateState, of: 'matches' | 'candidates'): string {
+    if (state === 'unavailable') {
+        return of === 'matches'
+            ? t('artistPictures.online.musicBrainzUnavailable')
+            : t('artistPictures.online.servicesUnavailable')
+    }
+
+    if (state === 'rateLimited') {
+        return of === 'matches'
+            ? t('artistPictures.online.musicBrainzRateLimited')
+            : t('artistPictures.online.servicesRateLimited')
+    }
+
+    return t('artistPictures.online.failed')
+}
+
+/** The note of a crop without its preview. */
+function previewMessage(state: PreviewState): string {
+    switch (state) {
+        case 'unavailable':
+            return t('artistPictures.online.previewUnavailable')
+        case 'rateLimited':
+            return t('artistPictures.online.previewRateLimited')
+        case 'noPicture':
+            return t('artistPictures.online.previewNoPicture')
+        default:
+            return t('artistPictures.online.previewFailed')
     }
 }
 
@@ -336,7 +379,8 @@ async function loadMatches(): Promise<void> {
         }
     } catch (failure) {
         if (current === lookupGeneration) {
-            matchState.value = lookupState(failure)
+            const state = lookupState(failure)
+            matchState.value = state === 'noPicture' ? 'error' : state
         }
     }
 }
@@ -345,6 +389,7 @@ async function loadMatches(): Promise<void> {
 async function loadCandidates(musicBrainzArtistId: string | null): Promise<void> {
     const current = ++lookupGeneration
     previewGeneration++
+    candidatesOf = musicBrainzArtistId
     candidateState.value = 'loading'
     candidates.value = []
     selectedCandidate.value = null
@@ -369,8 +414,31 @@ async function loadCandidates(musicBrainzArtistId: string | null): Promise<void>
             matchState.value = 'disabled'
             candidateState.value = 'idle'
         } else {
-            candidateState.value = state
+            candidateState.value = state === 'noPicture' ? 'error' : state
         }
+    }
+}
+
+/**
+ * The signed addresses of the previews expired while the dialog was open: lists the same pictures
+ * again (the server answers from its cache) for new addresses and keeps the chosen picture.
+ */
+async function refreshCandidates(): Promise<void> {
+    if (refreshing || candidateState.value !== 'ready') {
+        return
+    }
+
+    refreshing = true
+    const current = lookupGeneration
+    try {
+        const page = await listPictureCandidates(artistId.value, candidatesOf)
+        if (current === lookupGeneration && page?.items) {
+            candidates.value = page.items.filter((candidate) => !!candidate.id)
+        }
+    } catch {
+        // The previews keep their placeholders; the lookup itself still works.
+    } finally {
+        refreshing = false
     }
 }
 
@@ -399,7 +467,7 @@ async function loadPreview(candidateId: string | null): Promise<void> {
         }
 
         if (!buffer || buffer.byteLength === 0) {
-            previewState.value = 'error'
+            previewState.value = 'noPicture'
             return
         }
 
@@ -416,7 +484,8 @@ async function loadPreview(candidateId: string | null): Promise<void> {
             return
         }
 
-        previewState.value = 'error'
+        const state = lookupState(failure)
+        previewState.value = state === 'disabled' ? 'error' : state
         if (problemCodeOf(failure) === ProblemCodeObject.ArtistPicture_candidate_not_found) {
             error.value = t('artistPictures.errors.candidateExpired')
         }
@@ -424,6 +493,11 @@ async function loadPreview(candidateId: string | null): Promise<void> {
 }
 
 watch(selectedCandidate, (id) => void loadPreview(id))
+
+/** Loads the preview of the chosen picture again after the service failed. */
+function retryPreview(): void {
+    void loadPreview(selectedCandidate.value)
+}
 
 async function takeOver(): Promise<void> {
     const candidate = chosenCandidate.value
@@ -575,13 +649,13 @@ async function takeOver(): Promise<void> {
                             :label="t('artistPictures.online.searchingArtists')"
                         />
                         <BaseAlert
-                            v-else-if="matchState === 'unavailable' || matchState === 'error'"
-                            tone="error"
-                            :message="
-                                matchState === 'unavailable'
-                                    ? t('artistPictures.online.musicBrainzUnavailable')
-                                    : t('artistPictures.online.failed')
+                            v-else-if="
+                                matchState === 'unavailable' ||
+                                matchState === 'rateLimited' ||
+                                matchState === 'error'
                             "
+                            tone="error"
+                            :message="lookupMessage(matchState, 'matches')"
                         />
                         <BaseAlert
                             v-else-if="matches.length === 0"
@@ -613,14 +687,12 @@ async function takeOver(): Promise<void> {
                         />
                         <BaseAlert
                             v-else-if="
-                                candidateState === 'unavailable' || candidateState === 'error'
+                                candidateState === 'unavailable' ||
+                                candidateState === 'rateLimited' ||
+                                candidateState === 'error'
                             "
                             tone="error"
-                            :message="
-                                candidateState === 'unavailable'
-                                    ? t('artistPictures.online.servicesUnavailable')
-                                    : t('artistPictures.online.failed')
-                            "
+                            :message="lookupMessage(candidateState, 'candidates')"
                         />
                         <BaseAlert
                             v-else-if="candidates.length === 0"
@@ -630,10 +702,10 @@ async function takeOver(): Promise<void> {
                         <template v-else>
                             <PictureCandidateList
                                 v-model="selectedCandidate"
-                                :artist-id="artistId"
                                 :candidates="candidates"
                                 :labelledby="candidatesTitleId"
                                 :disabled="busy"
+                                @expired="refreshCandidates"
                             />
                             <ArtistCredit v-if="chosenCandidate" :credit="chosenCandidate" />
                         </template>
@@ -659,9 +731,19 @@ async function takeOver(): Promise<void> {
                             :picture="preview"
                             :disabled="busy"
                         />
-                        <p v-else data-part="form-note">
-                            {{ t('artistPictures.online.previewFailed') }}
-                        </p>
+                        <template v-else>
+                            <p data-part="form-note" data-item="preview-failure">
+                                {{ previewMessage(previewState) }}
+                            </p>
+                            <div v-if="previewState !== 'noPicture'" data-part="view-actions">
+                                <BaseButton
+                                    data-item="retry-preview"
+                                    :label="t('artistPictures.online.retryPreview')"
+                                    :disabled="busy"
+                                    @click="retryPreview"
+                                />
+                            </div>
+                        </template>
                     </section>
                     <div data-part="view-actions">
                         <BaseButton
@@ -677,6 +759,7 @@ async function takeOver(): Promise<void> {
                                 !showMatches ||
                                 matchState !== 'ready' ||
                                 candidateState === 'unavailable' ||
+                                candidateState === 'rateLimited' ||
                                 candidateState === 'error'
                             "
                             data-item="change-match"
