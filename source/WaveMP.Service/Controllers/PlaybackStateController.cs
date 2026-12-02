@@ -18,8 +18,9 @@ namespace WaveMP.Service.Controllers;
 public sealed class PlaybackStateController(IPlaybackStateService states) : ControllerBase
 {
     /// <summary>
-    /// Returns the saved playback state of the current profile with the songs of its queue. Songs that left the
-    /// library are left out; if the current song is gone, the next entry is current at its beginning. Clients load the
+    /// Returns the saved playback state of the current profile with the songs of its queue and the radio that plays.
+    /// Songs that left the library are left out; if the current song is gone, the next entry is current at its
+    /// beginning; a radio whose genre, mood, artist, album or song is gone is left out. Clients load the
     /// state on start and show it without starting playback; the device tells whether another device saved it.
     /// </summary>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -49,7 +50,8 @@ public sealed class PlaybackStateController(IPlaybackStateService states) : Cont
     /// <response code="400">The request is invalid (code <c>request.invalid</c>), e.g. more than 2000 <c>items</c>
     /// (<c>max_items</c>), a <c>currentIndex</c> outside the queue or a negative <c>positionMilliseconds</c>
     /// (<c>out_of_range</c>), an <c>originalOrder</c> of a shuffled queue that does not name every position once
-    /// (<c>invalid_value</c>) or a missing <c>device</c> (<c>required</c>).</response>
+    /// (<c>invalid_value</c>), a radio other than Personal without <c>radio.seedId</c> or a missing <c>device</c>
+    /// (<c>required</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">Another device saved a state that changed later; it stays (code
     /// <c>playback.state_outdated</c>).</response>
@@ -82,6 +84,9 @@ public sealed class PlaybackStateController(IPlaybackStateService states) : Cont
                 return ValidationProblem();
             case PlaybackStateSaveStatus.InvalidOriginalOrder:
                 ModelState.AddValidationError("originalOrder", ValidationErrorCodeDto.InvalidValue);
+                return ValidationProblem();
+            case PlaybackStateSaveStatus.InvalidRadio:
+                ModelState.AddValidationError("radio.seedId", ValidationErrorCodeDto.Required);
                 return ValidationProblem();
             default:
                 throw new InvalidOperationException($"Unknown status {status}.");

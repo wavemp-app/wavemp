@@ -98,4 +98,15 @@ public enum DeviceCommandTypeDto
     /// Remove all entries except the current one.
     /// </summary>
     ClearQueue,
+
+    /// <summary>
+    /// Start the radio <c>radio</c> in place of the queue, as if the user started it on the device: it chooses the
+    /// songs that follow while it plays. <c>trackIds</c> may name songs that play first (the song of a song radio).
+    /// </summary>
+    StartRadio,
+
+    /// <summary>
+    /// Stop the radio; the current song plays on.
+    /// </summary>
+    StopRadio,
 }

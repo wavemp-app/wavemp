@@ -343,6 +343,85 @@ public class PlaybackStateApiTests
             new { Field = "positionMilliseconds", Code = ValidationErrorCodeDto.OutOfRange });
     }
 
+    [Test]
+    public async Task SaveMyPlaybackState_WithRadio_ReturnsTheRadioWithTheNameOfItsSeed()
+    {
+        using HttpClient client = (await CreateProfileAsync()).Client;
+        Guid seed = Track("Second");
+
+        await SaveAsync(
+            client,
+            WithRadio(State("phone", [seed, Track("Third")], 1), new { kind = "Track", seedId = seed }));
+
+        PlaybackStateDto state = await client.GetJsonAsync<PlaybackStateDto>(Path);
+        state.Radio.Should().NotBeNull();
+        state.Radio!.Station.Kind.Should().Be(RadioStationKindDto.Track);
+        state.Radio.Station.SeedId.Should().Be(seed);
+        state.Radio.Name.Should().Be("Second");
+    }
+
+    [Test]
+    public async Task SaveMyPlaybackState_WithPersonalRadio_ReturnsItWithoutSeedAndName()
+    {
+        using HttpClient client = (await CreateProfileAsync()).Client;
+
+        await SaveAsync(
+            client,
+            WithRadio(State("phone", [Track("First")], 0), new { kind = "Personal", seedId = Track("First") }));
+
+        PlaybackStateDto state = await client.GetJsonAsync<PlaybackStateDto>(Path);
+        state.Radio!.Station.Kind.Should().Be(RadioStationKindDto.Personal);
+        state.Radio.Station.SeedId.Should().BeNull();
+        state.Radio.Name.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SaveMyPlaybackState_ThenWithoutRadio_ReturnsNoRadio()
+    {
+        using HttpClient client = (await CreateProfileAsync()).Client;
+        await SaveAsync(client, WithRadio(State("phone", [Track("First")], 0), new { kind = "Personal" }));
+
+        await SaveAsync(client, State("phone", [Track("First")], 0));
+
+        (await client.GetJsonAsync<PlaybackStateDto>(Path)).Radio.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetMyPlaybackState_RadioOfAnUnknownSeed_LeavesTheRadioOut()
+    {
+        using HttpClient client = (await CreateProfileAsync()).Client;
+
+        await SaveAsync(
+            client,
+            WithRadio(State("phone", [Track("First")], 0), new { kind = "Album", seedId = Guid.NewGuid() }));
+
+        PlaybackStateDto state = await client.GetJsonAsync<PlaybackStateDto>(Path);
+        state.Radio.Should().BeNull();
+        state.Items.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task SaveMyPlaybackState_RadioWithoutSeed_ReturnsRequired()
+    {
+        using HttpClient client = (await CreateProfileAsync()).Client;
+
+        HttpResponseMessage response = await client.PutAsJsonAsync(
+            Path,
+            WithRadio(State("phone", [Track("First")], 0), new { kind = "Genre" }));
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        errors.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Field = "radio.seedId", Code = ValidationErrorCodeDto.Required });
+    }
+
+    private static Dictionary<string, object?> WithRadio(object state, object radio)
+    {
+        Dictionary<string, object?> members = state.GetType().GetProperties()
+            .ToDictionary(property => property.Name, property => property.GetValue(state));
+        members["radio"] = radio;
+        return members;
+    }
+
     private static object State(
         string device,
         IEnumerable<Guid> trackIds,

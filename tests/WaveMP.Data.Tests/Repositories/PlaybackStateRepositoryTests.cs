@@ -41,6 +41,9 @@ public class PlaybackStateRepositoryTests : LibraryDatabaseTests
         state.Repeat = RepeatMode.All;
         state.SourceKind = PlaybackSourceKind.Playlist;
         state.SourceId = source;
+        var genre = Guid.NewGuid();
+        state.RadioKind = PlaybackRadioKind.Genre;
+        state.RadioSeedId = genre;
 
         bool saved = await CreateRepository().SaveAsync(state);
 
@@ -56,6 +59,8 @@ public class PlaybackStateRepositoryTests : LibraryDatabaseTests
         loaded.Repeat.Should().Be(RepeatMode.All);
         loaded.SourceKind.Should().Be(PlaybackSourceKind.Playlist);
         loaded.SourceId.Should().Be(source);
+        loaded.RadioKind.Should().Be(PlaybackRadioKind.Genre);
+        loaded.RadioSeedId.Should().Be(genre);
         loaded.DeviceId.Should().Be("phone");
         loaded.DeviceName.Should().Be("Device phone");
         loaded.ChangedAt.Should().Be(_start);
@@ -70,6 +75,8 @@ public class PlaybackStateRepositoryTests : LibraryDatabaseTests
         PlaybackState newer = NewState(user.Id, "laptop", _start.AddSeconds(10));
         newer.SourceKind = null;
         newer.SourceId = null;
+        newer.RadioKind = null;
+        newer.RadioSeedId = null;
 
         bool saved = await CreateRepository().SaveAsync(newer);
 
@@ -79,6 +86,23 @@ public class PlaybackStateRepositoryTests : LibraryDatabaseTests
         loaded.ChangedAt.Should().Be(_start.AddSeconds(10));
         loaded.SourceKind.Should().BeNull();
         loaded.SourceId.Should().BeNull();
+        loaded.RadioKind.Should().BeNull();
+        loaded.RadioSeedId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SaveAsync_PersonalRadio_SavesItWithoutSeed()
+    {
+        User user = await AddUserAsync();
+        PlaybackState state = NewState(user.Id, "phone", _start);
+        state.RadioKind = PlaybackRadioKind.Personal;
+        state.RadioSeedId = Guid.NewGuid();
+
+        await CreateRepository().SaveAsync(state);
+
+        PlaybackState? loaded = await CreateRepository().FindAsync(user.Id);
+        loaded!.RadioKind.Should().Be(PlaybackRadioKind.Personal);
+        loaded.RadioSeedId.Should().BeNull();
     }
 
     [Test]
@@ -235,6 +259,8 @@ public class PlaybackStateRepositoryTests : LibraryDatabaseTests
             Repeat = RepeatMode.Off,
             SourceKind = PlaybackSourceKind.Album,
             SourceId = Guid.NewGuid(),
+            RadioKind = PlaybackRadioKind.Artist,
+            RadioSeedId = Guid.NewGuid(),
             DeviceId = deviceId,
             DeviceName = "Device " + deviceId,
             ChangedAt = changedAt,

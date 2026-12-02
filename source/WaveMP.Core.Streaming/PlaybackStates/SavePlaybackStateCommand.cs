@@ -18,6 +18,7 @@ namespace WaveMP.Core.Streaming.PlaybackStates;
 /// <param name="DeviceName">Name of the device for other devices.</param>
 /// <param name="ChangedAt">When the state changed on the device; now if <c>null</c>. A time in the future counts as
 /// now.</param>
+/// <param name="Radio">The radio that plays; <c>null</c> while none plays.</param>
 public sealed record SavePlaybackStateCommand(
     IReadOnlyList<PlaybackStateItem> Items,
     int CurrentIndex,
@@ -28,4 +29,5 @@ public sealed record SavePlaybackStateCommand(
     PlaybackSource? Source,
     string DeviceId,
     string DeviceName,
-    DateTimeOffset? ChangedAt);
+    DateTimeOffset? ChangedAt,
+    PlaybackRadio? Radio = null);

@@ -431,6 +431,10 @@ components:
       $ref: './source/WaveMP.Service/openapi.json#/components/schemas/DeviceType'
     PlaybackSource:
       $ref: './source/WaveMP.Service/openapi.json#/components/schemas/PlaybackSource'
+    PlayingRadio:
+      $ref: './source/WaveMP.Service/openapi.json#/components/schemas/PlayingRadio'
+    RadioStation:
+      $ref: './source/WaveMP.Service/openapi.json#/components/schemas/RadioStation'
     RepeatMode:
       $ref: './source/WaveMP.Service/openapi.json#/components/schemas/RepeatMode'
     Track:
@@ -556,6 +560,11 @@ components:
         autoplay:
           type: boolean
           description: Whether similar songs follow when the queue ends.
+        radio:
+          description: The radio the device plays, which chooses the songs that follow; null or missing while none plays. Except for the personal radio it needs its seedId.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/RadioStation'
     LiveQueueInput:
       type: object
       description: The queue of a device as it publishes it.
@@ -630,8 +639,10 @@ components:
         `PlayTracks` (trackIds, optionally startIndex, source and shuffle; replaces the queue, e.g. a song, an
         album or a playlist); `AddToQueue` (trackIds, at the end); `PlayNext` (trackIds, after the current entry);
         `PlayQueueEntry`, `RemoveQueueEntry` (index, expectedQueueVersion); `MoveQueueEntry` (index, toIndex,
-        expectedQueueVersion); `ClearQueue` (expectedQueueVersion; keeps the current entry).
-      enum: [Play, Pause, Stop, Next, Previous, Seek, SetVolume, SetShuffle, SetRepeat, SetCrossfade, SetAutoplay, PlayTracks, AddToQueue, PlayNext, PlayQueueEntry, RemoveQueueEntry, MoveQueueEntry, ClearQueue]
+        expectedQueueVersion); `ClearQueue` (expectedQueueVersion; keeps the current entry); `StartRadio` (radio,
+        optionally trackIds that play first; starts the radio in place of the queue as if the user started it on
+        the device, which then chooses the songs that follow); `StopRadio` (none; the current song plays on).
+      enum: [Play, Pause, Stop, Next, Previous, Seek, SetVolume, SetShuffle, SetRepeat, SetCrossfade, SetAutoplay, PlayTracks, AddToQueue, PlayNext, PlayQueueEntry, RemoveQueueEntry, MoveQueueEntry, ClearQueue, StartRadio, StopRadio]
     DeviceCommand:
       type: object
       description: A command for the active device of the profile. Only the members its type uses are read.
@@ -669,7 +680,7 @@ components:
           type: ['null', array]
           minItems: 1
           maxItems: 2000
-          description: The songs. Songs that are not in the library are left out; if none is left, the command is invalid.
+          description: The songs. Songs that are not in the library are left out; if none is left, the command is invalid (except for StartRadio, which then starts without them).
           items:
             type: string
             format: uuid
@@ -694,6 +705,11 @@ components:
           format: int32
           minimum: 0
           description: The new position of the entry.
+        radio:
+          description: StartRadio, the radio; its genre, mood, artist, album or song must exist (otherwise Invalid with radio.seedId invalid_value).
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/RadioStation'
     CommandStatus:
       type: string
       description: |
@@ -807,7 +823,7 @@ components:
     LivePlayback:
       type: object
       description: The live playback of the profile as the remotes show it.
-      required: [version, queueVersion, activeDeviceId, status, currentIndex, currentTrackId, queueLength, positionMilliseconds, durationMilliseconds, shuffle, repeat, source, volume, muted, crossfade, autoplay, handover]
+      required: [version, queueVersion, activeDeviceId, status, currentIndex, currentTrackId, queueLength, positionMilliseconds, durationMilliseconds, shuffle, repeat, source, volume, muted, crossfade, autoplay, handover, radio]
       properties:
         version:
           type: integer
@@ -860,6 +876,11 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/PlaybackHandover'
+        radio:
+          description: The radio the active device plays, which chooses the songs that follow, with the name of what it starts from; null while none plays. Remotes show it and stop it with StopRadio.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/PlayingRadio'
     PlaybackHandover:
       type: object
       description: Playback moved to another device. The new active device loads GET /api/v1/me/playback-state, which the server wrote with the position of the hand-over.
@@ -874,7 +895,7 @@ components:
     ReceivedCommand:
       type: object
       description: A command for this device, checked by the server. Only the members its type uses are set; the others are null.
-      required: [fromDeviceId, type, version, expectedQueueVersion, positionMilliseconds, volume, muted, enabled, repeat, tracks, startIndex, source, shuffle, index, toIndex]
+      required: [fromDeviceId, type, version, expectedQueueVersion, positionMilliseconds, volume, muted, enabled, repeat, tracks, startIndex, source, shuffle, index, toIndex, radio]
       properties:
         fromDeviceId:
           type: string
@@ -923,6 +944,11 @@ components:
         toIndex:
           type: ['null', integer]
           format: int32
+        radio:
+          description: StartRadio, the radio with the name of what it starts from; tracks are the songs that play first (may be empty).
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/PlayingRadio'
     DeviceReplaced:
       type: object
       description: No members.

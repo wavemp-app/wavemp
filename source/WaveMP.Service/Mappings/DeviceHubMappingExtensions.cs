@@ -45,7 +45,8 @@ public static class DeviceHubMappingExtensions
             ToSource(request.Source),
             request.Shuffle,
             request.Index,
-            request.ToIndex);
+            request.ToIndex,
+            request.Radio?.ToPlaybackRadio());
     }
 
     public static TransferPlaybackCommand ToCommand(this TransferPlaybackDto request)
@@ -101,6 +102,7 @@ public static class DeviceHubMappingExtensions
             Handover = playback.Handover is { } handover
                 ? new PlaybackHandoverDto { FromDeviceId = handover.FromDeviceId, Play = handover.Play }
                 : null,
+            Radio = playback.Radio?.ToDto(),
         };
     }
 
@@ -123,6 +125,7 @@ public static class DeviceHubMappingExtensions
             Shuffle = command.Shuffle,
             Index = command.Index,
             ToIndex = command.ToIndex,
+            Radio = command.Radio?.ToDto(),
         };
     }
 
@@ -234,6 +237,8 @@ public static class DeviceHubMappingExtensions
             DeviceCommandType.RemoveQueueEntry => DeviceCommandTypeDto.RemoveQueueEntry,
             DeviceCommandType.MoveQueueEntry => DeviceCommandTypeDto.MoveQueueEntry,
             DeviceCommandType.ClearQueue => DeviceCommandTypeDto.ClearQueue,
+            DeviceCommandType.StartRadio => DeviceCommandTypeDto.StartRadio,
+            DeviceCommandType.StopRadio => DeviceCommandTypeDto.StopRadio,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown command."),
         };
     }
@@ -260,6 +265,8 @@ public static class DeviceHubMappingExtensions
             DeviceCommandTypeDto.RemoveQueueEntry => DeviceCommandType.RemoveQueueEntry,
             DeviceCommandTypeDto.MoveQueueEntry => DeviceCommandType.MoveQueueEntry,
             DeviceCommandTypeDto.ClearQueue => DeviceCommandType.ClearQueue,
+            DeviceCommandTypeDto.StartRadio => DeviceCommandType.StartRadio,
+            DeviceCommandTypeDto.StopRadio => DeviceCommandType.StopRadio,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown command."),
         };
     }
@@ -319,7 +326,8 @@ public static class DeviceHubMappingExtensions
             playback.Volume,
             playback.Muted,
             playback.Crossfade,
-            playback.Autoplay);
+            playback.Autoplay,
+            playback.Radio?.ToPlaybackRadio());
     }
 
     /// <summary>

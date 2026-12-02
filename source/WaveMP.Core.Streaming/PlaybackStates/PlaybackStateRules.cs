@@ -7,8 +7,8 @@ public static class PlaybackStateRules
 {
     /// <summary>
     /// Checks the positions of a state: the current index lies in the queue (or is -1), and a non-empty order before
-    /// shuffling of a shuffled queue names every position of the queue exactly once. Returns <c>null</c> if the state
-    /// is valid.
+    /// shuffling of a shuffled queue names every position of the queue exactly once, and a radio names its kind and,
+    /// except for the personal radio, its seed. Returns <c>null</c> if the state is valid.
     /// </summary>
     public static PlaybackStateSaveStatus? Validate(SavePlaybackStateCommand command)
     {
@@ -18,9 +18,12 @@ public static class PlaybackStateRules
             return PlaybackStateSaveStatus.InvalidCurrentIndex;
         }
 
-        return command.Shuffle && command.OriginalOrder.Count > 0 && !IsPermutation(command.OriginalOrder, count)
-            ? PlaybackStateSaveStatus.InvalidOriginalOrder
-            : null;
+        if (command.Shuffle && command.OriginalOrder.Count > 0 && !IsPermutation(command.OriginalOrder, count))
+        {
+            return PlaybackStateSaveStatus.InvalidOriginalOrder;
+        }
+
+        return command.Radio is { IsValid: false } ? PlaybackStateSaveStatus.InvalidRadio : null;
     }
 
     /// <summary>

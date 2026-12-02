@@ -1,3 +1,4 @@
+using WaveMP.Core.Streaming.PlaybackStates;
 using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Devices.Playbacks;
@@ -15,6 +16,8 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="Muted">Whether the player is muted.</param>
 /// <param name="Crossfade">Whether songs crossfade.</param>
 /// <param name="Autoplay">Whether similar songs follow when the queue ends.</param>
+/// <param name="Radio">The radio the device plays, which chooses the songs that follow; <c>null</c> while none
+/// plays.</param>
 public sealed record LivePlaybackInput(
     LivePlaybackStatus Status,
     LiveQueueInput? Queue,
@@ -25,4 +28,5 @@ public sealed record LivePlaybackInput(
     double Volume,
     bool Muted,
     bool Crossfade,
-    bool Autoplay);
+    bool Autoplay,
+    PlaybackRadio? Radio = null);

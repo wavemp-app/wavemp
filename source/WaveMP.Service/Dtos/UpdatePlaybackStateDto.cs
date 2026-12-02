@@ -52,6 +52,12 @@ public sealed class UpdatePlaybackStateDto
     public PlaybackSourceDto? Source { get; init; }
 
     /// <summary>
+    /// The radio that plays, which chooses the songs after the queue; missing while none plays. Except for the
+    /// personal radio it needs its <c>seedId</c>.
+    /// </summary>
+    public RadioStationDto? Radio { get; init; }
+
+    /// <summary>
     /// The device that saves the state.
     /// </summary>
     [Required]

@@ -1823,6 +1823,15 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position_milliseconds");
 
+                    b.Property<string>("RadioKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("radio_kind");
+
+                    b.Property<Guid?>("RadioSeedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("radio_seed_id");
+
                     b.Property<string>("Repeat")
                         .IsRequired()
                         .HasMaxLength(32)

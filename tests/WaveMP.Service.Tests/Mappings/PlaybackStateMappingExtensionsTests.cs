@@ -122,6 +122,64 @@ public class PlaybackStateMappingExtensionsTests
         dto.ToEntity().Should().Be(kind);
     }
 
+    [Test]
+    public void RadioKind_EveryValue_MapsToTheDtoOfTheSameNameAndBack()
+    {
+        foreach (PlaybackRadioKind kind in Enum.GetValues<PlaybackRadioKind>())
+        {
+            var seed = Guid.NewGuid();
+            RadioStationDto dto = new PlaybackRadio(kind, seed).ToDto();
+
+            dto.Kind.ToString().Should().Be(kind.ToString());
+            dto.SeedId.Should().Be(seed);
+            dto.ToPlaybackRadio().Should().Be(new PlaybackRadio(kind, seed));
+        }
+
+        Enum.GetNames<RadioStationKindDto>().Should().Equal(Enum.GetNames<PlaybackRadioKind>());
+    }
+
+    [Test]
+    public void ToDto_WithRadio_CarriesTheRadioAndItsName()
+    {
+        var artist = Guid.NewGuid();
+        PlaybackStateView view = new(
+            [],
+            -1,
+            0,
+            false,
+            [],
+            RepeatMode.Off,
+            null,
+            "phone",
+            "Phone",
+            DateTimeOffset.UnixEpoch,
+            new PlayingRadio(new PlaybackRadio(PlaybackRadioKind.Artist, artist), "K.Flay"));
+
+        PlaybackStateDto dto = view.ToDto();
+
+        dto.Radio.Should().BeEquivalentTo(new
+        {
+            Station = new { Kind = RadioStationKindDto.Artist, SeedId = (Guid?)artist },
+            Name = "K.Flay",
+        });
+    }
+
+    [Test]
+    public void ToCommand_WithRadio_CarriesIt()
+    {
+        var mood = Guid.NewGuid();
+        UpdatePlaybackStateDto request = new()
+        {
+            Items = [],
+            CurrentIndex = -1,
+            PositionMilliseconds = 0,
+            Radio = new RadioStationDto { Kind = RadioStationKindDto.Mood, SeedId = mood },
+            Device = new PlaybackDeviceDto { Id = "phone", Name = "Phone" },
+        };
+
+        request.ToCommand().Radio.Should().Be(new PlaybackRadio(PlaybackRadioKind.Mood, mood));
+    }
+
     private static TrackRow Track()
     {
         return new TrackRow(

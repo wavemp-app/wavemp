@@ -22,6 +22,65 @@ public class CommandValidatorTests
     }
 
     [Test]
+    public void Validate_StopRadio_IsValid()
+    {
+        CommandValidator.Validate(new DeviceCommand(Target, DeviceCommandType.StopRadio)).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Validate_StartRadioWithAndWithoutFirstSongs_IsValid()
+    {
+        var radio = new PlaybackRadio(PlaybackRadioKind.Track, Guid.NewGuid());
+
+        CommandValidator.Validate(new DeviceCommand(Target, DeviceCommandType.StartRadio, Radio: radio))
+            .Should().BeEmpty();
+        CommandValidator.Validate(
+                new DeviceCommand(Target, DeviceCommandType.StartRadio, TrackIds: [radio.SeedId!.Value], Radio: radio))
+            .Should().BeEmpty();
+    }
+
+    [Test]
+    public void Validate_StartRadioWithoutRadio_NeedsIt()
+    {
+        CommandValidator.Validate(new DeviceCommand(Target, DeviceCommandType.StartRadio))
+            .Should().ContainSingle().Which.Should().Be(
+                new DeviceValidationError("radio", DeviceValidationCode.Required));
+    }
+
+    [Test]
+    public void Validate_StartRadioWithoutSeed_NeedsTheSeed()
+    {
+        CommandValidator.Validate(new DeviceCommand(
+                Target,
+                DeviceCommandType.StartRadio,
+                Radio: new PlaybackRadio(PlaybackRadioKind.Genre)))
+            .Should().ContainSingle().Which.Should().Be(
+                new DeviceValidationError("radio.seedId", DeviceValidationCode.Required));
+    }
+
+    [Test]
+    public void Validate_StartRadioOfAnUnknownKind_IsInvalid()
+    {
+        CommandValidator.Validate(new DeviceCommand(
+                Target,
+                DeviceCommandType.StartRadio,
+                Radio: new PlaybackRadio((PlaybackRadioKind)99, Guid.NewGuid())))
+            .Should().ContainSingle().Which.Should().Be(
+                new DeviceValidationError("radio.kind", DeviceValidationCode.InvalidValue));
+    }
+
+    [Test]
+    public void Validate_StartRadioWithEmptyFirstSongs_IsInvalid()
+    {
+        CommandValidator.Validate(new DeviceCommand(
+                Target,
+                DeviceCommandType.StartRadio,
+                TrackIds: [],
+                Radio: new PlaybackRadio(PlaybackRadioKind.Personal)))
+            .Should().ContainSingle().Which.Field.Should().Be("trackIds");
+    }
+
+    [Test]
     public void Validate_InvalidTargetAndUndefinedType_ReturnsBothErrors()
     {
         IReadOnlyList<DeviceValidationError> errors =

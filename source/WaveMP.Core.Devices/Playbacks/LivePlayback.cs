@@ -22,7 +22,8 @@ internal sealed record LivePlayback(
     double Volume,
     bool Muted,
     bool Crossfade,
-    bool Autoplay)
+    bool Autoplay,
+    PlayingRadio? Radio = null)
 {
     /// <summary>
     /// The playback of a profile before any device published one: nothing loaded at full volume.
@@ -47,9 +48,14 @@ internal sealed record LivePlayback(
     }
 
     /// <summary>
-    /// The state a device published; the queue stays as it is if the device left it out.
+    /// The state a device published; the queue stays as it is if the device left it out. <paramref name="radio"/> is
+    /// the radio of the input with its name.
     /// </summary>
-    public static LivePlayback From(LivePlaybackInput input, LivePlayback previous, DateTimeOffset now)
+    public static LivePlayback From(
+        LivePlaybackInput input,
+        LivePlayback previous,
+        DateTimeOffset now,
+        PlayingRadio? radio = null)
     {
         LiveQueueInput? queue = input.Queue;
         return new LivePlayback(
@@ -66,7 +72,8 @@ internal sealed record LivePlayback(
             input.Volume,
             input.Muted,
             input.Crossfade,
-            input.Autoplay);
+            input.Autoplay,
+            radio);
     }
 
     /// <summary>
@@ -123,6 +130,7 @@ internal sealed record LivePlayback(
             Muted,
             Crossfade,
             Autoplay,
-            handover);
+            handover,
+            Radio);
     }
 }

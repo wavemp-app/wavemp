@@ -23,6 +23,9 @@ internal sealed class PlaybackStateConfiguration : IEntityTypeConfiguration<Play
         builder.Property(state => state.SourceKind)
             .HasConversion<string>()
             .HasMaxLength(LibraryColumns.EnumMaxLength);
+        builder.Property(state => state.RadioKind)
+            .HasConversion<string>()
+            .HasMaxLength(LibraryColumns.EnumMaxLength);
         builder.Property(state => state.DeviceId).HasMaxLength(PlaybackState.DeviceIdMaxLength);
         builder.Property(state => state.DeviceName).HasMaxLength(PlaybackState.DeviceNameMaxLength);
 

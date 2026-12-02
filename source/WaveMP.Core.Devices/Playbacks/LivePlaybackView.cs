@@ -26,6 +26,7 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="Crossfade">Whether songs crossfade.</param>
 /// <param name="Autoplay">Whether similar songs follow when the queue ends.</param>
 /// <param name="Handover">Set when this change moved playback to another device.</param>
+/// <param name="Radio">The radio the active device plays; <c>null</c> while none plays.</param>
 public sealed record LivePlaybackView(
     long Version,
     long QueueVersion,
@@ -43,4 +44,5 @@ public sealed record LivePlaybackView(
     bool Muted,
     bool Crossfade,
     bool Autoplay,
-    PlaybackHandover? Handover);
+    PlaybackHandover? Handover,
+    PlayingRadio? Radio = null);

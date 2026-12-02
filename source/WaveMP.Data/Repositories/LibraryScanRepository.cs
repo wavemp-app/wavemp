@@ -717,6 +717,18 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
             """,
             cancellationToken);
 
+        // So does a radio of such an album.
+        string albumRadioKind = nameof(PlaybackRadioKind.Album);
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE playback_states
+            SET radio_seed_id = successor.main_successor_id
+            FROM unnest({orphanIds}, {mainSuccessorIds}) AS successor(album_id, main_successor_id)
+            WHERE playback_states.radio_kind = {albumRadioKind}
+                AND playback_states.radio_seed_id = successor.album_id
+            """,
+            cancellationToken);
+
         if (plan.PassedOnMoves.Count > 0)
         {
             Guid[] fromAlbumIds = [.. plan.PassedOnMoves.Select(move => move.FromAlbumId)];
@@ -850,6 +862,18 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
             SET source_id = successor.main_successor_id
             FROM unnest({orphanIds}, {mainSuccessorIds}) AS successor(artist_id, main_successor_id)
             WHERE playback_states.source_kind = {artistKind} AND playback_states.source_id = successor.artist_id
+            """,
+            cancellationToken);
+
+        // So does a radio of such an artist.
+        string artistRadioKind = nameof(PlaybackRadioKind.Artist);
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE playback_states
+            SET radio_seed_id = successor.main_successor_id
+            FROM unnest({orphanIds}, {mainSuccessorIds}) AS successor(artist_id, main_successor_id)
+            WHERE playback_states.radio_kind = {artistRadioKind}
+                AND playback_states.radio_seed_id = successor.artist_id
             """,
             cancellationToken);
 

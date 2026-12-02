@@ -182,7 +182,11 @@ internal sealed class DeviceCoordinator(
                 }
 
                 DateTimeOffset now = timeProvider.GetUtcNow();
-                var playback = LivePlayback.From(command.Playback, session.Playback, now);
+                PlayingRadio? radio = await RadioOfAsync(
+                    command.Playback.Radio,
+                    session.Playback.Radio,
+                    cancellationToken);
+                var playback = LivePlayback.From(command.Playback, session.Playback, now, radio);
                 bool queueChanged = !playback.HasSameQueueAs(session.Playback);
                 session.ActiveDeviceId = device.Id;
                 session.Playback = playback;
@@ -235,6 +239,22 @@ internal sealed class DeviceCoordinator(
             }
 
             startIndex = command.Type == DeviceCommandType.PlayTracks ? start : null;
+        }
+
+        PlayingRadio? startedRadio = null;
+        if (command.Type == DeviceCommandType.StartRadio)
+        {
+            startedRadio = await ResolveRadioAsync(command.Radio!, cancellationToken);
+            if (startedRadio is null)
+            {
+                return CommandResult.Invalid(
+                    [new DeviceValidationError("radio.seedId", DeviceValidationCode.InvalidValue)]);
+            }
+
+            // The songs that play first are optional: those that left the library are left out.
+            tracks = command.TrackIds is { } first
+                ? (await LoadTracksAsync(connection.UserId, first, 0, cancellationToken)).Tracks
+                : [];
         }
 
         return await WithExistingSessionAsync(
@@ -302,7 +322,8 @@ internal sealed class DeviceCoordinator(
                     command.Type == DeviceCommandType.PlayTracks ? command.Source : null,
                     command.Type == DeviceCommandType.PlayTracks ? command.Shuffle : null,
                     command.Index,
-                    command.ToIndex);
+                    command.ToIndex,
+                    startedRadio);
                 await notifier.CommandReceivedAsync(target.ConnectionId, received, cancellationToken);
                 await TouchIfDueAsync(session, caller, timeProvider.GetUtcNow(), cancellationToken);
                 return Accepted(session);
@@ -811,7 +832,8 @@ internal sealed class DeviceCoordinator(
                     playback.Source,
                     target.Id,
                     target.Name,
-                    now),
+                    now,
+                    playback.Radio?.Station),
                 cancellationToken);
         if (status != PlaybackStateSaveStatus.Saved)
         {
@@ -820,6 +842,36 @@ internal sealed class DeviceCoordinator(
                 userId,
                 status);
         }
+    }
+
+    /// <summary>
+    /// The radio of a publication with its name: the known one while the radio stays the same, otherwise resolved from
+    /// the library. A radio whose seed is gone keeps playing on its device and has no name.
+    /// </summary>
+    private async Task<PlayingRadio?> RadioOfAsync(
+        PlaybackRadio? published,
+        PlayingRadio? previous,
+        CancellationToken cancellationToken)
+    {
+        if (published is null)
+        {
+            return null;
+        }
+
+        PlaybackRadio station = published.Normalized();
+        if (previous is not null && previous.Station == station)
+        {
+            return previous;
+        }
+
+        return await ResolveRadioAsync(station, cancellationToken) ?? new PlayingRadio(station, null);
+    }
+
+    private async Task<PlayingRadio?> ResolveRadioAsync(PlaybackRadio radio, CancellationToken cancellationToken)
+    {
+        await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IPlaybackStateService>()
+            .ResolveRadioAsync(radio, cancellationToken);
     }
 
     private async Task<(IReadOnlyList<TrackRow> Tracks, int StartIndex)> LoadTracksAsync(

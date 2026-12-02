@@ -14,6 +14,12 @@ public interface IRadioRepository
     Task<bool> ExistsAsync(RadioSeedType type, Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The name of the genre, mood or artist, or the title of the album or track, as shown; <c>null</c> if it does not
+    /// exist.
+    /// </summary>
+    Task<string?> FindNameAsync(RadioSeedType type, Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The newest plays of the user, at most <paramref name="limit"/>, the newest first.
     /// </summary>
     Task<IReadOnlyList<RadioPlayRow>> ListPlaysAsync(

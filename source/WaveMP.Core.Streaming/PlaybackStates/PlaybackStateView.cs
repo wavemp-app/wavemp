@@ -17,6 +17,7 @@ namespace WaveMP.Core.Streaming.PlaybackStates;
 /// <param name="DeviceId">Id of the device that changed the state last.</param>
 /// <param name="DeviceName">Name of that device.</param>
 /// <param name="ChangedAt">When the state changed on that device.</param>
+/// <param name="Radio">The radio that plays; <c>null</c> while none plays and when its seed left the library.</param>
 public sealed record PlaybackStateView(
     IReadOnlyList<PlaybackStateEntry> Items,
     int CurrentIndex,
@@ -27,4 +28,5 @@ public sealed record PlaybackStateView(
     PlaybackSource? Source,
     string DeviceId,
     string DeviceName,
-    DateTimeOffset ChangedAt);
+    DateTimeOffset ChangedAt,
+    PlayingRadio? Radio = null);

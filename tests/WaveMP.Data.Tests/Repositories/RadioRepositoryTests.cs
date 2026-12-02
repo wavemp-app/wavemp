@@ -29,6 +29,22 @@ public class RadioRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task FindNameAsync_EverySeedType_ReturnsTheNameOfExistingRows()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        IRadioRepository repository = CreateRepository();
+
+        (await repository.FindNameAsync(RadioSeedType.Artist, library.Alpha.Id)).Should().Be(library.Alpha.Name);
+        (await repository.FindNameAsync(RadioSeedType.Album, library.FirstAlbum.Id))
+            .Should().Be(library.FirstAlbum.Title);
+        (await repository.FindNameAsync(RadioSeedType.Track, library.Ballad.Id)).Should().Be(library.Ballad.Title);
+        (await repository.FindNameAsync(RadioSeedType.Genre, library.Opening.GenreId!.Value))
+            .Should().NotBeNullOrEmpty();
+        (await repository.FindNameAsync(RadioSeedType.Artist, library.Ballad.Id)).Should().BeNull();
+        (await repository.FindNameAsync(RadioSeedType.Mood, Guid.NewGuid())).Should().BeNull();
+    }
+
+    [Test]
     public async Task ListPlaysAsync_PlaysOfSeveralUsers_ReturnsTheNewestOfTheUser()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();

@@ -15,7 +15,7 @@ namespace WaveMP.Core.Devices.Commands;
 /// <param name="Muted"><see cref="DeviceCommandType.SetVolume"/>: mutes or unmutes; <c>null</c> keeps it.</param>
 /// <param name="Enabled">Commands that turn something on or off.</param>
 /// <param name="Repeat"><see cref="DeviceCommandType.SetRepeat"/>: the repeat mode.</param>
-/// <param name="TrackIds">Commands that play or queue songs: the songs, at most
+/// <param name="TrackIds">Commands that play or queue songs, and the songs a radio plays first: the songs, at most
 /// <see cref="Validations.DeviceLimits.MaxTrackIds"/>.</param>
 /// <param name="StartIndex"><see cref="DeviceCommandType.PlayTracks"/>: the position in
 /// <paramref name="TrackIds"/> to start at; 0 if missing.</param>
@@ -24,6 +24,7 @@ namespace WaveMP.Core.Devices.Commands;
 /// shuffle mode of the player.</param>
 /// <param name="Index">Commands on entries of the queue: the position of the entry.</param>
 /// <param name="ToIndex"><see cref="DeviceCommandType.MoveQueueEntry"/>: the new position of the entry.</param>
+/// <param name="Radio"><see cref="DeviceCommandType.StartRadio"/>: the radio.</param>
 public sealed record DeviceCommand(
     string TargetDeviceId,
     DeviceCommandType Type,
@@ -38,4 +39,5 @@ public sealed record DeviceCommand(
     PlaybackSource? Source = null,
     bool? Shuffle = null,
     int? Index = null,
-    int? ToIndex = null);
+    int? ToIndex = null,
+    PlaybackRadio? Radio = null);

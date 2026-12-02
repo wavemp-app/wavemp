@@ -7,6 +7,7 @@ namespace WaveMP.Core.Streaming.PlaybackStates;
 internal sealed class PlaybackStateService(
     IPlaybackStateRepository states,
     ITrackRepository tracks,
+    IRadioRepository radios,
     TimeProvider timeProvider) : IPlaybackStateService
 {
     public async Task<PlaybackStateView?> GetAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -31,6 +32,9 @@ internal sealed class PlaybackStateService(
         HashSet<int> autoplay = [.. remaining.AutoplayPositions];
         List<PlaybackStateEntry> items = [.. remaining.Positions.Select(
             (position, index) => new PlaybackStateEntry(byId[state.TrackIds[position]], autoplay.Contains(index)))];
+        PlayingRadio? radio = state.RadioKind is { } radioKind
+            ? await ResolveRadioAsync(new PlaybackRadio(radioKind, state.RadioSeedId), cancellationToken)
+            : null;
         return new PlaybackStateView(
             items,
             remaining.CurrentIndex,
@@ -41,7 +45,8 @@ internal sealed class PlaybackStateService(
             state.SourceKind is { } kind && state.SourceId is { } id ? new PlaybackSource(kind, id) : null,
             state.DeviceId,
             state.DeviceName,
-            state.ChangedAt);
+            state.ChangedAt,
+            radio);
     }
 
     public async Task<PlaybackStateSaveStatus> SaveAsync(
@@ -55,6 +60,7 @@ internal sealed class PlaybackStateService(
         }
 
         DateTimeOffset now = timeProvider.GetUtcNow();
+        PlaybackRadio? radio = command.Radio?.Normalized();
         DateTimeOffset changedAt = command.ChangedAt?.ToUniversalTime() is { } reported && reported < now
             ? reported
             : now;
@@ -73,6 +79,8 @@ internal sealed class PlaybackStateService(
             Repeat = command.Repeat,
             SourceKind = command.Source?.Kind,
             SourceId = command.Source?.Id,
+            RadioKind = radio?.Kind,
+            RadioSeedId = radio?.SeedId,
             DeviceId = command.DeviceId,
             DeviceName = command.DeviceName,
             ChangedAt = TruncateToMicroseconds(changedAt),
@@ -86,6 +94,25 @@ internal sealed class PlaybackStateService(
     public Task<bool> ClearAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return states.DeleteAsync(userId, cancellationToken);
+    }
+
+    public async Task<PlayingRadio?> ResolveRadioAsync(
+        PlaybackRadio radio,
+        CancellationToken cancellationToken = default)
+    {
+        PlaybackRadio station = radio.Normalized();
+        if (!station.IsValid)
+        {
+            return null;
+        }
+
+        if (station.SeedType is not { } type)
+        {
+            return new PlayingRadio(station, null);
+        }
+
+        string? name = await radios.FindNameAsync(type, station.SeedId!.Value, cancellationToken);
+        return name is null ? null : new PlayingRadio(station, name);
     }
 
     /// <summary>

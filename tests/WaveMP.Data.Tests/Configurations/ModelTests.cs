@@ -362,6 +362,7 @@ public class ModelTests
 
     [TestCase(nameof(PlaybackState.Repeat))]
     [TestCase(nameof(PlaybackState.SourceKind))]
+    [TestCase(nameof(PlaybackState.RadioKind))]
     public void PlaybackState_Enums_AreStoredAsNames(string property)
     {
         IProperty column = GetEntity(typeof(PlaybackState)).FindProperty(property)!;

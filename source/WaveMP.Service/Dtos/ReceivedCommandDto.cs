@@ -78,4 +78,9 @@ public sealed class ReceivedCommandDto
     /// <c>MoveQueueEntry</c>: the new position of the entry.
     /// </summary>
     public required int? ToIndex { get; init; }
+
+    /// <summary>
+    /// <c>StartRadio</c>: the radio with the name of what it starts from.
+    /// </summary>
+    public required PlayingRadioDto? Radio { get; init; }
 }

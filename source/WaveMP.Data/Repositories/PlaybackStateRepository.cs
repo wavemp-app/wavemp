@@ -19,6 +19,8 @@ internal sealed class PlaybackStateRepository(WaveMpDbContext dbContext) : IPlay
         int[] originalOrder = [.. state.OriginalOrder];
         string repeat = state.Repeat.ToString();
         string? sourceKind = state.SourceKind?.ToString();
+        string? radioKind = state.RadioKind?.ToString();
+        Guid? radioSeedId = state.RadioKind is null or PlaybackRadioKind.Personal ? null : state.RadioSeedId;
         DateTimeOffset changedAt = state.ChangedAt.ToUniversalTime();
         return dbContext.InUserTransactionAsync(
             state.UserId,
@@ -29,16 +31,18 @@ internal sealed class PlaybackStateRepository(WaveMpDbContext dbContext) : IPlay
                 int saved = await dbContext.Database.ExecuteSqlAsync(
                     $"""
                     INSERT INTO playback_states (user_id, track_ids, autoplay_positions, current_index,
-                        position_milliseconds, shuffle, original_order, repeat, source_kind, source_id, device_id,
-                        device_name, changed_at)
+                        position_milliseconds, shuffle, original_order, repeat, source_kind, source_id, radio_kind,
+                        radio_seed_id, device_id, device_name, changed_at)
                     VALUES ({state.UserId}, {trackIds}, {autoplayPositions}, {state.CurrentIndex},
                         {state.PositionMilliseconds}, {state.Shuffle}, {originalOrder}, {repeat}, {sourceKind},
-                        {state.SourceId}, {state.DeviceId}, {state.DeviceName}, {changedAt})
+                        {state.SourceId}, {radioKind}, {radioSeedId}, {state.DeviceId}, {state.DeviceName},
+                        {changedAt})
                     ON CONFLICT (user_id) DO UPDATE
                     SET track_ids = EXCLUDED.track_ids, autoplay_positions = EXCLUDED.autoplay_positions,
                         current_index = EXCLUDED.current_index, position_milliseconds = EXCLUDED.position_milliseconds,
                         shuffle = EXCLUDED.shuffle, original_order = EXCLUDED.original_order,
                         repeat = EXCLUDED.repeat, source_kind = EXCLUDED.source_kind, source_id = EXCLUDED.source_id,
+                        radio_kind = EXCLUDED.radio_kind, radio_seed_id = EXCLUDED.radio_seed_id,
                         device_id = EXCLUDED.device_id, device_name = EXCLUDED.device_name,
                         changed_at = EXCLUDED.changed_at
                     WHERE playback_states.changed_at <= EXCLUDED.changed_at

@@ -60,7 +60,27 @@ public static class PlaybackValidator
             errors.Add(new DeviceValidationError(Prefix + "volume", DeviceValidationCode.OutOfRange, 0, 1));
         }
 
+        if (playback.Radio is { } radio)
+        {
+            ValidateRadio(radio, Prefix + "radio.", errors);
+        }
+
         return errors;
+    }
+
+    /// <summary>
+    /// Adds the rejected fields of a radio: a known kind and, except for the personal radio, its seed.
+    /// </summary>
+    public static void ValidateRadio(PlaybackRadio radio, string prefix, List<DeviceValidationError> errors)
+    {
+        if (!Enum.IsDefined(radio.Kind))
+        {
+            errors.Add(new DeviceValidationError(prefix + "kind", DeviceValidationCode.InvalidValue));
+        }
+        else if (!radio.IsValid)
+        {
+            errors.Add(new DeviceValidationError(prefix + "seedId", DeviceValidationCode.Required));
+        }
     }
 
     /// <summary>

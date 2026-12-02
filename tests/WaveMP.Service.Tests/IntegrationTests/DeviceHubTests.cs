@@ -496,6 +496,97 @@ public class DeviceHubTests
     }
 
     [Test]
+    public async Task SendCommand_StartRadio_PassesTheRadioWithItsNameOnAndTheRemotesSeeIt()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await using DeviceHubClient remote = await ConnectAsync(profile);
+        await speaker.RegisterAsync("speaker", remoteControl: true);
+        await remote.RegisterAsync("remote");
+        await speaker.PublishAsync(Playback(), claim: true);
+        RadioStationDto station = new() { Kind = RadioStationKindDto.Track, SeedId = _first.Id };
+
+        CommandResultDto result = await remote.SendAsync(new DeviceCommandDto
+        {
+            TargetDeviceId = "speaker",
+            Type = DeviceCommandTypeDto.StartRadio,
+            TrackIds = [_first.Id],
+            Radio = station,
+        });
+
+        result.Status.Should().Be(CommandStatusDto.Accepted);
+        ReceivedCommandDto received = await speaker.NextAsync<ReceivedCommandDto>(DeviceHubClient.CommandReceived);
+        received.Type.Should().Be(DeviceCommandTypeDto.StartRadio);
+        received.Radio.Should().BeEquivalentTo(new
+        {
+            Station = new { Kind = RadioStationKindDto.Track, SeedId = (Guid?)_first.Id },
+            Name = "First Hub Song",
+        });
+        received.Tracks!.Select(track => track.Id).Should().Equal(_first.Id);
+
+        // The device starts the radio and publishes it; the remote shows it with its name.
+        LivePlaybackInputDto playing = Playback(LivePlaybackStatusDto.Playing, [_first.Id], 0);
+        PublishResultDto published = await speaker.PublishAsync(
+            new LivePlaybackInputDto
+            {
+                Status = playing.Status,
+                Queue = playing.Queue,
+                CurrentIndex = playing.CurrentIndex,
+                PositionMilliseconds = playing.PositionMilliseconds,
+                DurationMilliseconds = playing.DurationMilliseconds,
+                Repeat = playing.Repeat,
+                Volume = playing.Volume,
+                Muted = playing.Muted,
+                Crossfade = playing.Crossfade,
+                Autoplay = playing.Autoplay,
+                Radio = station,
+            });
+        published.Status.Should().Be(PublishStatusDto.Accepted);
+        LivePlaybackDto live = await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == published.Version);
+        live.Radio!.Name.Should().Be("First Hub Song");
+
+        CommandResultDto stopped = await remote.SendAsync(Command("speaker", DeviceCommandTypeDto.StopRadio));
+        stopped.Status.Should().Be(CommandStatusDto.Accepted);
+        (await speaker.NextAsync<ReceivedCommandDto>(DeviceHubClient.CommandReceived)).Type
+            .Should().Be(DeviceCommandTypeDto.StopRadio);
+
+        // A hand-over saves the radio with the playback state.
+        CommandResultDto handedOver = await remote.TransferAsync("remote", play: false);
+        handedOver.Status.Should().Be(CommandStatusDto.Accepted);
+        PlaybackStateDto state = await profile.Client.GetJsonAsync<PlaybackStateDto>("/api/v1/me/playback-state");
+        state.Radio.Should().BeEquivalentTo(new
+        {
+            Station = new { Kind = RadioStationKindDto.Track, SeedId = (Guid?)_first.Id },
+            Name = "First Hub Song",
+        });
+    }
+
+    [Test]
+    public async Task SendCommand_StartRadioOfAnUnknownSeed_IsInvalid()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await using DeviceHubClient remote = await ConnectAsync(profile);
+        await speaker.RegisterAsync("speaker", remoteControl: true);
+        await remote.RegisterAsync("remote");
+        await speaker.PublishAsync(Playback(), claim: true);
+
+        CommandResultDto result = await remote.SendAsync(new DeviceCommandDto
+        {
+            TargetDeviceId = "speaker",
+            Type = DeviceCommandTypeDto.StartRadio,
+            Radio = new RadioStationDto { Kind = RadioStationKindDto.Genre, SeedId = Guid.NewGuid() },
+        });
+
+        result.Status.Should().Be(CommandStatusDto.Invalid);
+        result.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Field = "radio.seedId", Code = ValidationErrorCodeDto.InvalidValue });
+        speaker.HasMessage(DeviceHubClient.CommandReceived).Should().BeFalse();
+    }
+
+    [Test]
     public async Task TransferPlayback_Always_SavesThePlaybackStateAtTheCurrentPosition()
     {
         Profile profile = await CreateProfileAsync();

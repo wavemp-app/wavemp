@@ -27,4 +27,10 @@ public interface IPlaybackStateService
     /// saves its state again. Returns <c>false</c> if no state was saved.
     /// </summary>
     Task<bool> ClearAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The radio with the name of what it starts from, as players show it; <c>null</c> if its genre, mood, artist,
+    /// album or track does not exist (any more). The personal radio has no name.
+    /// </summary>
+    Task<PlayingRadio?> ResolveRadioAsync(PlaybackRadio radio, CancellationToken cancellationToken = default);
 }

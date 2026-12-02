@@ -34,6 +34,8 @@ internal sealed class DeviceTestContext : IDisposable
         States = Substitute.For<IPlaybackStateService>();
         States.SaveAsync(Arg.Any<Guid>(), Arg.Any<SavePlaybackStateCommand>(), Arg.Any<CancellationToken>())
             .Returns(PlaybackStateSaveStatus.Saved);
+        States.ResolveRadioAsync(Arg.Any<PlaybackRadio>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(Resolve(call.Arg<PlaybackRadio>())));
 
         ServiceCollection services = new();
         services.AddScoped<IDeviceRepository>(_ => Repository);
@@ -57,6 +59,11 @@ internal sealed class DeviceTestContext : IDisposable
     public ITrackRepository Tracks { get; }
 
     public IPlaybackStateService States { get; }
+
+    /// <summary>
+    /// The names of the genres, moods, artists, albums and songs radios start from, by their id.
+    /// </summary>
+    public Dictionary<Guid, string> RadioSeeds { get; } = [];
 
     public DeviceCoordinator Coordinator { get; }
 
@@ -154,6 +161,19 @@ internal sealed class DeviceTestContext : IDisposable
             false,
             false,
             false);
+    }
+
+    private PlayingRadio? Resolve(PlaybackRadio radio)
+    {
+        PlaybackRadio station = radio.Normalized();
+        if (station.Kind == PlaybackRadioKind.Personal)
+        {
+            return new PlayingRadio(station, null);
+        }
+
+        return station.SeedId is { } seed && RadioSeeds.TryGetValue(seed, out string? name)
+            ? new PlayingRadio(station, name)
+            : null;
     }
 
     public void Dispose()

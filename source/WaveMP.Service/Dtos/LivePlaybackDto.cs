@@ -82,4 +82,9 @@ public sealed class LivePlaybackDto
     /// Set when this change moved playback to another device; null otherwise.
     /// </summary>
     public required PlaybackHandoverDto? Handover { get; init; }
+
+    /// <summary>
+    /// The radio the active device plays, which chooses the songs that follow; null while none plays.
+    /// </summary>
+    public required PlayingRadioDto? Radio { get; init; }
 }

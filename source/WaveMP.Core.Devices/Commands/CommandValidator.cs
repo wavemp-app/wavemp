@@ -74,8 +74,11 @@ public static class CommandValidator
             case DeviceCommandType.ClearQueue:
                 Require(command.ExpectedQueueVersion is not null, "expectedQueueVersion", errors);
                 break;
+            case DeviceCommandType.StartRadio:
+                ValidateStartRadio(command, errors);
+                break;
             default:
-                // Play, Pause, Stop, Next and Previous have no members.
+                // Play, Pause, Stop, Next, Previous and StopRadio have no members.
                 break;
         }
 
@@ -88,6 +91,23 @@ public static class CommandValidator
     public static bool UsesTracks(DeviceCommandType type)
     {
         return type is DeviceCommandType.PlayTracks or DeviceCommandType.AddToQueue or DeviceCommandType.PlayNext;
+    }
+
+    private static void ValidateStartRadio(DeviceCommand command, List<DeviceValidationError> errors)
+    {
+        if (command.Radio is not { } radio)
+        {
+            errors.Add(new DeviceValidationError("radio", DeviceValidationCode.Required));
+        }
+        else
+        {
+            PlaybackValidator.ValidateRadio(radio, "radio.", errors);
+        }
+
+        if (command.TrackIds is not null)
+        {
+            ValidateTrackIds(command.TrackIds, errors);
+        }
     }
 
     /// <summary>

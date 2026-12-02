@@ -10233,7 +10233,7 @@
         "tags": [
           "PlaybackState"
         ],
-        "summary": "Returns the saved playback state of the current profile with the songs of its queue. Songs that left the library are left out; if the current song is gone, the next entry is current at its beginning. Clients load the state on start and show it without starting playback; the device tells whether another device saved it.",
+        "summary": "Returns the saved playback state of the current profile with the songs of its queue and the radio that plays. Songs that left the library are left out; if the current song is gone, the next entry is current at its beginning; a radio whose genre, mood, artist, album or song is gone is left out. Clients load the state on start and show it without starting playback; the device tells whether another device saved it.",
         "operationId": "GetMyPlaybackState",
         "responses": {
           "401": {
@@ -10310,7 +10310,7 @@
             "description": "The state is saved."
           },
           "400": {
-            "description": "The request is invalid (code `request.invalid`), e.g. more than 2000 `items` (`max_items`), a `currentIndex` outside the queue or a negative `positionMilliseconds` (`out_of_range`), an `originalOrder` of a shuffled queue that does not name every position once (`invalid_value`) or a missing `device` (`required`).",
+            "description": "The request is invalid (code `request.invalid`), e.g. more than 2000 `items` (`max_items`), a `currentIndex` outside the queue or a negative `positionMilliseconds` (`out_of_range`), an `originalOrder` of a shuffled queue that does not name every position once (`invalid_value`), a radio other than Personal without `radio.seedId` or a missing `device` (`required`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25618,6 +25618,17 @@
               }
             ]
           },
+          "radio": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The radio that plays, which chooses the songs after the queue; null while none plays and when its genre, mood, artist, album or song left the library. Players start it again with the queue.",
+                "$ref": "#/components/schemas/PlayingRadio"
+              }
+            ]
+          },
           "device": {
             "description": "The device that changed the state last.",
             "$ref": "#/components/schemas/PlaybackDevice"
@@ -25628,7 +25639,7 @@
             "format": "date-time"
           }
         },
-        "description": "Where the current profile stopped listening: the queue, its current entry and position, shuffle and repeat, where the list came from and the device that changed it last. Entries of songs that left the library are left out."
+        "description": "Where the current profile stopped listening: the queue, its current entry and position, shuffle and repeat, where the list came from, the radio that plays and the device that changed it last. Entries of songs that left the library are left out."
       },
       "PlaybackStateItem": {
         "required": [
@@ -25723,6 +25734,26 @@
           }
         },
         "description": "One page of a collection."
+      },
+      "PlayingRadio": {
+        "required": [
+          "station",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "station": {
+            "$ref": "#/components/schemas/RadioStation"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the genre, mood or artist, or the title of the album or song, as shown; null for the personal radio and for a radio whose genre, mood, artist, album or song left the library."
+          }
+        },
+        "description": "A radio that plays in a player: the radio and the name of what it starts from."
       },
       "Playlist": {
         "required": [
@@ -30377,6 +30408,17 @@
               {
                 "description": "What the list was started from; missing for a list of single songs.",
                 "$ref": "#/components/schemas/PlaybackSource"
+              }
+            ]
+          },
+          "radio": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The radio that plays, which chooses the songs after the queue; missing while none plays. Except for the personal radio it needs its `seedId`.",
+                "$ref": "#/components/schemas/RadioStation"
               }
             ]
           },

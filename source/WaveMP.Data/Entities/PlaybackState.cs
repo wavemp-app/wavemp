@@ -2,10 +2,10 @@ namespace WaveMP.Data.Entities;
 
 /// <summary>
 /// Where a user stopped listening, one row per user: the queue, its current entry and position, shuffle and repeat,
-/// where the list came from and the device that changed it last. The players save it while they play, so the user
-/// continues on another device or after a reload. The tracks are kept by their ids only; tracks that left the library
-/// are skipped when the state is read, while a track a rescan finds at a new place keeps its id and stays in the
-/// queue. The state disappears with its user.
+/// where the list came from, the radio that plays and the device that changed it last. The players save it while
+/// they play, so the user continues on another device or after a reload. The tracks are kept by their ids only; tracks
+/// that left the library are skipped when the state is read, while a track a rescan finds at a new place keeps its id
+/// and stays in the queue. The state disappears with its user.
 /// </summary>
 public class PlaybackState
 {
@@ -69,6 +69,19 @@ public class PlaybackState
     /// artist whose songs moved to others, it points to the one that got most of them.
     /// </summary>
     public Guid? SourceId { get; set; }
+
+    /// <summary>
+    /// The radio that plays; <c>null</c> while none plays. The player goes on choosing its songs after a reload or on
+    /// another device. Stored as its name.
+    /// </summary>
+    public PlaybackRadioKind? RadioKind { get; set; }
+
+    /// <summary>
+    /// Id of the genre, mood, artist, album or track the radio of <see cref="RadioKind"/> starts from; <c>null</c> for
+    /// the personal radio. When a scan removes an album or artist whose songs moved to others, it points to the one
+    /// that got most of them.
+    /// </summary>
+    public Guid? RadioSeedId { get; set; }
 
     /// <summary>
     /// Id the device chose for itself, so it recognizes its own state.

@@ -16,6 +16,7 @@ public class PlaybackStateServiceTests
 
     private IPlaybackStateRepository _states = null!;
     private ITrackRepository _tracks = null!;
+    private IRadioRepository _radios = null!;
     private PlaybackStateService _service = null!;
     private PlaybackState? _saved;
 
@@ -26,9 +27,10 @@ public class PlaybackStateServiceTests
         _states = Substitute.For<IPlaybackStateRepository>();
         _states.SaveAsync(Arg.Do<PlaybackState>(state => _saved = state), Arg.Any<CancellationToken>()).Returns(true);
         _tracks = Substitute.For<ITrackRepository>();
+        _radios = Substitute.For<IRadioRepository>();
         TimeProvider timeProvider = Substitute.For<TimeProvider>();
         timeProvider.GetUtcNow().Returns(_now);
-        _service = new PlaybackStateService(_states, _tracks, timeProvider);
+        _service = new PlaybackStateService(_states, _tracks, _radios, timeProvider);
     }
 
     [Test]
@@ -250,6 +252,114 @@ public class PlaybackStateServiceTests
         PlaybackStateView? view = await _service.GetAsync(_userId);
 
         view!.Source.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SaveAsync_Radio_SavesItsKindAndSeed()
+    {
+        var genre = Guid.NewGuid();
+        SavePlaybackStateCommand command = Command([new(Guid.NewGuid(), false)], 0, changedAt: null) with
+        {
+            Radio = new PlaybackRadio(PlaybackRadioKind.Genre, genre),
+        };
+
+        PlaybackStateSaveStatus status = await _service.SaveAsync(_userId, command);
+
+        status.Should().Be(PlaybackStateSaveStatus.Saved);
+        _saved!.RadioKind.Should().Be(PlaybackRadioKind.Genre);
+        _saved.RadioSeedId.Should().Be(genre);
+    }
+
+    [Test]
+    public async Task SaveAsync_PersonalRadioWithSeed_SavesItWithoutSeed()
+    {
+        SavePlaybackStateCommand command = Command([new(Guid.NewGuid(), false)], 0, changedAt: null) with
+        {
+            Radio = new PlaybackRadio(PlaybackRadioKind.Personal, Guid.NewGuid()),
+        };
+
+        await _service.SaveAsync(_userId, command);
+
+        _saved!.RadioKind.Should().Be(PlaybackRadioKind.Personal);
+        _saved.RadioSeedId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SaveAsync_NoRadio_SavesNone()
+    {
+        await _service.SaveAsync(_userId, Command([new(Guid.NewGuid(), false)], 0, changedAt: null));
+
+        _saved!.RadioKind.Should().BeNull();
+        _saved.RadioSeedId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SaveAsync_RadioWithoutSeed_IsInvalidAndSavesNothing()
+    {
+        SavePlaybackStateCommand command = Command([new(Guid.NewGuid(), false)], 0, changedAt: null) with
+        {
+            Radio = new PlaybackRadio(PlaybackRadioKind.Artist),
+        };
+
+        PlaybackStateSaveStatus status = await _service.SaveAsync(_userId, command);
+
+        status.Should().Be(PlaybackStateSaveStatus.InvalidRadio);
+        _saved.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetAsync_Radio_ReturnsItWithTheNameOfItsSeed()
+    {
+        TrackRow first = TrackRowOf("First");
+        var artist = Guid.NewGuid();
+        PlaybackState state = State([first.Id], currentIndex: 0);
+        state.RadioKind = PlaybackRadioKind.Artist;
+        state.RadioSeedId = artist;
+        Saved(state, first);
+        _radios.FindNameAsync(RadioSeedType.Artist, artist, Arg.Any<CancellationToken>()).Returns("K.Flay");
+
+        PlaybackStateView? view = await _service.GetAsync(_userId);
+
+        view!.Radio.Should().Be(new PlayingRadio(new PlaybackRadio(PlaybackRadioKind.Artist, artist), "K.Flay"));
+    }
+
+    [Test]
+    public async Task GetAsync_PersonalRadio_ReturnsItWithoutName()
+    {
+        TrackRow first = TrackRowOf("First");
+        PlaybackState state = State([first.Id], currentIndex: 0);
+        state.RadioKind = PlaybackRadioKind.Personal;
+        Saved(state, first);
+
+        PlaybackStateView? view = await _service.GetAsync(_userId);
+
+        view!.Radio.Should().Be(new PlayingRadio(new PlaybackRadio(PlaybackRadioKind.Personal), null));
+        await _radios.DidNotReceiveWithAnyArgs().FindNameAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task GetAsync_RadioSeedLeftTheLibrary_ReturnsNoRadio()
+    {
+        TrackRow first = TrackRowOf("First");
+        PlaybackState state = State([first.Id], currentIndex: 0);
+        state.RadioKind = PlaybackRadioKind.Album;
+        state.RadioSeedId = Guid.NewGuid();
+        Saved(state, first);
+        _radios.FindNameAsync(RadioSeedType.Album, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((string?)null);
+
+        PlaybackStateView? view = await _service.GetAsync(_userId);
+
+        view!.Radio.Should().BeNull();
+        view.Items.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task ResolveRadioAsync_RadioWithoutSeed_ReturnsNull()
+    {
+        PlayingRadio? radio = await _service.ResolveRadioAsync(new PlaybackRadio(PlaybackRadioKind.Mood));
+
+        radio.Should().BeNull();
     }
 
     [TestCase(true)]

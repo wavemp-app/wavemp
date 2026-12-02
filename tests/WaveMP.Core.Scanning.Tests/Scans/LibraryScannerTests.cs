@@ -2900,6 +2900,8 @@ public class LibraryScannerTests
             Repeat = RepeatMode.Off,
             SourceKind = PlaybackSourceKind.Album,
             SourceId = covered,
+            RadioKind = PlaybackRadioKind.Album,
+            RadioSeedId = covered,
             DeviceId = "device",
             DeviceName = "Device",
             ChangedAt = _day,
@@ -2932,9 +2934,9 @@ public class LibraryScannerTests
             .Should().BeEquivalentTo([new { Id = data.OnlineCoverId, AlbumId = (Guid?)albumId }]);
         (await db.PlaybackStates
                 .Where(state => state.UserId == data.Second.Id)
-                .Select(state => state.SourceId)
+                .Select(state => new { state.SourceId, state.RadioSeedId })
                 .SingleAsync())
-            .Should().Be(albumId);
+            .Should().Be(new { SourceId = (Guid?)albumId, RadioSeedId = (Guid?)albumId });
         album.FirstSeenAt.Should().Be(_day.AddDays(-5));
         (await db.AlbumMoves.CountAsync()).Should().Be(0);
     }
@@ -3325,7 +3327,7 @@ public class LibraryScannerTests
     }
 
     /// <summary>
-    /// A list in the player of the profile, started from the album or artist.
+    /// A list and a radio in the player of the profile, both started from the album or artist.
     /// </summary>
     private static PlaybackState PlaybackStateOf(User user, PlaybackSourceKind sourceKind, Guid sourceId)
     {
@@ -3339,6 +3341,8 @@ public class LibraryScannerTests
             Repeat = RepeatMode.Off,
             SourceKind = sourceKind,
             SourceId = sourceId,
+            RadioKind = sourceKind == PlaybackSourceKind.Album ? PlaybackRadioKind.Album : PlaybackRadioKind.Artist,
+            RadioSeedId = sourceId,
             DeviceId = "device",
             DeviceName = "Device",
             ChangedAt = _day,
@@ -3415,12 +3419,18 @@ public class LibraryScannerTests
             .Select(move => (move.FromArtistId, move.ToArtistId, move.TrackCount))];
     }
 
-    private static Task<Guid?> SourceOfPlaybackAsync(WaveMpDbContext db, User user)
+    /// <summary>
+    /// The album or artist the list in the player of the profile was started from; the radio in the player, started
+    /// from the same one, follows it as well.
+    /// </summary>
+    private static async Task<Guid?> SourceOfPlaybackAsync(WaveMpDbContext db, User user)
     {
-        return db.PlaybackStates
+        var state = await db.PlaybackStates
             .Where(state => state.UserId == user.Id)
-            .Select(state => state.SourceId)
+            .Select(state => new { state.SourceId, state.RadioSeedId })
             .SingleAsync();
+        state.RadioSeedId.Should().Be(state.SourceId, "the radio follows its album or artist like the list");
+        return state.SourceId;
     }
 
     private static OnlineCover OnlineCoverOf(Guid id, Guid albumId)

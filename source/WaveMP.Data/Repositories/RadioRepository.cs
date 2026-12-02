@@ -20,6 +20,34 @@ internal sealed class RadioRepository(WaveMpDbContext dbContext) : IRadioReposit
         };
     }
 
+    public Task<string?> FindNameAsync(RadioSeedType type, Guid id, CancellationToken cancellationToken = default)
+    {
+        return type switch
+        {
+            RadioSeedType.Genre => dbContext.Genres.AsNoTracking()
+                .Where(genre => genre.Id == id)
+                .Select(genre => genre.Name)
+                .FirstOrDefaultAsync(cancellationToken),
+            RadioSeedType.Mood => dbContext.Moods.AsNoTracking()
+                .Where(mood => mood.Id == id)
+                .Select(mood => mood.Name)
+                .FirstOrDefaultAsync(cancellationToken),
+            RadioSeedType.Artist => dbContext.Artists.AsNoTracking()
+                .Where(artist => artist.Id == id)
+                .Select(artist => artist.Name)
+                .FirstOrDefaultAsync(cancellationToken),
+            RadioSeedType.Album => dbContext.Albums.AsNoTracking()
+                .Where(album => album.Id == id)
+                .Select(album => album.Title)
+                .FirstOrDefaultAsync(cancellationToken),
+            RadioSeedType.Track => dbContext.Tracks.AsNoTracking()
+                .Where(track => track.Id == id)
+                .Select(track => track.Title)
+                .FirstOrDefaultAsync(cancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+        };
+    }
+
     public async Task<IReadOnlyList<RadioPlayRow>> ListPlaysAsync(
         Guid userId,
         int limit,

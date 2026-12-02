@@ -46,7 +46,8 @@ public sealed class DeviceCommandDto
 
     /// <summary>
     /// <c>PlayTracks</c>, <c>AddToQueue</c> and <c>PlayNext</c>: the songs, 1 to 2000. Songs that are not in the
-    /// library are left out; if none is left, the command is invalid.
+    /// library are left out; if none is left, the command is invalid. <c>StartRadio</c>: optionally the songs that
+    /// play first, 1 to 2000; songs that are not in the library are left out.
     /// </summary>
     public IReadOnlyList<Guid>? TrackIds { get; init; }
 
@@ -75,4 +76,9 @@ public sealed class DeviceCommandDto
     /// <c>MoveQueueEntry</c>: the new position of the entry.
     /// </summary>
     public int? ToIndex { get; init; }
+
+    /// <summary>
+    /// <c>StartRadio</c>: the radio; the genre, mood, artist, album or song must exist.
+    /// </summary>
+    public RadioStationDto? Radio { get; init; }
 }

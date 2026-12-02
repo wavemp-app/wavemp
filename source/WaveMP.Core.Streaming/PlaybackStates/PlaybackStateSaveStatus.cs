@@ -24,4 +24,9 @@ public enum PlaybackStateSaveStatus
     /// The order before shuffling does not name every position of the queue exactly once.
     /// </summary>
     InvalidOriginalOrder,
+
+    /// <summary>
+    /// The radio has an unknown kind, or a radio other than the personal one has no seed.
+    /// </summary>
+    InvalidRadio,
 }

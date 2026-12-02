@@ -40,6 +40,14 @@ internal sealed class FakeRadioRepository : IRadioRepository
         }
     }
 
+    public async Task<string?> FindNameAsync(
+        RadioSeedType type,
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        return await ExistsAsync(type, id, cancellationToken) ? $"{type} {id}" : null;
+    }
+
     public Task<bool> ExistsAsync(RadioSeedType type, Guid id, CancellationToken cancellationToken = default)
     {
         bool exists = type switch

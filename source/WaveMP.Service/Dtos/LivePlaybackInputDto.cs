@@ -45,4 +45,9 @@ public sealed class LivePlaybackInputDto
     /// Whether similar songs follow when the queue ends.
     /// </summary>
     public required bool Autoplay { get; init; }
+
+    /// <summary>
+    /// The radio the device plays, which chooses the songs that follow; null or missing while none plays.
+    /// </summary>
+    public RadioStationDto? Radio { get; init; }
 }

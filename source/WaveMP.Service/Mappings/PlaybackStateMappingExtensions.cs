@@ -23,6 +23,7 @@ public static class PlaybackStateMappingExtensions
             Source = state.Source is { } source
                 ? new PlaybackSourceDto { Kind = source.Kind.ToDto(), Id = source.Id }
                 : null,
+            Radio = state.Radio?.ToDto(),
             Device = new PlaybackDeviceDto { Id = state.DeviceId, Name = state.DeviceName },
             ChangedAt = state.ChangedAt,
         };
@@ -43,7 +44,49 @@ public static class PlaybackStateMappingExtensions
             request.Source is { Kind: { } kind } source ? new PlaybackSource(kind.ToEntity(), source.Id) : null,
             request.Device.Id,
             request.Device.Name,
-            request.ChangedAt);
+            request.ChangedAt,
+            request.Radio?.ToPlaybackRadio());
+    }
+
+    public static PlayingRadioDto ToDto(this PlayingRadio radio)
+    {
+        return new PlayingRadioDto { Station = radio.Station.ToDto(), Name = radio.Name };
+    }
+
+    public static RadioStationDto ToDto(this PlaybackRadio radio)
+    {
+        return new RadioStationDto
+        {
+            Kind = radio.Kind switch
+            {
+                PlaybackRadioKind.Personal => RadioStationKindDto.Personal,
+                PlaybackRadioKind.Genre => RadioStationKindDto.Genre,
+                PlaybackRadioKind.Mood => RadioStationKindDto.Mood,
+                PlaybackRadioKind.Artist => RadioStationKindDto.Artist,
+                PlaybackRadioKind.Album => RadioStationKindDto.Album,
+                PlaybackRadioKind.Track => RadioStationKindDto.Track,
+                _ => throw new ArgumentOutOfRangeException(nameof(radio), radio.Kind, "Unknown radio."),
+            },
+            SeedId = radio.SeedId,
+        };
+    }
+
+    /// <summary>
+    /// The radio of a player; an unknown kind stays unknown, so the checks reject it.
+    /// </summary>
+    public static PlaybackRadio ToPlaybackRadio(this RadioStationDto radio)
+    {
+        PlaybackRadioKind kind = radio.Kind switch
+        {
+            RadioStationKindDto.Personal => PlaybackRadioKind.Personal,
+            RadioStationKindDto.Genre => PlaybackRadioKind.Genre,
+            RadioStationKindDto.Mood => PlaybackRadioKind.Mood,
+            RadioStationKindDto.Artist => PlaybackRadioKind.Artist,
+            RadioStationKindDto.Album => PlaybackRadioKind.Album,
+            RadioStationKindDto.Track => PlaybackRadioKind.Track,
+            _ => (PlaybackRadioKind)(-1),
+        };
+        return new PlaybackRadio(kind, radio.SeedId);
     }
 
     public static RepeatModeDto ToDto(this RepeatMode mode)

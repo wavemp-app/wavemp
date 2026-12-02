@@ -2,7 +2,8 @@ namespace WaveMP.Service.Dtos;
 
 /// <summary>
 /// Where the current profile stopped listening: the queue, its current entry and position, shuffle and repeat, where
-/// the list came from and the device that changed it last. Entries of songs that left the library are left out.
+/// the list came from, the radio that plays and the device that changed it last. Entries of songs that left the
+/// library are left out.
 /// </summary>
 public sealed class PlaybackStateDto
 {
@@ -39,6 +40,12 @@ public sealed class PlaybackStateDto
     /// What the list was started from; null for a list of single songs.
     /// </summary>
     public PlaybackSourceDto? Source { get; init; }
+
+    /// <summary>
+    /// The radio that plays, which chooses the songs after the queue; null while none plays and when its genre, mood,
+    /// artist, album or song left the library. Players start it again with the queue.
+    /// </summary>
+    public PlayingRadioDto? Radio { get; init; }
 
     /// <summary>
     /// The device that changed the state last.
