@@ -20,6 +20,11 @@ public class RadioApiTests
     private const string Stations = "/api/v1/me/radio/stations";
     private const string Skips = "/api/v1/me/skips";
 
+    /// <summary>
+    /// Selections of the artist radio whose first songs are counted.
+    /// </summary>
+    private const int ArtistRadioRuns = 80;
+
     private TemporaryDirectory _media = null!;
     private WaveMpWebApplicationFactory _factory = null!;
     private HttpClient _anonymous = null!;
@@ -159,10 +164,24 @@ public class RadioApiTests
         using HttpClient client = await CreateProfileAsync();
         Guid gamma = Track("Stranger").Artist!.Id;
 
-        RadioResultDto result = await SelectAsync(client, Request("Artist", gamma, count: 2));
+        // The radio draws at random: a song of Gamma comes first about two times in three, so a single selection
+        // proves nothing (two songs without Gamma came in about one selection in fifteen). Over many selections Gamma
+        // has to come first more often than any other artist; the chance that it does not is below 1 in 100,000.
+        Dictionary<string, int> firsts = [];
+        for (int run = 0; run < ArtistRadioRuns; run++)
+        {
+            RadioResultDto result = await SelectAsync(client, Request("Artist", gamma, count: 2));
+            result.Items.Should().HaveCount(2);
+            string artist = result.Items[0].Track.Artist!.Name;
+            firsts[artist] = firsts.GetValueOrDefault(artist) + 1;
+        }
 
-        result.Items.Should().HaveCount(2);
-        result.Items.Should().Contain(item => item.Track.Artist!.Name == "Gamma");
+        int othersMost = firsts
+            .Where(entry => entry.Key != "Gamma")
+            .Select(entry => entry.Value)
+            .DefaultIfEmpty()
+            .Max();
+        firsts.GetValueOrDefault("Gamma").Should().BeGreaterThan(othersMost, string.Join(", ", firsts));
     }
 
     [Test]
