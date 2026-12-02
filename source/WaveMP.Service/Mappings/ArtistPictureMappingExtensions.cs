@@ -5,6 +5,7 @@ using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Service.Dtos;
+using WaveMP.Service.Signatures;
 
 namespace WaveMP.Service.Mappings;
 
@@ -55,11 +56,16 @@ public static class ArtistPictureMappingExtensions
         };
     }
 
-    public static ArtistPictureCandidateDto ToDto(this ArtistPictureCandidate candidate)
+    /// <summary>
+    /// The candidate with the signed URL of its preview.
+    /// </summary>
+    public static ArtistPictureCandidateDto ToDto(this ArtistPictureCandidate candidate, MediaUrl preview)
     {
         return new ArtistPictureCandidateDto
         {
             Id = candidate.Id,
+            PreviewUrl = preview.Url,
+            PreviewUrlExpiresAt = preview.ExpiresAt,
             Provider = candidate.Provider.ToDto(),
             MusicBrainzArtistId = candidate.MusicBrainzArtistId,
             Width = candidate.Width,

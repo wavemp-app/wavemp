@@ -69,6 +69,7 @@ internal sealed class MediaUrlSigner(MediaUrlKeyStore keys, IOptions<StreamingOp
             MediaResource.TrackVideo => "track-video",
             MediaResource.TrackHls => "track-hls",
             MediaResource.TrackCover => "track-cover",
+            MediaResource.ArtistPictureCandidate => "artist-picture-candidate",
             _ => throw new ArgumentOutOfRangeException(nameof(resource), resource, "Unknown media resource."),
         };
     }

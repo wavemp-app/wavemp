@@ -5,10 +5,12 @@ using WaveMP.Core.ArtistPictures.Lookups;
 using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Library.Artists;
 using WaveMP.Core.Library.Covers;
+using WaveMP.Core.Streaming.Signatures;
 using WaveMP.Data.Projections;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service.Controllers;
@@ -18,7 +20,9 @@ namespace WaveMP.Service.Controllers;
 /// of the chosen one on Wikimedia Commons (through its Wikidata item, without API key) and, with the API key of the
 /// admin, on fanart.tv, a preview of each and taking one over as the online picture of the artist. It is switched off
 /// by default; while it is off, every endpoint answers 409 (code <c>artist.picture_lookup_disabled</c>) without
-/// sending any request. Answers of the services are kept in the cache for 7 days by default. Pictures are only
+/// sending any request. Answers of the services are kept in the cache for 7 days by default. A service that limits
+/// the requests (429, with or without Retry-After) is not asked again before the wait it named has passed (code
+/// <c>artist.picture_lookup_rate_limited</c>). Pictures are only
 /// referenced by the ids of their candidates, never by an address of a client, and every request of the server goes to
 /// an https address of an allowed host only, also when a service redirects it.
 /// </summary>
@@ -29,7 +33,8 @@ namespace WaveMP.Service.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 public sealed class ArtistPictureLookupsController(
     IArtistPictureLookupService lookup,
-    IArtistService artists) : ControllerBase
+    IArtistService artists,
+    MediaUrlFactory urls) : ControllerBase
 {
     /// <summary>
     /// How long the browser may keep the preview of a candidate.
@@ -51,12 +56,15 @@ public sealed class ArtistPictureLookupsController(
     /// <response code="409">The online lookup is switched off (code <c>artist.picture_lookup_disabled</c>).</response>
     /// <response code="502">MusicBrainz cannot be reached or failed (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
+    /// <response code="503">The service limits the requests for a while (code
+    /// <c>artist.picture_lookup_rate_limited</c>); try again later.</response>
     [HttpGet("musicbrainz-matches", Name = "ListArtistMusicBrainzMatches")]
     [ProducesResponseType<PageDto<MusicBrainzArtistMatchDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<PageDto<MusicBrainzArtistMatchDto>>> ListArtistMusicBrainzMatchesAsync(
         Guid id,
         [FromQuery, Range(0, 10_000)] int offset = 0,
@@ -89,15 +97,16 @@ public sealed class ArtistPictureLookupsController(
     /// <param name="offset">Number of pictures to skip.</param>
     /// <param name="limit">Number of pictures, 1 to 50.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
-    /// <response code="200">The pictures, those of Wikimedia Commons first, then those of fanart.tv by likes; empty
-    /// if the services have none.</response>
+    /// <response code="200">The pictures, those of Wikimedia Commons first, then those of fanart.tv by likes, each
+    /// with the signed URL of its preview; empty if the services have none.</response>
     /// <response code="400">No musicBrainzArtistId and none remembered (code <c>request.invalid</c>,
     /// <c>musicBrainzArtistId</c>: <c>required</c>) or invalid offset or limit.</response>
     /// <response code="404">The artist does not exist (code <c>artist.not_found</c>).</response>
     /// <response code="409">The online lookup is switched off (code <c>artist.picture_lookup_disabled</c>).</response>
     /// <response code="502">The services cannot be reached or failed and no picture was found (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
-    /// <response code="503">The cache cannot be written (code <c>service.unavailable</c>).</response>
+    /// <response code="503">The cache cannot be written (code <c>service.unavailable</c>), or the services limit
+    /// the requests for a while and no picture was found (code <c>artist.picture_lookup_rate_limited</c>).</response>
     [HttpGet("online-picture-candidates", Name = "ListArtistPictureCandidates")]
     [ProducesResponseType<PageDto<ArtistPictureCandidateDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -126,7 +135,13 @@ public sealed class ArtistPictureLookupsController(
 
         return Ok(new PageDto<ArtistPictureCandidateDto>
         {
-            Items = [.. result.Candidates.Skip(offset).Take(limit).Select(candidate => candidate.ToDto())],
+            Items =
+            [
+                .. result.Candidates
+                    .Skip(offset)
+                    .Take(limit)
+                    .Select(candidate => candidate.ToDto(PreviewUrl(id, candidate.Id))),
+            ],
             Offset = offset,
             Limit = limit,
             Total = result.Candidates.Count,
@@ -136,7 +151,10 @@ public sealed class ArtistPictureLookupsController(
     /// <summary>
     /// Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if
     /// missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the
-    /// picture once and keeps the preview in the cache; the browser never contacts the service.
+    /// thumbnail of the service once (also for concurrent requests), re-encodes it without its metadata and keeps the
+    /// preview in the cache; the browser never contacts the service. Besides the session token, it accepts the signed,
+    /// short-lived previewUrl of the candidate (query uid, sid, exp and sig), bound to the candidate, the admin and the
+    /// session, for img elements that cannot send a token header.
     /// </summary>
     /// <param name="id">Id of the artist.</param>
     /// <param name="candidateId">Id of the candidate.</param>
@@ -144,14 +162,20 @@ public sealed class ArtistPictureLookupsController(
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The preview.</response>
     /// <response code="400">Invalid size (code <c>request.invalid</c>).</response>
-    /// <response code="404">The artist does not exist (code <c>artist.not_found</c>) or the candidate does not exist,
-    /// expired or belongs to another artist (code <c>artist.picture_candidate_not_found</c>).</response>
+    /// <response code="404">The artist does not exist (code <c>artist.not_found</c>), the candidate does not exist,
+    /// expired or belongs to another artist (code <c>artist.picture_candidate_not_found</c>), or the service has no
+    /// usable picture for it (code <c>artist.picture_lookup_no_picture</c>).</response>
     /// <response code="409">The online lookup is switched off (code <c>artist.picture_lookup_disabled</c>).</response>
-    /// <response code="502">The service cannot be reached or delivered no usable picture (code
+    /// <response code="502">The service cannot be reached or failed (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">Pictures cannot be processed: ffmpeg is missing or the cache cannot be written (code
-    /// <c>service.unavailable</c>).</response>
-    [HttpGet("online-picture-candidates/{candidateId}/preview", Name = "GetArtistPictureCandidatePreview")]
+    /// <c>service.unavailable</c>), or the service limits the requests for a while (code
+    /// <c>artist.picture_lookup_rate_limited</c>).</response>
+    [HttpGet(
+        "online-picture-candidates/{candidateId}/preview",
+        Name = MediaUrlFactory.ArtistPictureCandidatePreviewRoute)]
+    [Authorize(Policy = AuthorizationPolicies.Media)]
+    [SignedMedia(MediaResource.ArtistPictureCandidate, RouteValue = MediaUrlFactory.CandidateIdRouteValue)]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, ImageFormats.WebP)]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -188,13 +212,15 @@ public sealed class ArtistPictureLookupsController(
     /// <response code="200">The artist with its new online picture and its credit.</response>
     /// <response code="400">No or an invalid candidateId or a section out of range (code
     /// <c>request.invalid</c>).</response>
-    /// <response code="404">The artist does not exist (code <c>artist.not_found</c>) or the candidate does not exist,
-    /// expired or belongs to another artist (code <c>artist.picture_candidate_not_found</c>).</response>
+    /// <response code="404">The artist does not exist (code <c>artist.not_found</c>), the candidate does not exist,
+    /// expired or belongs to another artist (code <c>artist.picture_candidate_not_found</c>), or the service has no
+    /// usable picture for it (code <c>artist.picture_lookup_no_picture</c>).</response>
     /// <response code="409">The online lookup is switched off (code <c>artist.picture_lookup_disabled</c>).</response>
-    /// <response code="502">The service cannot be reached or delivered no usable picture (code
+    /// <response code="502">The service cannot be reached or failed (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written
-    /// (code <c>service.unavailable</c>).</response>
+    /// (code <c>service.unavailable</c>), or the service limits the requests for a while (code
+    /// <c>artist.picture_lookup_rate_limited</c>).</response>
     [HttpPut("online-picture", Name = "TakeOverArtistOnlinePicture")]
     [Consumes("application/json")]
     [ProducesResponseType<ArtistDto>(StatusCodes.Status200OK, "application/json")]
@@ -224,6 +250,12 @@ public sealed class ArtistPictureLookupsController(
             : Ok(artist.ToDto());
     }
 
+    private MediaUrl PreviewUrl(Guid artistId, string candidateId)
+    {
+        return urls.CreateArtistPictureCandidatePreviewUrl(HttpContext, artistId, candidateId)
+            ?? throw new InvalidOperationException("A candidate id is no GUID of 32 hexadecimal digits.");
+    }
+
     private ObjectResult LookupProblem(ArtistLookupStatus status)
     {
         return status switch
@@ -236,6 +268,11 @@ public sealed class ArtistPictureLookupsController(
                 this.Problem(ProblemCodeDto.ArtistPictureLookupDisabled, StatusCodes.Status409Conflict),
             ArtistLookupStatus.ProcessingUnavailable =>
                 this.Problem(ProblemCodeDto.ServiceUnavailable, StatusCodes.Status503ServiceUnavailable),
+            ArtistLookupStatus.RateLimited => this.Problem(
+                ProblemCodeDto.ArtistPictureLookupRateLimited,
+                StatusCodes.Status503ServiceUnavailable),
+            ArtistLookupStatus.NoPicture =>
+                this.Problem(ProblemCodeDto.ArtistPictureLookupNoPicture, StatusCodes.Status404NotFound),
             _ => this.Problem(ProblemCodeDto.ArtistPictureLookupUnavailable, StatusCodes.Status502BadGateway),
         };
     }

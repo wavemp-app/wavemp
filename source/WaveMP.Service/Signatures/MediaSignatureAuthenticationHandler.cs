@@ -13,9 +13,9 @@ namespace WaveMP.Service.Signatures;
 /// <summary>
 /// Authenticates requests of signed media URLs (query <c>uid</c>, <c>sid</c>, <c>exp</c> and <c>sig</c>), for
 /// players that cannot send a token header. The signature must match the kind of media of the endpoint (see
-/// <see cref="SignedMediaAttribute"/>), the track of the route, the user, the session and the expiry; the URL must not
-/// have expired, and the session must still be active and belong to the user. Ending the session or deleting the
-/// profile therefore ends all its URLs at once. Like the session token, the role always comes from the database.
+/// <see cref="SignedMediaAttribute"/>), the track (or item) of the route, the user, the session and the expiry; the URL
+/// must not have expired, and the session must still be active and belong to the user. Ending the session or deleting
+/// the profile therefore ends all its URLs at once. Like the session token, the role always comes from the database.
 /// Requests without <c>sig</c> are left to the other schemes.
 /// </summary>
 public sealed class MediaSignatureAuthenticationHandler(
@@ -40,7 +40,7 @@ public sealed class MediaSignatureAuthenticationHandler(
             return AuthenticateResult.Fail("The endpoint does not accept signed media URLs.");
         }
 
-        if (!TryReadClaims(query, media.Resource, out MediaUrlClaims? claims, out string? signature))
+        if (!TryReadClaims(query, media, out MediaUrlClaims? claims, out string? signature))
         {
             return AuthenticateResult.Fail("The signed media URL is malformed.");
         }
@@ -71,14 +71,14 @@ public sealed class MediaSignatureAuthenticationHandler(
 
     private bool TryReadClaims(
         IQueryCollection query,
-        MediaResource resource,
+        SignedMediaAttribute media,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out MediaUrlClaims? claims,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? signature)
     {
         claims = null;
         signature = Single(query, MediaSignatureDefaults.SignatureParameter);
         string? trackId = Convert.ToString(
-            Context.GetRouteValue(MediaSignatureDefaults.TrackIdRouteValue),
+            Context.GetRouteValue(media.RouteValue),
             CultureInfo.InvariantCulture);
         string? userId = Single(query, MediaSignatureDefaults.UserIdParameter);
         string? sessionId = Single(query, MediaSignatureDefaults.SessionIdParameter);
@@ -94,7 +94,12 @@ public sealed class MediaSignatureAuthenticationHandler(
             return false;
         }
 
-        claims = new MediaUrlClaims(resource, track, user, session, DateTimeOffset.FromUnixTimeSeconds(seconds));
+        claims = new MediaUrlClaims(
+            media.Resource,
+            track,
+            user,
+            session,
+            DateTimeOffset.FromUnixTimeSeconds(seconds));
         return true;
     }
 

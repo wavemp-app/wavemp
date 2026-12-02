@@ -20,6 +20,12 @@ public sealed class StreamingOptions
     public TimeSpan CastSignedUrlLifetime { get; set; } = TimeSpan.FromHours(6);
 
     /// <summary>
+    /// How long a signed URL of a preview stays valid after it was issued
+    /// (<see cref="Signatures.MediaUrlTarget.Preview"/>), e.g. of a picture the online lookup of artist pictures found.
+    /// </summary>
+    public TimeSpan PreviewSignedUrlLifetime { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>
     /// Upper limit of the validity of a signed media URL, also for very long tracks.
     /// </summary>
     public TimeSpan MaxSignedUrlLifetime { get; set; } = TimeSpan.FromHours(24);

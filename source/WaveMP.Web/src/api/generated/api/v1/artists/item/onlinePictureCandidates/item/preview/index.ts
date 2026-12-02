@@ -4,14 +4,14 @@
 // @ts-ignore
 import { createProblemDetailsFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, type ProblemDetails, type ValidationProblem } from '../../../../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/artists/{id}/online-picture-candidates/{candidateId}/preview
  */
 export interface PreviewRequestBuilder extends BaseRequestBuilder<PreviewRequestBuilder> {
     /**
-     * Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the picture once and keeps the preview in the cache; the browser never contacts the service.
+     * Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the thumbnail of the service once (also for concurrent requests), re-encodes it without its metadata and keeps the preview in the cache; the browser never contacts the service. Besides the session token, it accepts the signed, short-lived previewUrl of the candidate (query uid, sid, exp and sig), bound to the candidate, the admin and the session, for img elements that cannot send a token header.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ArrayBuffer>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -24,25 +24,41 @@ export interface PreviewRequestBuilder extends BaseRequestBuilder<PreviewRequest
      */
      get(requestConfiguration?: RequestConfiguration<PreviewRequestBuilderGetQueryParameters> | undefined) : Promise<ArrayBuffer | undefined>;
     /**
-     * Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the picture once and keeps the preview in the cache; the browser never contacts the service.
+     * Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the thumbnail of the service once (also for concurrent requests), re-encodes it without its metadata and keeps the preview in the cache; the browser never contacts the service. Besides the session token, it accepts the signed, short-lived previewUrl of the candidate (query uid, sid, exp and sig), bound to the candidate, the admin and the session, for img elements that cannot send a token header.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<PreviewRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the picture once and keeps the preview in the cache; the browser never contacts the service.
+ * Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the thumbnail of the service once (also for concurrent requests), re-encodes it without its metadata and keeps the preview in the cache; the browser never contacts the service. Besides the session token, it accepts the signed, short-lived previewUrl of the candidate (query uid, sid, exp and sig), bound to the candidate, the admin and the session, for img elements that cannot send a token header.
  */
 export interface PreviewRequestBuilderGetQueryParameters {
+    /**
+     * Signed media URL: expiry in Unix seconds.
+     */
+    exp?: number;
+    /**
+     * Signed media URL: id of the session the URL was issued in.
+     */
+    sid?: Guid;
+    /**
+     * Signed media URL: Base64Url-encoded signature.
+     */
+    sig?: string;
     /**
      * Largest width and height in pixels the client shows the preview with (1 to 4096).
      */
     size?: number;
+    /**
+     * Signed media URL: id of the user the URL was issued to.
+     */
+    uid?: Guid;
 }
 /**
  * Uri template for the request builder.
  */
-export const PreviewRequestBuilderUriTemplate = "{+baseurl}/api/v1/artists/{id}/online-picture-candidates/{candidateId}/preview{?size*}";
+export const PreviewRequestBuilderUriTemplate = "{+baseurl}/api/v1/artists/{id}/online-picture-candidates/{candidateId}/preview{?exp*,sid*,sig*,size*,uid*}";
 /**
  * Metadata for all the requests in the request builder.
  */

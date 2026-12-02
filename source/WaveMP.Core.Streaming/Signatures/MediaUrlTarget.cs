@@ -15,4 +15,10 @@ public enum MediaUrlTarget
     /// controls it, also while it waits paused, so the URL stays valid longer.
     /// </summary>
     Cast,
+
+    /// <summary>
+    /// A picture the client shows once and briefly, e.g. the preview of a picture found online. The URL is valid for
+    /// a short time only.
+    /// </summary>
+    Preview,
 }

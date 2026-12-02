@@ -235,6 +235,8 @@ public class ArtistPictureLookupApiTests
         {
             Id = wikimedia.Id,
             Provider = ArtistPictureProviderDto.Wikimedia,
+            PreviewUrl = wikimedia.PreviewUrl,
+            PreviewUrlExpiresAt = wikimedia.PreviewUrlExpiresAt,
             MusicBrainzArtistId = _musicBrainzId,
             Width = 600,
             Height = 400,

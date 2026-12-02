@@ -46,6 +46,16 @@ public sealed class MediaUrlFactory(IMediaUrlIssuer issuer, LinkGenerator links)
     public const string TrackCoverRoute = "GetTrackCover";
 
     /// <summary>
+    /// Route name (operation id) of the preview of a picture the online lookup of artist pictures found.
+    /// </summary>
+    public const string ArtistPictureCandidatePreviewRoute = "GetArtistPictureCandidatePreview";
+
+    /// <summary>
+    /// Name of the route value with the id of the candidate of the online lookup of artist pictures.
+    /// </summary>
+    public const string CandidateIdRouteValue = "candidateId";
+
+    /// <summary>
     /// Query parameter of the master playlist that selects the media.
     /// </summary>
     public const string HlsMediaParameter = "media";
@@ -167,6 +177,33 @@ public sealed class MediaUrlFactory(IMediaUrlIssuer issuer, LinkGenerator links)
             duration,
             QueryString.Create(CoverSizeParameter, CastCoverSize.ToString(CultureInfo.InvariantCulture)),
             target);
+    }
+
+    /// <summary>
+    /// The signed URL of the preview of a candidate of the online lookup of artist pictures, in the largest preview
+    /// size, valid for the short lifetime of previews. The signature covers the candidate (its id of 32 hexadecimal
+    /// digits is a GUID); <c>null</c> for an id of another form.
+    /// </summary>
+    public MediaUrl? CreateArtistPictureCandidatePreviewUrl(HttpContext context, Guid artistId, string candidateId)
+    {
+        if (!Guid.TryParseExact(candidateId, "N", out Guid candidate))
+        {
+            return null;
+        }
+
+        ClaimsPrincipal user = context.User;
+        SignedMediaUrl signed = issuer.Issue(
+            MediaResource.ArtistPictureCandidate,
+            candidate,
+            user.GetUserId(),
+            user.GetSessionId(),
+            target: MediaUrlTarget.Preview);
+        string path = links.GetPathByName(
+                context,
+                ArtistPictureCandidatePreviewRoute,
+                new RouteValueDictionary { ["id"] = artistId, [CandidateIdRouteValue] = candidateId })
+            ?? throw new InvalidOperationException($"The route '{ArtistPictureCandidatePreviewRoute}' does not exist.");
+        return new MediaUrl(path + ToQuery(signed), signed.Claims.ExpiresAt);
     }
 
     /// <summary>

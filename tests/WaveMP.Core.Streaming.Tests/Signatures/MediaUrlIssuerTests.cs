@@ -142,4 +142,24 @@ public class MediaUrlIssuerTests
         url.Claims.ExpiresAt.Should().Be(new DateTimeOffset(2026, 11, 11, 14, 0, 0, TimeSpan.Zero));
         url.Claims.Resource.Should().Be(MediaResource.TrackCover);
     }
+
+    [Test]
+    public void Issue_ForAPreview_IsShortLived()
+    {
+        var candidateId = Guid.NewGuid();
+
+        SignedMediaUrl url = _issuer.Issue(
+            MediaResource.ArtistPictureCandidate,
+            candidateId,
+            _userId,
+            _sessionId,
+            target: MediaUrlTarget.Preview);
+
+        url.Claims.Should().Be(new MediaUrlClaims(
+            MediaResource.ArtistPictureCandidate,
+            candidateId,
+            _userId,
+            _sessionId,
+            new DateTimeOffset(2026, 11, 11, 12, 15, 0, TimeSpan.Zero)));
+    }
 }

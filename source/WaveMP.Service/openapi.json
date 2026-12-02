@@ -1143,6 +1143,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "MusicBrainz limits the requests for a while (code `artist.picture_lookup_rate_limited`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1265,6 +1275,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The service limits the requests for a while (code `artist.picture_lookup_rate_limited`); try again later.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1348,7 +1368,7 @@
             }
           },
           "200": {
-            "description": "The pictures, those of Wikimedia Commons first, then those of fanart.tv by likes; empty if the services have none.",
+            "description": "The pictures, those of Wikimedia Commons first, then those of fanart.tv by likes, each with the signed URL of its preview; empty if the services have none.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1398,7 +1418,7 @@
             }
           },
           "503": {
-            "description": "The cache cannot be written (code `service.unavailable`).",
+            "description": "The cache cannot be written (code `service.unavailable`), or the services limit the requests for a while and no picture was found (code `artist.picture_lookup_rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1420,7 +1440,7 @@
         "tags": [
           "ArtistPictureLookups"
         ],
-        "summary": "Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the picture once and keeps the preview in the cache; the browser never contacts the service.",
+        "summary": "Returns the preview of a candidate as WebP of 300 or 500 pixels (the requested size rounded up; 500 if missing), keeping its shape, so the admin can see and crop it before taking it over. The server downloads the thumbnail of the service once (also for concurrent requests), re-encodes it without its metadata and keeps the preview in the cache; the browser never contacts the service. Besides the session token, it accepts the signed, short-lived previewUrl of the candidate (query uid, sid, exp and sig), bound to the candidate, the admin and the session, for img elements that cannot send a token header.",
         "operationId": "GetArtistPictureCandidatePreview",
         "parameters": [
           {
@@ -1451,6 +1471,41 @@
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "uid",
+            "in": "query",
+            "description": "Signed media URL: id of the user the URL was issued to.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sid",
+            "in": "query",
+            "description": "Signed media URL: id of the session the URL was issued in.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "exp",
+            "in": "query",
+            "description": "Signed media URL: expiry in Unix seconds.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "description": "Signed media URL: Base64Url-encoded signature.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1497,7 +1552,7 @@
             }
           },
           "404": {
-            "description": "The artist does not exist (code `artist.not_found`) or the candidate does not exist, expired or belongs to another artist (code `artist.picture_candidate_not_found`).",
+            "description": "The artist does not exist (code `artist.not_found`), the candidate does not exist, expired or belongs to another artist (code `artist.picture_candidate_not_found`), or the service has no usable picture for it (code `artist.picture_lookup_no_picture`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1517,7 +1572,7 @@
             }
           },
           "502": {
-            "description": "The service cannot be reached or delivered no usable picture (code `artist.picture_lookup_unavailable`).",
+            "description": "The service cannot be reached or failed (code `artist.picture_lookup_unavailable`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1527,7 +1582,7 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed: ffmpeg is missing or the cache cannot be written (code `service.unavailable`).",
+            "description": "Pictures cannot be processed: ffmpeg is missing or the cache cannot be written (code `service.unavailable`), or the service limits the requests for a while (code `artist.picture_lookup_rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1540,6 +1595,9 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "MediaSignature": [ ]
           }
         ]
       }
@@ -1621,7 +1679,7 @@
             }
           },
           "404": {
-            "description": "The artist does not exist (code `artist.not_found`) or the candidate does not exist, expired or belongs to another artist (code `artist.picture_candidate_not_found`).",
+            "description": "The artist does not exist (code `artist.not_found`), the candidate does not exist, expired or belongs to another artist (code `artist.picture_candidate_not_found`), or the service has no usable picture for it (code `artist.picture_lookup_no_picture`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1641,7 +1699,7 @@
             }
           },
           "502": {
-            "description": "The service cannot be reached or delivered no usable picture (code `artist.picture_lookup_unavailable`).",
+            "description": "The service cannot be reached or failed (code `artist.picture_lookup_unavailable`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1651,7 +1709,7 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written (code `service.unavailable`).",
+            "description": "Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written (code `service.unavailable`), or the service limits the requests for a while (code `artist.picture_lookup_rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8788,7 +8846,7 @@
             }
           },
           "503": {
-            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`).",
+            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8876,7 +8934,7 @@
             }
           },
           "503": {
-            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`).",
+            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9008,7 +9066,7 @@
             }
           },
           "503": {
-            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`).",
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9122,7 +9180,7 @@
             }
           },
           "503": {
-            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`).",
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9236,7 +9294,7 @@
             }
           },
           "503": {
-            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`).",
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -21457,6 +21515,8 @@
         "required": [
           "id",
           "provider",
+          "previewUrl",
+          "previewUrlExpiresAt",
           "musicBrainzArtistId"
         ],
         "type": "object",
@@ -21467,6 +21527,15 @@
           },
           "provider": {
             "$ref": "#/components/schemas/ArtistPictureProvider"
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "Signed, short-lived URL of the preview (path with query, relative to the server) in the largest preview size, for img elements that cannot send the session token. The server fetches and converts the picture once; the browser never contacts the service. It stays valid until previewUrlExpiresAt and while the session is active; list the candidates again for a new one."
+          },
+          "previewUrlExpiresAt": {
+            "type": "string",
+            "description": "When previewUrl expires.",
+            "format": "date-time"
           },
           "musicBrainzArtistId": {
             "type": "string",
@@ -21518,7 +21587,7 @@
             "description": "Address of the page of the picture at the service."
           }
         },
-        "description": "A picture the online lookup found for an artist. Its preview comes from GetArtistPictureCandidatePreview, and TakeOverArtistOnlinePicture stores it as the online picture of the artist. All texts are plain text (never markup) and clients show them as text; the addresses are absolute https addresses."
+        "description": "A picture the online lookup found for an artist. Its preview comes from GetArtistPictureCandidatePreview (also through the signed previewUrl, e.g. in an img element), and TakeOverArtistOnlinePicture stores it as the online picture of the artist. All texts are plain text (never markup) and clients show them as text; the addresses are absolute https addresses."
       },
       "ArtistPictureCandidatePage": {
         "required": [
@@ -27187,6 +27256,8 @@
           "artist.picture_unreadable",
           "artist.picture_lookup_disabled",
           "artist.picture_lookup_unavailable",
+          "artist.picture_lookup_rate_limited",
+          "artist.picture_lookup_no_picture",
           "artist.picture_candidate_not_found",
           "artist.alias_not_found",
           "artist.alias_exists",
@@ -27220,6 +27291,7 @@
           "source.path_overlaps",
           "lookup.disabled",
           "lookup.unavailable",
+          "lookup.rate_limited",
           "lookup.cover_not_found",
           "recap.share_not_found",
           "video.too_large",

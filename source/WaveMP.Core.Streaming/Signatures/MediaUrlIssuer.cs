@@ -18,7 +18,12 @@ internal sealed class MediaUrlIssuer(
     {
         StreamingOptions settings = options.Value;
         TimeSpan duration = mediaDuration is { } value && value > TimeSpan.Zero ? value : TimeSpan.Zero;
-        TimeSpan buffer = target == MediaUrlTarget.Cast ? settings.CastSignedUrlLifetime : settings.SignedUrlLifetime;
+        TimeSpan buffer = target switch
+        {
+            MediaUrlTarget.Cast => settings.CastSignedUrlLifetime,
+            MediaUrlTarget.Preview => settings.PreviewSignedUrlLifetime,
+            _ => settings.SignedUrlLifetime,
+        };
         TimeSpan lifetime = buffer + duration;
         if (lifetime > settings.MaxSignedUrlLifetime)
         {

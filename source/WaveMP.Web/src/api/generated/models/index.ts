@@ -379,7 +379,7 @@ export interface ArtistPicture extends AdditionalDataHolder, Parsable {
     version?: string | null;
 }
 /**
- * A picture the online lookup found for an artist. Its preview comes from GetArtistPictureCandidatePreview, and TakeOverArtistOnlinePicture stores it as the online picture of the artist. All texts are plain text (never markup) and clients show them as text; the addresses are absolute https addresses.
+ * A picture the online lookup found for an artist. Its preview comes from GetArtistPictureCandidatePreview (also through the signed previewUrl, e.g. in an img element), and TakeOverArtistOnlinePicture stores it as the online picture of the artist. All texts are plain text (never markup) and clients show them as text; the addresses are absolute https addresses.
  */
 export interface ArtistPictureCandidate extends AdditionalDataHolder, Parsable {
     /**
@@ -406,6 +406,14 @@ export interface ArtistPictureCandidate extends AdditionalDataHolder, Parsable {
      * The MusicBrainz artist the picture was found for.
      */
     musicBrainzArtistId?: Guid | null;
+    /**
+     * Signed, short-lived URL of the preview (path with query, relative to the server) in the largest preview size, for img elements that cannot send the session token. The server fetches and converts the picture once; the browser never contacts the service. It stays valid until previewUrlExpiresAt and while the session is active; list the candidates again for a new one.
+     */
+    previewUrl?: string | null;
+    /**
+     * When previewUrl expires.
+     */
+    previewUrlExpiresAt?: Date | null;
     /**
      * The service an online artist picture comes from.
      */
@@ -3642,6 +3650,8 @@ export function deserializeIntoArtistPictureCandidate(artistPictureCandidate: Pa
         "license": n => { artistPictureCandidate.license = n.getStringValue(); },
         "licenseUrl": n => { artistPictureCandidate.licenseUrl = n.getStringValue(); },
         "musicBrainzArtistId": n => { artistPictureCandidate.musicBrainzArtistId = n.getGuidValue(); },
+        "previewUrl": n => { artistPictureCandidate.previewUrl = n.getStringValue(); },
+        "previewUrlExpiresAt": n => { artistPictureCandidate.previewUrlExpiresAt = n.getDateValue(); },
         "provider": n => { artistPictureCandidate.provider = n.getEnumValue<ArtistPictureProvider>(ArtistPictureProviderObject); },
         "sourceUrl": n => { artistPictureCandidate.sourceUrl = n.getStringValue(); },
         "width": n => { artistPictureCandidate.width = n.getNumberValue(); },
@@ -10850,6 +10860,8 @@ export function serializeArtistPictureCandidate(writer: SerializationWriter, art
     writer.writeStringValue("license", artistPictureCandidate.license);
     writer.writeStringValue("licenseUrl", artistPictureCandidate.licenseUrl);
     writer.writeGuidValue("musicBrainzArtistId", artistPictureCandidate.musicBrainzArtistId);
+    writer.writeStringValue("previewUrl", artistPictureCandidate.previewUrl);
+    writer.writeDateValue("previewUrlExpiresAt", artistPictureCandidate.previewUrlExpiresAt);
     writer.writeEnumValue<ArtistPictureProvider>("provider", artistPictureCandidate.provider);
     writer.writeStringValue("sourceUrl", artistPictureCandidate.sourceUrl);
     writer.writeNumberValue("width", artistPictureCandidate.width);
@@ -17142,7 +17154,7 @@ export interface YearPage extends AdditionalDataHolder, Parsable {
     total?: number | null;
 }
 /**
- * The global rule of the library settings.
+ * What albums without a cover of their own show: the picture of their album artist (ArtistPicture, the default) or nothing (None). Albums with an exception (GetAlbumCoverFallback) override it.
  */
 export const AlbumCoverFallbackObject = {
     ArtistPicture: "ArtistPicture",
@@ -17270,7 +17282,7 @@ export const EqualizerFilterTypeObject = {
     HighShelf: "HighShelf",
 } as const;
 /**
- * The selected curve; Flat by default.
+ * The preset.
  */
 export const EqualizerPresetObject = {
     Flat: "Flat",
@@ -17840,6 +17852,8 @@ export const ProblemCodeObject = {
     ArtistPicture_unreadable: "artist.picture_unreadable",
     ArtistPicture_lookup_disabled: "artist.picture_lookup_disabled",
     ArtistPicture_lookup_unavailable: "artist.picture_lookup_unavailable",
+    ArtistPicture_lookup_rate_limited: "artist.picture_lookup_rate_limited",
+    ArtistPicture_lookup_no_picture: "artist.picture_lookup_no_picture",
     ArtistPicture_candidate_not_found: "artist.picture_candidate_not_found",
     ArtistAlias_not_found: "artist.alias_not_found",
     ArtistAlias_exists: "artist.alias_exists",
@@ -17873,6 +17887,7 @@ export const ProblemCodeObject = {
     SourcePath_overlaps: "source.path_overlaps",
     LookupDisabled: "lookup.disabled",
     LookupUnavailable: "lookup.unavailable",
+    LookupRate_limited: "lookup.rate_limited",
     LookupCover_not_found: "lookup.cover_not_found",
     RecapShare_not_found: "recap.share_not_found",
     VideoToo_large: "video.too_large",
@@ -17955,9 +17970,6 @@ export const RoleObject = {
     Admin: "Admin",
     User: "User",
 } as const;
-/**
- * What cannot be read of the file, for UnreadableFile only; the codes of the scan issues.
- */
 export const ScanIssueCodeObject = {
     FileUnreadable: "file.unreadable",
     FileTags_unreadable: "file.tags_unreadable",

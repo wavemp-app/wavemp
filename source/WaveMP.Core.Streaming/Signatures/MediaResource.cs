@@ -27,4 +27,11 @@ public enum MediaResource
     /// music.
     /// </summary>
     TrackCover,
+
+    /// <summary>
+    /// The preview of a picture the online lookup of artist pictures found
+    /// (<c>GET /api/v1/artists/{id}/online-picture-candidates/{candidateId}/preview</c>), for admins. The signature
+    /// covers the id of the candidate, not the artist; the candidate is bound to its artist anyway.
+    /// </summary>
+    ArtistPictureCandidate,
 }
