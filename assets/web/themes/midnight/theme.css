@@ -1,5 +1,5 @@
 /*
- * Theme "Midnight" for WaveMP, theme API version 12 (see THEMING.md).
+ * Theme "Midnight" for WaveMP, theme API version 13 (see THEMING.md).
  *
  * A dark glass look: a glossy black header and transport bar with round glass buttons and a
  * glowing blue play button, a light toolbar, a white sidebar and a white library list grouped by
@@ -2348,8 +2348,8 @@ a[data-part="breadcrumb-link"]:hover {
         gap: 0.0625rem;
     }
 
+    /* The columns of the base: the controls in the middle, the actions and the modes at the end. */
     [data-part="transport"] {
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         column-gap: 1rem;
         padding: 0 0.75rem max(0.375rem, env(safe-area-inset-bottom));
     }

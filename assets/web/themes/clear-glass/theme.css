@@ -1,5 +1,5 @@
 /*
- * Theme "Clear Glass" for WaveMP, theme API version 12 (see THEMING.md).
+ * Theme "Clear Glass" for WaveMP, theme API version 13 (see THEMING.md).
  *
  * Thick, clear glass floating over light. Behind the app lies a field of light with soft caustic
  * filaments around two pools of light, washed with the color of the current cover
@@ -3235,14 +3235,17 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     /*
-     * The transport is a floating dock: the song at the start, the controls in the middle, the
-     * modes at the end, and below them the seek line between the elapsed time and the length.
+     * The transport is a floating dock: the song at the start, the controls in the middle, heart,
+     * thumbs down and stars and the modes at the end, and below them the seek line between the
+     * elapsed time and the length. Two tracks on each side keep the controls in the middle; the
+     * tracks of the actions and the modes never get narrower than their content, and the modes
+     * reach to the end of the dock.
      */
     [data-part='transport'] {
         grid-template-areas:
-            'now-playing-mini now-playing-mini transport-controls mode-switch mode-switch'
-            'time-elapsed seek seek seek time-duration';
-        grid-template-columns: 3rem minmax(0, 1fr) auto minmax(0, 1fr) 3rem;
+            'now-playing-mini now-playing-mini now-playing-mini transport-controls now-playing-actions mode-switch .'
+            'time-elapsed seek seek seek seek seek time-duration';
+        grid-template-columns: 3rem repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(auto, 1fr)) 3rem;
         grid-template-rows: auto auto;
         justify-self: center;
         inline-size: min(100%, 80rem);
@@ -3322,6 +3325,10 @@ a[data-part='breadcrumb-link']:hover {
 
     [data-part='mode-switch'] {
         --wmp-icon-size: 1.125rem;
+    }
+
+    [data-part='transport'] > [data-part='mode-switch'] {
+        grid-column-end: -1;
     }
 
     [data-part='transport'] > [data-part='transport-message'] {

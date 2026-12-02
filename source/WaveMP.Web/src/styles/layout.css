@@ -171,11 +171,11 @@
     }
 
     /*
-     * Heart and stars of the current song share the area of the mode switch, at its start, so the
-     * transport controls stay in the middle of the bar.
+     * Heart, thumbs down and stars of the current song have an area of their own, so they never
+     * run under the mode switch.
      */
     [data-part='transport'] > [data-part='now-playing-actions'] {
-        grid-area: mode-switch;
+        grid-area: now-playing-actions;
         justify-self: start;
     }
 
@@ -338,12 +338,19 @@
             border-inline-start: 1px solid var(--wmp-color-border);
         }
 
+        /*
+         * Two tracks on each side of the transport controls keep the controls in the middle while
+         * there is room: the song spans both tracks at the start, the actions of the song and the
+         * mode switch take one track each at the end. Those two never get narrower than their
+         * content (minmax(auto, 1fr)); in a narrow window the song gives up width and the controls
+         * move towards the start, instead of the actions running under the mode switch.
+         */
         [data-part='transport'] {
             display: grid;
             grid-template-areas:
-                'seek seek seek'
-                'now-playing-mini transport-controls mode-switch';
-            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+                'seek seek seek seek seek'
+                'now-playing-mini now-playing-mini transport-controls now-playing-actions mode-switch';
+            grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(auto, 1fr));
             align-items: center;
             column-gap: var(--wmp-space-l);
             min-block-size: var(--wmp-transport-height);
@@ -352,6 +359,16 @@
 
         [data-part='transport'] > [data-part='mode-switch'] {
             justify-self: end;
+        }
+
+        /*
+         * The actions of the song and the mode switch are never narrower than their content, also
+         * where a theme lets them span a flexible track (a grid item that spans one has no
+         * automatic minimum width of its own).
+         */
+        [data-part='transport']
+            > :is([data-part='now-playing-actions'], [data-part='mode-switch']) {
+            min-inline-size: min-content;
         }
 
         /*

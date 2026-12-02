@@ -1,5 +1,5 @@
 /*
- * Theme "Classic 9x" for WaveMP, theme API version 12 (see THEMING.md).
+ * Theme "Classic 9x" for WaveMP, theme API version 13 (see THEMING.md).
  *
  * The look of a late-1990s desktop application window: gray surfaces with sharp 3D bevels,
  * raised buttons that press in, a dark blue title bar with a gradient, sunken white fields for
@@ -2803,14 +2803,15 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     /*
-     * Transport: the current song, the controls and the modes in one row, then a status bar with
-     * the seek groove and the time.
+     * Transport: the current song, the controls, heart, thumbs down and stars and the modes in one
+     * row, then a status bar with the seek groove and the time. The tracks of the actions and the
+     * modes never get narrower than their content.
      */
     [data-part='transport'] {
         grid-template-areas:
-            'now-playing-mini transport-controls mode-switch mode-switch'
-            'seek seek seek transport-time';
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+            'now-playing-mini now-playing-mini transport-controls now-playing-actions mode-switch mode-switch'
+            'seek seek seek seek seek transport-time';
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(auto, 1fr)) auto;
         grid-template-rows: auto auto;
         row-gap: 0.25rem;
         column-gap: 0.75rem;

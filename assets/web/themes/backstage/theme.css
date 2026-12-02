@@ -1,5 +1,5 @@
 /*
- * Theme "Backstage" for WaveMP, theme API version 12 (see THEMING.md).
+ * Theme "Backstage" for WaveMP, theme API version 13 (see THEMING.md).
  *
  * A dark streaming room: the app is a near-black frame, and the library and the page lie in it as
  * two dark gray panels with rounded corners. One bright green carries every action and state: the
@@ -2249,15 +2249,17 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     /*
-     * The slim player bar: the song with its heart and stars at the start, the controls in the
-     * middle above the progress between the elapsed time and the length, the modes at the end.
+     * The slim player bar: the song with its heart, thumbs down and stars at the start, the
+     * controls in the middle above the progress between the elapsed time and the length, the
+     * modes at the end. The modes never get narrower than their buttons, so in a narrow window
+     * the progress gives up width instead of the controls running into them.
      */
     [data-part='transport'] {
         grid-template-areas:
             'now-playing-mini now-playing-actions transport-controls transport-controls transport-controls mode-switch'
             'now-playing-mini now-playing-actions time-elapsed seek time-duration mode-switch';
         grid-template-columns:
-            minmax(10rem, 1fr) auto auto minmax(12rem, 34rem) auto minmax(0, 1fr);
+            minmax(10rem, 1fr) auto auto minmax(12rem, 34rem) auto minmax(auto, 1fr);
         grid-template-rows: auto auto;
         row-gap: 0.125rem;
         column-gap: 0.5rem;
