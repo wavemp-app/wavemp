@@ -10,14 +10,22 @@ namespace WaveMP.Data.Tests.Repositories;
 
 /// <summary>
 /// The random selections of songs in the database: never a song with the thumbs down of the profile, the stars weigh
-/// the choice, every song at most once. The distribution is checked with a synthetic library and many draws; the
-/// random generator of the connection is seeded, so the draws are the same in every run.
+/// the choice, every song at most once. The distribution is checked with a synthetic library and many draws. The draws
+/// are not repeatable: the songs get new IDs in every run, and the order in which the database hands out the random
+/// values to the rows depends on them, so seeding the random generator of the connection does not fix the result.
+/// Every assertion therefore either holds for every draw or allows for the spread of the draws.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
 public class RandomSelectionTests : LibraryDatabaseTests
 {
     private const int SongsPerKind = 10;
+
+    /// <summary>
+    /// Standard deviations a share of the draws may lie from its expected share: a correct selection misses this
+    /// bound with a probability of less than one in a million.
+    /// </summary>
+    private const double MaxDeviations = 5;
 
     protected override string DatabaseName => "wavemp_tests_data_random_selection";
 
@@ -26,7 +34,6 @@ public class RandomSelectionTests : LibraryDatabaseTests
     {
         SyntheticLibrary library = await SeedSyntheticLibraryAsync();
         await using WaveMpDbContext dbContext = CreateDbContext();
-        await SeedRandomAsync(dbContext);
         var counts = library.KindOf.Values.Distinct().ToDictionary(kind => kind, _ => 0);
         const int Draws = 3000;
 
@@ -41,13 +48,15 @@ public class RandomSelectionTests : LibraryDatabaseTests
         // Ten songs of each kind; weights 1 (no rating, 3 stars), 0.25, 0.5, 1.5, 2 and 1.5 for a favorite.
         const double Total = SongsPerKind * (1 + 0.25 + 0.5 + 1 + 1.5 + 2 + 1.5);
         counts["disliked"].Should().Be(0);
-        Share(counts, "unrated", Draws).Should().BeApproximately(SongsPerKind * 1 / Total, 0.02);
-        Share(counts, "1", Draws).Should().BeApproximately(SongsPerKind * 0.25 / Total, 0.02);
-        Share(counts, "2", Draws).Should().BeApproximately(SongsPerKind * 0.5 / Total, 0.02);
-        Share(counts, "3", Draws).Should().BeApproximately(SongsPerKind * 1 / Total, 0.02);
-        Share(counts, "4", Draws).Should().BeApproximately(SongsPerKind * 1.5 / Total, 0.02);
-        Share(counts, "5", Draws).Should().BeApproximately(SongsPerKind * 2 / Total, 0.02);
-        Share(counts, "favorite", Draws).Should().BeApproximately(SongsPerKind * 1.5 / Total, 0.02);
+        ShareShouldMatch(counts, "unrated", SongsPerKind * 1 / Total, Draws);
+        ShareShouldMatch(counts, "1", SongsPerKind * 0.25 / Total, Draws);
+        ShareShouldMatch(counts, "2", SongsPerKind * 0.5 / Total, Draws);
+        ShareShouldMatch(counts, "3", SongsPerKind * 1 / Total, Draws);
+        ShareShouldMatch(counts, "4", SongsPerKind * 1.5 / Total, Draws);
+        ShareShouldMatch(counts, "5", SongsPerKind * 2 / Total, Draws);
+        ShareShouldMatch(counts, "favorite", SongsPerKind * 1.5 / Total, Draws);
+
+        // The expected shares lie more than five standard deviations of their difference apart.
         counts["5"].Should().BeGreaterThan(counts["4"]);
         counts["4"].Should().BeGreaterThan(counts["3"]);
         counts["3"].Should().BeGreaterThan(counts["2"]);
@@ -125,9 +134,7 @@ public class RandomSelectionTests : LibraryDatabaseTests
     public async Task SubsonicListRandomTrackIdsAsync_ManyDraws_NeverChoosesADislikedSong()
     {
         SyntheticLibrary library = await SeedSyntheticLibraryAsync();
-        await using WaveMpDbContext dbContext = CreateDbContext();
-        await SeedRandomAsync(dbContext);
-        SubsonicRepository repository = new(dbContext);
+        SubsonicRepository repository = new(CreateDbContext());
         HashSet<Guid> chosen = [];
 
         for (int draw = 0; draw < 50; draw++)
@@ -139,21 +146,33 @@ public class RandomSelectionTests : LibraryDatabaseTests
         }
 
         chosen.Should().NotContain(library.KindOf.Where(pair => pair.Value == "disliked").Select(pair => pair.Key));
-        chosen.Should().HaveCount(SongsPerKind * 7);
     }
 
-    private static double Share(Dictionary<string, int> counts, string kind, int draws)
+    [Test]
+    public async Task SubsonicListRandomTrackIdsAsync_MoreThanTheLibrary_ReturnsEverySongOnceExceptTheDislikedOnes()
     {
-        return (double)counts[kind] / draws;
+        SyntheticLibrary library = await SeedSyntheticLibraryAsync();
+
+        IReadOnlyList<Guid> ids = await new SubsonicRepository(CreateDbContext()).ListRandomTrackIdsAsync(
+            new SubsonicRandomTrackQuery(library.User.Id, 100));
+
+        ids.Should().OnlyHaveUniqueItems();
+        ids.Should().BeEquivalentTo(library.KindOf.Where(pair => pair.Value != "disliked").Select(pair => pair.Key));
     }
 
     /// <summary>
-    /// Seeds the random generator of the connection of the context and keeps the connection open for its queries.
+    /// The share of a kind in the draws lies within <see cref="MaxDeviations"/> standard deviations of the binomial
+    /// distribution around its expected share.
     /// </summary>
-    private static async Task SeedRandomAsync(WaveMpDbContext dbContext)
+    private static void ShareShouldMatch(Dictionary<string, int> counts, string kind, double expected, int draws)
     {
-        await dbContext.Database.OpenConnectionAsync();
-        await dbContext.Database.ExecuteSqlRawAsync("SELECT setseed(0.42)");
+        double share = (double)counts[kind] / draws;
+        double tolerance = MaxDeviations * Math.Sqrt(expected * (1 - expected) / draws);
+        share.Should().BeApproximately(
+            expected,
+            tolerance,
+            "the songs of kind {0} carry that share of the weights",
+            kind);
     }
 
     /// <summary>
