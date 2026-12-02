@@ -60,6 +60,22 @@ public enum LibraryCoverSaveStatus
     /// Pictures cannot be processed or stored: ffmpeg is missing or neither folder can be written.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// A picture in the media folder that the new one would replace could not be copied into the data folder and
+    /// checked; nothing was changed.
+    /// </summary>
+    BackupFailed,
+
+    /// <summary>
+    /// The earlier picture to restore does not exist for the album or song, or its copy is gone.
+    /// </summary>
+    VersionNotFound,
+
+    /// <summary>
+    /// The copy of the earlier picture to restore is damaged; it is not restored.
+    /// </summary>
+    VersionDamaged,
 }
 
 /// <summary>

@@ -10,7 +10,8 @@ public interface IArtistPictureFolders
     /// Writes a picture an admin added anew as square JPEG <c>artist.jpg</c> into the folder of the artist, replacing
     /// the artist pictures there (each kept as a checked copy in the data folder first).
     /// <see cref="ArtistPictureFolderStatus.NoPlace"/> if the artist has no single folder of its own or the folder
-    /// cannot be written; then nothing changed.
+    /// cannot be written, <see cref="ArtistPictureFolderStatus.BackupFailed"/> if a copy cannot be made; then nothing
+    /// changed.
     /// </summary>
     Task<ArtistPictureFolderStatus> UploadAsync(
         Guid artistId,
@@ -23,6 +24,16 @@ public interface IArtistPictureFolders
     /// library shows the new file as the picture of the artist afterwards.
     /// </summary>
     Task<ArtistPictureFolderStatus> MoveAsync(
+        Guid artistId,
+        byte[] picture,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes an earlier picture of the artist unchanged into its folder under the artist picture name with the
+    /// extension of its format, replacing the artist pictures there (each kept as a checked copy in the data folder
+    /// first). An explicit replacement like <see cref="UploadAsync"/>.
+    /// </summary>
+    Task<ArtistPictureFolderStatus> RestoreAsync(
         Guid artistId,
         byte[] picture,
         CancellationToken cancellationToken = default);
@@ -58,4 +69,10 @@ public enum ArtistPictureFolderStatus
     /// Pictures cannot be converted right now (ffmpeg is missing).
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// A picture in the folder that the new one would replace could not be copied into the data folder and checked;
+    /// nothing changed.
+    /// </summary>
+    BackupFailed,
 }

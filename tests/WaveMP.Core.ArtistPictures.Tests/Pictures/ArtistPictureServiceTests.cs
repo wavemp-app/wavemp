@@ -4,6 +4,7 @@ using NSubstitute;
 using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.Caching.Covers;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
@@ -30,6 +31,7 @@ public class ArtistPictureServiceTests
     private IArtistPictureRepository _repository = null!;
     private IArtistPictureStore _store = null!;
     private IArtistPictureFolders _folders = null!;
+    private IPictureVersions _versions = null!;
     private ICoverImageCache _covers = null!;
     private ArtistPictureService _service = null!;
 
@@ -43,6 +45,7 @@ public class ArtistPictureServiceTests
             .Returns(ArtistPictureFolderStatus.NoPlace);
         _folders.MoveAsync(Arg.Any<Guid>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
             .Returns(ArtistPictureFolderStatus.NoPlace);
+        _versions = Substitute.For<IPictureVersions>();
         _covers = Substitute.For<ICoverImageCache>();
         TimeProvider timeProvider = Substitute.For<TimeProvider>();
         timeProvider.GetUtcNow().Returns(_now.AddTicks(7));
@@ -50,6 +53,7 @@ public class ArtistPictureServiceTests
             _repository,
             _store,
             _folders,
+            _versions,
             _covers,
             timeProvider,
             NullLogger<ArtistPictureService>.Instance);
@@ -241,6 +245,7 @@ public class ArtistPictureServiceTests
     [TestCase(ArtistPictureFolderStatus.UnsupportedFormat, ArtistPictureUploadStatus.UnsupportedFormat)]
     [TestCase(ArtistPictureFolderStatus.Unreadable, ArtistPictureUploadStatus.Unreadable)]
     [TestCase(ArtistPictureFolderStatus.Unavailable, ArtistPictureUploadStatus.Unavailable)]
+    [TestCase(ArtistPictureFolderStatus.BackupFailed, ArtistPictureUploadStatus.BackupFailed)]
     public async Task UploadAsync_InvalidPictureForTheFolder_ChangesNothing(
         ArtistPictureFolderStatus folder,
         ArtistPictureUploadStatus expected)
@@ -253,6 +258,54 @@ public class ArtistPictureServiceTests
 
         await _store.DidNotReceiveWithAnyArgs().SaveAsync(default, default!);
         await _repository.DidNotReceiveWithAnyArgs().RemoveAsync(default, default);
+    }
+
+    [Test]
+    public async Task RestoreVersionAsync_EarlierPicture_WritesItUnchangedAndKeepsTheUploadedPicture()
+    {
+        var versionId = Guid.NewGuid();
+        byte[] earlier = [0xFF, 0xD8, 0xFF, 4];
+        _versions.ReadOfAsync(PictureOwner.Artist(_artistId), versionId, Arg.Any<CancellationToken>())
+            .Returns(new PictureVersionRead(PictureVersionReadStatus.Found, earlier));
+        _folders.RestoreAsync(_artistId, earlier, Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+
+        ArtistPictureRestoreStatus status = await _service.RestoreVersionAsync(_artistId, versionId);
+
+        status.Should().Be(ArtistPictureRestoreStatus.Restored);
+        await _folders.Received(1).RestoreAsync(_artistId, earlier, Arg.Any<CancellationToken>());
+        await _repository.DidNotReceiveWithAnyArgs().RemoveAsync(default, default);
+        _store.DidNotReceiveWithAnyArgs().Delete(default);
+    }
+
+    [TestCase(PictureVersionReadStatus.OwnerNotFound, ArtistPictureRestoreStatus.ArtistNotFound)]
+    [TestCase(PictureVersionReadStatus.NotFound, ArtistPictureRestoreStatus.VersionNotFound)]
+    [TestCase(PictureVersionReadStatus.Damaged, ArtistPictureRestoreStatus.VersionDamaged)]
+    public async Task RestoreVersionAsync_NoVersionToRestore_ChangesNothing(
+        PictureVersionReadStatus read,
+        ArtistPictureRestoreStatus expected)
+    {
+        var versionId = Guid.NewGuid();
+        _versions.ReadOfAsync(PictureOwner.Artist(_artistId), versionId, Arg.Any<CancellationToken>())
+            .Returns(new PictureVersionRead(read));
+
+        (await _service.RestoreVersionAsync(_artistId, versionId)).Should().Be(expected);
+
+        await _folders.DidNotReceiveWithAnyArgs().RestoreAsync(default, default!, default);
+    }
+
+    [TestCase(ArtistPictureFolderStatus.BackupFailed, ArtistPictureRestoreStatus.BackupFailed)]
+    [TestCase(ArtistPictureFolderStatus.NoPlace, ArtistPictureRestoreStatus.Unavailable)]
+    public async Task RestoreVersionAsync_FolderNotWritten_ReturnsWhy(
+        ArtistPictureFolderStatus folder,
+        ArtistPictureRestoreStatus expected)
+    {
+        var versionId = Guid.NewGuid();
+        _versions.ReadOfAsync(PictureOwner.Artist(_artistId), versionId, Arg.Any<CancellationToken>())
+            .Returns(new PictureVersionRead(PictureVersionReadStatus.Found, [1]));
+        _folders.RestoreAsync(_artistId, Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(folder);
+
+        (await _service.RestoreVersionAsync(_artistId, versionId)).Should().Be(expected);
     }
 
     [Test]

@@ -166,6 +166,30 @@ public sealed class LibraryImageMoverDatabaseTests : LibraryImageDatabaseTestBas
     }
 
     [Test]
+    public async Task Moves_run_again_and_again_never_change_a_file_of_the_media_folder()
+    {
+        await AudioAsync("Band/Album/01 One.mp3", "One", "Band", "Album");
+        await PictureAsync("Band/Album/Cover.PNG", 90, 90);
+        await PictureAsync("Band/Album/Album.album.jpg", 91, 91);
+        await AudioAsync("Band/Other/01 Two.mp3", "Two", "Band", "Other");
+        await ScanAsync();
+        await StoreCoverAsync(await AlbumIdAsync("Album"), null, await NewPictureAsync("a.jpg", 112, 112));
+        await StoreCoverAsync(await AlbumIdAsync("Other"), null, await NewPictureAsync("o.jpg", 113, 113));
+        IReadOnlyDictionary<string, string> before = MediaSnapshot();
+
+        LibraryImageMoveSummary first = await MoveAsync();
+        LibraryImageMoveSummary second = await MoveAsync();
+
+        (first, second).Should().Be((new LibraryImageMoveSummary(1, 1), new LibraryImageMoveSummary(0, 1)));
+        IReadOnlyDictionary<string, string> after = MediaSnapshot();
+        after.Should().Contain(before);
+        after.Keys.Except(before.Keys).Should().Equal("Band/Other/cover.jpg");
+        Directory.Exists(Data.Combine("library-images/replaced")).Should().BeFalse();
+        await using WaveMP.Data.WaveMpDbContext db = CreateDbContext();
+        db.ReplacedPictures.Count().Should().Be(0);
+    }
+
+    [Test]
     public async Task The_start_moves_the_covers_and_survives_errors()
     {
         await AudioAsync("Band/Album/01 One.mp3", "One", "Band", "Album");

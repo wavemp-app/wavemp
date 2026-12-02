@@ -597,7 +597,7 @@
         "tags": [
           "LibraryCovers"
         ],
-        "summary": "Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are moved into the data folder first. If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.",
+        "summary": "Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) into the folder of the album: `cover.jpg` if no other album has songs there, otherwise `Title.album.jpg`. The pictures there that would hide it are replaced; each is copied into the data folder and checked byte by byte first (ListAlbumCoverVersions, RestoreAlbumCoverVersion). If the media folder cannot be written or has no unambiguous place, the cover is kept in the data folder (`storage` DataFolder). Replaces the cover the album showed.",
         "operationId": "SetAlbumCover",
         "parameters": [
           {
@@ -706,7 +706,7 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed or stored (code `service.unavailable`).",
+            "description": "Pictures cannot be processed or stored (code `service.unavailable`), or a picture to replace could not be copied into the data folder and checked (code `picture.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2012,7 +2012,7 @@
         "tags": [
           "ArtistPictures"
         ],
-        "summary": "Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in `file` (10 MiB at most by default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It is shown unless there is a picture file in the artist folder.",
+        "summary": "Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in `file` (10 MiB at most by default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It is shown unless there is a picture file in the artist folder. If the artist has a single folder of its own that can be written, the picture is written there as `artist.jpg` instead, replacing the artist pictures there; each is copied into the data folder and checked byte by byte first (ListArtistPictureVersions).",
         "operationId": "UploadArtistPicture",
         "parameters": [
           {
@@ -2125,7 +2125,7 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written (code `service.unavailable`).",
+            "description": "Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written (code `service.unavailable`), or a picture in the folder of the artist that the new one would replace could not be copied into the data folder and checked (code `picture.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2185,6 +2185,206 @@
           },
           "404": {
             "description": "The artist does not exist (code `artist.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/artists/{id}/picture/versions": {
+      "get": {
+        "tags": [
+          "ArtistPictures"
+        ],
+        "summary": "Lists the earlier pictures of an artist, for admins only: the pictures named `artist` (any picture extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if the artist has no single folder of its own. The pictures come from GetPictureVersionPicture.",
+        "operationId": "ListArtistPictureVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the artist.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of earlier pictures to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of earlier pictures of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of earlier pictures.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PictureVersionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The artist does not exist (code `artist.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/artists/{id}/picture/versions/{versionId}/restorations": {
+      "post": {
+        "tags": [
+          "ArtistPictures"
+        ],
+        "summary": "Restores an earlier picture of an artist (ListArtistPictureVersions) unchanged, byte for byte, as picture `artist` in its folder, for admins only. This is a replacement like UploadArtistPicture: the artist pictures in the folder are copied into the data folder and checked first, so the current picture shows up as an earlier picture and can be restored in turn. An uploaded picture in the data folder stays.",
+        "operationId": "RestoreArtistPictureVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the artist.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "description": "Id of the earlier picture.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The artist with its restored picture.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Artist"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The artist does not exist (code `artist.not_found`), or the earlier picture does not belong to it or its copy is gone (code `picture.version_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The copy of the earlier picture is damaged (code `picture.version_damaged`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The folder of the artist cannot be written (code `service.unavailable`), or a picture to replace could not be copied into the data folder and checked (code `picture.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5465,7 +5665,7 @@
         "tags": [
           "LibraryCovers"
         ],
-        "summary": "Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are moved into the data folder first. If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.",
+        "summary": "Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are replaced, each copied into the data folder and checked first (ListTrackCoverVersions, RestoreTrackCoverVersion). If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.",
         "operationId": "SetTrackCover",
         "parameters": [
           {
@@ -5574,7 +5774,7 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed or stored (code `service.unavailable`).",
+            "description": "Pictures cannot be processed or stored (code `service.unavailable`), or a picture to replace could not be copied into the data folder and checked (code `picture.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5727,6 +5927,505 @@
           },
           {
             "MediaSignature": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/albums/{id}/cover/versions": {
+      "get": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Lists the earlier covers of an album: the pictures in the place of its cover (the names `cover` and `Title.album` in its folder, any picture extension) that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if the album has no unambiguous place for a cover in the media folder.",
+        "operationId": "ListAlbumCoverVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the album.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of earlier covers to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of earlier covers of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of earlier covers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PictureVersionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `album.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/cover/versions": {
+      "get": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Lists the earlier own covers of a song: the pictures with the name of the song next to it (any picture extension) that an admin replaced, the latest first, as ListAlbumCoverVersions.",
+        "operationId": "ListTrackCoverVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of earlier covers to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of earlier covers of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of earlier covers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PictureVersionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/albums/{id}/cover/versions/{versionId}/restorations": {
+      "post": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Restores an earlier cover of an album (ListAlbumCoverVersions) unchanged, byte for byte, as its cover. This is a replacement like SetAlbumCover: the pictures in the place of the cover are copied into the data folder and checked first, so the current cover shows up as an earlier cover and can be restored in turn. The copy that is restored stays in the data folder.",
+        "operationId": "RestoreAlbumCoverVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the album.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "description": "Id of the earlier cover.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the restored cover is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `album.not_found`), or the earlier cover does not belong to it or its copy is gone (code `picture.version_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The copy of the earlier cover is damaged (code `picture.version_damaged`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The cover cannot be stored (code `service.unavailable`), or a picture to replace could not be copied into the data folder and checked (code `picture.backup_failed`); nothing was changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/cover/versions/{versionId}/restorations": {
+      "post": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Restores an earlier own cover of a song (ListTrackCoverVersions) unchanged as its cover, as RestoreAlbumCoverVersion.",
+        "operationId": "RestoreTrackCoverVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "description": "Id of the earlier cover.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the restored cover is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`), or the earlier cover does not belong to it or its copy is gone (code `picture.version_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The copy of the earlier cover is damaged (code `picture.version_damaged`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The cover cannot be stored (code `service.unavailable`), or a picture to replace could not be copied into the data folder and checked (code `picture.backup_failed`); nothing was changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/picture-versions/{id}/picture": {
+      "get": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Returns an earlier picture of an album, a song or an artist (ListAlbumCoverVersions, ListTrackCoverVersions, ListArtistPictureVersions) as it was in the media folder, after checking the copy against its SHA-256. The content never changes, so it may be cached.",
+        "operationId": "GetPictureVersionPicture",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the earlier picture.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/bmp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The earlier picture does not exist or its copy is gone or damaged (code `picture.version_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
           }
         ]
       }
@@ -24420,7 +25119,8 @@
           "None",
           "MediaFolder",
           "DataFolder",
-          "NotSaved"
+          "NotSaved",
+          "BackupFailed"
         ],
         "type": "string",
         "description": "Where an applied cover was stored."
@@ -25479,6 +26179,76 @@
         "type": "string",
         "description": "Whether a song is a member of an own album, or was taken out after the album was applied (the next apply restores its original tags)."
       },
+      "PictureVersion": {
+        "required": [
+          "id",
+          "fileName",
+          "replacedAt",
+          "size",
+          "isCurrent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the earlier picture; its content comes from GetPictureVersionPicture.",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name the picture had in the media folder, e.g. `cover.png`."
+          },
+          "replacedAt": {
+            "type": "string",
+            "description": "When the picture was replaced.",
+            "format": "date-time"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Size of the picture in bytes.",
+            "format": "int64"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the album, song or artist shows a picture with the same content in the media folder right now, e.g. after this one was restored."
+          }
+        },
+        "description": "An earlier picture of an album, a song or an artist that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the picture was replaced."
+      },
+      "PictureVersionPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PictureVersion"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
       "PinStatus": {
         "required": [
           "isSet",
@@ -26032,6 +26802,9 @@
           "cover.unsupported_format",
           "cover.too_large",
           "cover.unreadable",
+          "picture.backup_failed",
+          "picture.version_not_found",
+          "picture.version_damaged",
           "image.not_loaded",
           "avatar.not_found",
           "avatar.unsupported_format",

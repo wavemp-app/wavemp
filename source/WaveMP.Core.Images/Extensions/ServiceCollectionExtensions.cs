@@ -10,6 +10,7 @@ using WaveMP.Core.Images.Files;
 using WaveMP.Core.Images.Moves;
 using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Placements;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Settings.Paths;
 
 namespace WaveMP.Core.Images.Extensions;
@@ -56,7 +57,9 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IImageNormalizer, ImageNormalizer>();
         services.AddSingleton<IImageDownloader, ImageDownloader>();
-        services.AddSingleton<IMediaFolderPictures, MediaFolderPictures>();
+        services.AddScoped<IReplacedPictureArchive, ReplacedPictureArchive>();
+        services.AddScoped<IMediaFolderPictures, MediaFolderPictures>();
+        services.AddScoped<IPictureVersions, PictureVersions>();
         services.AddScoped<ILibraryImageTargets, LibraryImageTargets>();
         services.AddScoped<ILibraryCoverService, LibraryCoverService>();
         services.AddScoped<ILibraryImageMover, LibraryImageMover>();

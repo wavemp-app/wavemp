@@ -14,6 +14,8 @@ public sealed record PictureWriteResult(PictureWriteStatus Status, IReadOnlyList
 
     public static PictureWriteResult AlreadyThere { get; } = new(PictureWriteStatus.AlreadyThere, []);
 
+    public static PictureWriteResult BackupFailed { get; } = new(PictureWriteStatus.BackupFailed, []);
+
     /// <summary>
     /// Whether the picture lies in the folder now, written now or before.
     /// </summary>
@@ -36,7 +38,7 @@ public enum PictureWriteStatus
     AlreadyThere,
 
     /// <summary>
-    /// A picture of the same base name exists and was kept (<see cref="PictureWriteMode.KeepExisting"/>).
+    /// A picture of the same base name exists and was kept (<see cref="IMediaFolderPictures.AddAsync"/>).
     /// </summary>
     NameTaken,
 
@@ -44,4 +46,10 @@ public enum PictureWriteStatus
     /// The folder is missing or cannot be written (e.g. mounted read-only); nothing was changed.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// A picture to replace could not be copied into the data folder or the copy differs from it; nothing was changed
+    /// (<see cref="IMediaFolderPictures.ReplaceAsync"/>).
+    /// </summary>
+    BackupFailed,
 }

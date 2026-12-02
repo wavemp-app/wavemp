@@ -52,11 +52,8 @@ internal sealed class ArtistPictureFolders(
                 return ArtistPictureFolderStatus.Unavailable;
         }
 
-        PictureWriteResult written = await pictures.WriteAsync(
-            target,
-            normalized.Content!,
-            PictureWriteMode.ReplaceExisting,
-            CancellationToken.None);
+        // An explicit replacement by the admin: the one path that may replace a picture in the media folder.
+        PictureWriteResult written = await pictures.ReplaceAsync(target, normalized.Content!, CancellationToken.None);
         return await FinishAsync(artistId, target, written);
     }
 
@@ -72,11 +69,25 @@ internal sealed class ArtistPictureFolders(
             return ArtistPictureFolderStatus.NoPlace;
         }
 
-        PictureWriteResult written = await pictures.WriteAsync(
-            target,
-            picture,
-            PictureWriteMode.KeepExisting,
-            cancellationToken);
+        // An automatic move: a file in the media folder is never replaced.
+        PictureWriteResult written = await pictures.AddAsync(target, picture, cancellationToken);
+        return await FinishAsync(artistId, target, written);
+    }
+
+    public async Task<ArtistPictureFolderStatus> RestoreAsync(
+        Guid artistId,
+        byte[] picture,
+        CancellationToken cancellationToken = default)
+    {
+        if (LibraryImageExtensions.Of(ImageFormats.Detect(picture), librarySettings.Current.ImageExtensions)
+                is not { } extension
+            || await targets.ForArtistAsync(artistId, extension, cancellationToken) is not { } target)
+        {
+            return ArtistPictureFolderStatus.NoPlace;
+        }
+
+        // An explicit replacement by the admin, unchanged byte for byte.
+        PictureWriteResult written = await pictures.ReplaceAsync(target, picture, CancellationToken.None);
         return await FinishAsync(artistId, target, written);
     }
 
@@ -88,6 +99,11 @@ internal sealed class ArtistPictureFolders(
         PictureTarget target,
         PictureWriteResult written)
     {
+        if (written.Status == PictureWriteStatus.BackupFailed)
+        {
+            return ArtistPictureFolderStatus.BackupFailed;
+        }
+
         if (!written.IsInPlace)
         {
             logger.LogInformation(

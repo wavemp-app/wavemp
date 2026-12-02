@@ -26,4 +26,10 @@ public enum ArtistPictureUploadStatus
     /// Pictures cannot be stored right now: ffmpeg is missing or the folder cannot be written.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// A picture in the folder of the artist that the new one would replace could not be copied into the data folder
+    /// and checked; nothing changed.
+    /// </summary>
+    BackupFailed,
 }

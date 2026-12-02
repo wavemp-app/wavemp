@@ -19,6 +19,7 @@ internal sealed class OnlineCoverWriter(ILibraryCoverService covers) : IOnlineCo
         {
             { Storage: LibraryImageStorage.MediaFolder } => CoverSaveOutcome.MediaFolder,
             { Storage: LibraryImageStorage.DataFolder } => CoverSaveOutcome.DataFolder,
+            { Status: LibraryCoverSaveStatus.BackupFailed } => CoverSaveOutcome.BackupFailed,
             _ => CoverSaveOutcome.NotSaved,
         };
     }

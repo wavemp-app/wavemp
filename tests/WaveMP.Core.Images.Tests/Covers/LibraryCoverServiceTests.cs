@@ -8,6 +8,7 @@ using WaveMP.Core.Images.Files;
 using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Placements;
 using WaveMP.Core.Images.Tests.Fakes;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Groups;
@@ -40,6 +41,8 @@ public class LibraryCoverServiceTests
     private IImageNormalizer _normalizer = null!;
     private FakeSnapshot<LibrarySettings> _librarySettings = null!;
     private List<AlbumFolder> _albumsInFolder = null!;
+    private FakeReplacedPictureRepository _replaced = null!;
+    private PictureVersions _versions = null!;
     private LibraryCoverService _service = null!;
 
     [SetUp]
@@ -75,15 +78,31 @@ public class LibraryCoverServiceTests
         _librarySettings = new FakeSnapshot<LibrarySettings>(new LibrarySettings());
         IOptions<LibraryImageOptions> options = Microsoft.Extensions.Options.Options.Create(
             new LibraryImageOptions { RootPath = _data.Combine(LibraryImageOptions.FolderName) });
+        _replaced = new FakeReplacedPictureRepository();
+        ReplacedPictureArchive archive = new(
+            _replaced,
+            options,
+            TimeProvider.System,
+            NullLogger<ReplacedPictureArchive>.Instance);
+        LibraryImageTargets targets = new(_images, _repository, _librarySettings);
+        _versions = new PictureVersions(
+            targets,
+            Substitute.For<IArtistPictureRepository>(),
+            _replaced,
+            archive,
+            locator,
+            _librarySettings,
+            NullLogger<PictureVersions>.Instance);
         _service = new LibraryCoverService(
             _normalizer,
-            new LibraryImageTargets(_images, _repository, _librarySettings),
+            targets,
             new MediaFolderPictures(
                 locator,
                 _librarySettings,
-                options,
+                archive,
                 TimeProvider.System,
                 NullLogger<MediaFolderPictures>.Instance),
+            _versions,
             _repository,
             _files,
             _scanner,
@@ -287,6 +306,114 @@ public class LibraryCoverServiceTests
         result.Status.Should().Be(expected);
         FilesOf("Band/Reise").Should().BeEmpty();
         _files.ListFileNames().Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task SaveAsync_ReplacesTheCover_ListsTheEarlierOneAsVersion()
+    {
+        byte[] earlier = [.. _jpeg, 1, 2, 3];
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.jpg"), earlier);
+
+        await _service.SaveAsync(LibraryCoverOwner.Album(_album), _jpeg, null);
+
+        IReadOnlyList<PictureVersion>? versions = await _versions.ListAsync(PictureOwner.Album(_album));
+        PictureVersion version = versions.Should().ContainSingle().Subject;
+        (version.FileName, version.Size, version.IsCurrent).Should().Be(("cover.jpg", earlier.LongLength, false));
+        (await _versions.ReadAsync(version.Id))!.Content.Should().Equal(earlier);
+        (await _versions.ListAsync(PictureOwner.Track(_track))).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task RestoreAsync_EarlierCover_WritesItByteForByteAndKeepsTheCurrentOne()
+    {
+        byte[] earlier = [.. _jpeg, 1, 2, 3];
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.jpg"), earlier);
+        await _service.SaveAsync(LibraryCoverOwner.Album(_album), _jpeg, null);
+        Guid versionId = (await _versions.ListAsync(PictureOwner.Album(_album)))!.Single().Id;
+
+        LibraryCoverSaveResult result = await _service.RestoreAsync(LibraryCoverOwner.Album(_album), versionId);
+
+        result.Should().Be(LibraryCoverSaveResult.SavedIn(LibraryImageStorage.MediaFolder));
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(earlier);
+        IReadOnlyList<PictureVersion> versions = (await _versions.ListAsync(PictureOwner.Album(_album)))!;
+        versions.Should().HaveCount(2);
+        versions.Single(version => version.Id == versionId).IsCurrent.Should().BeTrue();
+        PictureVersion replaced = versions.Single(version => version.Id != versionId);
+        replaced.IsCurrent.Should().BeFalse();
+        (await _versions.ReadAsync(replaced.Id))!.Content.Should().Equal(_jpeg);
+    }
+
+    [Test]
+    public async Task RestoreAsync_TheCurrentCoverAgain_ChangesNothing()
+    {
+        byte[] earlier = [.. _jpeg, 1];
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.jpg"), earlier);
+        await _service.SaveAsync(LibraryCoverOwner.Album(_album), _jpeg, null);
+        Guid versionId = (await _versions.ListAsync(PictureOwner.Album(_album)))!.Single().Id;
+        await _service.RestoreAsync(LibraryCoverOwner.Album(_album), versionId);
+
+        LibraryCoverSaveResult again = await _service.RestoreAsync(LibraryCoverOwner.Album(_album), versionId);
+
+        again.Status.Should().Be(LibraryCoverSaveStatus.Saved);
+        _replaced.Pictures.Should().HaveCount(2);
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(earlier);
+    }
+
+    [Test]
+    public async Task RestoreAsync_VersionOfAnotherPlaceOrUnknown_ChangesNothing()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.jpg"), [.. _jpeg, 1]);
+        await _service.SaveAsync(LibraryCoverOwner.Album(_album), _jpeg, null);
+        Guid albumVersion = (await _versions.ListAsync(PictureOwner.Album(_album)))!.Single().Id;
+
+        LibraryCoverSaveResult otherOwner = await _service.RestoreAsync(LibraryCoverOwner.Track(_track), albumVersion);
+        LibraryCoverSaveResult unknown = await _service.RestoreAsync(LibraryCoverOwner.Album(_album), Guid.NewGuid());
+        LibraryCoverSaveResult noAlbum = await _service.RestoreAsync(
+            LibraryCoverOwner.Album(Guid.NewGuid()),
+            albumVersion);
+
+        otherOwner.Status.Should().Be(LibraryCoverSaveStatus.VersionNotFound);
+        unknown.Status.Should().Be(LibraryCoverSaveStatus.VersionNotFound);
+        noAlbum.Status.Should().Be(LibraryCoverSaveStatus.NotFound);
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(_jpeg);
+        FilesOf("Band/Reise").Should().Equal("cover.jpg");
+    }
+
+    [Test]
+    public async Task RestoreAsync_DamagedCopy_ChangesNothing()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.jpg"), [.. _jpeg, 1]);
+        await _service.SaveAsync(LibraryCoverOwner.Album(_album), _jpeg, null);
+        ReplacedPicture kept = _replaced.Pictures.Single();
+        string copy = Path.Combine(
+            _data.Combine(LibraryImageOptions.FolderName + "/" + LibraryImageOptions.ReplacedFolderName),
+            kept.CopyPath);
+        File.WriteAllBytes(copy, [.. _jpeg, 2]);
+
+        LibraryCoverSaveResult result = await _service.RestoreAsync(LibraryCoverOwner.Album(_album), kept.Id);
+
+        result.Status.Should().Be(LibraryCoverSaveStatus.VersionDamaged);
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(_jpeg);
+    }
+
+    [Test]
+    public async Task SaveAsync_CopyOfTheReplacedCoverFails_ReplacesNothingAndKeepsNothingElsewhere()
+    {
+        byte[] earlier = [.. _jpeg, 1];
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.jpg"), earlier);
+        Directory.CreateDirectory(_data.Combine(LibraryImageOptions.FolderName));
+        // A file where the folder of the copies belongs: no copy can be made.
+        string replacedFolder = _data.Combine(
+            LibraryImageOptions.FolderName + "/" + LibraryImageOptions.ReplacedFolderName);
+        File.WriteAllBytes(replacedFolder, [0]);
+
+        LibraryCoverSaveResult result = await _service.SaveAsync(LibraryCoverOwner.Album(_album), _jpeg, null);
+
+        result.Status.Should().Be(LibraryCoverSaveStatus.BackupFailed);
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(earlier);
+        _files.ListFileNames().Should().BeEmpty();
+        await _repository.DidNotReceiveWithAnyArgs().SetOnlineCoverAsync(default!, default);
+        await _scanner.DidNotReceiveWithAnyArgs().RefreshFolderAsync(default, default!, default!, default);
     }
 
     private string[] FilesOf(string folder)

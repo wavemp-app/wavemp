@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using WaveMP.Core.Images.Covers;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Library.Covers;
 
 namespace WaveMP.Core.Images.Tests.Databases;
@@ -74,6 +75,44 @@ public sealed class LibraryCoverServiceDatabaseTests : LibraryImageDatabaseTestB
         (await StoredCoverCountAsync()).Should().Be(0);
         DataCoverFiles().Should().BeEmpty();
         (await ShownAlbumCoverAsync(album)).Should().Equal(written);
+    }
+
+    [Test]
+    public async Task A_replaced_cover_is_listed_and_restored_and_the_next_scan_shows_it()
+    {
+        await AudioAsync("Band/Album/01 One.mp3", "One", "Band", "Album");
+        byte[] old = await PictureAsync("Band/Album/cover.png", 90, 90);
+        await ScanAsync();
+        Guid album = await AlbumIdAsync("Album");
+        await UploadAsync(LibraryCoverOwner.Album(album), await NewPictureAsync("new.png", 140, 140));
+        byte[] replacing = File.ReadAllBytes(Media.Combine("Band/Album/cover.jpg"));
+
+        PictureVersion version = (await ListAsync(album)).Should().ContainSingle().Subject;
+        LibraryCoverSaveResult restored = await InScopeAsync(services => services
+            .GetRequiredService<ILibraryCoverService>()
+            .RestoreAsync(LibraryCoverOwner.Album(album), version.Id));
+
+        restored.Storage.Should().Be(LibraryImageStorage.MediaFolder);
+        File.ReadAllBytes(Media.Combine("Band/Album/cover.png")).Should().Equal(old);
+        File.Exists(Media.Combine("Band/Album/cover.jpg")).Should().BeFalse();
+        (await ShownAlbumCoverAsync(album)).Should().Equal(old);
+        IReadOnlyList<PictureVersion> versions = await ListAsync(album);
+        versions.Select(item => (item.FileName, item.IsCurrent))
+            .Should().Equal(("cover.jpg", false), ("cover.png", true));
+        (await InScopeAsync(services => services.GetRequiredService<IPictureVersions>().ReadAsync(versions[0].Id)))!
+            .Content.Should().Equal(replacing);
+
+        await ScanAsync();
+
+        (await ShownAlbumCoverAsync(album)).Should().Equal(old);
+        await using WaveMP.Data.WaveMpDbContext db = CreateDbContext();
+        db.ReplacedPictures.Count().Should().Be(2);
+    }
+
+    private Task<IReadOnlyList<PictureVersion>> ListAsync(Guid album)
+    {
+        return InScopeAsync(async services => (await services.GetRequiredService<IPictureVersions>()
+            .ListAsync(PictureOwner.Album(album)))!);
     }
 
     [Test]

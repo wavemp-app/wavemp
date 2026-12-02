@@ -48,6 +48,17 @@ public interface IArtistPictureService
     Task<bool> RemoveAsync(Guid artistId, ArtistPictureKind kind, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Restores an earlier picture of the folder of the artist (see <see cref="Images.Versions.IPictureVersions"/>)
+    /// unchanged as <c>artist</c> picture in its folder. An explicit replacement like an upload: the pictures there are
+    /// kept as checked copies first, so the current one can be restored again. A picture uploaded into the data
+    /// folder stays.
+    /// </summary>
+    Task<ArtistPictureRestoreStatus> RestoreVersionAsync(
+        Guid artistId,
+        Guid versionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Moves the uploaded pictures of artists that have no picture in their folder next to the media files (see
     /// <see cref="IArtistPictureFolders.MoveAsync"/>), unchanged and without replacing a file; a picture is removed
     /// from the data folder only once the library shows the new file. Returns how many moved. Runs on every start.

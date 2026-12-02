@@ -47,6 +47,8 @@ public class ArtistPicturesApiTests
         await AudioAsync("Bare Band/Bare Album/01.mp3", "Bare Band", "Bare Album", "Bare One");
         await AudioAsync("Upload Band/Demo/01.mp3", "Upload Band", "Demo", "Upload One");
         await AudioAsync("Limit Band/Demo/01.mp3", "Limit Band", "Demo", "Limit One");
+        await AudioAsync("Restore Band/Demo/01.mp3", "Restore Band", "Demo", "Restore One");
+        await TestMediaGenerator.CreateImageAsync(_media.Combine("Restore Band/artist.png"), 200, 200);
 
         using (TemporaryDirectory upload = new())
         {
@@ -100,6 +102,10 @@ public class ArtistPicturesApiTests
         yield return new TestCaseData("GET", $"{path}/online-picture").SetArgDisplayNames("GetArtistOnlinePicture");
         yield return new TestCaseData("DELETE", $"{path}/online-picture")
             .SetArgDisplayNames("DeleteArtistOnlinePicture");
+        yield return new TestCaseData("GET", $"{path}/picture/versions")
+            .SetArgDisplayNames("ListArtistPictureVersions");
+        yield return new TestCaseData("POST", $"{path}/picture/versions/{Guid.NewGuid()}/restorations")
+            .SetArgDisplayNames("RestoreArtistPictureVersion");
     }
 
     [TestCaseSource(nameof(AdminEndpoints))]
@@ -225,8 +231,44 @@ public class ArtistPicturesApiTests
                 "artist.png",
                 SearchOption.AllDirectories)
             .Select(File.ReadAllBytes)
-            .Should().ContainSingle().Which.Should().Equal(old);
+            .Should().ContainSingle(copy => copy.SequenceEqual(old));
         Directory.Exists(Path.Combine(_factory.DataPath, "artist-pictures")).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ArtistPictureVersions_ReplacedPicture_IsListedAndRestoredByteForByte()
+    {
+        ArtistDto artist = await ArtistAsync("Restore Band");
+        byte[] old = await File.ReadAllBytesAsync(_media.Combine("Restore Band/artist.png"));
+        (await _admin.PutAsync(UploadedPath(artist.Id), Upload(_picture))).StatusCode.Should().Be(HttpStatusCode.OK);
+        byte[] uploaded = await File.ReadAllBytesAsync(_media.Combine("Restore Band/artist.jpg"));
+
+        PageDto<PictureVersionDto> versions = await _admin.GetJsonAsync<PageDto<PictureVersionDto>>(
+            $"/api/v1/artists/{artist.Id}/picture/versions");
+        PictureVersionDto version = versions.Items.Should().ContainSingle().Subject;
+        (version.FileName, version.IsCurrent).Should().Be(("artist.png", false));
+
+        HttpResponseMessage response = await _admin.PostAsync(
+            $"/api/v1/artists/{artist.Id}/picture/versions/{version.Id}/restorations",
+            null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        ArtistDto restored = (await response.Content.ReadFromJsonAsync<ArtistDto>(HttpClientExtensions.JsonOptions))!;
+        restored.Picture.Kind.Should().Be(ArtistPictureKindDto.Local);
+        (await File.ReadAllBytesAsync(_media.Combine("Restore Band/artist.png"))).Should().Equal(old);
+        File.Exists(_media.Combine("Restore Band/artist.jpg")).Should().BeFalse();
+        PageDto<PictureVersionDto> after = await _admin.GetJsonAsync<PageDto<PictureVersionDto>>(
+            $"/api/v1/artists/{artist.Id}/picture/versions");
+        after.Items.Select(item => (item.FileName, item.IsCurrent))
+            .Should().Equal(("artist.jpg", false), ("artist.png", true));
+        (await _admin.GetByteArrayAsync($"/api/v1/picture-versions/{after.Items[0].Id}/picture"))
+            .Should().Equal(uploaded);
+        await (await _admin.PostAsync(
+                $"/api/v1/artists/{Guid.NewGuid()}/picture/versions/{version.Id}/restorations",
+                null))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "artist.not_found");
+        await (await _admin.GetAsync($"/api/v1/artists/{Guid.NewGuid()}/picture/versions"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "artist.not_found");
     }
 
     [Test]

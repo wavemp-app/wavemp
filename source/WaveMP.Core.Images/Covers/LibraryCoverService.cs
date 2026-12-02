@@ -4,6 +4,7 @@ using WaveMP.Core.Images.Encodings;
 using WaveMP.Core.Images.Files;
 using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Placements;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Groups;
@@ -17,6 +18,7 @@ internal sealed class LibraryCoverService(
     IImageNormalizer normalizer,
     ILibraryImageTargets targets,
     IMediaFolderPictures pictures,
+    IPictureVersions versions,
     IOnlineMetadataRepository repository,
     IOnlineCoverFiles dataFiles,
     ILibraryScanner scanner,
@@ -69,11 +71,14 @@ internal sealed class LibraryCoverService(
 
             if (places.Count > 0)
             {
-                PictureWriteResult written = await pictures.WriteAsync(
-                    places[0],
-                    picture,
-                    PictureWriteMode.ReplaceExisting,
-                    CancellationToken.None);
+                // An explicit replacement by the admin: the one path that may replace a picture in the media folder.
+                PictureWriteResult written = await pictures.ReplaceAsync(places[0], picture, CancellationToken.None);
+                if (written.Status == PictureWriteStatus.BackupFailed)
+                {
+                    // Nothing changed; the cover is not kept elsewhere either, the admin learns why.
+                    return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.BackupFailed);
+                }
+
                 if (written.IsInPlace)
                 {
                     // The new picture is shown from the media folder; a cover kept in the data folder would hide it.
@@ -98,6 +103,26 @@ internal sealed class LibraryCoverService(
         }
 
         return await SaveToDataFolderAsync(owner, picture, contentType, releaseId);
+    }
+
+    public async Task<LibraryCoverSaveResult> RestoreAsync(
+        LibraryCoverOwner owner,
+        Guid versionId,
+        CancellationToken cancellationToken = default)
+    {
+        PictureVersionRead read = await versions.ReadOfAsync(PictureOwner.Of(owner), versionId, cancellationToken);
+        switch (read.Status)
+        {
+            case PictureVersionReadStatus.OwnerNotFound:
+                return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.NotFound);
+            case PictureVersionReadStatus.NotFound:
+                return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.VersionNotFound);
+            case PictureVersionReadStatus.Damaged:
+                return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.VersionDamaged);
+        }
+
+        logger.LogInformation("Restoring the earlier cover {VersionId}", versionId);
+        return await SaveAsync(owner, read.Content!, releaseId: null, cancellationToken);
     }
 
     private async Task<LibraryCoverSaveResult> SaveToDataFolderAsync(

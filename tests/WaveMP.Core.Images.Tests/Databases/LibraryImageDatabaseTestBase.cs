@@ -57,7 +57,8 @@ public abstract class LibraryImageDatabaseTestBase
         await using (WaveMpDbContext dbContext = _database.CreateDbContext())
         {
             await dbContext.Database.ExecuteSqlRawAsync(
-                "TRUNCATE online_covers, covers, media_files, tracks, albums, artists RESTART IDENTITY CASCADE");
+                "TRUNCATE replaced_pictures, online_covers, covers, media_files, tracks, albums, artists "
+                + "RESTART IDENTITY CASCADE");
         }
 
         Media = new TemporaryDirectory();

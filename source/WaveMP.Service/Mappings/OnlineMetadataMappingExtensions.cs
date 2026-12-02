@@ -104,6 +104,7 @@ public static class OnlineMetadataMappingExtensions
             CoverSaveOutcome.MediaFolder => OnlineCoverOutcomeDto.MediaFolder,
             CoverSaveOutcome.DataFolder => OnlineCoverOutcomeDto.DataFolder,
             CoverSaveOutcome.NotSaved => OnlineCoverOutcomeDto.NotSaved,
+            CoverSaveOutcome.BackupFailed => OnlineCoverOutcomeDto.BackupFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown outcome."),
         };
     }

@@ -1,7 +1,4 @@
-using System.Globalization;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using WaveMP.Core.Images.Options;
 using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
@@ -11,7 +8,7 @@ namespace WaveMP.Core.Images.Files;
 internal sealed class MediaFolderPictures(
     IMediaFileLocator locator,
     ISettingsSnapshot<LibrarySettings> librarySettings,
-    IOptions<LibraryImageOptions> options,
+    IReplacedPictureArchive archive,
     TimeProvider timeProvider,
     ILogger<MediaFolderPictures> logger) : IMediaFolderPictures
 {
@@ -27,11 +24,27 @@ internal sealed class MediaFolderPictures(
     /// </summary>
     internal static readonly TimeSpan StaleAfter = TimeSpan.FromHours(1);
 
-    public async Task<PictureWriteResult> WriteAsync(
+    public Task<PictureWriteResult> AddAsync(
         PictureTarget target,
         ReadOnlyMemory<byte> picture,
-        PictureWriteMode mode,
         CancellationToken cancellationToken = default)
+    {
+        return WriteAsync(target, picture, replace: false, cancellationToken);
+    }
+
+    public Task<PictureWriteResult> ReplaceAsync(
+        PictureTarget target,
+        ReadOnlyMemory<byte> picture,
+        CancellationToken cancellationToken = default)
+    {
+        return WriteAsync(target, picture, replace: true, cancellationToken);
+    }
+
+    private async Task<PictureWriteResult> WriteAsync(
+        PictureTarget target,
+        ReadOnlyMemory<byte> picture,
+        bool replace,
+        CancellationToken cancellationToken)
     {
         if (!locator.TryGetFullPath(target.SourceId, target.RelativePath, out string fullPath)
             || Path.GetDirectoryName(fullPath) is not { } folder
@@ -49,15 +62,21 @@ internal sealed class MediaFolderPictures(
             RemoveStaleTemporaries(folder);
             List<string> same = SamePictures(folder, target.BaseName);
             List<string> aside = [];
-            if (mode == PictureWriteMode.KeepExisting)
+            if (!replace)
             {
                 if (same.Count > 0)
                 {
-                    return same.Count == 1
+                    bool already = same.Count == 1
                         && string.Equals(Path.GetFileName(same[0]), target.FileName, StringComparison.Ordinal)
-                        && await HasContentAsync(same[0], picture, cancellationToken)
-                            ? PictureWriteResult.AlreadyThere
-                            : PictureWriteResult.NameTaken;
+                        && await HasContentAsync(same[0], picture, cancellationToken);
+                    if (!already)
+                    {
+                        logger.LogInformation(
+                            "{File} is not written: a picture of the name is in the folder and stays as it is",
+                            target.RelativePath);
+                    }
+
+                    return already ? PictureWriteResult.AlreadyThere : PictureWriteResult.NameTaken;
                 }
             }
             else
@@ -65,11 +84,26 @@ internal sealed class MediaFolderPictures(
                 aside = [.. same.Concat((target.CompetingBaseNames ?? [])
                     .SelectMany(name => SamePictures(folder, name)))
                     .Distinct(StringComparer.Ordinal)];
-                await CopyAsideAsync(aside, cancellationToken);
+
+                // The folder holds exactly this picture already: nothing to replace, nothing to keep.
+                if (aside.Count == 1
+                    && string.Equals(aside[0], fullPath, StringComparison.Ordinal)
+                    && await HasContentAsync(fullPath, picture, cancellationToken))
+                {
+                    return PictureWriteResult.AlreadyThere;
+                }
+
+                // Every picture that is replaced or removed has a checked copy in the data folder first.
+                if (!await archive.KeepAsync(target.SourceId, target.DirectoryPath, aside))
+                {
+                    return PictureWriteResult.BackupFailed;
+                }
             }
 
             await WriteCheckedAsync(temporary, picture, cancellationToken);
-            File.Move(temporary, fullPath, overwrite: mode == PictureWriteMode.ReplaceExisting);
+
+            // Without replace, an existing file (also one created in the meantime) makes the move fail.
+            File.Move(temporary, fullPath, overwrite: replace);
             if (!await HasContentAsync(fullPath, picture, cancellationToken))
             {
                 logger.LogWarning("The picture {File} differs from what was written", target.RelativePath);
@@ -98,7 +132,7 @@ internal sealed class MediaFolderPictures(
                 "The picture {File} cannot be written into the media folder",
                 target.RelativePath);
             TryDelete(temporary);
-            return mode == PictureWriteMode.KeepExisting && File.Exists(fullPath)
+            return !replace && File.Exists(fullPath)
                 ? PictureWriteResult.NameTaken
                 : PictureWriteResult.Unavailable;
         }
@@ -116,36 +150,6 @@ internal sealed class MediaFolderPictures(
                 string.Equals(Path.GetFileNameWithoutExtension(path), baseName, StringComparison.OrdinalIgnoreCase)
                 && extensions.Contains(Path.GetExtension(path).TrimStart('.'), StringComparer.OrdinalIgnoreCase))
             .Order(StringComparer.Ordinal)];
-    }
-
-    /// <summary>
-    /// Copies the pictures into a new folder of <c>replaced</c> in the data folder and checks every copy, before any
-    /// of them is removed from the media folder.
-    /// </summary>
-    private async Task CopyAsideAsync(IReadOnlyList<string> pictures, CancellationToken cancellationToken)
-    {
-        if (pictures.Count == 0)
-        {
-            return;
-        }
-
-        string folder = Path.Combine(
-            options.Value.ReplacedPath,
-            timeProvider.GetUtcNow().ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture)
-                + "-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        foreach (string picture in pictures)
-        {
-            string copy = Path.Combine(folder, Path.GetFileName(picture));
-            File.Copy(picture, copy, overwrite: false);
-            byte[] original = await File.ReadAllBytesAsync(picture, cancellationToken);
-            if (!await HasContentAsync(copy, original, cancellationToken))
-            {
-                throw new IOException($"The copy of {picture} in the data folder differs from the original.");
-            }
-
-            logger.LogInformation("The picture {Picture} is replaced; a copy is kept in {Copy}", picture, copy);
-        }
     }
 
     private static async Task WriteCheckedAsync(

@@ -97,6 +97,7 @@ public class ServiceCollectionExtensionsTests
         // The pictures in the folders of the artists need the library; their own tests cover them.
         services.AddScoped(_ => Substitute.For<ILibraryImageRepository>());
         services.AddScoped(_ => Substitute.For<IOnlineMetadataRepository>());
+        services.AddScoped(_ => Substitute.For<IReplacedPictureRepository>());
         services.AddSingleton(Substitute.For<ILibraryScanner>());
         services.AddSingleton(Substitute.For<IMediaFileLocator>());
         services.AddSingleton(Substitute.For<ISettingsSnapshot<LibrarySettings>>());

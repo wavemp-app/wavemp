@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using WaveMP.Core.ArtistPictures.Options;
 using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.Caching.Covers;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Library.Artists;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Data.Entities;
@@ -13,6 +14,7 @@ using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.Queries;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service.Controllers;
@@ -28,6 +30,7 @@ namespace WaveMP.Service.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class ArtistPicturesController(
     IArtistPictureService pictures,
+    IPictureVersions versions,
     IArtistService artists,
     IOptions<ArtistPictureOptions> options) : ControllerBase
 {
@@ -98,7 +101,9 @@ public sealed class ArtistPicturesController(
     /// Uploads a picture of an artist, for admins only: a JPEG, PNG or WebP picture in <c>file</c> (10 MiB at most by
     /// default), recognized by its content. The server cuts the largest square out of its middle, stores it as WebP
     /// in several sizes without its metadata and discards the uploaded file. Replaces an earlier uploaded picture. It
-    /// is shown unless there is a picture file in the artist folder.
+    /// is shown unless there is a picture file in the artist folder. If the artist has a single folder of its own that
+    /// can be written, the picture is written there as <c>artist.jpg</c> instead, replacing the artist pictures there;
+    /// each is copied into the data folder and checked byte by byte first (ListArtistPictureVersions).
     /// </summary>
     /// <param name="id">Id of the artist.</param>
     /// <param name="request">The picture.</param>
@@ -113,7 +118,9 @@ public sealed class ArtistPicturesController(
     /// <c>artist.picture_unsupported_format</c>).</response>
     /// <response code="422">The picture is damaged (code <c>artist.picture_unreadable</c>).</response>
     /// <response code="503">Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written
-    /// (code <c>service.unavailable</c>).</response>
+    /// (code <c>service.unavailable</c>), or a picture in the folder of the artist that the new one would replace
+    /// could not be copied into the data folder and checked (code <c>picture.backup_failed</c>); nothing was
+    /// changed.</response>
     [HttpPut("uploaded-picture", Name = "UploadArtistPicture")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [Consumes("multipart/form-data")]
@@ -162,6 +169,8 @@ public sealed class ArtistPicturesController(
                     StatusCodes.Status422UnprocessableEntity);
             case ArtistPictureUploadStatus.Unavailable:
                 return this.Problem(ProblemCodeDto.ServiceUnavailable, StatusCodes.Status503ServiceUnavailable);
+            case ArtistPictureUploadStatus.BackupFailed:
+                return this.Problem(ProblemCodeDto.PictureBackupFailed, StatusCodes.Status503ServiceUnavailable);
             default:
                 return this.Problem(ProblemCodeDto.ArtistNotFound, StatusCodes.Status404NotFound);
         }
@@ -231,6 +240,94 @@ public sealed class ArtistPicturesController(
     public Task<IActionResult> DeleteArtistOnlinePictureAsync(Guid id, CancellationToken cancellationToken)
     {
         return RemoveAsync(id, ArtistPictureKind.Online, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lists the earlier pictures of an artist, for admins only: the pictures named <c>artist</c> (any picture
+    /// extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data
+    /// folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if
+    /// the artist has no single folder of its own. The pictures come from GetPictureVersionPicture.
+    /// </summary>
+    /// <param name="id">Id of the artist.</param>
+    /// <param name="offset">Number of earlier pictures to skip.</param>
+    /// <param name="limit">Maximum number of earlier pictures of the page.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">One page of earlier pictures.</response>
+    /// <response code="400">Invalid query parameters (code <c>request.invalid</c>).</response>
+    /// <response code="401">No valid session.</response>
+    /// <response code="403">The profile of the session is not an admin.</response>
+    /// <response code="404">The artist does not exist (code <c>artist.not_found</c>).</response>
+    [HttpGet("picture/versions", Name = "ListArtistPictureVersions")]
+    [Authorize(Policy = AuthorizationPolicies.Admin)]
+    [ProducesResponseType<PageDto<PictureVersionDto>>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<PageDto<PictureVersionDto>>> ListArtistPictureVersionsAsync(
+        Guid id,
+        [FromQuery, Range(0, int.MaxValue)] int offset = 0,
+        [FromQuery, Range(1, PageLimits.MaxLimit)] int limit = PageLimits.DefaultLimit,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        IReadOnlyList<PictureVersion>? list = await versions.ListAsync(PictureOwner.Artist(id), cancellationToken);
+        return list is null
+            ? this.Problem(ProblemCodeDto.ArtistNotFound, StatusCodes.Status404NotFound)
+            : Ok(list.ToPageDto(offset, limit));
+    }
+
+    /// <summary>
+    /// Restores an earlier picture of an artist (ListArtistPictureVersions) unchanged, byte for byte, as picture
+    /// <c>artist</c> in its folder, for admins only. This is a replacement like UploadArtistPicture: the artist
+    /// pictures in the folder are copied into the data folder and checked first, so the current picture shows up as an
+    /// earlier picture and can be restored in turn. An uploaded picture in the data folder stays.
+    /// </summary>
+    /// <param name="id">Id of the artist.</param>
+    /// <param name="versionId">Id of the earlier picture.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The artist with its restored picture.</response>
+    /// <response code="401">No valid session.</response>
+    /// <response code="403">The profile of the session is not an admin.</response>
+    /// <response code="404">The artist does not exist (code <c>artist.not_found</c>), or the earlier picture does not
+    /// belong to it or its copy is gone (code <c>picture.version_not_found</c>).</response>
+    /// <response code="422">The copy of the earlier picture is damaged (code <c>picture.version_damaged</c>).
+    /// </response>
+    /// <response code="503">The folder of the artist cannot be written (code <c>service.unavailable</c>), or a picture
+    /// to replace could not be copied into the data folder and checked (code <c>picture.backup_failed</c>); nothing
+    /// was changed.</response>
+    [HttpPost("picture/versions/{versionId:guid}/restorations", Name = "RestoreArtistPictureVersion")]
+    [Authorize(Policy = AuthorizationPolicies.Admin)]
+    [ProducesResponseType<ArtistDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<ArtistDto>> RestoreArtistPictureVersionAsync(
+        Guid id,
+        Guid versionId,
+        CancellationToken cancellationToken)
+    {
+        return await pictures.RestoreVersionAsync(id, versionId, cancellationToken) switch
+        {
+            ArtistPictureRestoreStatus.Restored => await ArtistAsync(id, cancellationToken),
+            ArtistPictureRestoreStatus.ArtistNotFound => this.Problem(
+                ProblemCodeDto.ArtistNotFound,
+                StatusCodes.Status404NotFound),
+            ArtistPictureRestoreStatus.VersionNotFound => this.Problem(
+                ProblemCodeDto.PictureVersionNotFound,
+                StatusCodes.Status404NotFound),
+            ArtistPictureRestoreStatus.VersionDamaged => this.Problem(
+                ProblemCodeDto.PictureVersionDamaged,
+                StatusCodes.Status422UnprocessableEntity),
+            ArtistPictureRestoreStatus.BackupFailed => this.Problem(
+                ProblemCodeDto.PictureBackupFailed,
+                StatusCodes.Status503ServiceUnavailable),
+            _ => this.Problem(ProblemCodeDto.ServiceUnavailable, StatusCodes.Status503ServiceUnavailable),
+        };
     }
 
     private async Task<IActionResult> GetStoredAsync(

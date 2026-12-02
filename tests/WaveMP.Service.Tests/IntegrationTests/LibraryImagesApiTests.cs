@@ -26,6 +26,7 @@ public class LibraryImagesApiTests
     private HttpClient _admin = null!;
     private HttpClient _listener = null!;
     private byte[] _png = null!;
+    private byte[] _otherPng = null!;
 
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
@@ -37,10 +38,14 @@ public class LibraryImagesApiTests
         await AudioAsync("Shared/Best Of.mp3", "Band X", "Best Of", "Best Of");
         await AudioAsync("Shared/02 Hit.mp3", "Band Y", "Greatest Hits", "Hit");
         await AudioAsync("Band/Errors/01 Three.mp3", "Band", "Errors", "Three");
+        await AudioAsync("Band/Versions/01 Four.mp3", "Band", "Versions", "Four");
+        await TestMediaGenerator.CreateImageAsync(_media.Combine("Band/Versions/cover.png"), 70, 70);
         using (TemporaryDirectory upload = new())
         {
             await TestMediaGenerator.CreateImageAsync(upload.Combine("upload.png"), 400, 300);
             _png = await File.ReadAllBytesAsync(upload.Combine("upload.png"));
+            await TestMediaGenerator.CreateImageAsync(upload.Combine("other.png"), 300, 400);
+            _otherPng = await File.ReadAllBytesAsync(upload.Combine("other.png"));
         }
 
         _factory = new WaveMpWebApplicationFactory(
@@ -280,6 +285,84 @@ public class LibraryImagesApiTests
         (await (await _admin.PostAsJsonAsync(DownloadsPath, new { url = "http://a.test/" + new string('a', 2048) }))
                 .ShouldBeValidationProblemAsync())
             .Select(error => (error.Field, error.Code)).Should().Equal(("url", ValidationErrorCodeDto.MaxLength));
+    }
+
+    [Test]
+    public async Task CoverVersions_ReplacedCovers_AreListedShownAndRestoredByteForByte()
+    {
+        Guid album = await AlbumIdAsync("Versions");
+        string path = $"/api/v1/albums/{album}/cover";
+        byte[] original = await File.ReadAllBytesAsync(_media.Combine("Band/Versions/cover.png"));
+        await SetCoverAsync(path, _png);
+        byte[] first = await File.ReadAllBytesAsync(_media.Combine("Band/Versions/cover.jpg"));
+        await SetCoverAsync(path, _otherPng);
+
+        PageDto<PictureVersionDto> versions = await _admin.GetJsonAsync<PageDto<PictureVersionDto>>(
+            $"{path}/versions");
+
+        versions.Items.Select(version => version.FileName).Should().Equal("cover.jpg", "cover.png");
+        versions.Total.Should().Be(2);
+        versions.Items.Should().OnlyContain(version => !version.IsCurrent);
+        PictureVersionDto earliest = versions.Items[1];
+        earliest.Size.Should().Be(original.LongLength);
+        HttpResponseMessage picture = await _admin.GetAsync($"/api/v1/picture-versions/{earliest.Id}/picture");
+        picture.StatusCode.Should().Be(HttpStatusCode.OK);
+        picture.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await picture.Content.ReadAsByteArrayAsync()).Should().Equal(original);
+
+        HttpResponseMessage restored = await _admin.PostAsync(
+            $"{path}/versions/{earliest.Id}/restorations",
+            null);
+
+        restored.StatusCode.Should().Be(HttpStatusCode.OK, await restored.Content.ReadAsStringAsync());
+        (await File.ReadAllBytesAsync(_media.Combine("Band/Versions/cover.png"))).Should().Equal(original);
+        File.Exists(_media.Combine("Band/Versions/cover.jpg")).Should().BeFalse();
+        PageDto<PictureVersionDto> after = await _admin.GetJsonAsync<PageDto<PictureVersionDto>>(
+            $"{path}/versions?limit=1&offset=2");
+        after.Total.Should().Be(3);
+        PictureVersionDto restoredVersion = after.Items.Should().ContainSingle().Subject;
+        (restoredVersion.Id, restoredVersion.IsCurrent).Should().Be((earliest.Id, true));
+        PictureVersionDto replacedByRestore = (await _admin.GetJsonAsync<PageDto<PictureVersionDto>>(
+            $"{path}/versions")).Items[0];
+        (await _admin.GetByteArrayAsync($"/api/v1/picture-versions/{replacedByRestore.Id}/picture"))
+            .Should().NotEqual(original).And.NotEqual(first);
+    }
+
+    [Test]
+    public async Task CoverVersions_InvalidRequests_ReturnTheirCodesAndChangeNothing()
+    {
+        Guid album = await AlbumIdAsync("Errors");
+        Guid track = await TrackIdAsync("Three");
+
+        await (await _admin.GetAsync($"/api/v1/albums/{Guid.NewGuid()}/cover/versions"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "album.not_found");
+        await (await _admin.GetAsync($"/api/v1/tracks/{Guid.NewGuid()}/cover/versions"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+        await (await _admin.PostAsync($"/api/v1/albums/{album}/cover/versions/{Guid.NewGuid()}/restorations", null))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "picture.version_not_found");
+        await (await _admin.PostAsync($"/api/v1/tracks/{track}/cover/versions/{Guid.NewGuid()}/restorations", null))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "picture.version_not_found");
+        await (await _admin.GetAsync($"/api/v1/picture-versions/{Guid.NewGuid()}/picture"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "picture.version_not_found");
+        (await _admin.GetJsonAsync<PageDto<PictureVersionDto>>($"/api/v1/tracks/{track}/cover/versions"))
+            .Total.Should().Be(0);
+
+        Directory.EnumerateFiles(_media.Combine("Band/Errors")).Select(Path.GetFileName)
+            .Should().Equal("01 Three.mp3");
+    }
+
+    [Test]
+    public async Task CoverVersions_AsUser_ReturnForbidden()
+    {
+        Guid album = await AlbumIdAsync("Own");
+        var version = Guid.NewGuid();
+
+        await (await _listener.GetAsync($"/api/v1/albums/{album}/cover/versions"))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await (await _listener.PostAsync($"/api/v1/albums/{album}/cover/versions/{version}/restorations", null))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await (await _listener.GetAsync($"/api/v1/picture-versions/{version}/picture"))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
     }
 
     private async Task<LibraryCoverDto> SetCoverAsync(string path, byte[] picture)

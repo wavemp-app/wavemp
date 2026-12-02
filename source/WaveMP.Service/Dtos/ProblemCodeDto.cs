@@ -310,6 +310,27 @@ public enum ProblemCodeDto
     CoverUnreadable,
 
     /// <summary>
+    /// A picture in the media folder that the new picture would replace could not be copied into the data folder and
+    /// checked byte by byte, e.g. because the data folder is full or cannot be written; nothing was changed (503).
+    /// </summary>
+    [JsonStringEnumMemberName("picture.backup_failed")]
+    PictureBackupFailed,
+
+    /// <summary>
+    /// The earlier picture does not exist for this album, song or artist, or its copy in the data folder is gone
+    /// (404).
+    /// </summary>
+    [JsonStringEnumMemberName("picture.version_not_found")]
+    PictureVersionNotFound,
+
+    /// <summary>
+    /// The copy of the earlier picture in the data folder differs from the picture that was replaced; it is not
+    /// restored (422).
+    /// </summary>
+    [JsonStringEnumMemberName("picture.version_damaged")]
+    PictureVersionDamaged,
+
+    /// <summary>
     /// The picture of an address could not be loaded (422). The reason is never named, whatever it was: the address is
     /// invalid or no http or https address, the server cannot be reached, answers with an error or too slowly, sends
     /// more than allowed, redirects too often or sends no picture that can be read.

@@ -81,11 +81,8 @@ internal sealed class LibraryImageMover(
 
         foreach (PictureTarget place in places)
         {
-            PictureWriteResult written = await pictures.WriteAsync(
-                place,
-                picture,
-                PictureWriteMode.KeepExisting,
-                cancellationToken);
+            // An automatic move: a file in the media folder is never replaced.
+            PictureWriteResult written = await pictures.AddAsync(place, picture, cancellationToken);
             switch (written.Status)
             {
                 case PictureWriteStatus.NameTaken:

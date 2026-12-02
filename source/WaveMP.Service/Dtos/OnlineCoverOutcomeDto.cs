@@ -29,4 +29,10 @@ public enum OnlineCoverOutcomeDto
     /// Neither the media folder nor the data folder could be written.
     /// </summary>
     NotSaved,
+
+    /// <summary>
+    /// A picture in the media folder that the cover would replace could not be copied into the data folder and
+    /// checked byte by byte; the cover was not saved and nothing was replaced.
+    /// </summary>
+    BackupFailed,
 }

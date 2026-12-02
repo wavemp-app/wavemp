@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.Caching.Covers;
+using WaveMP.Core.Images.Versions;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
@@ -12,6 +13,7 @@ internal sealed class ArtistPictureService(
     IArtistPictureRepository pictures,
     IArtistPictureStore store,
     IArtistPictureFolders folders,
+    IPictureVersions versions,
     ICoverImageCache covers,
     TimeProvider timeProvider,
     ILogger<ArtistPictureService> logger) : IArtistPictureService
@@ -99,9 +101,42 @@ internal sealed class ArtistPictureService(
                 return ArtistPictureUploadStatus.Unreadable;
             case ArtistPictureFolderStatus.Unavailable:
                 return ArtistPictureUploadStatus.Unavailable;
+            case ArtistPictureFolderStatus.BackupFailed:
+                return ArtistPictureUploadStatus.BackupFailed;
         }
 
         return await StoreAsync(artistId, picture, cancellationToken);
+    }
+
+    public async Task<ArtistPictureRestoreStatus> RestoreVersionAsync(
+        Guid artistId,
+        Guid versionId,
+        CancellationToken cancellationToken = default)
+    {
+        PictureVersionRead read = await versions.ReadOfAsync(
+            PictureOwner.Artist(artistId),
+            versionId,
+            cancellationToken);
+        switch (read.Status)
+        {
+            case PictureVersionReadStatus.OwnerNotFound:
+                return ArtistPictureRestoreStatus.ArtistNotFound;
+            case PictureVersionReadStatus.NotFound:
+                return ArtistPictureRestoreStatus.VersionNotFound;
+            case PictureVersionReadStatus.Damaged:
+                return ArtistPictureRestoreStatus.VersionDamaged;
+        }
+
+        logger.LogInformation(
+            "Restoring the earlier picture {VersionId} of the artist {ArtistId}",
+            versionId,
+            artistId);
+        return await folders.RestoreAsync(artistId, read.Content!, cancellationToken) switch
+        {
+            ArtistPictureFolderStatus.Written => ArtistPictureRestoreStatus.Restored,
+            ArtistPictureFolderStatus.BackupFailed => ArtistPictureRestoreStatus.BackupFailed,
+            _ => ArtistPictureRestoreStatus.Unavailable,
+        };
     }
 
     public async Task<bool> RemoveAsync(

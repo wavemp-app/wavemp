@@ -35,4 +35,17 @@ public interface ILibraryCoverService
         byte[] picture,
         Guid? releaseId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Restores an earlier cover of the album or song (see <see cref="Versions.IPictureVersions"/>) unchanged, byte
+    /// for byte, as its cover. Like every cover an admin sets, it replaces the pictures in its place, each kept as a
+    /// checked copy first, so the current cover can be restored again.
+    /// </summary>
+    /// <param name="owner">The album or song.</param>
+    /// <param name="versionId">The earlier cover.</param>
+    /// <param name="cancellationToken">Aborts the change.</param>
+    Task<LibraryCoverSaveResult> RestoreAsync(
+        LibraryCoverOwner owner,
+        Guid versionId,
+        CancellationToken cancellationToken = default);
 }
