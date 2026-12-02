@@ -16,7 +16,7 @@ import { emptyStorageState } from './helpers/storage'
 // profile. With the synthetic test media of scripts/generate-media.sh: "Loose Song" lasts 60
 // seconds, "First Song" two. The devices are found by their state tokens: "current" is the device
 // of the page itself. The spec opens its own contexts and checks the desktop transport bar, so it
-// runs in the project "chromium" only.
+// runs in the project "chromium" only. The second test checks a radio that a remote starts.
 test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Two desktop browsers of their own')
 })
@@ -76,6 +76,27 @@ function transport(page: Page): Locator {
 /** Position of the player in seconds, as its seek slider tells it. */
 async function position(page: Page): Promise<number> {
     return Number(await part(page, 'seek').getByRole('slider').getAttribute('aria-valuenow'))
+}
+
+/** Opens Now Playing without loading the page again. */
+async function openNowPlaying(page: Page): Promise<void> {
+    await page.locator("[data-part='app'] a[href='/now-playing']").filter({ visible: true }).click()
+    await expect(page).toHaveURL(/\/now-playing$/)
+}
+
+/** The entries of the queue on Now Playing. */
+function queueItems(page: Page): Locator {
+    return page.locator("[data-part='app'] [data-part='queue'] [data-part='queue-item']")
+}
+
+/** Turns on remote control in the device picker of a page. */
+async function allowRemoteControl(page: Page): Promise<void> {
+    await openPicker(page)
+    const toggle = picker(page).locator("[data-part='remote-control-toggle']")
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await closePicker(page)
 }
 
 async function volume(page: Page): Promise<number> {
@@ -202,7 +223,7 @@ test.describe('remote control', () => {
         await expect(part(b, 'now-playing-title')).toHaveText('First Song')
 
         // An entry of the queue of A, chosen on B, plays on A.
-        await b.locator("[data-part='app'] a[href='/now-playing']").filter({ visible: true }).click()
+        await openNowPlaying(b)
         const entries = b.locator("[data-part='app'] [data-part='queue'] [data-part='queue-item']")
         await expect(entries).toHaveCount(2)
         await entries
@@ -254,13 +275,116 @@ test.describe('remote control', () => {
         await a.reload()
         await expect(part(a, 'devices')).toHaveAttribute('data-state', /\bconnected\b/)
         await openPicker(a)
-        await expect(
-            picker(a).locator("[data-part='remote-control-toggle']"),
-        ).toHaveAttribute('aria-checked', 'false')
+        await expect(picker(a).locator("[data-part='remote-control-toggle']")).toHaveAttribute(
+            'aria-checked',
+            'false',
+        )
         await closePicker(a)
         await openPicker(b)
         await expect(otherDevice(b)).toHaveAttribute('aria-disabled', 'true')
         await expect(otherDevice(b)).toHaveAttribute('data-state', /\bblocked\b/)
         await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'local')
+    })
+
+    test('plays a radio started on a remote as a radio there and keeps it over reloads', async ({
+        browser,
+        request,
+    }) => {
+        test.slow()
+        if (!user) {
+            throw new Error('The profile of the test was not created.')
+        }
+        const looseSong = await findTrackId(request, 'Loose Song')
+
+        const a = await newDevice(browser, user)
+        contexts.push(a.context())
+        const b = await newDevice(browser, user)
+        contexts.push(b.context())
+
+        // A plays and allows remote control: B becomes its remote.
+        await a.goto(`/library/tracks/${looseSong}`)
+        await part(a, 'detail-actions').locator("[data-item='play']").click()
+        await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
+        await allowRemoteControl(a)
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+
+        // B starts the radio of Loose Song (60 seconds long, so it plays while the test checks):
+        // A plays the song first and chooses the next songs of the radio itself.
+        await b.goto('/library/songs')
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+        await part(b, 'list-row')
+            .filter({ hasText: 'Loose Song' })
+            .first()
+            .click({ button: 'right' })
+        await b.locator("[data-part='context-menu'] [data-item='start-radio']").click()
+        await openNowPlaying(a)
+        const onA = part(a, 'autoplay')
+        await expect(onA).toHaveAttribute('data-mode', 'radio', { timeout: 15_000 })
+        await expect(onA).toHaveAttribute('data-station', 'track')
+        await expect(onA.locator("[data-part='section-title']")).toHaveText('Radio: Loose Song')
+        await expect(onA.locator("[data-part='autoplay-item']").first()).toBeVisible({
+            timeout: 15_000,
+        })
+        await expect(part(a, 'now-playing-title')).toHaveText('Loose Song')
+        await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
+        await expect(queueItems(a)).toHaveCount(1)
+
+        // B shows on Now Playing the radio that A plays, with its button and without its songs.
+        await openNowPlaying(b)
+        const onB = part(b, 'autoplay')
+        await expect(onB).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-mode', 'radio')
+        await expect(onB.locator("[data-part='section-title']")).toHaveText('Radio: Loose Song')
+        await expect(onB.locator("[data-part='autoplay-status']")).toHaveText(
+            /^The next songs are picked on .+ while it plays\.$/,
+        )
+        await expect(onB.locator("[data-part='autoplay-list']")).toHaveCount(0)
+
+        // B pauses, which saves the playback of A; A reloads and goes on with the radio, which
+        // chooses its next songs again.
+        await part(b, 'btn-play').click()
+        await expect(transport(a)).toHaveAttribute('data-state', /^paused\b/)
+        await a.reload()
+        await expect(part(a, 'devices')).toHaveAttribute('data-state', /\bconnected\b/)
+        await expect(part(a, 'now-playing-title')).toHaveText('Loose Song')
+        await expect(onA).toHaveAttribute('data-mode', 'radio')
+        await expect(onA).toHaveAttribute('data-station', 'track')
+        await expect(onA).not.toHaveAttribute('data-state', 'remote')
+        await expect(onA.locator("[data-part='autoplay-item']").first()).toBeVisible({
+            timeout: 15_000,
+        })
+
+        // The reload ended the permission: B went on with the radio by itself in the meantime.
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'local')
+        await expect(onB).toHaveAttribute('data-mode', 'radio')
+        await expect(onB).not.toHaveAttribute('data-state', 'remote')
+
+        // A plays again and allows remote control: B is its remote with the radio again.
+        await part(a, 'btn-play').click()
+        await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
+        await allowRemoteControl(a)
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-state', 'remote')
+
+        // B reloads and still shows the radio that A plays.
+        await b.reload()
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-station', 'track')
+
+        // Next on B: A goes on with a song the radio chose, not with the end of a list.
+        await part(b, 'btn-next').click()
+        await expect(part(a, 'now-playing-title')).not.toHaveText('Loose Song')
+        await expect(queueItems(a).nth(1)).toHaveAttribute('data-state', /\bautoplay\b/)
+        await expect(onA).toHaveAttribute('data-mode', 'radio')
+
+        // Stop radio on B ends the radio on A and on B.
+        await onB.locator("[data-item='stop-radio']").click()
+        await expect(
+            a.locator("[data-part='app'] [data-part='autoplay'][data-mode='radio']"),
+        ).toHaveCount(0)
+        await expect(
+            b.locator("[data-part='app'] [data-part='autoplay'][data-mode='radio']"),
+        ).toHaveCount(0)
     })
 })
