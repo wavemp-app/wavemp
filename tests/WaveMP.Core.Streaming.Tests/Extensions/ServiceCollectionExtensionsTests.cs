@@ -71,6 +71,7 @@ public class ServiceCollectionExtensionsTests
         services.AddScoped(_ => Substitute.For<IPlayHistoryRepository>());
         services.AddScoped(_ => Substitute.For<ITrackSkipRepository>());
         services.AddScoped(_ => Substitute.For<IPlaybackStateRepository>());
+        services.AddScoped(_ => Substitute.For<IRadioRepository>());
         services.AddScoped(_ => Substitute.For<IServerSecretRepository>());
         services.AddSingleton(Substitute.For<IMediaFileLocator>());
         services.AddWaveMpStreaming();
