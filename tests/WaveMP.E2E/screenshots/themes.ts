@@ -684,9 +684,10 @@ export const themeViews: readonly ThemeView[] = [
     },
     {
         // The overview of the groups of a long list of songs (quick jump), opened from the heading
-        // of the first group: the letter bar with the current letter and a letter without groups
-        // (Q), the current album tile with the indicator and the zoomed-out list behind it. The
-        // test media has too few albums for the letter bar, so the list comes from page.route.
+        // of the first group: the letter bar with the letters of the groups as the server gives
+        // them (a digit, A to Z without Q, # last) and the current one, the current album tile
+        // with the indicator and the zoomed-out list behind it. The test media has too few albums
+        // for the letter bar, so the list comes from page.route.
         name: 'group-overview',
         device: 'desktop',
         stable: true,

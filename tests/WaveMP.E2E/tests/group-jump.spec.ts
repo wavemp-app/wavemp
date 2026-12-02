@@ -62,13 +62,13 @@ test.describe('songs grouped by album', () => {
         const tiles = overview.locator("[data-part='group-tile']")
         await expect(tiles).toHaveCount(3)
         // The current group is the one of the heading: the second, the video of E2E Artist
-        // without album.
+        // without album, which the server groups by its artist.
         const current = tiles.nth(1)
         await expect(current).toHaveAttribute('aria-current', 'true')
         await expect(current).toHaveAttribute('data-state', 'current')
-        await expect(current).toHaveAttribute('data-kind', 'unknown')
-        await expect(current.locator("[data-part='label']")).toHaveText('Unknown album')
-        await expect(current.locator("[data-part='group-tile-detail']")).toHaveText('E2E Artist')
+        await expect(current).toHaveAttribute('data-kind', 'artist')
+        await expect(current.locator("[data-part='label']")).toHaveText('E2E Artist')
+        await expect(current.locator("[data-part='group-tile-detail']")).toHaveCount(0)
         await expect(current).toBeFocused()
         await expect(overview.locator("[data-part='group-tile'][aria-current]")).toHaveCount(1)
         // The album shows its cover, the count of its songs and its artist.
@@ -332,14 +332,19 @@ test.describe('a long list', () => {
         await expect(overview.locator("[data-part='group-tile']")).toHaveCount(mockGroups.length)
         expect(requests.groupOffsets).toEqual([0])
 
-        // Letter bar: A to Z without Q, and # for the albums of artists with a digit.
+        // Letter bar: the letters of the groups as the server gives them, each once: 1 for the
+        // artists with a digit, A to Z without Q, and # (always last) for names without any
+        // letter or digit.
         const bar = overview.locator("[data-part='letter-bar']")
         await expect(bar).toBeVisible()
         const letters = bar.locator("[data-part='letter']")
         await expect(letters).toHaveCount(27)
+        await expect(letters.first()).toHaveAttribute('data-item', '1')
+        await expect(letters.last()).toHaveAttribute('data-item', '#')
         await expect(letters.first()).toHaveAttribute('data-state', 'current')
-        await expect(bar.locator("[data-item='Q']")).toHaveAttribute('aria-disabled', 'true')
-        await expect(bar.locator("[data-item='#']")).toHaveAccessibleName('Numbers and symbols')
+        await expect(bar.locator("[data-item='Q']")).toHaveCount(0)
+        await expect(bar.locator("[data-part='letter'][aria-disabled]")).toHaveCount(0)
+        await expect(bar.locator("[data-item='#']")).toHaveAccessibleName('Symbols')
         await bar.locator("[data-item='Z']").click()
         const firstZ = mockGroups.find((group) => group.letter === 'Z')!
         await expect(groupTile(page, firstZ.albumTitle)).toBeFocused()

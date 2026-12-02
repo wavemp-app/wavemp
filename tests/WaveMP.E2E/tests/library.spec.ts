@@ -61,11 +61,12 @@ test('shows the songs grouped by album with covers and video badges', async ({ p
     const videoOnly = row(page, 'Video Only')
     await expect(videoOnly).toHaveAttribute('data-state', /\bvideo-only\b/)
     await expect(videoOnly).toHaveAttribute('data-state', /\bhas-video\b/)
-    await expect(
-        group(page, 'Unknown album').filter({
-            has: page.locator("[data-part='list-row']", { hasText: 'Video Only' }),
-        }),
-    ).toHaveCount(1)
+    // The songs without album stand under their artist, as the server groups them.
+    const withoutAlbum = group(page, 'E2E Artist').filter({
+        has: page.locator("[data-part='list-row']", { hasText: 'Video Only' }),
+    })
+    await expect(withoutAlbum).toHaveCount(1)
+    await expect(withoutAlbum).toHaveAttribute('data-kind', 'artist')
 })
 
 test('opens an album and its artist from the albums', async ({ page }) => {

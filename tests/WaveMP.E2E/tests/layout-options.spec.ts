@@ -150,7 +150,11 @@ const viewMenu = "[data-part='context-menu'][aria-label='View options']";
 const longListSize = 250;
 
 function longSong(index: number) {
-    const album = Math.floor(index / 10);
+    const number = Math.floor(index / 10);
+    const album = {
+        id: `00000000-0000-4000-a000-${String(number).padStart(12, "0")}`,
+        title: `Long Album ${number}`,
+    };
     return {
         id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
         title: `Long Song ${index}`,
@@ -158,10 +162,9 @@ function longSong(index: number) {
             id: "00000000-0000-4000-9000-000000000001",
             name: "Long Artist",
         },
-        album: {
-            id: `00000000-0000-4000-a000-${String(album).padStart(12, "0")}`,
-            title: `Long Album ${album}`,
-        },
+        album,
+        // The group the server gives the song in the default order: its album.
+        group: { key: `album:${album.id}`, kind: "Album", album, letter: "L" },
         trackNumber: (index % 10) + 1,
         discNumber: null,
         year: 2026,

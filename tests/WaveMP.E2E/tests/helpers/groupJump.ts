@@ -27,7 +27,9 @@ export function groupTile(page: Page, label: string | RegExp): Locator {
     const text = typeof label === 'string' ? new RegExp(`^${escapeRegExp(label)}$`) : label
     return openOverview(page)
         .locator("[data-part='group-tile']")
-        .filter({ has: page.locator("[data-part='label']", { hasText: text }) })
+        .filter({
+            has: page.locator("[data-part='label']", { hasText: text }),
+        })
 }
 
 function escapeRegExp(text: string): string {
@@ -43,13 +45,18 @@ export async function expectOverviewReady(page: Page): Promise<Locator> {
     return overview
 }
 
-// A long list of songs: 6000 songs in 900 albums of 6 or 7 songs, sorted by album artist; the
-// album artists start with the letters A to Z except Q (870 albums), the last 30 with a digit (#).
+// A long list of songs: 6000 songs in 900 albums of 6 or 7 songs, sorted by album artist, with the
+// groups and letters the server gives them: the first 20 album artists start with a digit (1), the
+// next 870 with the letters A to Z except Q, some of them behind an emoji, quotes or dots, and the
+// last 10 have no letter or digit at all (#, always the last group).
 
 export const mockTrackTotal = 6000
 export const mockGroupTotal = 900
+const digits = 20
 const lettered = 870
 const letters = 'ABCDEFGHIJKLMNOPRSTUVWXYZ'
+/** What may stand before the first letter of a name; the server skips it for the letter. */
+const prefixes = ['', '\ud83c\udfb5 ', '"', '...']
 
 export interface MockGroup {
     readonly index: number
@@ -72,7 +79,15 @@ function buildGroups(): MockGroup[] {
     for (let index = 0; index < mockGroupTotal; index++) {
         const count = index % 3 === 0 ? 6 : 7
         const letter =
-            index < lettered ? letters[Math.floor((index * letters.length) / lettered)]! : '#'
+            index < digits
+                ? '1'
+                : index < digits + lettered
+                  ? letters[Math.floor(((index - digits) * letters.length) / lettered)]!
+                  : '#'
+        const artistName =
+            letter === '#'
+                ? '\u2605'.repeat(1 + (index % 3))
+                : `${prefixes[index % prefixes.length]}${letter} Band ${index}`
         groups.push({
             index,
             position,
@@ -81,7 +96,7 @@ function buildGroups(): MockGroup[] {
             albumId: uuid(1, index),
             albumTitle: `Album ${index}`,
             artistId: uuid(2, index),
-            artistName: `${letter === '#' ? '1' : letter} Band ${index}`,
+            artistName,
         })
         position += count
     }
@@ -110,11 +125,24 @@ function groupAt(position: number): MockGroup {
 function track(position: number) {
     const group = groupAt(position)
     const artist = { id: group.artistId, name: group.artistName }
+    const album = {
+        id: group.albumId,
+        title: group.albumTitle,
+        artist,
+        isCompilation: false,
+    }
     return {
         id: uuid(3, position),
         title: `Song ${position}`,
         artist,
-        album: { id: group.albumId, title: group.albumTitle, artist, isCompilation: false },
+        album,
+        group: {
+            key: `album:${group.albumId}`,
+            kind: 'Album',
+            album,
+            letter: group.letter,
+            hasCover: false,
+        },
         trackNumber: position - group.position + 1,
         discNumber: null,
         year: null,
@@ -136,7 +164,11 @@ function page(url: URL, total: number, maxLimit: number) {
 }
 
 function fulfill(route: Route, body: unknown): Promise<void> {
-    return route.fulfill({ status: 200, contentType: 'application/json', json: body })
+    return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        json: body,
+    })
 }
 
 export interface MockedTrackList {
@@ -163,7 +195,12 @@ export async function mockLongTrackList(target: Page): Promise<MockedTrackList> 
             for (let position = offset; position < end; position++) {
                 items.push(track(position))
             }
-            return fulfill(route, { items, offset, limit, total: mockTrackTotal })
+            return fulfill(route, {
+                items,
+                offset,
+                limit,
+                total: mockTrackTotal,
+            })
         },
     )
     await target.route(
@@ -173,6 +210,7 @@ export async function mockLongTrackList(target: Page): Promise<MockedTrackList> 
             const { offset, limit, end } = page(url, mockGroupTotal, 1000)
             groupOffsets.push(offset)
             const items = mockGroups.slice(offset, end).map((group) => ({
+                key: `album:${group.albumId}`,
                 kind: 'Album',
                 position: group.position,
                 count: group.count,
@@ -187,7 +225,12 @@ export async function mockLongTrackList(target: Page): Promise<MockedTrackList> 
                 year: null,
                 hasCover: false,
             }))
-            return fulfill(route, { items, offset, limit, total: mockGroupTotal })
+            return fulfill(route, {
+                items,
+                offset,
+                limit,
+                total: mockGroupTotal,
+            })
         },
     )
     return { offsets, groupOffsets }
@@ -204,6 +247,12 @@ export async function mockAlbumsByArtist(target: Page): Promise<void> {
             id: uuid(4, artistIndex * 3 + albumIndex),
             title: `${name} Record ${albumIndex + 1}`,
             artist: { id: uuid(5, artistIndex), name },
+            group: {
+                key: `artist:${uuid(5, artistIndex)}`,
+                kind: 'Artist',
+                artist: { id: uuid(5, artistIndex), name },
+                letter: name[0],
+            },
             isCompilation: false,
             year: 2020 + albumIndex,
             genre: null,
@@ -233,6 +282,7 @@ export async function mockAlbumsByArtist(target: Page): Promise<void> {
             const url = new URL(route.request().url())
             const { offset, limit, end } = page(url, mockAlbumArtists.length, 1000)
             const items = mockAlbumArtists.map((name, index) => ({
+                key: `artist:${uuid(5, index)}`,
                 kind: 'Artist',
                 position: index * 3,
                 count: 3,
@@ -268,7 +318,12 @@ export async function recordKeydowns(page: Page): Promise<void> {
             }
 
             // Read after the dispatch: listeners added after this one may still prevent it.
-            setTimeout(() => seen.push({ key: event.key, prevented: event.defaultPrevented }))
+            setTimeout(() =>
+                seen.push({
+                    key: event.key,
+                    prevented: event.defaultPrevented,
+                }),
+            )
         })
     })
 }
@@ -276,6 +331,11 @@ export async function recordKeydowns(page: Page): Promise<void> {
 /** The keydown events recorded since recordKeydowns. */
 export function keydowns(page: Page): Promise<{ key: string; prevented: boolean }[]> {
     return page.evaluate(
-        () => (window as unknown as { keydowns: { key: string; prevented: boolean }[] }).keydowns,
+        () =>
+            (
+                window as unknown as {
+                    keydowns: { key: string; prevented: boolean }[]
+                }
+            ).keydowns,
     )
 }
