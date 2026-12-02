@@ -71,7 +71,7 @@ internal sealed class ArtistPictureLookupService(
                 await musicBrainz.SearchAsync(artist.Name, pageOffset, pageLimit, cancellationToken);
             if (!response.IsFound)
             {
-                return ArtistMatchesResult.Failed(StatusOf(response.Status));
+                return ArtistMatchesResult.Failed(ArtistLookupStatuses.Of(response.Status));
             }
 
             page = response.Value;
@@ -119,7 +119,11 @@ internal sealed class ArtistPictureLookupService(
 
         if (candidates.Count == 0 && (wikimedia.Failed || fanart.Failed))
         {
-            return ArtistCandidatesResult.Failed(ArtistLookupStatus.Unavailable);
+            // A limit tells the admin to try again later; it wins over a service that cannot be reached.
+            return ArtistCandidatesResult.Failed(
+                wikimedia.Status == OnlineStatus.RateLimited || fanart.Status == OnlineStatus.RateLimited
+                    ? ArtistLookupStatus.RateLimited
+                    : ArtistLookupStatus.Unavailable);
         }
 
         foreach (ArtistCandidateRecord candidate in candidates)
@@ -165,16 +169,29 @@ internal sealed class ArtistPictureLookupService(
             return ArtistCandidatePreview.Failed(ArtistLookupStatus.Unavailable);
         }
 
-        OnlineResponse<byte[]> download = await DownloadAsync(candidate.Provider, url, cancellationToken);
-        if (!download.IsFound)
+        // The list of candidates and the crop ask for the same picture at once, in several sizes: the first request
+        // downloads and re-encodes it once, the others wait for it and take its previews from the cache.
+        using (ArtistLookupCache.KeyHold hold = await cache.LockAsync(prefix, cancellationToken))
         {
-            return ArtistCandidatePreview.Failed(StatusOf(download.Status));
-        }
+            if (cache.Open(PreviewName(prefix, snapped)) is { } done)
+            {
+                return new ArtistCandidatePreview(ArtistLookupStatus.Found, done);
+            }
 
-        ArtistLookupStatus encoded = await EncodePreviewsAsync(prefix, download.Value, cancellationToken);
-        if (encoded != ArtistLookupStatus.Found)
-        {
-            return ArtistCandidatePreview.Failed(encoded);
+            if (hold.Failure is { } failed)
+            {
+                return ArtistCandidatePreview.Failed(failed);
+            }
+
+            OnlineResponse<byte[]> download = await DownloadAsync(candidate.Provider, url, cancellationToken);
+            ArtistLookupStatus encoded = download.IsFound
+                ? await EncodePreviewsAsync(prefix, download.Value, cancellationToken)
+                : ArtistLookupStatuses.OfPicture(download.Status);
+            if (encoded != ArtistLookupStatus.Found)
+            {
+                hold.Failure = encoded;
+                return ArtistCandidatePreview.Failed(encoded);
+            }
         }
 
         return cache.Open(PreviewName(prefix, snapped)) is { } preview
@@ -203,13 +220,13 @@ internal sealed class ArtistPictureLookupService(
         OnlineResponse<Uri> address = await FullPictureUrlAsync(candidate, cancellationToken);
         if (!address.IsFound)
         {
-            return StatusOf(address.Status);
+            return ArtistLookupStatuses.OfPicture(address.Status);
         }
 
         OnlineResponse<byte[]> download = await DownloadAsync(candidate.Provider, address.Value, cancellationToken);
         if (!download.IsFound)
         {
-            return StatusOf(download.Status);
+            return ArtistLookupStatuses.OfPicture(download.Status);
         }
 
         var pictureId = Guid.CreateVersion7();
@@ -230,7 +247,7 @@ internal sealed class ArtistPictureLookupService(
                     "The picture of {Provider} for the artist {ArtistId} is no usable JPEG, PNG or WebP picture",
                     candidate.Provider,
                     artistId);
-                return ArtistLookupStatus.Unavailable;
+                return ArtistLookupStatus.NoPicture;
         }
 
         ArtistPicture picture = new()
@@ -308,11 +325,6 @@ internal sealed class ArtistPictureLookupService(
         {
             logger.LogWarning(exception, "The aliases of the artist {ArtistId} cannot be saved", artistId);
         }
-    }
-
-    private static ArtistLookupStatus StatusOf(OnlineStatus status)
-    {
-        return status == OnlineStatus.Disabled ? ArtistLookupStatus.Disabled : ArtistLookupStatus.Unavailable;
     }
 
     private static string CandidateName(string candidateId)
@@ -535,9 +547,10 @@ internal sealed class ArtistPictureLookupService(
             return OnlineResponse<Uri>.Failed(images.Status);
         }
 
+        // Commons no longer knows the file, or names no picture of it.
         return images.Value.FirstOrDefault()?.ThumbnailUrl is { } thumbnail
             ? OnlineResponse<Uri>.Found(thumbnail)
-            : OnlineResponse<Uri>.Failed(OnlineStatus.Unavailable);
+            : OnlineResponse<Uri>.Failed(OnlineStatus.NotFound);
     }
 
     private Task<OnlineResponse<byte[]>> DownloadAsync(
@@ -563,7 +576,7 @@ internal sealed class ArtistPictureLookupService(
         if (contentType is null || !_pictureFormats.Contains(contentType))
         {
             logger.LogWarning("A picture of the artist lookup is no JPEG, PNG or WebP picture");
-            return ArtistLookupStatus.Unavailable;
+            return ArtistLookupStatus.NoPicture;
         }
 
         CoverEncodeTarget[] targets =
@@ -584,7 +597,7 @@ internal sealed class ArtistPictureLookupService(
                     return ArtistLookupStatus.ProcessingUnavailable;
                 case CoverEncodeStatus.Failed:
                     logger.LogWarning("A picture of the artist lookup cannot be read");
-                    return ArtistLookupStatus.Unavailable;
+                    return ArtistLookupStatus.NoPicture;
             }
 
             for (int index = 0; index < targets.Length; index++)
@@ -622,6 +635,6 @@ internal sealed class ArtistPictureLookupService(
     /// </summary>
     private sealed record Source(OnlineStatus Status)
     {
-        public bool Failed => Status is OnlineStatus.Unavailable;
+        public bool Failed => Status is OnlineStatus.Unavailable or OnlineStatus.RateLimited;
     }
 }

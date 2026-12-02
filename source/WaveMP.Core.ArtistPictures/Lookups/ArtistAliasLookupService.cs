@@ -42,8 +42,7 @@ internal sealed class ArtistAliasLookupService(
                 .LoadAsync(musicBrainzArtistId, cancellationToken);
         if (details is null)
         {
-            return ArtistAliasLookupResult.Failed(
-                status == OnlineStatus.Disabled ? ArtistLookupStatus.Disabled : ArtistLookupStatus.Unavailable);
+            return ArtistAliasLookupResult.Failed(ArtistLookupStatuses.Of(status));
         }
 
         IReadOnlyList<ArtistAliasRow>? saved = await aliases.ReplaceMusicBrainzAliasesAsync(

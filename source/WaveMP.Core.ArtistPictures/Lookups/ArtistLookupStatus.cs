@@ -21,9 +21,22 @@ public enum ArtistLookupStatus
     Disabled,
 
     /// <summary>
-    /// A service cannot be reached, failed, kept refusing requests or answered something that cannot be used.
+    /// A service cannot be reached (no connection, timeout), failed or refused the request (e.g. HTTP 403), or
+    /// answered something that cannot be read.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// A service limits the requests (HTTP 429, or 503 with which MusicBrainz limits them) for longer than WaveMP
+    /// waits; no request goes to it until the wait it named has passed. Try again later.
+    /// </summary>
+    RateLimited,
+
+    /// <summary>
+    /// The service has no usable picture at the address of the candidate: it answered 404, or the content is no
+    /// JPEG, PNG or WebP picture that can be decoded.
+    /// </summary>
+    NoPicture,
 
     /// <summary>
     /// No MusicBrainz artist was given and none is remembered for the artist.

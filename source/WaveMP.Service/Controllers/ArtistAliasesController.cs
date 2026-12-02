@@ -161,6 +161,8 @@ public sealed class ArtistAliasesController(
     /// artist has no MusicBrainz artist (code <c>artist.musicbrainz_artist_missing</c>).</response>
     /// <response code="502">MusicBrainz cannot be reached or failed (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
+    /// <response code="503">MusicBrainz limits the requests for a while (code
+    /// <c>artist.picture_lookup_rate_limited</c>).</response>
     [HttpPost("musicbrainz-imports", Name = "ImportArtistAliasesFromMusicBrainz")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<PageDto<ArtistAliasDto>>(StatusCodes.Status200OK, "application/json")]
@@ -168,6 +170,7 @@ public sealed class ArtistAliasesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<PageDto<ArtistAliasDto>>> ImportArtistAliasesFromMusicBrainzAsync(
         Guid id,
         CancellationToken cancellationToken)
@@ -188,6 +191,9 @@ public sealed class ArtistAliasesController(
                 this.Problem(ProblemCodeDto.ArtistPictureLookupDisabled, StatusCodes.Status409Conflict),
             ArtistLookupStatus.MusicBrainzArtistMissing =>
                 this.Problem(ProblemCodeDto.ArtistMusicBrainzArtistMissing, StatusCodes.Status409Conflict),
+            ArtistLookupStatus.RateLimited => this.Problem(
+                ProblemCodeDto.ArtistPictureLookupRateLimited,
+                StatusCodes.Status503ServiceUnavailable),
             _ => this.Problem(ProblemCodeDto.ArtistPictureLookupUnavailable, StatusCodes.Status502BadGateway),
         };
     }

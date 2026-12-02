@@ -366,6 +366,98 @@ public class ArtistPictureLookupServiceTests
     }
 
     [Test]
+    public async Task FindCandidatesAsync_ServicesLimitTheRequestsWithoutPictures_IsRateLimited()
+    {
+        _wikidata.GetImageFileNamesAsync(ItemId, Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<string>>.Failed(OnlineStatus.RateLimited));
+
+        ArtistCandidatesResult result = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+    }
+
+    [Test]
+    public async Task FindMatchesAsync_MusicBrainzLimitsTheRequests_IsRateLimited()
+    {
+        _musicBrainz.SearchAsync(default!, default, default, default)
+            .ReturnsForAnyArgs(OnlineResponse<MusicBrainzArtistPage>.Failed(OnlineStatus.RateLimited));
+
+        ArtistMatchesResult result = await _service.FindMatchesAsync(_artistId, 0, 10);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+    }
+
+    [TestCase(OnlineStatus.RateLimited, ArtistLookupStatus.RateLimited)]
+    [TestCase(OnlineStatus.NotFound, ArtistLookupStatus.NoPicture)]
+    [TestCase(OnlineStatus.Unavailable, ArtistLookupStatus.Unavailable)]
+    public async Task GetPreviewAsync_DownloadFails_TellsWhy(OnlineStatus download, ArtistLookupStatus expected)
+    {
+        string id = await FirstCandidateIdAsync();
+        _commons.DownloadAsync(default!, default).ReturnsForAnyArgs(OnlineResponse<byte[]>.Failed(download));
+
+        ArtistCandidatePreview preview = await _service.GetPreviewAsync(_artistId, id, 500);
+        ArtistLookupStatus takeOver = await _service.TakeOverAsync(_artistId, id, null);
+
+        preview.Status.Should().Be(expected);
+        takeOver.Should().Be(expected);
+        await _encoder.DidNotReceiveWithAnyArgs().EncodeAsync(default!, default!, default!, default);
+    }
+
+    [Test]
+    public async Task GetPreviewAsync_ConcurrentRequestsInSeveralSizes_DownloadAndEncodeThePictureOnce()
+    {
+        string id = await FirstCandidateIdAsync();
+        TaskCompletionSource<OnlineResponse<byte[]>> download = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commons.DownloadAsync(default!, default).ReturnsForAnyArgs(_ => download.Task);
+
+        // The crop asks for 500 pixels while the list asks for 96, 192 and 300 pixels of the same picture.
+        Task<ArtistCandidatePreview>[] requests =
+            [.. new int?[] { 500, 96, 192, 300 }.Select(size => _service.GetPreviewAsync(_artistId, id, size))];
+        await Task.Delay(100);
+        download.SetResult(OnlineResponse<byte[]>.Found(_jpeg));
+        ArtistCandidatePreview[] previews = await Task.WhenAll(requests);
+
+        previews.Should().AllSatisfy(preview => preview.Status.Should().Be(ArtistLookupStatus.Found));
+        foreach (ArtistCandidatePreview preview in previews)
+        {
+            await preview.Content!.DisposeAsync();
+        }
+
+        await _commons.ReceivedWithAnyArgs(1).DownloadAsync(default!, default);
+        await _encoder.ReceivedWithAnyArgs(1).EncodeAsync(default!, default!, default!, default);
+    }
+
+    [Test]
+    public async Task GetPreviewAsync_ConcurrentRequestsOfAPictureThatFails_AskTheServiceOnce()
+    {
+        string id = await FirstCandidateIdAsync();
+        TaskCompletionSource<OnlineResponse<byte[]>> download = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commons.DownloadAsync(default!, default).ReturnsForAnyArgs(_ => download.Task);
+
+        Task<ArtistCandidatePreview>[] requests =
+            [.. new int?[] { 500, 300 }.Select(size => _service.GetPreviewAsync(_artistId, id, size))];
+        await Task.Delay(100);
+        download.SetResult(OnlineResponse<byte[]>.Failed(OnlineStatus.NotFound));
+        ArtistCandidatePreview[] previews = await Task.WhenAll(requests);
+
+        previews.Should().AllSatisfy(preview => preview.Status.Should().Be(ArtistLookupStatus.NoPicture));
+        await _commons.ReceivedWithAnyArgs(1).DownloadAsync(default!, default);
+    }
+
+    [Test]
+    public async Task TakeOverAsync_FileNoLongerOnCommons_IsNoPicture()
+    {
+        string id = await FirstCandidateIdAsync();
+        _commons.GetImagesAsync(Arg.Any<IReadOnlyList<string>>(), IWikimediaCommonsClient.FullWidth, default)
+            .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<WikimediaImage>>.Found([]));
+
+        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+
+        status.Should().Be(ArtistLookupStatus.NoPicture);
+        await _commons.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default);
+    }
+
+    [Test]
     public async Task GetPreviewAsync_Candidate_IsDownloadedOnceAndKeptAsWebPInBothSizes()
     {
         string id = await FirstCandidateIdAsync();
@@ -390,7 +482,7 @@ public class ArtistPictureLookupServiceTests
     }
 
     [Test]
-    public async Task GetPreviewAsync_DownloadIsNoPicture_IsUnavailableWithoutEncoding()
+    public async Task GetPreviewAsync_DownloadIsNoPicture_IsNoPictureWithoutEncoding()
     {
         string id = await FirstCandidateIdAsync();
         _commons.DownloadAsync(default!, default)
@@ -398,7 +490,7 @@ public class ArtistPictureLookupServiceTests
 
         ArtistCandidatePreview preview = await _service.GetPreviewAsync(_artistId, id, 300);
 
-        preview.Status.Should().Be(ArtistLookupStatus.Unavailable);
+        preview.Status.Should().Be(ArtistLookupStatus.NoPicture);
         await _encoder.DidNotReceiveWithAnyArgs().EncodeAsync(default!, default!, default!, default);
     }
 
@@ -542,8 +634,8 @@ public class ArtistPictureLookupServiceTests
         await _aliasLookup.DidNotReceiveWithAnyArgs().LookUpAsync(default, default);
     }
 
-    [TestCase(ArtistPictureSaveStatus.UnsupportedFormat, ArtistLookupStatus.Unavailable)]
-    [TestCase(ArtistPictureSaveStatus.Unreadable, ArtistLookupStatus.Unavailable)]
+    [TestCase(ArtistPictureSaveStatus.UnsupportedFormat, ArtistLookupStatus.NoPicture)]
+    [TestCase(ArtistPictureSaveStatus.Unreadable, ArtistLookupStatus.NoPicture)]
     [TestCase(ArtistPictureSaveStatus.Unavailable, ArtistLookupStatus.ProcessingUnavailable)]
     public async Task TakeOverAsync_PictureNotStored_ChangesNothing(
         ArtistPictureSaveStatus saveStatus,

@@ -23,6 +23,8 @@ internal sealed class ArtistLookupCache(
 {
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
+    private readonly Dictionary<string, KeyLock> _locks = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Whether entries can be stored.
     /// </summary>
@@ -127,6 +129,50 @@ internal sealed class ArtistLookupCache(
     }
 
     /// <summary>
+    /// Waits until no other request works on <paramref name="key"/> (e.g. the previews of one picture) and holds it
+    /// until the result is disposed, so concurrent requests fetch and convert a picture only once. A request that
+    /// failed leaves its outcome in <see cref="KeyHold.Failure"/> for the requests that waited for it, so they do not
+    /// ask the service again.
+    /// </summary>
+    public async Task<KeyHold> LockAsync(string key, CancellationToken cancellationToken)
+    {
+        KeyLock entry;
+        lock (_locks)
+        {
+            if (!_locks.TryGetValue(key, out entry!))
+            {
+                entry = new KeyLock();
+                _locks[key] = entry;
+            }
+
+            entry.Users++;
+        }
+
+        try
+        {
+            await entry.Gate.WaitAsync(cancellationToken);
+        }
+        catch
+        {
+            Leave(key, entry);
+            throw;
+        }
+
+        return new KeyHold(this, key, entry);
+    }
+
+    private void Leave(string key, KeyLock entry)
+    {
+        lock (_locks)
+        {
+            if (--entry.Users == 0)
+            {
+                _locks.Remove(key);
+            }
+        }
+    }
+
+    /// <summary>
     /// Whether something fetched at that time is too old to be used.
     /// </summary>
     public bool IsExpired(DateTimeOffset fetchedAt)
@@ -139,4 +185,53 @@ internal sealed class ArtistLookupCache(
     /// A JSON entry: the value and when it was fetched.
     /// </summary>
     private sealed record Entry<T>(DateTimeOffset FetchedAt, T Value);
+
+    /// <summary>
+    /// The gate of one key and how many requests use or wait for it.
+    /// </summary>
+    internal sealed class KeyLock
+    {
+        public SemaphoreSlim Gate { get; } = new(1, 1);
+
+        public int Users { get; set; }
+
+        public ArtistLookupStatus? Failure { get; set; }
+    }
+
+    /// <summary>
+    /// A held key; disposing it lets the next request in, once.
+    /// </summary>
+    public sealed class KeyHold : IDisposable
+    {
+        private readonly ArtistLookupCache _cache;
+        private readonly string _key;
+        private readonly KeyLock _entry;
+        private int _released;
+
+        internal KeyHold(ArtistLookupCache cache, string key, KeyLock entry)
+        {
+            _cache = cache;
+            _key = key;
+            _entry = entry;
+        }
+
+        /// <summary>
+        /// The outcome of a request that held the key before and failed, while requests waited for it; <c>null</c>
+        /// if none failed.
+        /// </summary>
+        public ArtistLookupStatus? Failure
+        {
+            get => _entry.Failure;
+            set => _entry.Failure = value;
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0)
+            {
+                _entry.Gate.Release();
+                _cache.Leave(_key, _entry);
+            }
+        }
+    }
 }
