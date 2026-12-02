@@ -192,9 +192,9 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
 
     [TestCase(SortDirection.Asc, new[] { "A", "B", "G" })]
     [TestCase(SortDirection.Desc, new[] { "G", "B", "A" })]
-    public async Task ListGroupKeysAsync_ByName_ReturnsTheArtistsWithTheInitialOfTheirNameInListOrder(
+    public async Task ListGroupKeysAsync_ByName_ReturnsTheArtistsWithTheSortGroupOfTheirNameInListOrder(
         SortDirection direction,
-        string[] initials)
+        string[] letters)
     {
         await SeedStandardLibraryAsync();
         ArtistListQuery query = new(1, 1, ArtistSortField.Name, direction);
@@ -202,7 +202,7 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
         IReadOnlyList<GroupKeyRow> keys = await GroupKeysAsync(query);
         Page<ArtistRow> list = await ListAsync(query with { Offset = 0, Limit = 100 });
 
-        keys.Select(key => key.Initial).Should().Equal(initials);
+        keys.Select(key => key.Letter).Should().Equal(letters);
         keys.Select(key => key.ArtistId).Should().Equal(list.Items.Select(artist => (Guid?)artist.Id));
         keys.Should().OnlyContain(key => key.AlbumId == null && key.Year == null);
     }
@@ -210,7 +210,7 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
     [TestCase(ArtistSortField.FirstSeenAt, SortDirection.Desc, null)]
     [TestCase(ArtistSortField.FirstSeenAt, SortDirection.Asc, null)]
     [TestCase(ArtistSortField.Relevance, SortDirection.Desc, "band")]
-    public async Task ListGroupKeysAsync_OtherSort_FollowsTheOrderOfTheListWithoutInitials(
+    public async Task ListGroupKeysAsync_OtherSort_FollowsTheOrderOfTheListWithoutLetters(
         ArtistSortField sort,
         SortDirection direction,
         string? search)
@@ -222,7 +222,7 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
         Page<ArtistRow> list = await ListAsync(query);
 
         keys.Select(key => key.ArtistId).Should().Equal(list.Items.Select(artist => (Guid?)artist.Id));
-        keys.Should().OnlyContain(key => key.Initial == null);
+        keys.Should().OnlyContain(key => key.Letter == null);
     }
 
     [Test]
@@ -244,7 +244,7 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
 
         // The duet is by the guest on an album of the band.
         mine.Select(key => key.ArtistId).Should().Equal(library.Alpha.Id, library.Guest.Id);
-        ofSource.Should().Equal(new GroupKeyRow(null, other.Id, null, "O"));
+        ofSource.Should().Equal(new GroupKeyRow(other.Id, null, other.Id, null, null, "O"));
     }
 
     [Test]

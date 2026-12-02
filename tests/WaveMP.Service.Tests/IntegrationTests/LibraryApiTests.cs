@@ -230,7 +230,9 @@ public class LibraryApiTests
         TrackDto track = await _user.GetJsonAsync<TrackDto>($"/api/v1/tracks/{Ballad.Id}");
         HttpResponseMessage missing = await _user.GetAsync($"/api/v1/tracks/{Guid.NewGuid()}");
 
-        track.Should().BeEquivalentTo(Ballad);
+        // Only the items of a list carry a group, which depends on its sort order.
+        track.Should().BeEquivalentTo(Ballad, options => options.Excluding(item => item.Group));
+        track.Group.Should().BeNull();
         await missing.ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
     }
 
@@ -295,8 +297,9 @@ public class LibraryApiTests
                 new GenreDto { Id = Guid.Empty, Name = "Pop", TrackCount = 1, AlbumCount = 1 },
                 new GenreDto { Id = Guid.Empty, Name = "Rock", TrackCount = 2, AlbumCount = 1 },
             ],
-            options => options.WithStrictOrdering().Excluding(genre => genre.Id));
+            options => options.WithStrictOrdering().Excluding(genre => genre.Id).Excluding(genre => genre.Group));
         genres.Items.Should().OnlyContain(genre => genre.Id != Guid.Empty);
+        genres.Items.Select(genre => genre.Group!.Letter).Should().Equal("P", "R");
         years.Items.Select(year => year.Year).Should().Equal(2010, 2001);
     }
 

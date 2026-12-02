@@ -33,7 +33,7 @@ public class AddTolerantSearchTests
 
         await using (WaveMpDbContext db = database.CreateDbContext())
         {
-            (await db.Artists.SingleAsync()).SearchKey.Should().BeEmpty();
+            (await db.Artists.Select(artist => artist.SearchKey).SingleAsync()).Should().BeEmpty();
             (await db.DataUpgrades.SingleAsync(upgrade => upgrade.Name == DataUpgrade.SearchKeys)).CompletedAt
                 .Should().BeNull();
         }
@@ -44,8 +44,8 @@ public class AddTolerantSearchTests
         }
 
         await using WaveMpDbContext read = database.CreateDbContext();
-        (await read.Artists.SingleAsync()).SearchKey.Should().Be("pnk pink");
-        (await read.Albums.SingleAsync()).SearchKey.Should().Be("funhouse");
+        (await read.Artists.Select(artist => artist.SearchKey).SingleAsync()).Should().Be("pnk pink");
+        (await read.Albums.Select(album => album.SearchKey).SingleAsync()).Should().Be("funhouse");
         (await read.Tracks.Select(track => track.SearchKey).SingleAsync()).Should().Be("sowhat");
     }
 

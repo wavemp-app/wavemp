@@ -26,6 +26,9 @@ internal sealed class ArtistConfiguration : IEntityTypeConfiguration<Artist>
         builder.Property(artist => artist.Name).HasMaxLength(LibraryColumns.TextMaxLength);
         builder.Property(artist => artist.NormalizedName).HasMaxLength(LibraryColumns.TextMaxLength);
         builder.Property(artist => artist.SearchKey).HasMaxLength(SearchKeys.MaxLength);
+        builder.Property(artist => artist.SortGroup)
+            .HasMaxLength(SortGroups.MaxLength)
+            .HasDefaultValue(SortGroups.Other);
 
         builder.HasIndex(artist => artist.NormalizedName).IsUnique();
         builder.HasIndex(artist => artist.MusicBrainzArtistId);

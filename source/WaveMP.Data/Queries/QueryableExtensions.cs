@@ -40,6 +40,22 @@ public static class QueryableExtensions
     }
 
     /// <summary>
+    /// Sorts by the sort group (see <see cref="Texts.SortGroups"/>) in the direction, the group of entries without a
+    /// letter or digit always last, so the caller can sort the entries of each group by their key next and every group
+    /// stays together in both directions.
+    /// </summary>
+    public static IOrderedQueryable<T> OrderByGroup<T>(
+        this IQueryable<T> query,
+        Expression<Func<T, string?>> groupSelector,
+        SortDirection direction)
+    {
+        var isOther = Expression.Lambda<Func<T, bool>>(
+            Expression.Equal(groupSelector.Body, Expression.Constant(Texts.SortGroups.Other)),
+            groupSelector.Parameters);
+        return query.OrderBy(isOther).ThenBy(groupSelector, direction);
+    }
+
+    /// <summary>
     /// Adds a further sort key in the given direction.
     /// </summary>
     public static IOrderedQueryable<T> ThenBy<T, TKey>(

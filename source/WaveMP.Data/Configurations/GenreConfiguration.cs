@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using WaveMP.Data.Entities;
+using WaveMP.Data.Texts;
 
 namespace WaveMP.Data.Configurations;
 
@@ -19,6 +20,7 @@ internal sealed class GenreConfiguration : IEntityTypeConfiguration<Genre>
         builder.Property(genre => genre.Id).ValueGeneratedNever();
         builder.Property(genre => genre.Name).HasMaxLength(LibraryColumns.GenreMaxLength);
         builder.Property(genre => genre.NormalizedName).HasMaxLength(LibraryColumns.GenreMaxLength);
+        builder.Property(genre => genre.SortGroup).HasMaxLength(SortGroups.MaxLength).HasDefaultValue(SortGroups.Other);
 
         builder.HasIndex(genre => genre.NormalizedName).IsUnique();
         builder.HasIndex(genre => genre.Name)

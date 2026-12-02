@@ -17,14 +17,33 @@ public interface ITrackRepository
 
     /// <summary>
     /// What the groups of the track list need of every track of <see cref="ListAsync"/> with the same filters and
-    /// sort order, without paging (offset and limit of the query do not apply): album, artist and year of the track
-    /// and the first character of the text of the sort key (album artist, for tracks without album the artist of the
+    /// sort order, without paging (offset and limit of the query do not apply): album, artist, genre and year of the
+    /// track and the sort group of the text of the sort key (album artist, for tracks without album the artist of the
     /// track, for <see cref="TrackSortField.AlbumArtist"/>; album title, artist name, genre or title for
     /// <see cref="TrackSortField.Album"/>, <see cref="TrackSortField.Artist"/>, <see cref="TrackSortField.Genre"/> and
-    /// <see cref="TrackSortField.Title"/>; none for the other keys).
+    /// <see cref="TrackSortField.Title"/>; none for the other keys). The list sorts by this sort group first, so each
+    /// group of entries stays together.
     /// </summary>
     Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
         TrackListQuery query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The same as <see cref="ListGroupKeysAsync(TrackListQuery, CancellationToken)"/> for the tracks with these ids
+    /// in a list sorted by the key, in no particular order; ids of missing tracks are left out. Gives the entries of
+    /// a page of the list their groups.
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
+        TrackSortField sort,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What the groups of a list show of the genres with these ids, in no particular order; ids of missing genres are
+    /// left out.
+    /// </summary>
+    Task<IReadOnlyList<GroupGenreRow>> ListGroupGenresAsync(
+        IReadOnlyCollection<Guid> ids,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -84,6 +103,42 @@ public interface ITrackRepository
     /// Lists the moods of the tracks; moods with equal normalized names are one mood.
     /// </summary>
     Task<Page<MoodRow>> ListMoodsAsync(MoodListQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What the groups of the genre list need of every genre of <see cref="ListGenresAsync"/> with the same filters
+    /// and sort order, without paging: the genre and, for <see cref="GenreSortField.Name"/>, the sort group of its
+    /// name (none for the other keys).
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListGenreGroupKeysAsync(
+        GenreListQuery query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The sort groups of the genres with these ids (see
+    /// <see cref="ListGenreGroupKeysAsync(GenreListQuery, CancellationToken)"/> sorted by name), in no
+    /// particular order; ids of missing genres are left out.
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListGenreGroupKeysAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What the groups of the mood list need of every mood of <see cref="ListMoodsAsync"/> with the same filters and
+    /// sort order, without paging: the mood (as <see cref="GroupKeyRow.Id"/>) and, for
+    /// <see cref="MoodSortField.Name"/>, the sort group of its name (none for the other keys).
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListMoodGroupKeysAsync(
+        MoodListQuery query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The sort groups of the moods with these ids (see
+    /// <see cref="ListMoodGroupKeysAsync(MoodListQuery, CancellationToken)"/> sorted by name), in no
+    /// particular order; ids of missing moods are left out.
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListMoodGroupKeysAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the years of the tracks.

@@ -176,6 +176,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         SetSearchKeys();
+        SetSortKeys();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -184,6 +185,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         CancellationToken cancellationToken = default)
     {
         SetSearchKeys();
+        SetSortKeys();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -221,6 +223,47 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         static bool NeedsKey(EntityEntry entry, string nameProperty)
         {
             return entry.State == EntityState.Added || entry.Property(nameProperty).IsModified;
+        }
+    }
+
+    /// <summary>
+    /// Sets the sort groups (see <see cref="Texts.SortGroups"/>) of the new artists, albums, genres and moods and of
+    /// those whose normalized name or title changed, and the normalized title and sort group of the new tracks and of
+    /// those whose title changed, so the lists sort and group them by the same key however they are saved.
+    /// </summary>
+    private void SetSortKeys()
+    {
+        foreach (EntityEntry entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            switch (entry.Entity)
+            {
+                case Artist artist when Changed(entry, nameof(Artist.NormalizedName)):
+                    artist.SortGroup = SortGroups.Of(artist.NormalizedName);
+                    break;
+                case Album album when Changed(entry, nameof(Album.NormalizedTitle)):
+                    album.SortGroup = SortGroups.Of(album.NormalizedTitle);
+                    break;
+                case Genre genre when Changed(entry, nameof(Genre.NormalizedName)):
+                    genre.SortGroup = SortGroups.Of(genre.NormalizedName);
+                    break;
+                case Mood mood when Changed(entry, nameof(Mood.NormalizedName)):
+                    mood.SortGroup = SortGroups.Of(mood.NormalizedName);
+                    break;
+                case Track track when Changed(entry, nameof(Track.Title)):
+                    track.NormalizedTitle = NameKeys.Of(track.Title) ?? string.Empty;
+                    track.SortGroup = SortGroups.Of(track.NormalizedTitle);
+                    break;
+            }
+        }
+
+        static bool Changed(EntityEntry entry, string keyProperty)
+        {
+            return entry.State == EntityState.Added || entry.Property(keyProperty).IsModified;
         }
     }
 }

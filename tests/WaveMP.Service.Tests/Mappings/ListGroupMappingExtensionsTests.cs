@@ -15,17 +15,19 @@ public class ListGroupMappingExtensionsTests
         var albumId = Guid.NewGuid();
         var artistId = Guid.NewGuid();
         ListGroup group = new(
-            ListGroupKind.Album,
+            new ListItemGroup(
+                $"album:{albumId}",
+                ListGroupKind.Album,
+                "F",
+                new GroupAlbumRow(albumId, "First Album", artistId, "Alpha Band", false, true)),
             12,
-            3,
-            new GroupAlbumRow(albumId, "First Album", artistId, "Alpha Band", false, true),
-            Letter: "A",
-            Year: 2001);
+            3);
 
         ListGroupDto dto = group.ToDto();
 
         dto.Should().BeEquivalentTo(new ListGroupDto
         {
+            Key = $"album:{albumId}",
             Kind = ListGroupKindDto.Album,
             Position = 12,
             Count = 3,
@@ -37,8 +39,7 @@ public class ListGroupMappingExtensionsTests
                 Artists = [new ArtistCreditDto { Id = artistId, Name = "Alpha Band", Role = ArtistRoleDto.Main }],
                 IsCompilation = false,
             },
-            Letter = "A",
-            Year = 2001,
+            Letter = "F",
             HasCover = true,
         });
     }
@@ -47,10 +48,13 @@ public class ListGroupMappingExtensionsTests
     public void ToDto_CompilationWithoutArtist_HasNoArtist()
     {
         ListGroup group = new(
-            ListGroupKind.Album,
+            new ListItemGroup(
+                "album:hits",
+                ListGroupKind.Album,
+                "H",
+                new GroupAlbumRow(Guid.NewGuid(), "Hits", null, null, true, false)),
             0,
-            1,
-            new GroupAlbumRow(Guid.NewGuid(), "Hits", null, null, true, false));
+            1);
 
         ListGroupDto dto = group.ToDto();
 
@@ -60,26 +64,49 @@ public class ListGroupMappingExtensionsTests
     }
 
     [Test]
-    public void ToDto_ArtistAndLetterGroups_HaveNoAlbumAndNoCover()
+    public void ToDto_ArtistGenreAndLetterGroups_HaveNoAlbumAndNoCover()
     {
         var artistId = Guid.NewGuid();
+        var genreId = Guid.NewGuid();
 
         ListGroupDto artist = new ListGroup(
-            ListGroupKind.Artist,
+            new ListItemGroup(
+                $"artist:{artistId}",
+                ListGroupKind.Artist,
+                "B",
+                Artist: new GroupArtistRow(artistId, "Beta Singer")),
             4,
-            2,
-            Artist: new GroupArtistRow(artistId, "Beta Singer")).ToDto();
-        ListGroupDto letter = new ListGroup(ListGroupKind.Letter, 6, 9, Letter: "#").ToDto();
+            2).ToDto();
+        ListGroupDto genre = new ListGroup(
+            new ListItemGroup(
+                $"genre:{genreId}",
+                ListGroupKind.Genre,
+                "R",
+                Genre: new GroupGenreRow(genreId, "Rock")),
+            0,
+            4).ToDto();
+        ListGroupDto letter = new ListGroup(new ListItemGroup("#", ListGroupKind.Letter, "#"), 6, 9).ToDto();
 
         artist.Should().BeEquivalentTo(new
         {
+            Key = $"artist:{artistId}",
             Kind = ListGroupKindDto.Artist,
             Album = (AlbumReferenceDto?)null,
             Artist = new { Id = artistId, Name = "Beta Singer" },
+            Letter = "B",
+            HasCover = false,
+        });
+        genre.Should().BeEquivalentTo(new
+        {
+            Key = $"genre:{genreId}",
+            Kind = ListGroupKindDto.Genre,
+            Genre = new { Id = genreId, Name = "Rock" },
+            Artist = (ArtistReferenceDto?)null,
             HasCover = false,
         });
         letter.Should().BeEquivalentTo(new
         {
+            Key = "#",
             Kind = ListGroupKindDto.Letter,
             Position = 6,
             Count = 9,
@@ -88,6 +115,36 @@ public class ListGroupMappingExtensionsTests
             Artist = (ArtistReferenceDto?)null,
             HasCover = false,
         });
+    }
+
+    [Test]
+    public void ToDto_ItemGroup_CarriesTheSameValuesAsTheGroupOfTheGroupEndpoint()
+    {
+        var albumId = Guid.NewGuid();
+        ListItemGroup item = new(
+            $"album:{albumId}",
+            ListGroupKind.Album,
+            "F",
+            new GroupAlbumRow(albumId, "First Album", null, null, false, true),
+            Year: 2001);
+
+        ListItemGroupDto dto = item.ToDto();
+        ListGroupDto group = new ListGroup(item, 0, 1).ToDto();
+
+        dto.Should().BeEquivalentTo(group, options => options.Excluding(g => g.Position).Excluding(g => g.Count));
+    }
+
+    [Test]
+    public void GroupOf_EntryWithAndWithoutGroup_IsItsGroupOrNull()
+    {
+        var withGroup = Guid.NewGuid();
+        Dictionary<Guid, ListItemGroup> groups = new()
+        {
+            [withGroup] = new ListItemGroup("year:1999", ListGroupKind.Year, Year: 1999),
+        };
+
+        groups.GroupOf(withGroup).Should().BeEquivalentTo(new { Key = "year:1999", Kind = ListGroupKindDto.Year });
+        groups.GroupOf(Guid.NewGuid()).Should().BeNull();
     }
 
     [Test]

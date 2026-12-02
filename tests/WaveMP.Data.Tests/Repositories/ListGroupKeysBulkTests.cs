@@ -3,6 +3,7 @@ using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
+using WaveMP.Data.Texts;
 using WaveMP.Testing.Seeds;
 
 namespace WaveMP.Data.Tests.Repositories;
@@ -23,7 +24,8 @@ public class ListGroupKeysBulkTests : LibraryDatabaseTests
     private static readonly string[] _names =
     [
         "Alpha", "beta", "\u00c9cho", "\u00d6lund", "2 Fast", "(Paren)", "Zeta", "\u03a9mega", "\u00dfand", "The",
-        "\u00e5ngstr\u00f6m", "Mono", "_Under", "Kilo", "\u6771\u4eac", "x-ray",
+        "\u00e5ngstr\u00f6m", "Mono", "_Under", "Kilo", "\u6771\u4eac", "x-ray", "\ud83c\udfb5 Chill", "!!!",
+        "...Dots", "\u0416anna",
     ];
 
     private static readonly string?[] _genres = ["Rock", "rock", "Pop", "Jazz", "\u00c9lectro", "80s", null];
@@ -58,6 +60,15 @@ public class ListGroupKeysBulkTests : LibraryDatabaseTests
 
         List<(int Position, int Count)> runs = Runs(keys, TrackKey);
         runs.Count.Should().BeGreaterThan(AlbumCount / 2);
+        if (sort is TrackSortField.Title)
+        {
+            ShouldNotRepeat(keys, key => key.Letter);
+        }
+        else if (sort is TrackSortField.AlbumArtist or TrackSortField.Album)
+        {
+            ShouldNotRepeat(keys, TrackKey);
+        }
+
         ShouldCoverTheList(runs, keys.Count);
         foreach ((int position, _) in Samples(runs))
         {
@@ -88,12 +99,13 @@ public class ListGroupKeysBulkTests : LibraryDatabaseTests
 
         Func<GroupKeyRow, object?> keyOf = sort switch
         {
-            AlbumSortField.Title => key => key.Initial?.ToUpperInvariant(),
+            AlbumSortField.Title => key => key.Letter,
             AlbumSortField.Year => key => key.Year,
             _ => key => key.ArtistId,
         };
         List<(int Position, int Count)> runs = Runs(keys, keyOf);
         runs.Count.Should().BeGreaterThan(10);
+        ShouldNotRepeat(keys, keyOf);
         ShouldCoverTheList(runs, keys.Count);
         foreach ((int position, _) in Samples(runs))
         {
@@ -114,8 +126,9 @@ public class ListGroupKeysBulkTests : LibraryDatabaseTests
         Page<ArtistRow> list = await repository.ListAsync(query);
 
         keys.Select(key => key.ArtistId).Should().Equal(list.Items.Select(artist => (Guid?)artist.Id));
-        keys.Select(key => key.Initial).Should().Equal(list.Items.Select(artist => artist.Name[..1]));
-        ShouldCoverTheList(Runs(keys, key => key.Initial?.ToUpperInvariant()), ArtistCount);
+        keys.Select(key => key.Letter).Should().Equal(list.Items.Select(artist => SortGroups.OfName(artist.Name)));
+        ShouldCoverTheList(Runs(keys, key => key.Letter), ArtistCount);
+        ShouldNotRepeat(keys, key => key.Letter);
     }
 
     private static TestCaseData Track(TrackSortField sort, SortDirection direction)
@@ -149,6 +162,15 @@ public class ListGroupKeysBulkTests : LibraryDatabaseTests
         }
 
         return runs;
+    }
+
+    /// <summary>
+    /// Every group is one run: no key comes back after another key.
+    /// </summary>
+    private static void ShouldNotRepeat<TKey>(IReadOnlyList<GroupKeyRow> keys, Func<GroupKeyRow, TKey> keyOf)
+    {
+        List<TKey> starts = [.. Runs(keys, keyOf).Select(run => keyOf(keys[run.Position]))];
+        starts.Should().OnlyHaveUniqueItems();
     }
 
     private static void ShouldCoverTheList(List<(int Position, int Count)> runs, int total)

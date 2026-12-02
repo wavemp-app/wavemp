@@ -10,8 +10,10 @@ using WaveMP.Core.Scanning.Upgrades;
 using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Extensions;
+using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
+using WaveMP.Data.Texts;
 using WaveMP.Testing.Databases;
 
 namespace WaveMP.Core.Scanning.Tests.Upgrades;
@@ -190,6 +192,66 @@ public class NameKeyUpgraderDatabaseTests
         (await CountAsync()).Should().Be(first);
     }
 
+    [Test]
+    public async Task Upgrade_LibraryOfTheOldScanner_GetsTheSortKeysOfTheJoinedNamesAndGroupsEveryListOnce()
+    {
+        await _database.MigrateAsync();
+        Counts before = await CountAsync();
+
+        await _services.UpgradeWaveMpLibraryAsync();
+
+        // The sort keys come after the joins, from the normalized names that stay.
+        (await CountAsync()).Should().Be(before with
+        {
+            Artists = before.Artists - 7,
+            Albums = before.Albums - 7,
+            ArtistFavorites = before.ArtistFavorites - 1,
+            AlbumFavorites = before.AlbumFavorites - 1,
+        });
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        (await db.DataUpgrades.SingleAsync(upgrade => upgrade.Name == DataUpgrade.SortKeys)).CompletedAt
+            .Should().NotBeNull();
+        (await db.Artists.Select(artist => new { artist.NormalizedName, artist.SortGroup }).ToListAsync())
+            .Should().OnlyContain(artist => artist.SortGroup == SortGroups.Of(artist.NormalizedName));
+        (await db.Albums.Select(album => new { album.NormalizedTitle, album.SortGroup }).ToListAsync())
+            .Should().OnlyContain(album => album.SortGroup == SortGroups.Of(album.NormalizedTitle));
+        (await db.Genres.Select(genre => new { genre.NormalizedName, genre.SortGroup }).ToListAsync())
+            .Should().OnlyContain(genre => genre.SortGroup == SortGroups.Of(genre.NormalizedName));
+        (await db.Tracks.Select(track => new { track.Title, track.NormalizedTitle, track.SortGroup }).ToListAsync())
+            .Should().OnlyContain(track => track.NormalizedTitle == (NameKeys.Of(track.Title) ?? string.Empty)
+                && track.SortGroup == SortGroups.Of(track.NormalizedTitle));
+        await using AsyncServiceScope scope = _services.CreateAsyncScope();
+        IArtistRepository artistRepository = scope.ServiceProvider.GetRequiredService<IArtistRepository>();
+        ITrackRepository trackRepository = scope.ServiceProvider.GetRequiredService<ITrackRepository>();
+        foreach (SortDirection direction in Enum.GetValues<SortDirection>())
+        {
+            IReadOnlyList<GroupKeyRow> artists = await artistRepository.ListGroupKeysAsync(
+                new ArtistListQuery(0, 1000, ArtistSortField.Name, direction));
+            IReadOnlyList<GroupKeyRow> titles = await trackRepository.ListGroupKeysAsync(
+                new TrackListQuery(0, 1000, TrackSortField.Title, direction));
+            IReadOnlyList<GroupKeyRow> albums = await trackRepository.ListGroupKeysAsync(
+                new TrackListQuery(0, 1000, TrackSortField.AlbumArtist, direction));
+            StartsOfRuns(artists.Select(key => key.Letter)).Should().OnlyHaveUniqueItems();
+            StartsOfRuns(titles.Select(key => key.Letter)).Should().OnlyHaveUniqueItems();
+            StartsOfRuns(albums.Select(key => (key.AlbumId, key.AlbumId is null ? key.ArtistId : null)))
+                .Should().OnlyHaveUniqueItems();
+        }
+    }
+
+    private static List<TKey> StartsOfRuns<TKey>(IEnumerable<TKey> keys)
+    {
+        List<TKey> starts = [];
+        foreach (TKey key in keys)
+        {
+            if (starts.Count == 0 || !EqualityComparer<TKey>.Default.Equals(starts[^1], key))
+            {
+                starts.Add(key);
+            }
+        }
+
+        return starts;
+    }
+
     private async Task<NameKeyUpgradePlan?> RunAsync()
     {
         await using AsyncServiceScope scope = _services.CreateAsyncScope();
@@ -239,6 +301,7 @@ public class NameKeyUpgraderDatabaseTests
         services.AddWaveMpData();
         services.AddScoped<NameKeyUpgrader>();
         services.AddScoped<SearchKeyUpgrader>();
+        services.AddScoped<SortKeyUpgrader>();
         return services.BuildServiceProvider();
     }
 

@@ -16,11 +16,21 @@ public interface IArtistRepository
 
     /// <summary>
     /// What the groups of the artist list need of every artist of <see cref="ListAsync"/> with the same filters and
-    /// sort order, without paging (offset and limit of the query do not apply): the artist and the first character of
-    /// its name for <see cref="ArtistSortField.Name"/> (none for the other keys).
+    /// sort order, without paging (offset and limit of the query do not apply): the artist and the sort group of its
+    /// name for <see cref="ArtistSortField.Name"/> (none for the other keys). The list sorts by this sort group first,
+    /// so each group of entries stays together.
     /// </summary>
     Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
         ArtistListQuery query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The same as <see cref="ListGroupKeysAsync(ArtistListQuery, CancellationToken)"/> for the artists with these
+    /// ids in a list sorted by the key, in no particular order; ids of missing artists are left out.
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
+        ArtistSortField sort,
+        IReadOnlyCollection<Guid> ids,
         CancellationToken cancellationToken = default);
 
     /// <summary>

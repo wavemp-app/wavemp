@@ -28,7 +28,8 @@ public sealed class AlbumsController(
     IListGroupService groups) : ControllerBase
 {
     /// <summary>
-    /// Lists the albums, sorted and optionally searched and filtered.
+    /// Lists the albums, sorted and optionally searched and filtered. In the sort orders with groups (see
+    /// ListAlbumGroups) every album carries its group; the albums of a group are always consecutive.
     /// </summary>
     /// <param name="offset">Number of albums to skip.</param>
     /// <param name="limit">Maximum number of albums of the page.</param>
@@ -70,29 +71,33 @@ public sealed class AlbumsController(
             return ValidationProblem();
         }
 
-        Page<AlbumRow> page = await albums.ListAsync(
-            new AlbumListRequest(
-                offset,
-                limit,
-                sort?.ToEntity(),
-                direction?.ToEntity(),
-                q,
-                artistId,
-                genre,
-                year,
-                User.GetUserId(),
-                myMusic,
-                sourceId),
+        AlbumListRequest request = new(
+            offset,
+            limit,
+            sort?.ToEntity(),
+            direction?.ToEntity(),
+            q,
+            artistId,
+            genre,
+            year,
+            User.GetUserId(),
+            myMusic,
+            sourceId);
+        Page<AlbumRow> page = await albums.ListAsync(request, cancellationToken);
+        IReadOnlyDictionary<Guid, ListItemGroup> itemGroups = await groups.GroupAlbumsAsync(
+            request,
+            [.. page.Items.Select(album => album.Id)],
             cancellationToken);
-        return Ok(page.ToDto(album => album.ToDto()));
+        return Ok(page.ToDto(album => album.ToDto(itemGroups.GroupOf(album.Id))));
     }
 
     /// <summary>
     /// Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist,
-    /// runs of albums of the same album artist (kind Artist, albums without album artist as kind Unknown); sorted by
-    /// Title, runs of the same index letter of the title (kind Letter); sorted by Year, runs of the same year (kind
-    /// Year, albums without year as kind Unknown). FirstSeenAt and Relevance have no groups (an empty page). The
-    /// position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
+    /// the albums of one album artist (kind Artist, albums without album artist as kind Unknown, last); sorted by
+    /// Title, the albums of one letter of the title (kind Letter, "#" last); sorted by Year, the albums of one year
+    /// (kind Year, albums without year as kind Unknown, last). FirstSeenAt and Relevance have no groups (an empty
+    /// page). Every group appears once, in both directions. The position of a group is the offset of ListAlbums at
+    /// which it starts. Offset and limit page the groups.
     /// </summary>
     /// <param name="offset">Number of groups to skip.</param>
     /// <param name="limit">Maximum number of groups of the page.</param>

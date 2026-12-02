@@ -9,56 +9,35 @@ using WaveMP.Data.Repositories;
 namespace WaveMP.Core.Library.Groups;
 
 /// <summary>
-/// Reads what the groups need of every entry of the list in one query, forms the runs in memory and reads the albums
-/// and artists only for the groups of the requested page.
+/// Reads what the groups need of every entry of the list in one query, in the order of the list, gives each entry its
+/// group by <see cref="ListGroupings"/>, forms the runs in memory and reads the albums, artists and genres only for the
+/// groups of the requested page.
 /// </summary>
 internal sealed class ListGroupService(
     ITrackRepository tracks,
     IAlbumRepository albums,
     IArtistRepository artists) : IListGroupService
 {
+    private static readonly IReadOnlyDictionary<Guid, ListItemGroup> _emptyItems =
+        new Dictionary<Guid, ListItemGroup>();
+
     public async Task<Page<ListGroup>> ListTrackGroupsAsync(
         TrackListRequest request,
         CancellationToken cancellationToken = default)
     {
         TrackListQuery query = LibraryQueries.ToQuery(request, TrackSortField.AlbumArtist);
-        IReadOnlyList<GroupKeyRow> keys = await tracks.ListGroupKeysAsync(query, cancellationToken);
-
-        // The same groups as the web app forms of the loaded tracks: the album, otherwise the artist of the track.
-        IReadOnlyList<GroupRun<GroupKeyRow>> runs = GroupRuns.Of(
-            keys,
-            row => (row.AlbumId, row.AlbumId is null ? row.ArtistId : null));
-        List<GroupRun<GroupKeyRow>> page = PageOf(runs, request.Offset, request.Limit);
-
-        Dictionary<Guid, GroupAlbumRow> albumsById = await AlbumsAsync(
-            page.Select(run => run.First.AlbumId),
-            cancellationToken);
-        Dictionary<Guid, GroupArtistRow> artistsById = await ArtistsAsync(
-            page.Where(run => run.First.AlbumId is null).Select(run => run.First.ArtistId),
-            cancellationToken);
-        bool byYear = query.Sort == TrackSortField.Year;
-
-        List<ListGroup> groups = [.. page.Select(run =>
+        if (!ListGroupings.IsGrouped(query.Sort))
         {
-            GroupKeyRow first = run.First;
-            ListGroup group = new(
-                ListGroupKind.Unknown,
-                run.Position,
-                run.Count,
-                Letter: LetterOf(first),
-                Year: byYear ? first.Year : null);
-            if (first.AlbumId is { } albumId)
-            {
-                return albumsById.TryGetValue(albumId, out GroupAlbumRow? album)
-                    ? group with { Kind = ListGroupKind.Album, Album = album }
-                    : group;
-            }
+            return Empty(request.Offset, request.Limit);
+        }
 
-            return first.ArtistId is { } artistId && artistsById.TryGetValue(artistId, out GroupArtistRow? artist)
-                ? group with { Kind = ListGroupKind.Artist, Artist = artist }
-                : group;
-        })];
-        return new Page<ListGroup>(groups, request.Offset, request.Limit, runs.Count);
+        IReadOnlyList<GroupKeyRow> keys = await tracks.ListGroupKeysAsync(query, cancellationToken);
+        return await GroupsAsync(
+            keys,
+            row => ListGroupings.Track(query.Sort, row),
+            request.Offset,
+            request.Limit,
+            cancellationToken);
     }
 
     public async Task<Page<ListGroup>> ListAlbumGroupsAsync(
@@ -66,47 +45,18 @@ internal sealed class ListGroupService(
         CancellationToken cancellationToken = default)
     {
         AlbumListQuery query = LibraryQueries.ToQuery(request);
-        if (query.Sort is not (AlbumSortField.Artist or AlbumSortField.Title or AlbumSortField.Year))
+        if (!ListGroupings.IsGrouped(query.Sort))
         {
             return Empty(request.Offset, request.Limit);
         }
 
         IReadOnlyList<GroupKeyRow> keys = await albums.ListGroupKeysAsync(query, cancellationToken);
-        if (query.Sort == AlbumSortField.Title)
-        {
-            return LetterGroups(keys, request.Offset, request.Limit);
-        }
-
-        if (query.Sort == AlbumSortField.Year)
-        {
-            IReadOnlyList<GroupRun<GroupKeyRow>> years = GroupRuns.Of(keys, row => row.Year);
-            return new Page<ListGroup>(
-                [.. PageOf(years, request.Offset, request.Limit).Select(run => run.First.Year is { } year
-                    ? new ListGroup(ListGroupKind.Year, run.Position, run.Count, Year: year)
-                    : new ListGroup(ListGroupKind.Unknown, run.Position, run.Count))],
-                request.Offset,
-                request.Limit,
-                years.Count);
-        }
-
-        IReadOnlyList<GroupRun<GroupKeyRow>> runs = GroupRuns.Of(keys, row => row.ArtistId);
-        List<GroupRun<GroupKeyRow>> page = PageOf(runs, request.Offset, request.Limit);
-        Dictionary<Guid, GroupArtistRow> artistsById = await ArtistsAsync(
-            page.Select(run => run.First.ArtistId),
-            cancellationToken);
-        return new Page<ListGroup>(
-            [.. page.Select(run =>
-                run.First.ArtistId is { } artistId && artistsById.TryGetValue(artistId, out GroupArtistRow? artist)
-                    ? new ListGroup(
-                        ListGroupKind.Artist,
-                        run.Position,
-                        run.Count,
-                        Artist: artist,
-                        Letter: LetterOf(run.First))
-                    : new ListGroup(ListGroupKind.Unknown, run.Position, run.Count))],
+        return await GroupsAsync(
+            keys,
+            row => ListGroupings.Album(query.Sort, row),
             request.Offset,
             request.Limit,
-            runs.Count);
+            cancellationToken);
     }
 
     public async Task<Page<ListGroup>> ListArtistGroupsAsync(
@@ -114,44 +64,217 @@ internal sealed class ListGroupService(
         CancellationToken cancellationToken = default)
     {
         ArtistListQuery query = LibraryQueries.ToQuery(request);
-        if (query.Sort != ArtistSortField.Name)
+        if (!ListGroupings.IsGrouped(query.Sort))
         {
             return Empty(request.Offset, request.Limit);
         }
 
         IReadOnlyList<GroupKeyRow> keys = await artists.ListGroupKeysAsync(query, cancellationToken);
-        return LetterGroups(keys, request.Offset, request.Limit);
+        return await GroupsAsync(
+            keys,
+            row => ListGroupings.Artist(query.Sort, row),
+            request.Offset,
+            request.Limit,
+            cancellationToken);
+    }
+
+    public async Task<Page<ListGroup>> ListGenreGroupsAsync(
+        GenreListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        GenreListQuery query = LibraryQueries.ToQuery(request);
+        if (!ListGroupings.IsGrouped(query.Sort))
+        {
+            return Empty(request.Offset, request.Limit);
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await tracks.ListGenreGroupKeysAsync(query, cancellationToken);
+        return await GroupsAsync(
+            keys,
+            row => ListGroupings.Genre(query.Sort, row),
+            request.Offset,
+            request.Limit,
+            cancellationToken);
+    }
+
+    public async Task<Page<ListGroup>> ListMoodGroupsAsync(
+        MoodListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        MoodListQuery query = LibraryQueries.ToQuery(request);
+        if (!ListGroupings.IsGrouped(query.Sort))
+        {
+            return Empty(request.Offset, request.Limit);
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await tracks.ListMoodGroupKeysAsync(query, cancellationToken);
+        return await GroupsAsync(
+            keys,
+            row => ListGroupings.Mood(query.Sort, row),
+            request.Offset,
+            request.Limit,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, ListItemGroup>> GroupTracksAsync(
+        TrackListRequest request,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        TrackSortField sort = LibraryQueries.ToQuery(request, TrackSortField.AlbumArtist).Sort;
+        if (!ListGroupings.IsGrouped(sort) || ids.Count == 0)
+        {
+            return _emptyItems;
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await tracks.ListGroupKeysAsync(sort, ids, cancellationToken);
+        return await ItemGroupsAsync(keys, row => ListGroupings.Track(sort, row), cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, ListItemGroup>> GroupAlbumsAsync(
+        AlbumListRequest request,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        AlbumSortField sort = LibraryQueries.ToQuery(request).Sort;
+        if (!ListGroupings.IsGrouped(sort) || ids.Count == 0)
+        {
+            return _emptyItems;
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await albums.ListGroupKeysAsync(sort, ids, cancellationToken);
+        return await ItemGroupsAsync(keys, row => ListGroupings.Album(sort, row), cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, ListItemGroup>> GroupArtistsAsync(
+        ArtistListRequest request,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        ArtistSortField sort = LibraryQueries.ToQuery(request).Sort;
+        if (!ListGroupings.IsGrouped(sort) || ids.Count == 0)
+        {
+            return _emptyItems;
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await artists.ListGroupKeysAsync(sort, ids, cancellationToken);
+        return await ItemGroupsAsync(keys, row => ListGroupings.Artist(sort, row), cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, ListItemGroup>> GroupGenresAsync(
+        GenreListRequest request,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        GenreSortField sort = LibraryQueries.ToQuery(request).Sort;
+        if (!ListGroupings.IsGrouped(sort) || ids.Count == 0)
+        {
+            return _emptyItems;
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await tracks.ListGenreGroupKeysAsync(ids, cancellationToken);
+        return await ItemGroupsAsync(keys, row => ListGroupings.Genre(sort, row), cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, ListItemGroup>> GroupMoodsAsync(
+        MoodListRequest request,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        MoodSortField sort = LibraryQueries.ToQuery(request).Sort;
+        if (!ListGroupings.IsGrouped(sort) || ids.Count == 0)
+        {
+            return _emptyItems;
+        }
+
+        IReadOnlyList<GroupKeyRow> keys = await tracks.ListMoodGroupKeysAsync(ids, cancellationToken);
+        return await ItemGroupsAsync(keys, row => ListGroupings.Mood(sort, row), cancellationToken);
     }
 
     /// <summary>
-    /// Groups by the index letter of the text of the sort key; every entry has one, an empty text is filed under
-    /// <see cref="IndexLetters.Other"/>.
+    /// The runs of the entries of one group in the order of the list, one page of them with what they name.
     /// </summary>
-    private static Page<ListGroup> LetterGroups(IReadOnlyList<GroupKeyRow> keys, int offset, int limit)
+    private async Task<Page<ListGroup>> GroupsAsync(
+        IReadOnlyList<GroupKeyRow> rows,
+        Func<GroupKeyRow, ListGroupKey?> groupOf,
+        int offset,
+        int limit,
+        CancellationToken cancellationToken)
     {
-        IReadOnlyList<GroupRun<GroupKeyRow>> runs = GroupRuns.Of(keys, row => IndexLetters.Of(row.Initial));
+        ListGroupKey[] keys = [.. rows.Select(row => groupOf(row)).OfType<ListGroupKey>()];
+        IReadOnlyList<GroupRun<ListGroupKey>> runs = GroupRuns.Of(keys, key => key.Key);
+        List<GroupRun<ListGroupKey>> page = [.. runs.Skip(offset).Take(limit)];
+        IReadOnlyDictionary<string, ListItemGroup> described = await DescribeAsync(
+            [.. page.Select(run => run.First)],
+            cancellationToken);
         return new Page<ListGroup>(
-            [.. PageOf(runs, offset, limit).Select(run => new ListGroup(
-                ListGroupKind.Letter,
-                run.Position,
-                run.Count,
-                Letter: IndexLetters.Of(run.First.Initial)))],
+            [.. page.Select(run => new ListGroup(described[run.First.Key], run.Position, run.Count))],
             offset,
             limit,
             runs.Count);
     }
 
-    /// <summary>
-    /// The index letter of the text of the sort key; none if the list is not sorted by a text or the entry has none.
-    /// </summary>
-    private static string? LetterOf(GroupKeyRow row)
+    private async Task<IReadOnlyDictionary<Guid, ListItemGroup>> ItemGroupsAsync(
+        IReadOnlyList<GroupKeyRow> rows,
+        Func<GroupKeyRow, ListGroupKey?> groupOf,
+        CancellationToken cancellationToken)
     {
-        return row.Initial is null ? null : IndexLetters.Of(row.Initial);
+        List<(Guid Id, ListGroupKey Key)> keyed = [.. rows
+            .Select(row => (row.Id, Key: groupOf(row)))
+            .Where(pair => pair.Key is not null)
+            .Select(pair => (pair.Id, pair.Key!))];
+        IReadOnlyDictionary<string, ListItemGroup> described = await DescribeAsync(
+            [.. keyed.Select(pair => pair.Key)],
+            cancellationToken);
+        return keyed.ToDictionary(pair => pair.Id, pair => described[pair.Key.Key]);
     }
 
-    private static List<GroupRun<GroupKeyRow>> PageOf(IReadOnlyList<GroupRun<GroupKeyRow>> runs, int offset, int limit)
+    /// <summary>
+    /// The groups of the keys with the albums, artists and genres they name, by key. A group whose album, artist or
+    /// genre is gone in the meantime stays a group of its own, as unknown.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, ListItemGroup>> DescribeAsync(
+        IReadOnlyList<ListGroupKey> keys,
+        CancellationToken cancellationToken)
     {
-        return [.. runs.Skip(offset).Take(limit)];
+        Dictionary<Guid, GroupAlbumRow> albumsById = await AlbumsAsync(
+            keys.Select(key => key.AlbumId),
+            cancellationToken);
+        Dictionary<Guid, GroupArtistRow> artistsById = await ArtistsAsync(
+            keys.Select(key => key.ArtistId),
+            cancellationToken);
+        Dictionary<Guid, GroupGenreRow> genresById = await GenresAsync(
+            keys.Select(key => key.GenreId),
+            cancellationToken);
+
+        Dictionary<string, ListItemGroup> groups = new(StringComparer.Ordinal);
+        foreach (ListGroupKey key in keys)
+        {
+            if (groups.ContainsKey(key.Key))
+            {
+                continue;
+            }
+
+            ListItemGroup group = new(key.Key, key.Kind, key.Letter, Year: key.Year);
+            groups[key.Key] = key.Kind switch
+            {
+                ListGroupKind.Album => key.AlbumId is { } albumId
+                    && albumsById.TryGetValue(albumId, out GroupAlbumRow? album)
+                        ? group with { Album = album }
+                        : group with { Kind = ListGroupKind.Unknown },
+                ListGroupKind.Artist => key.ArtistId is { } artistId
+                    && artistsById.TryGetValue(artistId, out GroupArtistRow? artist)
+                        ? group with { Artist = artist }
+                        : group with { Kind = ListGroupKind.Unknown },
+                ListGroupKind.Genre => key.GenreId is { } genreId
+                    && genresById.TryGetValue(genreId, out GroupGenreRow? genre)
+                        ? group with { Genre = genre }
+                        : group with { Kind = ListGroupKind.Unknown },
+                _ => group,
+            };
+        }
+
+        return groups;
     }
 
     private static Page<ListGroup> Empty(int offset, int limit)
@@ -164,6 +287,11 @@ internal sealed class ListGroupService(
         CancellationToken cancellationToken)
     {
         Guid[] distinct = [.. ids.OfType<Guid>().Distinct()];
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
         IReadOnlyList<GroupAlbumRow> rows = await albums.ListGroupAlbumsAsync(distinct, cancellationToken);
         return rows.ToDictionary(row => row.Id);
     }
@@ -173,7 +301,26 @@ internal sealed class ListGroupService(
         CancellationToken cancellationToken)
     {
         Guid[] distinct = [.. ids.OfType<Guid>().Distinct()];
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
         IReadOnlyList<GroupArtistRow> rows = await artists.ListGroupArtistsAsync(distinct, cancellationToken);
+        return rows.ToDictionary(row => row.Id);
+    }
+
+    private async Task<Dictionary<Guid, GroupGenreRow>> GenresAsync(
+        IEnumerable<Guid?> ids,
+        CancellationToken cancellationToken)
+    {
+        Guid[] distinct = [.. ids.OfType<Guid>().Distinct()];
+        if (distinct.Length == 0)
+        {
+            return [];
+        }
+
+        IReadOnlyList<GroupGenreRow> rows = await tracks.ListGroupGenresAsync(distinct, cancellationToken);
         return rows.ToDictionary(row => row.Id);
     }
 }

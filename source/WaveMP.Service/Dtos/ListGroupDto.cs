@@ -1,11 +1,16 @@
 namespace WaveMP.Service.Dtos;
 
 /// <summary>
-/// A group of a list: a run of consecutive entries with the same album, artist, index letter or year, in the order of
-/// the list. Contains no display texts; clients name the group from its kind and data.
+/// A group of a list: the run of consecutive entries of one group (see ListItemGroup), in the order of the list. Every
+/// group appears once. Contains no display texts; clients name the group from its kind and data.
 /// </summary>
 public sealed class ListGroupDto
 {
+    /// <summary>
+    /// The key of the group, the same as the key of the group of each of its entries in the list.
+    /// </summary>
+    public required string Key { get; init; }
+
     public required ListGroupKindDto Kind { get; init; }
 
     /// <summary>
@@ -30,15 +35,19 @@ public sealed class ListGroupDto
     public ArtistReferenceDto? Artist { get; init; }
 
     /// <summary>
-    /// Index letter of the text the list is sorted by, taken from the first entry of the group: "A" to "Z" (the
-    /// first character without accents), "#" for digits, special characters and other scripts. Null if the list is
-    /// not sorted by a text or the first entry has none.
+    /// The genre of a group of the kind Genre; null otherwise.
+    /// </summary>
+    public GenreReferenceDto? Genre { get; init; }
+
+    /// <summary>
+    /// The letter of the text the list is sorted by, the same for all entries of the group (see the letter of
+    /// ListItemGroup); the quick jump offers these letters in the order of the groups. Null if the list is not sorted
+    /// by a text.
     /// </summary>
     public string? Letter { get; init; }
 
     /// <summary>
-    /// The year of a group of the kind Year; in the track list sorted by Year the year of the first track of the
-    /// group. Null otherwise.
+    /// The year of a group of the kind Year; null otherwise.
     /// </summary>
     public int? Year { get; init; }
 

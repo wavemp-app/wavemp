@@ -29,42 +29,81 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
         CancellationToken cancellationToken = default)
     {
         IQueryable<Track> tracks = Filter(dbContext.Tracks.AsNoTracking(), query);
-        IOrderedQueryable<Track> sorted = Sort(tracks, query).ThenBy(track => track.Id);
+        return await Sort(tracks, query)
+            .ThenBy(track => track.Id)
+            .Select(GroupKeyOf(query.Sort))
+            .ToListAsync(cancellationToken);
+    }
 
-        // Only the first character of the text of the sort key, so the rows of long lists stay small.
-        IQueryable<GroupKeyRow> keys = query.Sort switch
+    public async Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
+        TrackSortField sort,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
         {
-            TrackSortField.AlbumArtist => sorted.Select(track => new GroupKeyRow(
-                track.AlbumId,
-                track.ArtistId,
-                track.Year,
-                track.Album != null
-                    ? track.Album.AlbumArtist!.Name.Substring(0, 1)
-                    : track.Artist!.Name.Substring(0, 1))),
-            TrackSortField.Album => sorted.Select(track => new GroupKeyRow(
-                track.AlbumId,
-                track.ArtistId,
-                track.Year,
-                track.Album!.Title.Substring(0, 1))),
-            TrackSortField.Artist => sorted.Select(track => new GroupKeyRow(
-                track.AlbumId,
-                track.ArtistId,
-                track.Year,
-                track.Artist!.Name.Substring(0, 1))),
-            TrackSortField.Genre => sorted.Select(track => new GroupKeyRow(
-                track.AlbumId,
-                track.ArtistId,
-                track.Year,
-                track.Genre!.Name.Substring(0, 1))),
-            TrackSortField.Title => sorted.Select(track => new GroupKeyRow(
-                track.AlbumId,
-                track.ArtistId,
-                track.Year,
-                track.Title.Substring(0, 1))),
-            _ => sorted.Select(track => new GroupKeyRow(track.AlbumId, track.ArtistId, track.Year, null)),
-        };
+            return [];
+        }
 
-        return await keys.ToListAsync(cancellationToken);
+        Guid[] distinct = [.. ids.Distinct()];
+        return await dbContext.Tracks.AsNoTracking()
+            .Where(track => distinct.Contains(track.Id))
+            .Select(GroupKeyOf(sort))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GroupGenreRow>> ListGroupGenresAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        Guid[] distinct = [.. ids.Distinct()];
+        return await dbContext.Genres.AsNoTracking()
+            .Where(genre => distinct.Contains(genre.Id))
+            .Select(genre => new GroupGenreRow(genre.Id, genre.Name))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The group key of a track in a list sorted by the key: the sort group of the text the list is sorted by (see
+    /// <see cref="LetterOf"/>), none for the keys that do not sort by a text.
+    /// </summary>
+    private static Expression<Func<Track, GroupKeyRow>> GroupKeyOf(TrackSortField sort)
+    {
+        Expression<Func<Track, string?, GroupKeyRow>> row = (track, letter) => new GroupKeyRow(
+            track.Id,
+            track.AlbumId,
+            track.ArtistId,
+            track.GenreId,
+            track.Year,
+            letter);
+        Expression<Func<Track, string?>> none = _ => null;
+        return row.Bind(LetterOf(sort) ?? none);
+    }
+
+    /// <summary>
+    /// The sort group (see <see cref="SortGroups"/>) of the text a sort key sorts the tracks by: the album artist (for
+    /// tracks without album the artist of the track), the album title, the artist, the genre or the title;
+    /// <see cref="SortGroups.Other"/> for tracks without that text; <c>null</c> for the keys that do not sort by a
+    /// text. The list sorts by it before the text, so every group stays together.
+    /// </summary>
+    private static Expression<Func<Track, string?>>? LetterOf(TrackSortField sort)
+    {
+        return sort switch
+        {
+            TrackSortField.AlbumArtist => track =>
+                (track.Album != null ? track.Album.AlbumArtist!.SortGroup : track.Artist!.SortGroup)
+                ?? SortGroups.Other,
+            TrackSortField.Album => track => track.Album!.SortGroup ?? SortGroups.Other,
+            TrackSortField.Artist => track => track.Artist!.SortGroup ?? SortGroups.Other,
+            TrackSortField.Genre => track => track.Genre!.SortGroup ?? SortGroups.Other,
+            TrackSortField.Title => track => track.SortGroup,
+            _ => null,
+        };
     }
 
     public async Task<Page<TrackRow>> ListRandomAsync(
@@ -199,6 +238,77 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
 
     public Task<Page<GenreRow>> ListGenresAsync(GenreListQuery query, CancellationToken cancellationToken = default)
     {
+        return SortedGenres(query)
+            .Select(genre => new GenreRow(genre.Id, genre.Name, genre.TrackCount, genre.AlbumCount))
+            .ToPageAsync(query.Offset, query.Limit, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GroupKeyRow>> ListGenreGroupKeysAsync(
+        GenreListQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        bool byName = query.Sort == GenreSortField.Name;
+        return await SortedGenres(query)
+            .Select(genre => new GroupKeyRow(genre.Id, null, null, genre.Id, null, byName ? genre.Group : null))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GroupKeyRow>> ListGenreGroupKeysAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        Guid[] distinct = [.. ids.Distinct()];
+        return await dbContext.Genres.AsNoTracking()
+            .Where(genre => distinct.Contains(genre.Id))
+            .Select(genre => new GroupKeyRow(genre.Id, null, null, genre.Id, null, genre.SortGroup))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<Page<MoodRow>> ListMoodsAsync(MoodListQuery query, CancellationToken cancellationToken = default)
+    {
+        return SortedMoods(query)
+            .Select(mood => new MoodRow(mood.Id, mood.Name, mood.TrackCount, mood.AlbumCount))
+            .ToPageAsync(query.Offset, query.Limit, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GroupKeyRow>> ListMoodGroupKeysAsync(
+        MoodListQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        bool byName = query.Sort == MoodSortField.Name;
+        return await SortedMoods(query)
+            .Select(mood => new GroupKeyRow(mood.Id, null, null, null, null, byName ? mood.Group : null))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GroupKeyRow>> ListMoodGroupKeysAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        Guid[] distinct = [.. ids.Distinct()];
+        return await dbContext.Moods.AsNoTracking()
+            .Where(mood => distinct.Contains(mood.Id))
+            .Select(mood => new GroupKeyRow(mood.Id, null, null, null, null, mood.SortGroup))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The genres of the tracks with their counts, filtered and sorted as requested: by name, that is by sort group
+    /// (see <see cref="SortGroups"/>) and normalized name, so each letter stays together, or by the number of tracks.
+    /// Ties are sorted by the normalized name, which is unique.
+    /// </summary>
+    private IOrderedQueryable<CountedEntry> SortedGenres(GenreListQuery query)
+    {
         IQueryable<Track> tracks = OfSource(
                 MyMusicOf(dbContext.Tracks.AsNoTracking(), query.UserId, query.MyMusic),
                 query.SourceId)
@@ -211,13 +321,20 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
                 || EF.Functions.TrigramsAreWordSimilar(search, track.Genre!.Name));
         }
 
-        var genres = tracks
-            .GroupBy(track => new { Id = track.GenreId!.Value, track.Genre!.Name, track.Genre.NormalizedName })
-            .Select(group => new
+        IQueryable<CountedEntry> genres = tracks
+            .GroupBy(track => new
             {
-                group.Key.Id,
+                Id = track.GenreId!.Value,
+                track.Genre!.Name,
+                track.Genre.NormalizedName,
+                track.Genre.SortGroup,
+            })
+            .Select(group => new CountedEntry
+            {
+                Id = group.Key.Id,
+                Name = group.Key.Name,
                 Key = group.Key.NormalizedName,
-                group.Key.Name,
+                Group = group.Key.SortGroup,
                 TrackCount = group.Count(),
                 AlbumCount = group
                     .Where(track => track.AlbumId != null)
@@ -226,27 +343,33 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
                     .Count(),
             });
 
-        var sorted = query.Sort == GenreSortField.TrackCount
+        return query.Sort == GenreSortField.TrackCount
             ? genres.OrderBy(genre => genre.TrackCount, query.Direction).ThenBy(genre => genre.Key)
-            : genres.OrderBy(genre => genre.Key, query.Direction);
-
-        return sorted
-            .Select(genre => new GenreRow(genre.Id, genre.Name, genre.TrackCount, genre.AlbumCount))
-            .ToPageAsync(query.Offset, query.Limit, cancellationToken);
+            : genres.OrderByGroup(genre => genre.Group, query.Direction).ThenBy(genre => genre.Key, query.Direction);
     }
 
-    public Task<Page<MoodRow>> ListMoodsAsync(MoodListQuery query, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// The moods of the tracks with their counts, filtered and sorted like <see cref="SortedGenres"/>.
+    /// </summary>
+    private IOrderedQueryable<CountedEntry> SortedMoods(MoodListQuery query)
     {
-        var moods = OfSource(
+        IQueryable<CountedEntry> moods = OfSource(
                 MyMusicOf(dbContext.Tracks.AsNoTracking(), query.UserId, query.MyMusic),
                 query.SourceId)
             .Where(track => track.Mood != null)
-            .GroupBy(track => new { Id = track.MoodId!.Value, track.Mood!.Name, track.Mood.NormalizedName })
-            .Select(group => new
+            .GroupBy(track => new
             {
-                group.Key.Id,
+                Id = track.MoodId!.Value,
+                track.Mood!.Name,
+                track.Mood.NormalizedName,
+                track.Mood.SortGroup,
+            })
+            .Select(group => new CountedEntry
+            {
+                Id = group.Key.Id,
+                Name = group.Key.Name,
                 Key = group.Key.NormalizedName,
-                group.Key.Name,
+                Group = group.Key.SortGroup,
                 TrackCount = group.Count(),
                 AlbumCount = group
                     .Where(track => track.AlbumId != null)
@@ -255,13 +378,28 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
                     .Count(),
             });
 
-        var sorted = query.Sort == MoodSortField.TrackCount
+        return query.Sort == MoodSortField.TrackCount
             ? moods.OrderBy(mood => mood.TrackCount, query.Direction).ThenBy(mood => mood.Key)
-            : moods.OrderBy(mood => mood.Key, query.Direction);
+            : moods.OrderByGroup(mood => mood.Group, query.Direction).ThenBy(mood => mood.Key, query.Direction);
+    }
 
-        return sorted
-            .Select(mood => new MoodRow(mood.Id, mood.Name, mood.TrackCount, mood.AlbumCount))
-            .ToPageAsync(query.Offset, query.Limit, cancellationToken);
+    /// <summary>
+    /// A genre or mood with the numbers of its tracks and albums, its normalized name as key and its sort group. Set by
+    /// an initializer, so the database can sort by its members.
+    /// </summary>
+    private sealed class CountedEntry
+    {
+        public required Guid Id { get; init; }
+
+        public required string Name { get; init; }
+
+        public required string Key { get; init; }
+
+        public required string Group { get; init; }
+
+        public required int TrackCount { get; init; }
+
+        public required int AlbumCount { get; init; }
     }
 
     public Task<Page<YearRow>> ListYearsAsync(YearListQuery query, CancellationToken cancellationToken = default)
@@ -387,7 +525,9 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
 
     /// <summary>
     /// Sorts by the key in the direction; keys that group by album keep the tracks of an album together in the order
-    /// of disc and track number, which always ascends.
+    /// of disc and track number, which always ascends. The keys that sort by a text sort by its sort group first (see
+    /// <see cref="LetterOf"/>) and then by its normalized key and by the id of the entry it names, so each group of
+    /// the list (letter, album, artist, genre) stays together in both directions; tracks without year come last.
     /// </summary>
     private IOrderedQueryable<Track> Sort(IQueryable<Track> tracks, TrackListQuery query)
     {
@@ -414,17 +554,31 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
 
         return query.Sort switch
         {
-            TrackSortField.Album => ThenByAlbum(tracks.OrderBy(track => track.Album!.NormalizedTitle, direction)),
-            TrackSortField.Title => tracks.OrderBy(track => track.Title, direction),
+            // Tracks without album come last, by their artist.
+            TrackSortField.Album => ThenByAlbum(tracks
+                .OrderByGroup(LetterOf(TrackSortField.Album)!, direction)
+                .ThenBy(track => track.Album!.NormalizedTitle, direction)
+                .ThenBy(track => track.AlbumId)
+                .ThenBy(track => track.Album == null ? track.Artist!.NormalizedName : null)
+                .ThenBy(track => track.Album == null ? track.ArtistId : null)),
+            TrackSortField.Title => tracks
+                .OrderByGroup(LetterOf(TrackSortField.Title)!, direction)
+                .ThenBy(track => track.NormalizedTitle, direction)
+                .ThenBy(track => track.Title, direction),
             TrackSortField.Artist => ThenByAlbum(tracks
-                .OrderBy(track => track.Artist!.NormalizedName, direction)
+                .OrderByGroup(LetterOf(TrackSortField.Artist)!, direction)
+                .ThenBy(track => track.Artist!.NormalizedName, direction)
+                .ThenBy(track => track.ArtistId)
                 .ThenBy(track => track.Album!.NormalizedTitle)),
             TrackSortField.Duration => tracks.OrderBy(track => track.Duration, direction),
             TrackSortField.Year => ThenByAlbum(tracks
-                .OrderBy(track => track.Year, direction)
+                .OrderBy(track => track.Year == null)
+                .ThenBy(track => track.Year, direction)
                 .ThenBy(track => track.Album!.NormalizedTitle)),
             TrackSortField.Genre => ThenByAlbum(tracks
-                .OrderBy(track => track.Genre!.NormalizedName, direction)
+                .OrderByGroup(LetterOf(TrackSortField.Genre)!, direction)
+                .ThenBy(track => track.Genre!.NormalizedName, direction)
+                .ThenBy(track => track.GenreId)
                 .ThenBy(track => track.Album!.NormalizedTitle)),
             // Tracks of one folder are found at the same time, so albums stay together.
             TrackSortField.FirstSeenAt => ThenByAlbum(tracks.OrderBy(track => track.FirstSeenAt, direction)),
@@ -433,7 +587,8 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
                 .ThenBy(track => track.Title),
             // Album artist; tracks without album by their own artist. Unknown artists come last.
             _ => ThenByAlbum(tracks
-                .OrderBy(
+                .OrderByGroup(LetterOf(TrackSortField.AlbumArtist)!, direction)
+                .ThenBy(
                     track => track.Album != null
                         ? track.Album.AlbumArtist!.NormalizedName
                         : track.Artist!.NormalizedName,

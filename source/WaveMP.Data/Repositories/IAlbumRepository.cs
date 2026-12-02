@@ -16,11 +16,21 @@ public interface IAlbumRepository
     /// <summary>
     /// What the groups of the album list need of every album of <see cref="ListAsync"/> with the same filters and
     /// sort order, without paging (offset and limit of the query do not apply): the album, its album artist, its year
-    /// and the first character of the text of the sort key (the title for <see cref="AlbumSortField.Title"/>, the
-    /// name of the album artist for <see cref="AlbumSortField.Artist"/>, none for the other keys).
+    /// and the sort group of the text of the sort key (the title for <see cref="AlbumSortField.Title"/>, the name of
+    /// the album artist for <see cref="AlbumSortField.Artist"/>, none for the other keys). The list sorts by this sort
+    /// group first, so each group of entries stays together.
     /// </summary>
     Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
         AlbumListQuery query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The same as <see cref="ListGroupKeysAsync(AlbumListQuery, CancellationToken)"/> for the albums with these ids
+    /// in a list sorted by the key, in no particular order; ids of missing albums are left out.
+    /// </summary>
+    Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
+        AlbumSortField sort,
+        IReadOnlyCollection<Guid> ids,
         CancellationToken cancellationToken = default);
 
     /// <summary>

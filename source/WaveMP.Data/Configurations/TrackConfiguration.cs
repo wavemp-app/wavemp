@@ -25,6 +25,10 @@ internal sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
         builder.Property(track => track.Id).ValueGeneratedNever();
         builder.Property(track => track.Title).HasMaxLength(LibraryColumns.TextMaxLength);
         builder.Property(track => track.SearchKey).HasMaxLength(SearchKeys.MaxLength);
+        builder.Property(track => track.NormalizedTitle)
+            .HasMaxLength(LibraryColumns.TextMaxLength)
+            .HasDefaultValue(string.Empty);
+        builder.Property(track => track.SortGroup).HasMaxLength(SortGroups.MaxLength).HasDefaultValue(SortGroups.Other);
         builder.Property(track => track.MetadataSource)
             .HasConversion<string>()
             .HasMaxLength(LibraryColumns.EnumMaxLength);

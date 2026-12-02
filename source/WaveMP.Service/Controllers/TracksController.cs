@@ -35,7 +35,8 @@ public sealed class TracksController(
     IListGroupService groups) : ControllerBase
 {
     /// <summary>
-    /// Lists the tracks, sorted and optionally searched and filtered.
+    /// Lists the tracks, sorted and optionally searched and filtered. In the sort orders with groups (see
+    /// ListTrackGroups) every track carries its group; the tracks of a group are always consecutive.
     /// </summary>
     /// <param name="offset">Number of tracks to skip.</param>
     /// <param name="limit">Maximum number of tracks of the page.</param>
@@ -103,14 +104,22 @@ public sealed class TracksController(
             sourceId,
             mood);
         Page<TrackRow> page = await tracks.ListAsync(request, cancellationToken);
-        return Ok(page.ToDto(track => track.ToDto()));
+        IReadOnlyDictionary<Guid, ListItemGroup> itemGroups = await groups.GroupTracksAsync(
+            request,
+            [.. page.Items.Select(track => track.Id)],
+            cancellationToken);
+        return Ok(page.ToDto(track => track.ToDto(itemGroups.GroupOf(track.Id))));
     }
 
     /// <summary>
-    /// Lists the groups of the track list (ListTracks) with the same sort order, search and filters: runs of
-    /// consecutive tracks of the same album (kind Album), tracks without album by their artist (kind Artist), tracks
-    /// without both as kind Unknown. The position of a group is the offset of ListTracks at which it starts, so a
-    /// client can jump to a group without loading the tracks before it. Offset and limit page the groups.
+    /// Lists the groups of the track list (ListTracks) with the same sort order, search and filters. Sorted by
+    /// AlbumArtist or Album: the tracks of one album (kind Album), tracks without album by their artist (kind
+    /// Artist), tracks without both as kind Unknown. Sorted by Artist: the tracks of one artist (kind Artist); by
+    /// Genre: of one genre (kind Genre); by Year: of one year (kind Year); by Title: of one letter of the title (kind
+    /// Letter). Tracks without artist, genre or year form a group of kind Unknown, and the letter "#" comes last.
+    /// Duration, FirstSeenAt, Rating and Relevance have no groups (an empty page). Every group appears once, in both
+    /// directions. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a
+    /// group without loading the tracks before it. Offset and limit page the groups.
     /// </summary>
     /// <param name="offset">Number of groups to skip.</param>
     /// <param name="limit">Maximum number of groups of the page.</param>

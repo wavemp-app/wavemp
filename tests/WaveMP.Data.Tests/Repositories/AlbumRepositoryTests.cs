@@ -142,33 +142,34 @@ public class AlbumRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task ListGroupKeysAsync_ByArtist_ReturnsAlbumArtistYearAndInitialOfTheArtistInListOrder()
+    public async Task ListGroupKeysAsync_ByArtist_ReturnsAlbumArtistYearAndSortGroupOfTheArtistInListOrder()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();
 
         IReadOnlyList<GroupKeyRow> keys = await GroupKeysAsync(Query() with { Offset = 1, Limit = 1 });
 
         keys.Should().Equal(
-            new GroupKeyRow(library.FirstAlbum.Id, library.Alpha.Id, 2001, "A"),
-            new GroupKeyRow(library.SecondAlbum.Id, library.Beta.Id, 2010, "B"),
-            new GroupKeyRow(library.Hits.Id, null, 2005, null));
+            new GroupKeyRow(library.FirstAlbum.Id, library.FirstAlbum.Id, library.Alpha.Id, null, 2001, "A"),
+            new GroupKeyRow(library.SecondAlbum.Id, library.SecondAlbum.Id, library.Beta.Id, null, 2010, "B"),
+            new GroupKeyRow(library.Hits.Id, library.Hits.Id, null, null, 2005, "#"));
     }
 
     [TestCase(AlbumSortField.Title, SortDirection.Asc, new[] { "F", "H", "S" })]
     [TestCase(AlbumSortField.Title, SortDirection.Desc, new[] { "S", "H", "F" })]
-    [TestCase(AlbumSortField.Artist, SortDirection.Desc, new[] { null, "B", "A" })]
+    [TestCase(AlbumSortField.Artist, SortDirection.Asc, new[] { "A", "B", "#" })]
+    [TestCase(AlbumSortField.Artist, SortDirection.Desc, new[] { "B", "A", "#" })]
     [TestCase(AlbumSortField.Year, SortDirection.Asc, new string?[] { null, null, null })]
     [TestCase(AlbumSortField.FirstSeenAt, SortDirection.Desc, new string?[] { null, null, null })]
-    public async Task ListGroupKeysAsync_BySortKey_TakesTheInitialOfItsText(
+    public async Task ListGroupKeysAsync_BySortKey_TakesTheSortGroupOfItsText(
         AlbumSortField sort,
         SortDirection direction,
-        string?[] initials)
+        string?[] letters)
     {
         await SeedStandardLibraryAsync();
 
         IReadOnlyList<GroupKeyRow> keys = await GroupKeysAsync(Query(sort, direction));
 
-        keys.Select(key => key.Initial).Should().Equal(initials);
+        keys.Select(key => key.Letter).Should().Equal(letters);
     }
 
     private static IEnumerable<TestCaseData> GroupKeyQueries()

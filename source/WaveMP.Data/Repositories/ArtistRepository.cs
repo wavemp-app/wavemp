@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
@@ -27,13 +28,38 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
         CancellationToken cancellationToken = default)
     {
         IQueryable<Artist> artists = Filter(dbContext.Artists.AsNoTracking(), query);
-        IOrderedQueryable<Artist> sorted = Sort(artists, query).ThenBy(artist => artist.Id);
+        return await Sort(artists, query)
+            .ThenBy(artist => artist.Id)
+            .Select(GroupKeyOf(query.Sort))
+            .ToListAsync(cancellationToken);
+    }
 
-        // Only the first character of the name, so the rows of long lists stay small.
-        IQueryable<GroupKeyRow> keys = query.Sort == ArtistSortField.Name
-            ? sorted.Select(artist => new GroupKeyRow(null, artist.Id, null, artist.Name.Substring(0, 1)))
-            : sorted.Select(artist => new GroupKeyRow(null, artist.Id, null, null));
-        return await keys.ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
+        ArtistSortField sort,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        Guid[] distinct = [.. ids.Distinct()];
+        return await dbContext.Artists.AsNoTracking()
+            .Where(artist => distinct.Contains(artist.Id))
+            .Select(GroupKeyOf(sort))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The group key of an artist in a list sorted by the key: the sort group of its name for
+    /// <see cref="ArtistSortField.Name"/>, none for the other keys.
+    /// </summary>
+    private static Expression<Func<Artist, GroupKeyRow>> GroupKeyOf(ArtistSortField sort)
+    {
+        return sort == ArtistSortField.Name
+            ? artist => new GroupKeyRow(artist.Id, null, artist.Id, null, null, artist.SortGroup)
+            : artist => new GroupKeyRow(artist.Id, null, artist.Id, null, null, null);
     }
 
     public async Task<IReadOnlyList<GroupArtistRow>> ListGroupArtistsAsync(
@@ -128,7 +154,9 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
     }
 
     /// <summary>
-    /// Sorts by the key in the direction; ties by name (ascending). The caller adds the id as last key.
+    /// Sorts by the key in the direction; ties by name (ascending). The caller adds the id as last key. By name, the
+    /// artists are sorted by their sort group first (see <see cref="Texts.SortGroups"/>), so each letter stays
+    /// together.
     /// </summary>
     private static IOrderedQueryable<Artist> Sort(IQueryable<Artist> artists, ArtistListQuery query)
     {
@@ -141,7 +169,9 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
             ArtistSortField.Relevance when search is not null => artists
                 .OrderBy(LibrarySearch.Of(search).ArtistScore(), query.Direction)
                 .ThenBy(artist => artist.NormalizedName),
-            _ => artists.OrderBy(artist => artist.NormalizedName, query.Direction),
+            _ => artists
+                .OrderByGroup(artist => artist.SortGroup, query.Direction)
+                .ThenBy(artist => artist.NormalizedName, query.Direction),
         };
     }
 

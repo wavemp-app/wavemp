@@ -50,7 +50,9 @@ public class AddMoodsTests
         (await dbContext.TagBackups.Select(backup => backup.Moods).ToListAsync())
             .Should().AllSatisfy(moods => moods.Should().BeEmpty());
 
-        // The migrated library takes moods: a track refers to one by id and the lists show and filter it.
+        // The migrated library takes moods: a track refers to one by id and the lists show and filter it. The lists
+        // of today read columns of later migrations, so the database takes them first.
+        await database.MigrateAsync();
         Mood calm = new() { Id = Guid.CreateVersion7(), Name = "Calm", NormalizedName = "calm" };
         dbContext.Moods.Add(calm);
         await dbContext.SaveChangesAsync();
@@ -138,11 +140,12 @@ public class AddMoodsTests
         await database.MigrateAsync(Migration);
         await using (WaveMpDbContext dbContext = database.CreateDbContext())
         {
-            Mood happy = new() { Id = Guid.CreateVersion7(), Name = "Happy", NormalizedName = "happy" };
-            dbContext.Moods.Add(happy);
-            await dbContext.SaveChangesAsync();
+            // Written by hand, since the entity has columns of later migrations.
+            var happy = Guid.CreateVersion7();
+            await dbContext.Database.ExecuteSqlAsync(
+                $"INSERT INTO moods (id, name, normalized_name) VALUES ({happy}, 'Happy', 'happy')");
             await dbContext.Tracks.Where(track => track.Id == seeded.Song.Id)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(track => track.MoodId, happy.Id));
+                .ExecuteUpdateAsync(setters => setters.SetProperty(track => track.MoodId, happy));
         }
 
         await database.MigrateAsync(PreviousMigration);

@@ -21,6 +21,13 @@ public class DataUpgrade
     /// </summary>
     public const string SearchKeys = "search-keys";
 
+    /// <summary>
+    /// Name of the sort keys of the lists (see <see cref="Texts.SortGroups"/>): every existing artist, album, genre and
+    /// mood gets its sort group from its normalized name or title, every existing track its normalized title and sort
+    /// group from its title.
+    /// </summary>
+    public const string SortKeys = "sort-keys";
+
     public required string Name { get; set; }
 
     /// <summary>

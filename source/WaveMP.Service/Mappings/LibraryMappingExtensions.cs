@@ -8,7 +8,7 @@ namespace WaveMP.Service.Mappings;
 
 public static class LibraryMappingExtensions
 {
-    public static ArtistDto ToDto(this ArtistRow artist)
+    public static ArtistDto ToDto(this ArtistRow artist, ListItemGroupDto? group = null)
     {
         return new ArtistDto
         {
@@ -19,10 +19,11 @@ public static class LibraryMappingExtensions
             FirstSeenAt = artist.FirstSeenAt,
             IsFavorite = artist.IsFavorite,
             Picture = artist.Picture.ToPictureDto(),
+            Group = group,
         };
     }
 
-    public static AlbumDto ToDto(this AlbumRow album)
+    public static AlbumDto ToDto(this AlbumRow album, ListItemGroupDto? group = null)
     {
         return new AlbumDto
         {
@@ -38,10 +39,11 @@ public static class LibraryMappingExtensions
             HasCover = album.HasCover,
             FirstSeenAt = album.FirstSeenAt,
             IsFavorite = album.IsFavorite,
+            Group = group,
         };
     }
 
-    public static TrackDto ToDto(this TrackRow track)
+    public static TrackDto ToDto(this TrackRow track, ListItemGroupDto? group = null)
     {
         return new TrackDto
         {
@@ -72,6 +74,7 @@ public static class LibraryMappingExtensions
             IsFavorite = track.IsFavorite,
             Rating = track.Rating,
             IsDisliked = track.IsDisliked,
+            Group = group,
         };
     }
 
@@ -107,7 +110,7 @@ public static class LibraryMappingExtensions
         };
     }
 
-    public static MoodDto ToDto(this MoodRow mood)
+    public static MoodDto ToDto(this MoodRow mood, ListItemGroupDto? group = null)
     {
         return new MoodDto
         {
@@ -115,10 +118,11 @@ public static class LibraryMappingExtensions
             Name = mood.Name,
             TrackCount = mood.TrackCount,
             AlbumCount = mood.AlbumCount,
+            Group = group,
         };
     }
 
-    public static GenreDto ToDto(this GenreRow genre)
+    public static GenreDto ToDto(this GenreRow genre, ListItemGroupDto? group = null)
     {
         return new GenreDto
         {
@@ -126,6 +130,7 @@ public static class LibraryMappingExtensions
             Name = genre.Name,
             TrackCount = genre.TrackCount,
             AlbumCount = genre.AlbumCount,
+            Group = group,
         };
     }
 

@@ -46,6 +46,18 @@ public class Track
     public string SearchKey { get; set; } = string.Empty;
 
     /// <summary>
+    /// The normalized title (see <see cref="Texts.NameKeys"/>), which sorts the tracks by title; empty for a title
+    /// without content. Set from <see cref="Title"/> whenever the track is saved; never shown.
+    /// </summary>
+    public string NormalizedTitle { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The group the track is filed under in the lists sorted by title (see <see cref="Texts.SortGroups"/>), from
+    /// <see cref="NormalizedTitle"/>; set with it. Never shown as text of its own.
+    /// </summary>
+    public string SortGroup { get; set; } = Texts.SortGroups.Other;
+
+    /// <summary>
     /// The first artist of the track (position 0 of <see cref="ArtistCredits"/>), kept with the track: it sorts and
     /// groups the songs and serves the fields that name one artist. The scan and the editor keep it equal to the first
     /// credit.

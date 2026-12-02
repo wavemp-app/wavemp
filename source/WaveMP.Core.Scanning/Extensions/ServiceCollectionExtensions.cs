@@ -40,6 +40,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMediaSourceService, MediaSourceService>();
         services.AddScoped<NameKeyUpgrader>();
         services.AddScoped<SearchKeyUpgrader>();
+        services.AddScoped<SortKeyUpgrader>();
 
         services.AddWaveMpJob<LibraryScanJob>(JobIds.LibraryScan);
         services.AddSingleton<IJobScheduleProvider, LibraryScanScheduleProvider>();

@@ -80,4 +80,10 @@ public sealed class TrackDto
     /// Never true together with <see cref="IsFavorite"/>. Private to the profile.
     /// </summary>
     public required bool IsDisliked { get; init; }
+
+    /// <summary>
+    /// The group of the entry in the track list (ListTracks) (see ListItemGroup), set by the list in the sort orders
+    /// that group it; null elsewhere and in the sort orders without groups.
+    /// </summary>
+    public ListItemGroupDto? Group { get; init; }
 }

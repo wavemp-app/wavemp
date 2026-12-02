@@ -543,7 +543,7 @@ public class TrackRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task ListGroupKeysAsync_ByAlbumArtist_ReturnsAlbumArtistYearAndInitialOfTheSortTextInListOrder()
+    public async Task ListGroupKeysAsync_ByAlbumArtist_ReturnsAlbumArtistYearAndSortGroupOfTheSortTextInListOrder()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();
 
@@ -551,37 +551,38 @@ public class TrackRepositoryTests : LibraryDatabaseTests
             new TrackListQuery(0, 2, TrackSortField.AlbumArtist, SortDirection.Asc));
 
         // Without album the artist of the track counts; the compilation has no album artist.
-        keys.Should().Equal(
-            new GroupKeyRow(library.FirstAlbum.Id, library.Alpha.Id, 2001, "A"),
-            new GroupKeyRow(library.FirstAlbum.Id, library.Alpha.Id, 2001, "A"),
-            new GroupKeyRow(library.FirstAlbum.Id, library.Guest.Id, 2001, "A"),
-            new GroupKeyRow(library.SecondAlbum.Id, library.Beta.Id, 2010, "B"),
-            new GroupKeyRow(null, library.Beta.Id, null, "B"),
-            new GroupKeyRow(null, library.Guest.Id, null, "G"),
-            new GroupKeyRow(library.Hits.Id, library.Alpha.Id, 2005, null),
-            new GroupKeyRow(library.Hits.Id, library.Beta.Id, 2005, null));
+        keys.Select(key => (key.AlbumId, key.ArtistId, key.Year, key.Letter)).Should().Equal(
+            (library.FirstAlbum.Id, library.Alpha.Id, 2001, "A"),
+            (library.FirstAlbum.Id, library.Alpha.Id, 2001, "A"),
+            (library.FirstAlbum.Id, library.Guest.Id, 2001, "A"),
+            (library.SecondAlbum.Id, library.Beta.Id, 2010, "B"),
+            ((Guid?)null, library.Beta.Id, (int?)null, "B"),
+            ((Guid?)null, library.Guest.Id, (int?)null, "G"),
+            (library.Hits.Id, library.Alpha.Id, 2005, "#"),
+            (library.Hits.Id, library.Beta.Id, 2005, "#"));
     }
 
-    [TestCase(TrackSortField.Album, SortDirection.Asc, new[] { "F", "F", "F", "H", "H", "S", null, null })]
+    [TestCase(TrackSortField.Album, SortDirection.Asc, new[] { "F", "F", "F", "H", "H", "S", "#", "#" })]
+    [TestCase(TrackSortField.Album, SortDirection.Desc, new[] { "S", "H", "H", "F", "F", "F", "#", "#" })]
     [TestCase(TrackSortField.Title, SortDirection.Desc, new[] { "O", "L", "H", "H", "D", "C", "C", "B" })]
     [TestCase(TrackSortField.Artist, SortDirection.Asc, new[] { "A", "A", "A", "B", "B", "B", "G", "G" })]
-    [TestCase(TrackSortField.Genre, SortDirection.Asc, new[] { "P", "P", "P", "R", "R", "R", null, null })]
+    [TestCase(TrackSortField.Genre, SortDirection.Asc, new[] { "P", "P", "P", "R", "R", "R", "#", "#" })]
+    [TestCase(TrackSortField.Genre, SortDirection.Desc, new[] { "R", "R", "R", "P", "P", "P", "#", "#" })]
     [TestCase(TrackSortField.Year, SortDirection.Asc, new string?[] { null, null, null, null, null, null, null, null })]
     [TestCase(
         TrackSortField.Duration,
         SortDirection.Desc,
         new string?[] { null, null, null, null, null, null, null, null })]
-    public async Task ListGroupKeysAsync_BySortKey_TakesTheInitialOfItsText(
+    public async Task ListGroupKeysAsync_BySortKey_TakesTheSortGroupOfItsText(
         TrackSortField sort,
         SortDirection direction,
-        string?[] initials)
+        string?[] letters)
     {
         await SeedStandardLibraryAsync();
 
         IReadOnlyList<GroupKeyRow> keys = await GroupKeysAsync(new TrackListQuery(0, 100, sort, direction));
 
-        // The genres "Rock" and "rock" are one key whose order of spellings depends on the collation.
-        keys.Select(key => key.Initial?.ToUpperInvariant()).Should().Equal(initials);
+        keys.Select(key => key.Letter).Should().Equal(letters);
     }
 
     private static IEnumerable<TestCaseData> GroupKeyQueries()

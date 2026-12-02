@@ -26,25 +26,59 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
         CancellationToken cancellationToken = default)
     {
         IQueryable<Album> albums = Filter(dbContext.Albums.AsNoTracking(), query);
-        IOrderedQueryable<Album> sorted = Sort(albums, query).ThenBy(album => album.Id);
+        return await Sort(albums, query)
+            .ThenBy(album => album.Id)
+            .Select(GroupKeyOf(query.Sort))
+            .ToListAsync(cancellationToken);
+    }
 
-        // Only the first character of the text of the sort key, so the rows of long lists stay small.
-        IQueryable<GroupKeyRow> keys = query.Sort switch
+    public async Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
+        AlbumSortField sort,
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
         {
-            AlbumSortField.Title => sorted.Select(album => new GroupKeyRow(
-                album.Id,
-                album.AlbumArtistId,
-                album.Year,
-                album.Title.Substring(0, 1))),
-            AlbumSortField.Artist => sorted.Select(album => new GroupKeyRow(
-                album.Id,
-                album.AlbumArtistId,
-                album.Year,
-                album.AlbumArtist!.Name.Substring(0, 1))),
-            _ => sorted.Select(album => new GroupKeyRow(album.Id, album.AlbumArtistId, album.Year, null)),
-        };
+            return [];
+        }
 
-        return await keys.ToListAsync(cancellationToken);
+        Guid[] distinct = [.. ids.Distinct()];
+        return await dbContext.Albums.AsNoTracking()
+            .Where(album => distinct.Contains(album.Id))
+            .Select(GroupKeyOf(sort))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The group key of an album in a list sorted by the key: the sort group of the title or of the album artist (see
+    /// <see cref="LetterOf"/>), none for the keys that do not sort by a text.
+    /// </summary>
+    private static Expression<Func<Album, GroupKeyRow>> GroupKeyOf(AlbumSortField sort)
+    {
+        Expression<Func<Album, string?, GroupKeyRow>> row = (album, letter) => new GroupKeyRow(
+            album.Id,
+            album.Id,
+            album.AlbumArtistId,
+            null,
+            album.Year,
+            letter);
+        Expression<Func<Album, string?>> none = _ => null;
+        return row.Bind(LetterOf(sort) ?? none);
+    }
+
+    /// <summary>
+    /// The sort group (see <see cref="SortGroups"/>) of the text a sort key sorts the albums by: the title or the
+    /// album artist; <see cref="SortGroups.Other"/> for albums without album artist; <c>null</c> for the keys that do
+    /// not sort by a text. The list sorts by it before the text, so every group stays together.
+    /// </summary>
+    private static Expression<Func<Album, string?>>? LetterOf(AlbumSortField sort)
+    {
+        return sort switch
+        {
+            AlbumSortField.Title => album => album.SortGroup,
+            AlbumSortField.Artist => album => album.AlbumArtist!.SortGroup ?? SortGroups.Other,
+            _ => null,
+        };
     }
 
     public async Task<IReadOnlyList<GroupAlbumRow>> ListGroupAlbumsAsync(
@@ -158,7 +192,9 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
     }
 
     /// <summary>
-    /// Sorts by the key in the direction; ties by title (ascending). The caller adds the id as last key.
+    /// Sorts by the key in the direction; ties by title (ascending). The caller adds the id as last key. By title and
+    /// by artist, the albums are sorted by the sort group of that text first (see <see cref="LetterOf"/>) and by artist
+    /// then by its id, so each group stays together; albums without year come last.
     /// </summary>
     private static IOrderedQueryable<Album> Sort(IQueryable<Album> albums, AlbumListQuery query)
     {
@@ -166,9 +202,12 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
         string? search = query.Search;
         return query.Sort switch
         {
-            AlbumSortField.Title => albums.OrderBy(album => album.NormalizedTitle, direction),
+            AlbumSortField.Title => albums
+                .OrderByGroup(LetterOf(AlbumSortField.Title)!, direction)
+                .ThenBy(album => album.NormalizedTitle, direction),
             AlbumSortField.Year => albums
-                .OrderBy(album => album.Year, direction)
+                .OrderBy(album => album.Year == null)
+                .ThenBy(album => album.Year, direction)
                 .ThenBy(album => album.NormalizedTitle),
             AlbumSortField.FirstSeenAt => albums
                 .OrderBy(album => album.FirstSeenAt, direction)
@@ -177,7 +216,9 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
                 .OrderBy(Relevance(LibrarySearch.Of(search)), direction)
                 .ThenBy(album => album.NormalizedTitle),
             _ => albums
-                .OrderBy(album => album.AlbumArtist!.NormalizedName, direction)
+                .OrderByGroup(LetterOf(AlbumSortField.Artist)!, direction)
+                .ThenBy(album => album.AlbumArtist!.NormalizedName, direction)
+                .ThenBy(album => album.AlbumArtistId)
                 .ThenBy(album => album.NormalizedTitle),
         };
     }

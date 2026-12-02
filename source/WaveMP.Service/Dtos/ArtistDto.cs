@@ -36,4 +36,10 @@ public sealed class ArtistDto
     /// The picture of the artist: its own picture (GetArtistPicture) or a collage of its album covers.
     /// </summary>
     public required ArtistPictureDto Picture { get; init; }
+
+    /// <summary>
+    /// The group of the entry in the artist list (ListArtists) (see ListItemGroup), set by the list in the sort orders
+    /// that group it; null elsewhere and in the sort orders without groups.
+    /// </summary>
+    public ListItemGroupDto? Group { get; init; }
 }

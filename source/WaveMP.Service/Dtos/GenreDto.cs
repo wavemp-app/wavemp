@@ -18,4 +18,10 @@ public sealed class GenreDto
     /// Albums with tracks of the genre.
     /// </summary>
     public required int AlbumCount { get; init; }
+
+    /// <summary>
+    /// The group of the entry in the genre list (ListGenres) (see ListItemGroup), set by the list in the sort orders
+    /// that group it; null elsewhere and in the sort orders without groups.
+    /// </summary>
+    public ListItemGroupDto? Group { get; init; }
 }

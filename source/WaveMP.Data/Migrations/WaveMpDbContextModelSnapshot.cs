@@ -74,6 +74,14 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("character varying(1025)")
                         .HasColumnName("search_key");
 
+                    b.Property<string>("SortGroup")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("#")
+                        .HasColumnName("sort_group");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(512)
@@ -204,6 +212,14 @@ namespace WaveMP.Data.Migrations
                         .HasMaxLength(1025)
                         .HasColumnType("character varying(1025)")
                         .HasColumnName("search_key");
+
+                    b.Property<string>("SortGroup")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("#")
+                        .HasColumnName("sort_group");
 
                     b.HasKey("Id")
                         .HasName("pk_artists");
@@ -601,6 +617,14 @@ namespace WaveMP.Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("normalized_name");
+
+                    b.Property<string>("SortGroup")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("#")
+                        .HasColumnName("sort_group");
 
                     b.HasKey("Id")
                         .HasName("pk_genres");
@@ -1239,6 +1263,14 @@ namespace WaveMP.Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("normalized_name");
+
+                    b.Property<string>("SortGroup")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("#")
+                        .HasColumnName("sort_group");
 
                     b.HasKey("Id")
                         .HasName("pk_moods");
@@ -2534,6 +2566,14 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("normalized_base_name");
 
+                    b.Property<string>("NormalizedTitle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasDefaultValue("")
+                        .HasColumnName("normalized_title");
+
                     b.Property<DateTimeOffset?>("ReviewedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reviewed_at");
@@ -2547,6 +2587,14 @@ namespace WaveMP.Data.Migrations
                         .HasMaxLength(1025)
                         .HasColumnType("character varying(1025)")
                         .HasColumnName("search_key");
+
+                    b.Property<string>("SortGroup")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("#")
+                        .HasColumnName("sort_group");
 
                     b.Property<Guid>("SourceId")
                         .HasColumnType("uuid")

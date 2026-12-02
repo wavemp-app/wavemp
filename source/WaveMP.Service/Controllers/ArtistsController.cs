@@ -23,7 +23,8 @@ namespace WaveMP.Service.Controllers;
 public sealed class ArtistsController(IArtistService artists, IListGroupService groups) : ControllerBase
 {
     /// <summary>
-    /// Lists the artists, sorted and optionally searched.
+    /// Lists the artists, sorted and optionally searched. Sorted by Name, every artist carries its group (see
+    /// ListArtistGroups); the artists of a group are always consecutive.
     /// </summary>
     /// <param name="offset">Number of artists to skip.</param>
     /// <param name="limit">Maximum number of artists of the page.</param>
@@ -58,25 +59,28 @@ public sealed class ArtistsController(IArtistService artists, IListGroupService 
             return ValidationProblem();
         }
 
-        Page<ArtistRow> page = await artists.ListAsync(
-            new ArtistListRequest(
-                offset,
-                limit,
-                sort?.ToEntity(),
-                direction?.ToEntity(),
-                q,
-                User.GetUserId(),
-                myMusic,
-                sourceId),
+        ArtistListRequest request = new(
+            offset,
+            limit,
+            sort?.ToEntity(),
+            direction?.ToEntity(),
+            q,
+            User.GetUserId(),
+            myMusic,
+            sourceId);
+        Page<ArtistRow> page = await artists.ListAsync(request, cancellationToken);
+        IReadOnlyDictionary<Guid, ListItemGroup> itemGroups = await groups.GroupArtistsAsync(
+            request,
+            [.. page.Items.Select(artist => artist.Id)],
             cancellationToken);
-        return Ok(page.ToDto(artist => artist.ToDto()));
+        return Ok(page.ToDto(artist => artist.ToDto(itemGroups.GroupOf(artist.Id))));
     }
 
     /// <summary>
     /// Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name,
-    /// runs of the same index letter of the name (kind Letter). FirstSeenAt and Relevance have no groups (an empty
-    /// page). The position of a group is the offset of ListArtists at which it starts. Offset and limit page the
-    /// groups.
+    /// the artists of one letter of the name (kind Letter, "#" last). FirstSeenAt and Relevance have no groups (an
+    /// empty page). Every group appears once, in both directions. The position of a group is the offset of
+    /// ListArtists at which it starts. Offset and limit page the groups.
     /// </summary>
     /// <param name="offset">Number of groups to skip.</param>
     /// <param name="limit">Maximum number of groups of the page.</param>

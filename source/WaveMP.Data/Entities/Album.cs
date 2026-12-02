@@ -27,6 +27,13 @@ public class Album
     public string SearchKey { get; set; } = string.Empty;
 
     /// <summary>
+    /// The group the album is filed under in its lists sorted by title (see <see cref="Texts.SortGroups"/>), from
+    /// <see cref="NormalizedTitle"/>; the lists sort by it before the key, so a group is never split. Set whenever the
+    /// key changes; never shown as text of its own.
+    /// </summary>
+    public string SortGroup { get; set; } = Texts.SortGroups.Other;
+
+    /// <summary>
     /// SHA-256 (hex) of the normalized artist (the album folder for albums without artist) and the normalized title
     /// (see <see cref="Texts.NameKeys"/>); carries the unique index.
     /// </summary>

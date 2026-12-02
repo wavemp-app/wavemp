@@ -55,4 +55,10 @@ public sealed class AlbumDto
     /// Whether the current profile marked the album as favorite.
     /// </summary>
     public required bool IsFavorite { get; init; }
+
+    /// <summary>
+    /// The group of the entry in the album list (ListAlbums) (see ListItemGroup), set by the list in the sort orders
+    /// that group it; null elsewhere and in the sort orders without groups.
+    /// </summary>
+    public ListItemGroupDto? Group { get; init; }
 }
