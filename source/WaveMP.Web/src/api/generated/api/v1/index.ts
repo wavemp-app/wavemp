@@ -16,7 +16,7 @@ import { EqualizerRequestBuilderRequestsMetadata, type EqualizerRequestBuilder }
 // @ts-ignore
 import { FileSelectionsRequestBuilderRequestsMetadata, type FileSelectionsRequestBuilder } from './fileSelections/index.js';
 // @ts-ignore
-import { GenresRequestBuilderRequestsMetadata, type GenresRequestBuilder } from './genres/index.js';
+import { GenresRequestBuilderNavigationMetadata, GenresRequestBuilderRequestsMetadata, type GenresRequestBuilder } from './genres/index.js';
 // @ts-ignore
 import { HealthRequestBuilderRequestsMetadata, type HealthRequestBuilder } from './health/index.js';
 // @ts-ignore
@@ -30,7 +30,7 @@ import { LyricsLookupsRequestBuilderNavigationMetadata, LyricsLookupsRequestBuil
 // @ts-ignore
 import { MeRequestBuilderNavigationMetadata, type MeRequestBuilder } from './me/index.js';
 // @ts-ignore
-import { MoodsRequestBuilderRequestsMetadata, type MoodsRequestBuilder } from './moods/index.js';
+import { MoodsRequestBuilderNavigationMetadata, MoodsRequestBuilderRequestsMetadata, type MoodsRequestBuilder } from './moods/index.js';
 // @ts-ignore
 import { OnlineReleasesRequestBuilderNavigationMetadata, type OnlineReleasesRequestBuilder } from './onlineReleases/index.js';
 // @ts-ignore
@@ -260,6 +260,7 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     },
     genres: {
         requestsMetadata: GenresRequestBuilderRequestsMetadata,
+        navigationMetadata: GenresRequestBuilderNavigationMetadata,
     },
     health: {
         requestsMetadata: HealthRequestBuilderRequestsMetadata,
@@ -283,6 +284,7 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     },
     moods: {
         requestsMetadata: MoodsRequestBuilderRequestsMetadata,
+        navigationMetadata: MoodsRequestBuilderNavigationMetadata,
     },
     onlineReleases: {
         navigationMetadata: OnlineReleasesRequestBuilderNavigationMetadata,

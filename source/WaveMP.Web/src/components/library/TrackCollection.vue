@@ -14,9 +14,11 @@ import { useListGroups } from '@/composables/useListGroups'
 import { usePagedList, type PagedListStatus } from '@/composables/usePagedList'
 import { useViewRoute } from '@/composables/useViewRoute'
 import { listTrackGroups, listTracks, type TrackQuery } from '@/library/api'
-import { groupTracksAsList, groupTracksByAlbum } from '@/library/grouping'
-import { trackOverviewGroups } from '@/library/groupOverview'
+import { groupTracksAsList, groupTracksByListGroup } from '@/library/grouping'
+import { overviewGroups as toOverviewGroups } from '@/library/groupOverview'
+import type { UnknownGroupKind } from '@/library/listGroups'
 import { parseListView } from '@/library/listView'
+import { effectiveSort } from '@/library/sorting'
 
 export interface TrackFilter {
     readonly artistId?: string
@@ -31,10 +33,11 @@ export interface TrackFilter {
 }
 
 /**
- * Tracks of the library grouped by album, loaded page by page: all tracks or those of a filter or a
- * search text, in the requested order (the defaults of the server otherwise). Where the theme offers
- * the view options (layout option --wmp-layout-view-options), the view of the route (?view=list)
- * shows them as a plain list instead; otherwise the query is ignored and the list stays grouped.
+ * Tracks of the library, loaded page by page: all tracks or those of a filter or a search text, in
+ * the requested order (the defaults of the server otherwise), under the groups the server gives
+ * that order (album, artist, genre, year or letter; none for the other orders, which show a plain
+ * list). Where the theme offers the view options (layout option --wmp-layout-view-options), the view
+ * of the route (?view=list) shows them as a plain list instead; otherwise the query is ignored.
  * The list can start at any position (a jump to a group); the groups of the whole list come from
  * the group endpoint when they are needed: a click on a heading, Ctrl+Minus, Escape or pinching the
  * list opens their overview, which jumps to any group without loading the list up to it.
@@ -83,12 +86,33 @@ const view = computed(() =>
     layout.value.viewOptions === 'on' ? parseListView(route.value.query) : 'grouped',
 )
 
+/** What the unknown group of the sort order misses (the songs without album, artist, genre or year). */
+const unknown = computed<UnknownGroupKind>(() => {
+    const sort = effectiveSort(
+        'tracks',
+        { sort: props.sort, direction: props.direction },
+        !!props.search,
+    )
+    switch (sort.sort) {
+        case 'Artist':
+            return 'artist'
+        case 'Genre':
+            return 'genre'
+        case 'Year':
+            return 'year'
+        default:
+            return 'album'
+    }
+})
+
 // The groups come from all loaded pages, so a group that spans two pages joins up.
 const groups = computed(() =>
     view.value === 'list'
         ? groupTracksAsList(list.items.value, list.start.value)
-        : groupTracksByAlbum(list.items.value, list.start.value),
+        : groupTracksByListGroup(list.items.value, list.start.value, unknown.value),
 )
+/** The server groups the sort order (the tracks carry their groups). */
+const grouped = computed(() => groups.value.some((group) => !group.untitled))
 const filtered = computed(() => Object.values(props.filter).some((value) => value !== undefined))
 
 const trackList = ref<InstanceType<typeof TrackGroupList> | null>(null)
@@ -101,7 +125,7 @@ const listElement = computed(() => {
  * part of it is loaded and its groups are not known yet.
  */
 const jumpAvailable = computed(() => {
-    if (view.value !== 'grouped') {
+    if (view.value !== 'grouped' || !grouped.value) {
         return false
     }
 
@@ -117,7 +141,7 @@ const jump = useGroupJump({
     loadGroups: trackGroups.load,
     jumpTo: list.jumpTo,
 })
-const overviewGroups = computed(() => trackOverviewGroups(trackGroups.groups.value))
+const overviewGroups = computed(() => toOverviewGroups(trackGroups.groups.value, unknown.value))
 const listState = computed(() => (jump.open.value ? 'zoomed-out' : undefined))
 
 watch(

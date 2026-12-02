@@ -8,7 +8,6 @@ import type { PageLike } from '@/api/paging'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { contentAreaId } from '@/router/scroll'
-import { artistTileGrouping, type TileGrouping } from '@/library/tileGrouping'
 import type { Tile } from '../TileList.vue'
 
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
@@ -16,11 +15,25 @@ vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.
 const { default: TileCollection } = await import('../TileCollection.vue')
 const { default: TileGroupList } = await import('../TileGroupList.vue')
 
-/** 26 artists per letter A to Z, then 26 starting with a digit: 702 artists by name. */
+/**
+ * 26 artists per letter A to Z, then 26 whose names have no letter or digit: 702 artists by name,
+ * each with its letter group as the server gives it ("#" for the last 26).
+ */
 function artistAt(index: number): Artist {
-    const letter = index < 676 ? String.fromCharCode(65 + Math.floor(index / 26)) : '9'
-    return { id: `artist-${index}`, name: `${letter}rtist ${index}` }
+    if (index >= 676) {
+        const name = '\u2605'.repeat(1 + (index % 3))
+        return { id: `artist-${index}`, name, group: { key: '#', kind: 'Letter', letter: '#' } }
+    }
+
+    const letter = String.fromCharCode(65 + Math.floor(index / 26))
+    return {
+        id: `artist-${index}`,
+        name: `${letter}rtist ${index}`,
+        group: { key: letter, kind: 'Letter', letter },
+    }
 }
+
+const groupOf = (artist: Artist) => artist.group
 
 const total = 702
 
@@ -43,7 +56,7 @@ function toTile(artist: Artist): Tile {
 
 async function mountCollection(
     props: {
-        grouping?: TileGrouping<Artist>
+        groupOf?: (artist: Artist) => Artist['group']
         fetchGroups?: (offset: number, limit: number) => Promise<ListGroupPage | undefined>
         fetchPage?: (offset: number, limit: number) => Promise<PageLike<Artist>>
     } = {},
@@ -81,6 +94,48 @@ describe('TileCollection', () => {
         document.body.innerHTML = ''
     })
 
+    it('shows the tiles ungrouped while the entries carry no group of the server', async () => {
+        const wrapper = await mountCollection({
+            groupOf,
+            fetchPage: () =>
+                Promise.resolve({
+                    items: [
+                        { id: 'a', name: 'Alpha' },
+                        { id: 'b', name: 'Beta' },
+                    ],
+                    total: 2,
+                }),
+        })
+
+        expect(wrapper.find('[data-part="tile-groups"]').exists()).toBe(false)
+        expect(wrapper.findAll('[data-part="tile-item"]')).toHaveLength(2)
+        wrapper.unmount()
+    })
+
+    it('puts every tile under the group of the server and computes none itself', async () => {
+        const items: Artist[] = [
+            {
+                id: 'e',
+                name: '\ud83c\udfb5 Chill',
+                group: { key: 'C', kind: 'Letter', letter: 'C' },
+            },
+            { id: 'c', name: 'Celine', group: { key: 'C', kind: 'Letter', letter: 'C' } },
+            { id: 'd', name: '2 Unlimited', group: { key: '2', kind: 'Letter', letter: '2' } },
+            { id: 'x', name: '!!!', group: { key: '#', kind: 'Letter', letter: '#' } },
+        ]
+        const wrapper = await mountCollection({
+            groupOf,
+            fetchPage: () => Promise.resolve({ items, total: items.length }),
+        })
+
+        const groups = wrapper.findAll('[data-part="tile-group"]')
+        expect(groups.map((group) => group.get('h2').text())).toEqual(['C', '2', '#'])
+        expect(groups.map((group) => group.findAll('[data-part="tile-item"]').length)).toEqual([
+            2, 1, 1,
+        ])
+        wrapper.unmount()
+    })
+
     it('shows the tiles ungrouped without a grouping', async () => {
         const wrapper = await mountCollection()
 
@@ -91,7 +146,7 @@ describe('TileCollection', () => {
     })
 
     it('groups the tiles with a heading per group and the position of its first tile', async () => {
-        const wrapper = await mountCollection({ grouping: artistTileGrouping({}, false) })
+        const wrapper = await mountCollection({ groupOf })
 
         const groups = wrapper.findAll('[data-part="tile-group"]')
         expect(groups.map((group) => group.attributes('data-position'))).toEqual([
@@ -112,7 +167,7 @@ describe('TileCollection', () => {
     })
 
     it('starts at a jump target and prepends the tiles before it', async () => {
-        const wrapper = await mountCollection({ grouping: artistTileGrouping({}, false) })
+        const wrapper = await mountCollection({ groupOf })
 
         await exposed(wrapper).list.jumpTo(650)
         await flushPromises()
@@ -133,7 +188,7 @@ describe('TileCollection', () => {
     })
 
     it('keeps the tile at the top of the content area in place while tiles are prepended', async () => {
-        const wrapper = await mountCollection({ grouping: artistTileGrouping({}, false) })
+        const wrapper = await mountCollection({ groupOf })
         await exposed(wrapper).list.jumpTo(650)
         await flushPromises()
 
@@ -168,11 +223,11 @@ describe('TileCollection', () => {
 
     it('loads the groups of the whole list only when asked and again after a reload', async () => {
         const fetchGroups = vi.fn().mockResolvedValue({
-            items: [{ kind: 'Letter', letter: 'A', position: 0, count: 26 }],
+            items: [{ key: 'A', kind: 'Letter', letter: 'A', position: 0, count: 26 }],
             total: 1,
         })
         const wrapper = await mountCollection({
-            grouping: artistTileGrouping({}, false),
+            groupOf,
             fetchGroups,
         })
 
@@ -212,6 +267,7 @@ describe('quick jump of TileCollection', () => {
         const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#']
         return Promise.resolve({
             items: letters.slice(offset, offset + limit).map((letter, index) => ({
+                key: letter,
                 kind: 'Letter',
                 letter,
                 position: (offset + index) * 26,
@@ -226,7 +282,7 @@ describe('quick jump of TileCollection', () => {
     it('offers the jump in the headings and jumps to a letter that is not loaded', async () => {
         const fetchPage = vi.fn(fetchArtists)
         const wrapper = await mountCollection({
-            grouping: artistTileGrouping({}, false),
+            groupOf,
             fetchGroups: vi.fn(letterGroups),
             fetchPage,
         })
@@ -263,7 +319,7 @@ describe('quick jump of TileCollection', () => {
 
     it('keeps plain headings for one group', async () => {
         const wrapper = await mountCollection({
-            grouping: artistTileGrouping({}, false),
+            groupOf,
             fetchGroups: vi.fn(letterGroups),
             fetchPage: () => Promise.resolve({ items: [artistAt(0), artistAt(1)], total: 2 }),
         })
@@ -294,18 +350,35 @@ describe('TileGroupList', () => {
                 groups: [
                     {
                         id: 'artist:a',
-                        kind: 'artist',
-                        artist: { id: 'a', name: 'Alpha Band' },
+                        group: {
+                            key: 'artist:a',
+                            kind: 'Artist',
+                            artist: { id: 'a', name: 'Alpha Band' },
+                        },
                         position: 0,
                         items: [tile('one')],
                     },
-                    { id: 'artist:unknown', kind: 'artist', position: 1, items: [tile('two')] },
-                    { id: 'year:2001', kind: 'year', year: 2001, position: 2, items: [tile('x')] },
-                    { id: 'year:unknown', kind: 'year', position: 3, items: [tile('y')] },
                     {
-                        id: 'letter:#',
-                        kind: 'letter',
-                        letter: '#',
+                        id: 'unknown',
+                        group: { key: 'unknown', kind: 'Unknown', letter: '#' },
+                        position: 1,
+                        items: [tile('two')],
+                    },
+                    {
+                        id: 'year:2001',
+                        group: { key: 'year:2001', kind: 'Year', year: 2001 },
+                        position: 2,
+                        items: [tile('x')],
+                    },
+                    {
+                        id: 'genre:g',
+                        group: { key: 'genre:g', kind: 'Genre', genre: { id: 'g', name: 'Pop' } },
+                        position: 3,
+                        items: [tile('y')],
+                    },
+                    {
+                        id: '#',
+                        group: { key: '#', kind: 'Letter', letter: '#' },
                         position: 4,
                         items: [tile('z')],
                     },
@@ -320,18 +393,23 @@ describe('TileGroupList', () => {
             'Alpha Band',
             'Unknown artist',
             '2001',
-            'Unknown year',
+            'Pop',
             '#',
+        ])
+        expect(groups.map((group) => group.attributes('data-kind'))).toEqual([
+            'artist',
+            'unknown',
+            'year',
+            'genre',
+            'letter',
         ])
         for (const group of groups) {
             const title = group.get('[data-part="tile-group-title"]')
             expect(group.element.tagName).toBe('SECTION')
             expect(group.attributes('aria-labelledby')).toBe(title.attributes('id'))
         }
-        expect(groups[4]!.get('h2').attributes('aria-label')).toBe('Numbers and symbols')
-        expect(groups[4]!.get('[data-part="tile-list"]').attributes('aria-label')).toBe(
-            'Numbers and symbols',
-        )
+        expect(groups[4]!.get('h2').attributes('aria-label')).toBe('Symbols')
+        expect(groups[4]!.get('[data-part="tile-list"]').attributes('aria-label')).toBe('Symbols')
         expect(groups[0]!.get('h2').attributes('aria-label')).toBeUndefined()
         wrapper.unmount()
     })

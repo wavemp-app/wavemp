@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Track } from '@/api/generated/models'
-import { groupTracksAsList, groupTracksByAlbum, groupTracksByDisc } from '../grouping'
+import type { ListItemGroup, Track } from '@/api/generated/models'
+import { groupTracksAsList, groupTracksByDisc, groupTracksByListGroup } from '../grouping'
 
 const alpha = { id: 'alpha', name: 'Alpha Band' }
 const beta = { id: 'beta', name: 'Beta Singer' }
@@ -11,23 +11,28 @@ function track(id: string, values: Partial<Track> = {}): Track {
     return { id, title: id, hasAudio: true, hasVideo: false, hasCover: false, ...values }
 }
 
-describe('groupTracksByAlbum', () => {
-    it('groups consecutive tracks of an album with its details', () => {
-        const groups = groupTracksByAlbum([
-            track('one', {
-                album: first,
-                artist: alpha,
-                year: 2001,
-                genre: 'Rock',
-                hasCover: true,
-            }),
-            track('two', { album: first, artist: alpha }),
-            track('hit', { album: hits, artist: beta, year: 2005 }),
+const firstGroup: ListItemGroup = {
+    key: 'album:first',
+    kind: 'Album',
+    album: first,
+    letter: 'A',
+    hasCover: true,
+}
+const hitsGroup: ListItemGroup = { key: 'album:hits', kind: 'Album', album: hits, letter: '#' }
+const betaGroup: ListItemGroup = { key: 'artist:beta', kind: 'Artist', artist: beta, letter: 'B' }
+
+describe('groupTracksByListGroup', () => {
+    it('puts consecutive tracks of one group of the server under one heading', () => {
+        const groups = groupTracksByListGroup([
+            track('one', { album: first, group: firstGroup, year: 2001, genre: 'Rock' }),
+            track('two', { album: first, group: firstGroup }),
+            track('hit', { album: hits, group: hitsGroup, year: 2005 }),
         ])
 
         expect(groups).toHaveLength(2)
         expect(groups[0]).toMatchObject({
             id: 'album:first',
+            kind: 'album',
             albumId: 'first',
             title: 'First Album',
             artist: alpha,
@@ -45,74 +50,84 @@ describe('groupTracksByAlbum', () => {
         })
     })
 
-    it('groups tracks without album by their artist and uses the cover of a track', () => {
-        const groups = groupTracksByAlbum([
-            track('clip', { artist: beta, hasVideo: true }),
-            track('song', { artist: beta, hasCover: true }),
-            track('loose'),
+    it('shows an artist group with the artist and the cover of one of its tracks', () => {
+        const groups = groupTracksByListGroup([
+            track('clip', { artist: beta, group: betaGroup, hasVideo: true }),
+            track('song', { artist: beta, group: betaGroup, hasCover: true }),
         ])
 
-        expect(groups.map((group) => group.id)).toEqual(['artist:beta', 'unknown'])
+        expect(groups).toHaveLength(1)
         expect(groups[0]).toMatchObject({
+            id: 'artist:beta',
+            kind: 'artist',
             title: null,
             artist: beta,
             cover: { kind: 'track', id: 'song', available: true },
         })
-        expect(groups[1]?.cover).toBeNull()
     })
 
-    it('treats an album without id as no album', () => {
-        const groups = groupTracksByAlbum([track('clip', { artist: beta, album: {} })])
+    it('takes letter, genre and year of their groups as the server gives them', () => {
+        const letter = (key: string): ListItemGroup => ({ key, kind: 'Letter', letter: key })
+        const groups = groupTracksByListGroup([
+            track('\ud83c\udfb5 Chillout', { group: letter('C') }),
+            track('Celine', { group: letter('C') }),
+            track('!!!', { group: letter('#') }),
+            track('rock', {
+                group: { key: 'genre:1', kind: 'Genre', genre: { id: '1', name: 'Rock' } },
+            }),
+            track('old', { group: { key: 'year:1999', kind: 'Year', year: 1999 } }),
+        ])
 
-        expect(groups[0]).toMatchObject({ id: 'artist:beta', title: null, artist: beta })
+        expect(groups.map((group) => [group.id, group.kind, group.tracks.length])).toEqual([
+            ['C', 'letter', 2],
+            ['#', 'letter', 1],
+            ['genre:1', 'genre', 1],
+            ['year:1999', 'year', 1],
+        ])
+        expect(groups.map((group) => group.letter)).toEqual(['C', '#', undefined, undefined])
+        expect(groups[2]).toMatchObject({ genreName: 'Rock', cover: null, genre: null })
+        expect(groups[3]).toMatchObject({ year: 1999, cover: null })
     })
 
-    it('keeps the ids unique when an album appears twice', () => {
-        const groups = groupTracksByAlbum([
-            track('one', { album: first }),
-            track('hit', { album: hits }),
-            track('two', { album: first }),
-        ])
+    it('tells what an unknown group misses after the sort order', () => {
+        const unknown: ListItemGroup = { key: 'unknown', kind: 'Unknown', letter: '#' }
 
-        expect(groups.map((group) => group.id)).toEqual([
-            'album:first',
-            'album:hits',
-            'album:first:1',
-        ])
+        expect(groupTracksByListGroup([track('loose', { group: unknown })])[0]).toMatchObject({
+            kind: 'unknown',
+            unknown: 'album',
+        })
+        expect(
+            groupTracksByListGroup([track('loose', { group: unknown })], 0, 'genre')[0]?.unknown,
+        ).toBe('genre')
     })
 
-    it('takes year and genre from the first track that has them', () => {
-        const groups = groupTracksByAlbum([
-            track('one', { album: first }),
-            track('two', { album: first, year: 2003, genre: 'Pop' }),
-        ])
+    it('shows a plain list while the tracks have no groups (a sort order without groups)', () => {
+        const groups = groupTracksByListGroup([track('one', { album: first }), track('two')], 7)
 
-        expect(groups[0]).toMatchObject({ year: 2003, genre: 'Pop' })
+        expect(groups).toHaveLength(1)
+        expect(groups[0]).toMatchObject({ id: 'list', untitled: true, position: 7 })
     })
 
     it('gives every group the position of its first track in the whole list', () => {
         const tracks = [
-            track('one', { album: first }),
-            track('two', { album: first }),
-            track('hit', { album: hits }),
-            track('loose'),
+            track('one', { group: firstGroup }),
+            track('two', { group: firstGroup }),
+            track('hit', { group: hitsGroup }),
         ]
 
-        expect(groupTracksByAlbum(tracks).map((group) => group.position)).toEqual([0, 2, 3])
-        expect(groupTracksByAlbum(tracks, 4200).map((group) => group.position)).toEqual([
-            4200, 4202, 4203,
+        expect(groupTracksByListGroup(tracks).map((group) => group.position)).toEqual([0, 2])
+        expect(groupTracksByListGroup(tracks, 4200).map((group) => group.position)).toEqual([
+            4200, 4202,
         ])
     })
 
-    it('starts a group cut at the start of a window at its first loaded track', () => {
-        const window = [track('two', { album: first }), track('hit', { album: hits })]
-
-        const groups = groupTracksByAlbum(window, 51)
-
-        expect(groups.map((group) => [group.id, group.position])).toEqual([
-            ['album:first', 51],
-            ['album:hits', 52],
+    it('computes no group of its own: the keys of the server decide', () => {
+        const groups = groupTracksByListGroup([
+            track('one', { album: first, group: betaGroup }),
+            track('two', { album: hits, group: betaGroup }),
         ])
+
+        expect(groups.map((group) => group.id)).toEqual(['artist:beta'])
     })
 })
 
@@ -213,10 +228,10 @@ describe('groupTracksAsList', () => {
         expect(groupTracksAsList([])).toEqual([])
     })
 
-    it('is never untitled when grouped by album or disc', () => {
-        const tracks = [track('one', { album: first, artist: alpha })]
+    it('is never untitled when grouped by the server or by disc', () => {
+        const tracks = [track('one', { album: first, artist: alpha, group: firstGroup })]
 
-        expect(groupTracksByAlbum(tracks)[0]?.untitled).toBeUndefined()
+        expect(groupTracksByListGroup(tracks)[0]?.untitled).toBeUndefined()
         expect(groupTracksByDisc(tracks, 'First Album')[0]?.untitled).toBeUndefined()
     })
 })

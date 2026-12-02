@@ -25,7 +25,7 @@ export interface TracksRequestBuilder extends BaseRequestBuilder<TracksRequestBu
      */
      byId(id: Guid) : TracksItemRequestBuilder;
     /**
-     * Lists the tracks, sorted and optionally searched and filtered.
+     * Lists the tracks, sorted and optionally searched and filtered. In the sort orders with groups (see ListTrackGroups) every track carries its group; the tracks of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<TrackPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -33,14 +33,14 @@ export interface TracksRequestBuilder extends BaseRequestBuilder<TracksRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<TracksRequestBuilderGetQueryParameters> | undefined) : Promise<TrackPage | undefined>;
     /**
-     * Lists the tracks, sorted and optionally searched and filtered.
+     * Lists the tracks, sorted and optionally searched and filtered. In the sort orders with groups (see ListTrackGroups) every track carries its group; the tracks of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<TracksRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the tracks, sorted and optionally searched and filtered.
+ * Lists the tracks, sorted and optionally searched and filtered. In the sort orders with groups (see ListTrackGroups) every track carries its group; the tracks of a group are always consecutive.
  */
 export interface TracksRequestBuilderGetQueryParameters {
     /**

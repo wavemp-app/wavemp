@@ -171,7 +171,7 @@ import { setLocale } from '@/i18n'
 import { languageName, supportedLocales } from '@/i18n/locales'
 import type { ArtistEntry } from '@/library/artists'
 import { coverPriorityKey, coverRuleOptions, coverRuleToken } from '@/library/coverRules'
-import { groupTracksByAlbum } from '@/library/grouping'
+import { groupTracksByListGroup } from '@/library/grouping'
 import { sortItemId, sortLabelKey, sortOptions } from '@/library/sorting'
 import { libraryTree, mainNavigation, type NavigationTreeNode } from '@/navigation/libraryTree'
 import {
@@ -290,7 +290,7 @@ const treeCollapsed = ref<string[]>([])
 
 // List, library and sliders and fields
 const selectedTrack = ref<string | undefined>('sample-track-2')
-const sampleGroups = computed(() => groupTracksByAlbum(sampleTracks(t)))
+const sampleGroups = computed(() => groupTracksByListGroup(sampleTracks(t)))
 const sampleQueue = computed(() =>
     sampleTracks(t)
         .filter((track) => track.hasAudio)

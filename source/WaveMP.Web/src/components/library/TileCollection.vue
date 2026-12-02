@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ListGroupPage } from '@/api/generated/models'
+import type { ListGroupPage, ListItemGroup } from '@/api/generated/models'
 import BaseButton from '@/components/base/BaseButton.vue'
 import GroupOverview from './GroupOverview.vue'
 import LibraryEmpty from './LibraryEmpty.vue'
@@ -13,16 +13,17 @@ import type { PageLike } from '@/api/paging'
 import { useGroupJump } from '@/composables/useGroupJump'
 import { useListGroups } from '@/composables/useListGroups'
 import { usePagedList, type PagedListStatus } from '@/composables/usePagedList'
-import { tileOverviewGroups } from '@/library/groupOverview'
-import { groupTiles, type TileGrouping } from '@/library/tileGrouping'
+import { overviewGroups as toOverviewGroups, type OverviewUnit } from '@/library/groupOverview'
+import { groupRuns, type UnknownGroupKind } from '@/library/listGroups'
 
 /**
  * Albums, artists, genres or years as tiles, loaded page by page. The list loads again whenever
- * the reload key changes (e.g. the search text or the sort order). With a grouping (albums by album
- * artist, letter or year, artists by letter) the tiles stand in groups with headings; the groups of
- * the whole list come from fetchGroups when they are needed, and the list can start at any group:
- * a click on a heading, Ctrl+Minus, Escape or pinching the tiles opens their overview, which jumps
- * to any group without loading the list up to it.
+ * the reload key changes (e.g. the search text or the sort order). Where the server groups the
+ * list in its sort order (albums by album artist, letter or year, artists and genres by letter),
+ * every entry carries its group and the tiles stand under the headings of these groups; the
+ * groups of the whole list come from fetchGroups when they are needed, and the list can start at
+ * any group: a click on a heading, Ctrl+Minus, Escape or pinching the tiles opens their overview,
+ * which jumps to any group without loading the list up to it.
  */
 const props = withDefaults(
     defineProps<{
@@ -34,8 +35,12 @@ const props = withDefaults(
         reloadKey?: string
         search?: string
         filtered?: boolean
-        /** The group of each entry in the current sort order; none shows the tiles ungrouped. */
-        grouping?: TileGrouping<T>
+        /** The group of an entry from the server; the tiles stand ungrouped while it has none. */
+        groupOf?: (item: T) => ListItemGroup | null | undefined
+        /** What an "unknown" group misses in the current sort order: the album artist or year. */
+        unknown?: UnknownGroupKind
+        /** What the entries are, for the numbers of the overview; by default after the tiles. */
+        unit?: OverviewUnit
         /** The groups of the whole list with the same query (the group endpoint of the list). */
         fetchGroups?: (offset: number, limit: number) => Promise<ListGroupPage | undefined>
     }>(),
@@ -43,7 +48,9 @@ const props = withDefaults(
         reloadKey: '',
         search: '',
         filtered: false,
-        grouping: undefined,
+        groupOf: undefined,
+        unknown: 'artist',
+        unit: undefined,
         fetchGroups: undefined,
     },
 )
@@ -59,16 +66,16 @@ const groups = useListGroups((offset, limit) =>
 )
 const tiles = computed(() => list.items.value.map((item) => props.toTile(item)))
 const tileGroups = computed(() => {
-    const grouping = props.grouping
-    if (!grouping) {
+    const groupOf = props.groupOf
+    if (!groupOf) {
         return undefined
     }
 
     // The tiles are made once per entry; the groups take the tile with its entry.
     const entries = list.items.value.map((item, index) => ({ item, tile: tiles.value[index] }))
-    return groupTiles(entries, (entry) => grouping(entry.item), list.start.value).map((group) => ({
-        ...group,
-        items: group.items.flatMap((entry) => (entry.tile ? [entry.tile] : [])),
+    return groupRuns(entries, (entry) => groupOf(entry.item), list.start.value)?.map((run) => ({
+        ...run,
+        items: run.items.flatMap((entry) => (entry.tile ? [entry.tile] : [])),
     }))
 })
 
@@ -98,14 +105,9 @@ const jump = useGroupJump({
     loadGroups: groups.load,
     jumpTo: list.jumpTo,
 })
-/** Albums or artists; unknown groups miss the album artist (sorted by artist) or the year. */
-const unit = computed(() => (tiles.value[0]?.kind === 'artist' ? 'artists' : 'albums'))
-const overviewGroups = computed(() =>
-    tileOverviewGroups(
-        groups.groups.value,
-        tileGroups.value?.[0]?.kind === 'year' ? 'year' : 'artist',
-    ),
-)
+const overviewGroups = computed(() => toOverviewGroups(groups.groups.value, props.unknown))
+const units: Partial<Record<string, OverviewUnit>> = { artist: 'artists', genre: 'genres' }
+const unit = computed(() => props.unit ?? units[tiles.value[0]?.kind ?? ''] ?? 'albums')
 const groupsState = computed(() => (jump.open.value ? 'zoomed-out' : undefined))
 
 watch(
@@ -143,6 +145,7 @@ defineExpose({ list, groups, jump })
             v-if="tileGroups"
             ref="tileGroupList"
             :groups="tileGroups"
+            :unknown="unknown"
             :label="label"
             :state="groupsState"
             :group-jump="jumpAvailable"

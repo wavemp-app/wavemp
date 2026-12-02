@@ -25,7 +25,7 @@ export interface AlbumsRequestBuilder extends BaseRequestBuilder<AlbumsRequestBu
      */
      byId(id: Guid) : AlbumsItemRequestBuilder;
     /**
-     * Lists the albums, sorted and optionally searched and filtered.
+     * Lists the albums, sorted and optionally searched and filtered. In the sort orders with groups (see ListAlbumGroups) every album carries its group; the albums of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<AlbumPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -33,14 +33,14 @@ export interface AlbumsRequestBuilder extends BaseRequestBuilder<AlbumsRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<AlbumsRequestBuilderGetQueryParameters> | undefined) : Promise<AlbumPage | undefined>;
     /**
-     * Lists the albums, sorted and optionally searched and filtered.
+     * Lists the albums, sorted and optionally searched and filtered. In the sort orders with groups (see ListAlbumGroups) every album carries its group; the albums of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<AlbumsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the albums, sorted and optionally searched and filtered.
+ * Lists the albums, sorted and optionally searched and filtered. In the sort orders with groups (see ListAlbumGroups) every album carries its group; the albums of a group are always consecutive.
  */
 export interface AlbumsRequestBuilderGetQueryParameters {
     /**

@@ -17,7 +17,7 @@ import PlaylistDeleteDialog from '@/components/playlists/PlaylistDeleteDialog.vu
 import PlaylistEditDialog from '@/components/playlists/PlaylistEditDialog.vue'
 import SmartPlaylistConvertDialog from '@/components/playlists/SmartPlaylistConvertDialog.vue'
 import { listAlbumTracks, listTracks } from '@/library/api'
-import { groupTracksByAlbum, groupTracksByDisc } from '@/library/grouping'
+import { groupTracksByDisc } from '@/library/grouping'
 import { registerDefaultMenuActions } from '@/menus/actions'
 import { resolveMenu, runMenuAction, type ResolvedMenuEntry } from '@/menus/registry'
 import type { MenuServices, MenuTarget, TrackSource } from '@/menus/targets'
@@ -99,10 +99,8 @@ async function tracksOf(source: TrackSource): Promise<Track[]> {
     }
 
     if (source.kind === 'artist') {
-        const tracks = await fetchAllPages((offset, limit) =>
-            listTracks({ offset, limit, artistId: source.id }),
-        )
-        return groupTracksByAlbum(tracks).flatMap((group) => group.tracks)
+        // In the order of the server: by album artist and album.
+        return fetchAllPages((offset, limit) => listTracks({ offset, limit, artistId: source.id }))
     }
 
     if (source.kind === 'smart-playlist') {

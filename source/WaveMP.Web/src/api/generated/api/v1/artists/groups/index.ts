@@ -11,7 +11,7 @@ import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory
  */
 export interface GroupsRequestBuilder extends BaseRequestBuilder<GroupsRequestBuilder> {
     /**
-     * Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name, runs of the same index letter of the name (kind Letter). FirstSeenAt and Relevance have no groups (an empty page). The position of a group is the offset of ListArtists at which it starts. Offset and limit page the groups.
+     * Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name, the artists of one letter of the name (kind Letter, "#" last). FirstSeenAt and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListArtists at which it starts. Offset and limit page the groups.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ListGroupPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -19,14 +19,14 @@ export interface GroupsRequestBuilder extends BaseRequestBuilder<GroupsRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<GroupsRequestBuilderGetQueryParameters> | undefined) : Promise<ListGroupPage | undefined>;
     /**
-     * Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name, runs of the same index letter of the name (kind Letter). FirstSeenAt and Relevance have no groups (an empty page). The position of a group is the offset of ListArtists at which it starts. Offset and limit page the groups.
+     * Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name, the artists of one letter of the name (kind Letter, "#" last). FirstSeenAt and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListArtists at which it starts. Offset and limit page the groups.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<GroupsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name, runs of the same index letter of the name (kind Letter). FirstSeenAt and Relevance have no groups (an empty page). The position of a group is the offset of ListArtists at which it starts. Offset and limit page the groups.
+ * Lists the groups of the artist list (ListArtists) with the same sort order, search and filters: sorted by Name, the artists of one letter of the name (kind Letter, "#" last). FirstSeenAt and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListArtists at which it starts. Offset and limit page the groups.
  */
 export interface GroupsRequestBuilderGetQueryParameters {
     /**

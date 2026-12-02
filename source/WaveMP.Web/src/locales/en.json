@@ -64,7 +64,8 @@
     "unknownArtist": "Unknown artist",
     "variousArtists": "Various artists",
     "unknownYear": "Unknown year",
-    "otherLetter": "Numbers and symbols",
+    "unknownGenre": "Unknown genre",
+    "otherLetter": "Symbols",
     "songCount": "Songs: {count}",
     "albumCount": "Albums: {count}",
     "disc": "Disc {number}",
@@ -88,7 +89,8 @@
       "label": "Groups",
       "letters": "Initial letters",
       "loadError": "The groups could not be loaded.",
-      "artistCount": "Artists: {count}"
+      "artistCount": "Artists: {count}",
+      "genreCount": "Genres: {count}"
     }
   },
   "list": {

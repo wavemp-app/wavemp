@@ -5,7 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Track } from '@/api/generated/models'
 import { createWaveMpI18n } from '@/i18n'
-import { groupTracksAsList, groupTracksByAlbum, groupTracksByDisc } from '@/library/grouping'
+import { groupTracksAsList, groupTracksByDisc, groupTracksByListGroup } from '@/library/grouping'
 import { createRoutes } from '@/router/routes'
 import { getPlayback } from '@/player/api'
 import { playerDependencies, usePlayerStore } from '@/stores/player'
@@ -39,6 +39,27 @@ const TrackGroupListWithMenu = defineComponent({
         return () => [h(TrackGroupList as never, attrs), h(ContextMenuHost)]
     },
 })
+
+/**
+ * The tracks under the album groups the server gives them in the default order (songs without
+ * album under their artist).
+ */
+function groupsOfTheServer(items: readonly Track[]) {
+    return groupTracksByListGroup(
+        items.map((track) => ({
+            ...track,
+            group: track.album?.id
+                ? { key: `album:${track.album.id}`, kind: 'Album' as const, album: track.album }
+                : track.artist?.id
+                  ? {
+                        key: `artist:${track.artist.id}`,
+                        kind: 'Artist' as const,
+                        artist: track.artist,
+                    }
+                  : { key: 'unknown', kind: 'Unknown' as const },
+        })),
+    )
+}
 
 /** Ids of the entries of the open menu, disabled ones marked with a minus. */
 function menuEntries(): string[] {
@@ -134,7 +155,7 @@ describe('TrackGroupList', () => {
 
     it('plays the list from a row on double click and on Enter and marks the playing row', async () => {
         const { wrapper } = await mountWith(TrackGroupList, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
         const player = usePlayerStore()
@@ -156,7 +177,7 @@ describe('TrackGroupList', () => {
 
     it('puts a track next or at the end of the queue from its menu', async () => {
         const { wrapper } = await mountWith(TrackGroupListWithMenu, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
         const player = usePlayerStore()
@@ -184,7 +205,7 @@ describe('TrackGroupList', () => {
 
     it('shows the tracks grouped by album with links to album, artist, genre and year', async () => {
         const { wrapper } = await mountWith(TrackGroupList, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
 
@@ -210,7 +231,7 @@ describe('TrackGroupList', () => {
 
     it('shows number, title, length, artist and the video badges', async () => {
         const { wrapper } = await mountWith(TrackGroupList, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
 
@@ -258,7 +279,7 @@ describe('TrackGroupList', () => {
             { ...tracks[0]!, id: 'three', album: hits, artist: null },
         ]
 
-        for (const groups of [groupTracksByAlbum(songs), groupTracksByDisc(songs, 'Hits', hits)]) {
+        for (const groups of [groupsOfTheServer(songs), groupTracksByDisc(songs, 'Hits', hits)]) {
             const { wrapper } = await mountWith(TrackGroupList, { groups, label: 'Hits' })
             const subtitles = wrapper.findAll('[data-column="title"] > [data-part="list-subtitle"]')
             expect(subtitles.map((subtitle) => subtitle.text())).toEqual([
@@ -279,10 +300,7 @@ describe('TrackGroupList', () => {
         const guest = { ...tracks[1]!, id: 'guest', artist: { id: 'beta', name: 'Beta Singer' } }
         const songs = [tracks[0]!, guest]
 
-        for (const groups of [
-            groupTracksByAlbum(songs),
-            groupTracksByDisc(songs, 'First', album),
-        ]) {
+        for (const groups of [groupsOfTheServer(songs), groupTracksByDisc(songs, 'First', album)]) {
             const { wrapper } = await mountWith(TrackGroupList, { groups, label: 'First Album' })
             const subtitles = wrapper.findAll('[data-part="list-subtitle"]')
             expect(subtitles.map((subtitle) => subtitle.text())).toEqual([
@@ -310,7 +328,7 @@ describe('TrackGroupList', () => {
 
     it('keeps no column for the video badge in lists without a video', async () => {
         const { wrapper } = await mountWith(TrackGroupList, {
-            groups: groupTracksByAlbum(tracks.slice(0, 1)),
+            groups: groupsOfTheServer(tracks.slice(0, 1)),
             label: 'Songs',
             state: 'placeholder',
         })
@@ -322,7 +340,7 @@ describe('TrackGroupList', () => {
 
     it('opens the menu of a track with a right click and leads to its details', async () => {
         const { wrapper, router } = await mountWith(TrackGroupListWithMenu, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
 
@@ -366,7 +384,7 @@ describe('TrackGroupList', () => {
             },
         })
         const { wrapper, router } = await mountWith(TrackGroupListWithMenu, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
 
@@ -401,7 +419,7 @@ describe('TrackGroupList', () => {
 
     it('opens the menu with the keyboard and greys out what the track lacks', async () => {
         const { wrapper } = await mountWith(TrackGroupListWithMenu, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
 
@@ -430,7 +448,7 @@ describe('TrackGroupList', () => {
 
     it('applies the menu to all rows chosen with Ctrl and Shift', async () => {
         const { wrapper } = await mountWith(TrackGroupListWithMenu, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
         })
         const player = usePlayerStore()
@@ -476,7 +494,7 @@ describe('TrackGroupList', () => {
 
     it('leaves out the details of the groups on request', async () => {
         const { wrapper } = await mountWith(TrackGroupList, {
-            groups: groupTracksByAlbum(tracks),
+            groups: groupsOfTheServer(tracks),
             label: 'Songs',
             showGroupInfo: false,
         })

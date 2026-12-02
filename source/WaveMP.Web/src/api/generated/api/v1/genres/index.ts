@@ -4,14 +4,20 @@
 // @ts-ignore
 import { createGenrePageFromDiscriminatorValue, createProblemDetailsFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, type GenrePage, type GenreSort, type ProblemDetails, type SortDirection, type ValidationProblem } from '../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { GroupsRequestBuilderRequestsMetadata, type GroupsRequestBuilder } from './groups/index.js';
+// @ts-ignore
+import { type BaseRequestBuilder, type Guid, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/genres
  */
 export interface GenresRequestBuilder extends BaseRequestBuilder<GenresRequestBuilder> {
     /**
-     * Lists the genres of the tracks with the number of their tracks and albums. Genres that differ only in case are one genre; use its name as genre filter of the track and album lists.
+     * The groups property
+     */
+    get groups(): GroupsRequestBuilder;
+    /**
+     * Lists the genres of the tracks with the number of their tracks and albums. Genres that differ only in case are one genre; use its name as genre filter of the track and album lists. Sorted by Name, every genre carries its group (see ListGenreGroups); the genres of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<GenrePage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -19,14 +25,14 @@ export interface GenresRequestBuilder extends BaseRequestBuilder<GenresRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<GenresRequestBuilderGetQueryParameters> | undefined) : Promise<GenrePage | undefined>;
     /**
-     * Lists the genres of the tracks with the number of their tracks and albums. Genres that differ only in case are one genre; use its name as genre filter of the track and album lists.
+     * Lists the genres of the tracks with the number of their tracks and albums. Genres that differ only in case are one genre; use its name as genre filter of the track and album lists. Sorted by Name, every genre carries its group (see ListGenreGroups); the genres of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<GenresRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the genres of the tracks with the number of their tracks and albums. Genres that differ only in case are one genre; use its name as genre filter of the track and album lists.
+ * Lists the genres of the tracks with the number of their tracks and albums. Genres that differ only in case are one genre; use its name as genre filter of the track and album lists. Sorted by Name, every genre carries its group (see ListGenreGroups); the genres of a group are always consecutive.
  */
 export interface GenresRequestBuilderGetQueryParameters {
     /**
@@ -62,6 +68,14 @@ export interface GenresRequestBuilderGetQueryParameters {
  * Uri template for the request builder.
  */
 export const GenresRequestBuilderUriTemplate = "{+baseurl}/api/v1/genres{?direction*,limit*,myMusic*,offset*,q*,sort*,sourceId*}";
+/**
+ * Metadata for all the navigation properties in the request builder.
+ */
+export const GenresRequestBuilderNavigationMetadata: Record<Exclude<keyof GenresRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    groups: {
+        requestsMetadata: GroupsRequestBuilderRequestsMetadata,
+    },
+};
 /**
  * Metadata for all the requests in the request builder.
  */

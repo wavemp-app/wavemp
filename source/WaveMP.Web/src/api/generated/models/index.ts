@@ -55,6 +55,10 @@ export interface Album extends AdditionalDataHolder, Parsable {
      */
     genre?: string | null;
     /**
+     * The group property
+     */
+    group?: ListItemGroup | null;
+    /**
      * Whether the album or one of its tracks has a cover (GetAlbumCover).
      */
     hasCover?: boolean | null;
@@ -209,6 +213,10 @@ export interface Artist extends AdditionalDataHolder, Parsable {
      * When the artist was found for the first time.
      */
     firstSeenAt?: Date | null;
+    /**
+     * The group property
+     */
+    group?: ListItemGroup | null;
     /**
      * The id property
      */
@@ -1367,6 +1375,15 @@ export function createGenrePageFromDiscriminatorValue(parseNode: ParseNode | und
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {GenreReference}
+ */
+// @ts-ignore
+export function createGenreReferenceFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoGenreReference;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {HardwareAcceleration}
  */
 // @ts-ignore
@@ -1579,6 +1596,15 @@ export function createListGroupFromDiscriminatorValue(parseNode: ParseNode | und
 // @ts-ignore
 export function createListGroupPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoListGroupPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ListItemGroup}
+ */
+// @ts-ignore
+export function createListItemGroupFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoListItemGroup;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3389,6 +3415,7 @@ export function deserializeIntoAlbum(album: Partial<Album> | undefined = {}) : R
         "durationMilliseconds": n => { album.durationMilliseconds = n.getNumberValue(); },
         "firstSeenAt": n => { album.firstSeenAt = n.getDateValue(); },
         "genre": n => { album.genre = n.getStringValue(); },
+        "group": n => { album.group = n.getObjectValue<ListItemGroup>(createListItemGroupFromDiscriminatorValue); },
         "hasCover": n => { album.hasCover = n.getBooleanValue(); },
         "id": n => { album.id = n.getGuidValue(); },
         "isCompilation": n => { album.isCompilation = n.getBooleanValue(); },
@@ -3497,6 +3524,7 @@ export function deserializeIntoArtist(artist: Partial<Artist> | undefined = {}) 
     return {
         "albumCount": n => { artist.albumCount = n.getNumberValue(); },
         "firstSeenAt": n => { artist.firstSeenAt = n.getDateValue(); },
+        "group": n => { artist.group = n.getObjectValue<ListItemGroup>(createListItemGroupFromDiscriminatorValue); },
         "id": n => { artist.id = n.getGuidValue(); },
         "isFavorite": n => { artist.isFavorite = n.getBooleanValue(); },
         "name": n => { artist.name = n.getStringValue(); },
@@ -4214,6 +4242,7 @@ export function deserializeIntoFileSongSegment(fileSongSegment: Partial<FileSong
 export function deserializeIntoGenre(genre: Partial<Genre> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "albumCount": n => { genre.albumCount = n.getNumberValue(); },
+        "group": n => { genre.group = n.getObjectValue<ListItemGroup>(createListItemGroupFromDiscriminatorValue); },
         "id": n => { genre.id = n.getGuidValue(); },
         "name": n => { genre.name = n.getStringValue(); },
         "trackCount": n => { genre.trackCount = n.getNumberValue(); },
@@ -4231,6 +4260,18 @@ export function deserializeIntoGenrePage(genrePage: Partial<GenrePage> | undefin
         "limit": n => { genrePage.limit = n.getNumberValue(); },
         "offset": n => { genrePage.offset = n.getNumberValue(); },
         "total": n => { genrePage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param GenreReference The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoGenreReference(genreReference: Partial<GenreReference> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "id": n => { genreReference.id = n.getGuidValue(); },
+        "name": n => { genreReference.name = n.getStringValue(); },
     }
 }
 /**
@@ -4590,7 +4631,9 @@ export function deserializeIntoListGroup(listGroup: Partial<ListGroup> | undefin
         "album": n => { listGroup.album = n.getObjectValue<AlbumReference>(createAlbumReferenceFromDiscriminatorValue); },
         "artist": n => { listGroup.artist = n.getObjectValue<ArtistReference>(createArtistReferenceFromDiscriminatorValue); },
         "count": n => { listGroup.count = n.getNumberValue(); },
+        "genre": n => { listGroup.genre = n.getObjectValue<GenreReference>(createGenreReferenceFromDiscriminatorValue); },
         "hasCover": n => { listGroup.hasCover = n.getBooleanValue(); },
+        "key": n => { listGroup.key = n.getStringValue(); },
         "kind": n => { listGroup.kind = n.getEnumValue<ListGroupKind>(ListGroupKindObject); },
         "letter": n => { listGroup.letter = n.getStringValue(); },
         "position": n => { listGroup.position = n.getNumberValue(); },
@@ -4609,6 +4652,24 @@ export function deserializeIntoListGroupPage(listGroupPage: Partial<ListGroupPag
         "limit": n => { listGroupPage.limit = n.getNumberValue(); },
         "offset": n => { listGroupPage.offset = n.getNumberValue(); },
         "total": n => { listGroupPage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ListItemGroup The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoListItemGroup(listItemGroup: Partial<ListItemGroup> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "album": n => { listItemGroup.album = n.getObjectValue<AlbumReference>(createAlbumReferenceFromDiscriminatorValue); },
+        "artist": n => { listItemGroup.artist = n.getObjectValue<ArtistReference>(createArtistReferenceFromDiscriminatorValue); },
+        "genre": n => { listItemGroup.genre = n.getObjectValue<GenreReference>(createGenreReferenceFromDiscriminatorValue); },
+        "hasCover": n => { listItemGroup.hasCover = n.getBooleanValue(); },
+        "key": n => { listItemGroup.key = n.getStringValue(); },
+        "kind": n => { listItemGroup.kind = n.getEnumValue<ListGroupKind>(ListGroupKindObject); },
+        "letter": n => { listItemGroup.letter = n.getStringValue(); },
+        "year": n => { listItemGroup.year = n.getNumberValue(); },
     }
 }
 /**
@@ -4813,6 +4874,7 @@ export function deserializeIntoMediaSourcePage(mediaSourcePage: Partial<MediaSou
 export function deserializeIntoMood(mood: Partial<Mood> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "albumCount": n => { mood.albumCount = n.getNumberValue(); },
+        "group": n => { mood.group = n.getObjectValue<ListItemGroup>(createListItemGroupFromDiscriminatorValue); },
         "id": n => { mood.id = n.getGuidValue(); },
         "name": n => { mood.name = n.getStringValue(); },
         "trackCount": n => { mood.trackCount = n.getNumberValue(); },
@@ -6330,6 +6392,7 @@ export function deserializeIntoTrack(track: Partial<Track> | undefined = {}) : R
         "durationMilliseconds": n => { track.durationMilliseconds = n.getNumberValue(); },
         "firstSeenAt": n => { track.firstSeenAt = n.getDateValue(); },
         "genre": n => { track.genre = n.getStringValue(); },
+        "group": n => { track.group = n.getObjectValue<ListItemGroup>(createListItemGroupFromDiscriminatorValue); },
         "hasAudio": n => { track.hasAudio = n.getBooleanValue(); },
         "hasCover": n => { track.hasCover = n.getBooleanValue(); },
         "hasVideo": n => { track.hasVideo = n.getBooleanValue(); },
@@ -7564,6 +7627,10 @@ export interface Genre extends AdditionalDataHolder, Parsable {
      */
     albumCount?: number | null;
     /**
+     * The group property
+     */
+    group?: ListItemGroup | null;
+    /**
      * The id property
      */
     id?: Guid | null;
@@ -7596,6 +7663,19 @@ export interface GenrePage extends AdditionalDataHolder, Parsable {
      * Number of items of the whole collection.
      */
     total?: number | null;
+}
+/**
+ * A genre referred to by a group of a list.
+ */
+export interface GenreReference extends AdditionalDataHolder, Parsable {
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * Name of the genre; use it as filter genre of the lists.
+     */
+    name?: string | null;
 }
 export type GenreSort = (typeof GenreSortObject)[keyof typeof GenreSortObject];
 /**
@@ -8229,7 +8309,7 @@ export interface ListeningStatistics extends AdditionalDataHolder, Parsable {
     totals?: StatisticsTotals | null;
 }
 /**
- * A group of a list: a run of consecutive entries with the same album, artist, index letter or year, in the order of the list. Contains no display texts; clients name the group from its kind and data.
+ * A group of a list: the run of consecutive entries of one group (see ListItemGroup), in the order of the list. Every group appears once. Contains no display texts; clients name the group from its kind and data.
  */
 export interface ListGroup extends AdditionalDataHolder, Parsable {
     /**
@@ -8245,15 +8325,23 @@ export interface ListGroup extends AdditionalDataHolder, Parsable {
      */
     count?: number | null;
     /**
+     * The genre property
+     */
+    genre?: GenreReference | null;
+    /**
      * Whether the album of the group has a cover (GetAlbumCover); false for groups without album.
      */
     hasCover?: boolean | null;
     /**
-     * What the entries of a group of a list have in common: Album (tracks of one album, with album), Artist (tracks without album of one artist, or albums of one album artist, with artist), Letter (the index letter of the text the list is sorted by, with letter), Year (albums of one year, with year) or Unknown (tracks without album and artist, albums without album artist or without year). Clients show their own texts for each kind.
+     * The key of the group, the same as the key of the group of each of its entries in the list.
+     */
+    key?: string | null;
+    /**
+     * What the entries of a group of a list have in common: Album (tracks of one album, with album), Artist (tracks of one artist, or albums of one album artist, with artist), Letter (the letter of the text the list is sorted by, with letter), Year (tracks or albums of one year, with year), Genre (tracks of one genre, with genre) or Unknown (tracks without album and artist, without artist, genre or year, albums without album artist or without year). Clients show their own texts for each kind.
      */
     kind?: ListGroupKind | null;
     /**
-     * Index letter of the text the list is sorted by, taken from the first entry of the group: "A" to "Z" (the first character without accents), "#" for digits, special characters and other scripts. Null if the list is not sorted by a text or the first entry has none.
+     * The letter of the text the list is sorted by, the same for all entries of the group (see the letter of ListItemGroup); the quick jump offers these letters in the order of the groups. Null if the list is not sorted by a text.
      */
     letter?: string | null;
     /**
@@ -8261,7 +8349,7 @@ export interface ListGroup extends AdditionalDataHolder, Parsable {
      */
     position?: number | null;
     /**
-     * The year of a group of the kind Year; in the track list sorted by Year the year of the first track of the group. Null otherwise.
+     * The year of a group of the kind Year; null otherwise.
      */
     year?: number | null;
 }
@@ -8286,6 +8374,43 @@ export interface ListGroupPage extends AdditionalDataHolder, Parsable {
      * Number of items of the whole collection.
      */
     total?: number | null;
+}
+/**
+ * The group of an entry of a sorted list. The server alone sorts and groups the lists, with one normalized key: the entries of a group are always consecutive in the list, in both directions, so every group appears once. Clients show a heading where the key changes and form no groups of their own. Contains no display texts; clients name the group from its kind and data.
+ */
+export interface ListItemGroup extends AdditionalDataHolder, Parsable {
+    /**
+     * The album property
+     */
+    album?: AlbumReference | null;
+    /**
+     * The artist property
+     */
+    artist?: ArtistReference | null;
+    /**
+     * The genre property
+     */
+    genre?: GenreReference | null;
+    /**
+     * Whether the album of the group has a cover (GetAlbumCover); false for groups without album.
+     */
+    hasCover?: boolean | null;
+    /**
+     * Equal for the entries of one group and different for every other group of the list; the same key as the group of the group endpoint of the list (e.g. ListTrackGroups). For the kind Letter it is the letter itself.
+     */
+    key?: string | null;
+    /**
+     * What the entries of a group of a list have in common: Album (tracks of one album, with album), Artist (tracks of one artist, or albums of one album artist, with artist), Letter (the letter of the text the list is sorted by, with letter), Year (tracks or albums of one year, with year), Genre (tracks of one genre, with genre) or Unknown (tracks without album and artist, without artist, genre or year, albums without album artist or without year). Clients show their own texts for each kind.
+     */
+    kind?: ListGroupKind | null;
+    /**
+     * The letter of the text the list is sorted by, the same for all entries of the group: the first letter or digit of the normalized text in upper case without accents (a symbol or emoji at the start does not count, so "Chillout" behind an emoji has "C", "2Pac" has "2", "Жанна" has "Ж"), or "#" for a text without any letter or digit and for entries without the text. "#" always comes last, in both directions. Null if the list is not sorted by a text.
+     */
+    letter?: string | null;
+    /**
+     * The year of a group of the kind Year; null otherwise.
+     */
+    year?: number | null;
 }
 /**
  * The lyrics of a track.
@@ -8654,6 +8779,10 @@ export interface Mood extends AdditionalDataHolder, Parsable {
      * Albums with tracks of the mood.
      */
     albumCount?: number | null;
+    /**
+     * The group property
+     */
+    group?: ListItemGroup | null;
     /**
      * The id property
      */
@@ -10478,6 +10607,7 @@ export function serializeAlbum(writer: SerializationWriter, album: Partial<Album
     writer.writeNumberValue("durationMilliseconds", album.durationMilliseconds);
     writer.writeDateValue("firstSeenAt", album.firstSeenAt);
     writer.writeStringValue("genre", album.genre);
+    writer.writeObjectValue<ListItemGroup>("group", album.group, serializeListItemGroup);
     writer.writeBooleanValue("hasCover", album.hasCover);
     writer.writeGuidValue("id", album.id);
     writer.writeBooleanValue("isCompilation", album.isCompilation);
@@ -10594,6 +10724,7 @@ export function serializeArtist(writer: SerializationWriter, artist: Partial<Art
     if (!artist || isSerializingDerivedType) { return; }
     writer.writeNumberValue("albumCount", artist.albumCount);
     writer.writeDateValue("firstSeenAt", artist.firstSeenAt);
+    writer.writeObjectValue<ListItemGroup>("group", artist.group, serializeListItemGroup);
     writer.writeGuidValue("id", artist.id);
     writer.writeBooleanValue("isFavorite", artist.isFavorite);
     writer.writeStringValue("name", artist.name);
@@ -11365,6 +11496,7 @@ export function serializeFileSongSegment(writer: SerializationWriter, fileSongSe
 export function serializeGenre(writer: SerializationWriter, genre: Partial<Genre> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!genre || isSerializingDerivedType) { return; }
     writer.writeNumberValue("albumCount", genre.albumCount);
+    writer.writeObjectValue<ListItemGroup>("group", genre.group, serializeListItemGroup);
     writer.writeGuidValue("id", genre.id);
     writer.writeStringValue("name", genre.name);
     writer.writeNumberValue("trackCount", genre.trackCount);
@@ -11384,6 +11516,19 @@ export function serializeGenrePage(writer: SerializationWriter, genrePage: Parti
     writer.writeNumberValue("offset", genrePage.offset);
     writer.writeNumberValue("total", genrePage.total);
     writer.writeAdditionalData(genrePage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param GenreReference The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeGenreReference(writer: SerializationWriter, genreReference: Partial<GenreReference> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!genreReference || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("id", genreReference.id);
+    writer.writeStringValue("name", genreReference.name);
+    writer.writeAdditionalData(genreReference.additionalData);
 }
 /**
  * Serializes information the current object
@@ -11766,7 +11911,9 @@ export function serializeListGroup(writer: SerializationWriter, listGroup: Parti
     writer.writeObjectValue<AlbumReference>("album", listGroup.album, serializeAlbumReference);
     writer.writeObjectValue<ArtistReference>("artist", listGroup.artist, serializeArtistReference);
     writer.writeNumberValue("count", listGroup.count);
+    writer.writeObjectValue<GenreReference>("genre", listGroup.genre, serializeGenreReference);
     writer.writeBooleanValue("hasCover", listGroup.hasCover);
+    writer.writeStringValue("key", listGroup.key);
     writer.writeEnumValue<ListGroupKind>("kind", listGroup.kind);
     writer.writeStringValue("letter", listGroup.letter);
     writer.writeNumberValue("position", listGroup.position);
@@ -11787,6 +11934,25 @@ export function serializeListGroupPage(writer: SerializationWriter, listGroupPag
     writer.writeNumberValue("offset", listGroupPage.offset);
     writer.writeNumberValue("total", listGroupPage.total);
     writer.writeAdditionalData(listGroupPage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ListItemGroup The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeListItemGroup(writer: SerializationWriter, listItemGroup: Partial<ListItemGroup> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!listItemGroup || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<AlbumReference>("album", listItemGroup.album, serializeAlbumReference);
+    writer.writeObjectValue<ArtistReference>("artist", listItemGroup.artist, serializeArtistReference);
+    writer.writeObjectValue<GenreReference>("genre", listItemGroup.genre, serializeGenreReference);
+    writer.writeBooleanValue("hasCover", listItemGroup.hasCover);
+    writer.writeStringValue("key", listItemGroup.key);
+    writer.writeEnumValue<ListGroupKind>("kind", listItemGroup.kind);
+    writer.writeStringValue("letter", listItemGroup.letter);
+    writer.writeNumberValue("year", listItemGroup.year);
+    writer.writeAdditionalData(listItemGroup.additionalData);
 }
 /**
  * Serializes information the current object
@@ -12003,6 +12169,7 @@ export function serializeMediaSourcePage(writer: SerializationWriter, mediaSourc
 export function serializeMood(writer: SerializationWriter, mood: Partial<Mood> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!mood || isSerializingDerivedType) { return; }
     writer.writeNumberValue("albumCount", mood.albumCount);
+    writer.writeObjectValue<ListItemGroup>("group", mood.group, serializeListItemGroup);
     writer.writeGuidValue("id", mood.id);
     writer.writeStringValue("name", mood.name);
     writer.writeNumberValue("trackCount", mood.trackCount);
@@ -13626,6 +13793,7 @@ export function serializeTrack(writer: SerializationWriter, track: Partial<Track
     writer.writeNumberValue("durationMilliseconds", track.durationMilliseconds);
     writer.writeDateValue("firstSeenAt", track.firstSeenAt);
     writer.writeStringValue("genre", track.genre);
+    writer.writeObjectValue<ListItemGroup>("group", track.group, serializeListItemGroup);
     writer.writeBooleanValue("hasAudio", track.hasAudio);
     writer.writeBooleanValue("hasCover", track.hasCover);
     writer.writeBooleanValue("hasVideo", track.hasVideo);
@@ -15401,6 +15569,10 @@ export interface Track extends AdditionalDataHolder, Parsable {
      * The genre property
      */
     genre?: string | null;
+    /**
+     * The group property
+     */
+    group?: ListItemGroup | null;
     /**
      * Whether the track can be played as audio.
      */
@@ -17315,7 +17487,7 @@ export const LibraryIssueTypeObject = {
     PossibleMultipleArtists: "PossibleMultipleArtists",
 } as const;
 /**
- * What the entries of a group of a list have in common: Album (tracks of one album, with album), Artist (tracks without album of one artist, or albums of one album artist, with artist), Letter (the index letter of the text the list is sorted by, with letter), Year (albums of one year, with year) or Unknown (tracks without album and artist, albums without album artist or without year). Clients show their own texts for each kind.
+ * What the entries of a group of a list have in common: Album (tracks of one album, with album), Artist (tracks of one artist, or albums of one album artist, with artist), Letter (the letter of the text the list is sorted by, with letter), Year (tracks or albums of one year, with year), Genre (tracks of one genre, with genre) or Unknown (tracks without album and artist, without artist, genre or year, albums without album artist or without year). Clients show their own texts for each kind.
  */
 export const ListGroupKindObject = {
     Album: "Album",
@@ -17323,6 +17495,7 @@ export const ListGroupKindObject = {
     Letter: "Letter",
     Year: "Year",
     Unknown: "Unknown",
+    Genre: "Genre",
 } as const;
 /**
  * What the lookup found.

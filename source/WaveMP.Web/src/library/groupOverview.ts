@@ -1,19 +1,24 @@
-// The overview of the groups of a list (the quick jump): its groups made from the groups of the
-// API or of a list that is loaded completely, the group a position belongs to, the letter bar and
-// the keyboard movement in its grid. Pure functions only; the overview translates the texts.
+// The overview of the groups of a list (the quick jump): the groups of the API (or the discs of an
+// album page), the group a position belongs to, the letter bar and the keyboard movement in its
+// grid. The groups, their order and their letters come from the server as they are. Pure
+// functions only; the overview translates the texts.
 
-import type { AlbumReference, ArtistReference, ListGroup } from '@/api/generated/models'
+import type {
+    AlbumReference,
+    ArtistReference,
+    GenreReference,
+    ListGroup,
+} from '@/api/generated/models'
 import type { TrackGroup } from './grouping'
-import { indexLetters } from './indexLetters'
+import { groupKindOf, type GroupKind, type UnknownGroupKind } from './listGroups'
+
+export type { UnknownGroupKind } from './listGroups'
 
 /** What the entries of a group have in common (data-kind of group-tile). */
-export type OverviewGroupKind = 'album' | 'artist' | 'letter' | 'year' | 'disc' | 'unknown'
-
-/** What an unknown group is unknown for: the album, the album artist or the year. */
-export type UnknownGroupKind = 'album' | 'artist' | 'year'
+export type OverviewGroupKind = GroupKind | 'disc'
 
 /** What the entries of the list are, for the number of entries of a group. */
-export type OverviewUnit = 'songs' | 'albums' | 'artists'
+export type OverviewUnit = 'songs' | 'albums' | 'artists' | 'genres'
 
 export interface OverviewGroup {
     /** Unique in the overview. */
@@ -27,12 +32,14 @@ export interface OverviewGroup {
     readonly album?: AlbumReference
     /** Whether the album of the group has a cover. */
     readonly hasCover?: boolean
-    /**
-     * The artist of a group of the kind "artist", or the artist of the songs without album of an
-     * "unknown" group of a list of songs.
-     */
+    /** The artist of a group of the kind "artist". */
     readonly artist?: ArtistReference
-    /** Index letter (A to Z or #) of the text the list is sorted by, for the letter bar. */
+    /** The genre of a group of the kind "genre". */
+    readonly genre?: GenreReference
+    /**
+     * The first letter or digit of the key the list is sorted by ("#" for names without one), as
+     * the server gives it, for the letter bar.
+     */
     readonly letter?: string
     readonly year?: number
     readonly disc?: number
@@ -54,52 +61,33 @@ function base(group: ListGroup, index: number) {
 }
 
 /**
- * The groups of a list of songs (GET /api/v1/tracks/groups): albums, the songs without album of
- * one artist (shown as unknown album with the artist) and the songs without album and artist.
+ * The groups of a list (GET /api/v1/tracks/groups, /albums/groups, /artists/groups,
+ * /genres/groups): albums, artists, genres, years, letters or unknown, in the order of the server.
+ * unknown tells what a group of the kind Unknown misses, after the sort order of the list.
  */
-export function trackOverviewGroups(groups: readonly ListGroup[]): OverviewGroup[] {
-    return groups.map((group, index) => {
-        const common = base(group, index)
-        if (group.kind === 'Album' && group.album) {
-            return {
-                ...common,
-                kind: 'album',
-                album: group.album,
-                hasCover: group.hasCover ?? false,
-            }
-        }
-
-        return {
-            ...common,
-            kind: 'unknown',
-            unknown: 'album',
-            artist: group.kind === 'Artist' ? (group.artist ?? undefined) : undefined,
-        }
-    })
-}
-
-/**
- * The groups of album or artist tiles (GET /api/v1/albums/groups, /api/v1/artists/groups): album
- * artists, letters or years. unknown tells what a group of the kind Unknown misses, after the sort
- * order of the list (the album artist when sorted by artist, the year when sorted by year).
- */
-export function tileOverviewGroups(
+export function overviewGroups(
     groups: readonly ListGroup[],
     unknown: UnknownGroupKind,
 ): OverviewGroup[] {
     return groups.map((group, index): OverviewGroup => {
         const common = base(group, index)
-        switch (group.kind) {
-            case 'Artist':
-                return group.artist
-                    ? { ...common, kind: 'artist', artist: group.artist }
-                    : { ...common, kind: 'unknown', unknown: 'artist' }
-            case 'Letter':
-                return { ...common, kind: 'letter' }
-            case 'Year':
-                return typeof group.year === 'number'
-                    ? { ...common, kind: 'year', year: group.year }
-                    : { ...common, kind: 'unknown', unknown: 'year' }
+        const kind = groupKindOf(group.kind)
+        switch (kind) {
+            case 'album':
+                return {
+                    ...common,
+                    kind,
+                    album: group.album ?? undefined,
+                    hasCover: group.hasCover ?? false,
+                }
+            case 'artist':
+                return { ...common, kind, artist: group.artist ?? undefined }
+            case 'genre':
+                return { ...common, kind, genre: group.genre ?? undefined }
+            case 'year':
+                return { ...common, kind, year: group.year ?? undefined }
+            case 'letter':
+                return { ...common, kind }
             default:
                 return { ...common, kind: 'unknown', unknown }
         }
@@ -154,22 +142,28 @@ export function showsLetterBar(groups: readonly OverviewGroup[]): boolean {
 }
 
 export interface OverviewLetter {
-    /** A to Z or #. */
+    /** A letter or digit of the groups, or "#". */
     readonly letter: string
-    /** Index of the first group with the letter; -1 if no group has it. */
+    /** Index of the first group with the letter. */
     readonly index: number
 }
 
-/** The letters of the letter bar, A to Z and #, each with the first group that has it. */
+/**
+ * The letters of the letter bar: the letters of the groups as the server gives them, each once
+ * with the first group that has it, in the order of the list (the server sorts the groups of one
+ * letter together and "#" last).
+ */
 export function overviewLetters(groups: readonly OverviewGroup[]): OverviewLetter[] {
-    const first = new Map<string, number>()
+    const letters: OverviewLetter[] = []
+    const seen = new Set<string>()
     groups.forEach((group, index) => {
-        if (group.letter && !first.has(group.letter)) {
-            first.set(group.letter, index)
+        if (group.letter && !seen.has(group.letter)) {
+            seen.add(group.letter)
+            letters.push({ letter: group.letter, index })
         }
     })
 
-    return indexLetters.map((letter) => ({ letter, index: first.get(letter) ?? -1 }))
+    return letters
 }
 
 /** The layout of the grid of the overview, for the arrow keys. */

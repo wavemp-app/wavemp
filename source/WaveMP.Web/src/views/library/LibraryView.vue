@@ -26,21 +26,22 @@ import {
     listAlbumGroups,
     listAlbums,
     listArtistGroups,
+    listGenreGroups,
     listArtists,
     listGenres,
     listYears,
 } from '@/library/api'
 import { queryText } from '@/library/search'
-import { parseSort, sortContext } from '@/library/sorting'
-import { albumTileGrouping, artistTileGrouping } from '@/library/tileGrouping'
+import { effectiveSort, parseSort, sortContext } from '@/library/sorting'
 
 /**
  * A section of the library: the songs grouped by album, the recently added songs (newest first),
  * the favorites of the profile, or albums, artists, genres and years as tiles. Search text (?q=,
  * not for years and favorites), sort order (?sort=, ?direction=) and the "my music" filter
  * (?myMusic=true, not for favorites) and the media folder (?source=<id>, not for favorites) come
- * from the query of the route. Albums are grouped by album artist, letter or year and artists by
- * letter, as far as their sort order allows. The songs offer "shuffle all" (not while searching).
+ * from the query of the route. The lists show the groups the server gives their sort order:
+ * albums by album artist, letter or year, artists and genres by letter, songs by album, artist,
+ * genre, year or letter. The songs offer "shuffle all" (not while searching).
  */
 const props = defineProps<{
     /** Section of the library (route parameter), e.g. "songs". */
@@ -140,11 +141,23 @@ function fetchArtistGroups(offset: number, limit: number) {
     })
 }
 
-const albumGrouping = computed(() => albumTileGrouping(sortState.value, search.value !== ''))
-const artistGrouping = computed(() => artistTileGrouping(sortState.value, search.value !== ''))
+/** Albums without album artist or year form an unknown group when sorted by them. */
+const albumUnknown = computed(() =>
+    effectiveSort('albums', sortState.value, search.value !== '').sort === 'Year'
+        ? 'year'
+        : 'artist',
+)
 
 function fetchGenres(offset: number, limit: number) {
     return listGenres({
+        ...query(offset, limit),
+        sort: sortState.value.sort as GenreSort,
+        sourceId: sourceId.value,
+    })
+}
+
+function fetchGenreGroups(offset: number, limit: number) {
+    return listGenreGroups({
         ...query(offset, limit),
         sort: sortState.value.sort as GenreSort,
         sourceId: sourceId.value,
@@ -208,7 +221,8 @@ function fetchYears(offset: number, limit: number) {
             :label="label"
             :fetch-page="fetchAlbums"
             :to-tile="(item: Album) => tiles.album(item)"
-            :grouping="albumGrouping"
+            :group-of="(item: Album) => item.group"
+            :unknown="albumUnknown"
             :fetch-groups="fetchAlbumGroups"
             :reload-key="reloadKey"
             :search="search"
@@ -220,7 +234,7 @@ function fetchYears(offset: number, limit: number) {
             :label="label"
             :fetch-page="fetchArtists"
             :to-tile="(item: Artist) => tiles.artist(item)"
-            :grouping="artistGrouping"
+            :group-of="(item: Artist) => item.group"
             :fetch-groups="fetchArtistGroups"
             :reload-key="reloadKey"
             :search="search"
@@ -232,6 +246,8 @@ function fetchYears(offset: number, limit: number) {
             :label="label"
             :fetch-page="fetchGenres"
             :to-tile="(item: Genre) => tiles.genre(item)"
+            :group-of="(item: Genre) => item.group"
+            :fetch-groups="fetchGenreGroups"
             :reload-key="reloadKey"
             :search="search"
             :filtered="tileFiltered"

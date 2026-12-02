@@ -18,16 +18,17 @@ import {
     type OverviewGroup,
     type OverviewUnit,
 } from '@/library/groupOverview'
-import { otherIndexLetter } from '@/library/indexLetters'
+import { otherGroupLetter } from '@/library/listGroups'
 import { artistLabelKey } from '@/library/presentation'
 
 /**
  * The overview of the groups of a list (the quick jump), on the native modal <dialog>: focus
  * handling, the inert page behind it and Escape come from the browser. Every group is a tile with
- * its name (album with a small cover and its artist, artist, letter, year or disc) and its number
- * of entries; the current group is marked (aria-current, data-state "current" and the indicator of
- * the grid). Many groups with letters get a letter bar A to Z and # that moves to the first group
- * of a letter. The tiles are one tab stop: the arrow keys move through the rows and columns, Home,
+ * its name (album with a small cover and its artist, artist, genre, letter, year or disc) and its
+ * number of entries; the current group is marked (aria-current, data-state "current" and the
+ * indicator of the grid). Groups and letters come from the server as they are: many groups with
+ * letters get a letter bar with the letters of the groups in their order ("#" last) that moves to
+ * the first group of a letter. The tiles are one tab stop: the arrow keys move through the rows and columns, Home,
  * End, Page Up and Page Down further, and typing moves to the next group with that name.
  */
 const props = withDefaults(
@@ -74,18 +75,29 @@ function label(group: OverviewGroup): string {
             return group.album?.title || t('library.unknownAlbum')
         case 'artist':
             return group.artist?.name || t('library.unknownArtist')
+        case 'genre':
+            return group.genre?.name || t('library.unknownGenre')
         case 'letter':
-            return group.letter ?? otherIndexLetter
+            return group.letter ?? otherGroupLetter
         case 'year':
             return group.year === undefined ? t('library.unknownYear') : format.year(group.year)
         case 'disc':
             return t('library.disc', { number: format.number(group.disc ?? 1) })
         default:
-            return group.unknown === 'artist'
-                ? t('library.unknownArtist')
-                : group.unknown === 'year'
-                  ? t('library.unknownYear')
-                  : t('library.unknownAlbum')
+            return unknownLabel(group)
+    }
+}
+
+function unknownLabel(group: OverviewGroup): string {
+    switch (group.unknown) {
+        case 'artist':
+            return t('library.unknownArtist')
+        case 'genre':
+            return t('library.unknownGenre')
+        case 'year':
+            return t('library.unknownYear')
+        default:
+            return t('library.unknownAlbum')
     }
 }
 
@@ -94,13 +106,11 @@ function artistName(artist: ArtistReference | null | undefined, isCompilation = 
     return key ? t(key) : (artist?.name ?? '')
 }
 
-/** The artist of an album, or of the songs without album. */
+/** The artist of an album. */
 function detail(group: OverviewGroup): string | undefined {
-    if (group.kind === 'album') {
-        return artistName(group.album?.artist, group.album?.isCompilation ?? false)
-    }
-
-    return group.kind === 'unknown' && group.artist ? artistName(group.artist) : undefined
+    return group.kind === 'album'
+        ? artistName(group.album?.artist, group.album?.isCompilation ?? false)
+        : undefined
 }
 
 function countText(group: OverviewGroup): string {
@@ -110,6 +120,8 @@ function countText(group: OverviewGroup): string {
             return t('library.albumCount', { count })
         case 'artists':
             return t('library.groups.artistCount', { count })
+        case 'genres':
+            return t('library.groups.genreCount', { count })
         default:
             return t('library.songCount', { count })
     }
@@ -117,7 +129,7 @@ function countText(group: OverviewGroup): string {
 
 /** "#" is read out as what it stands for. */
 function accessibleName(group: OverviewGroup): string | undefined {
-    return group.kind === 'letter' && group.letter === otherIndexLetter
+    return group.kind === 'letter' && group.letter === otherGroupLetter
         ? `${t('library.otherLetter')}, ${countText(group)}`
         : undefined
 }
@@ -290,11 +302,10 @@ onDeactivated(close)
                 data-part="letter"
                 :data-item="entry.letter"
                 :data-state="entry.letter === currentLetter ? 'current' : undefined"
-                :aria-disabled="entry.index < 0 ? 'true' : undefined"
                 :aria-label="
-                    entry.letter === otherIndexLetter ? t('library.otherLetter') : undefined
+                    entry.letter === otherGroupLetter ? t('library.otherLetter') : undefined
                 "
-                @click="entry.index >= 0 && goToLetter(entry.index)"
+                @click="goToLetter(entry.index)"
             >
                 <span data-part="label">{{ entry.letter }}</span>
             </button>

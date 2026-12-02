@@ -10,6 +10,7 @@ import type { ArtistsRequestBuilderGetQueryParameters } from '@/api/generated/ap
 import type { GroupsRequestBuilderGetQueryParameters as ArtistGroupQuery } from '@/api/generated/api/v1/artists/groups'
 import type * as artistAlbums from '@/api/generated/api/v1/artists/item/albums'
 import type { GenresRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/genres'
+import type { GroupsRequestBuilderGetQueryParameters as GenreGroupQuery } from '@/api/generated/api/v1/genres/groups'
 import type { MoodsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/moods'
 import type { TracksRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/tracks'
 import type { GroupsRequestBuilderGetQueryParameters as TrackGroupQuery } from '@/api/generated/api/v1/tracks/groups'
@@ -52,15 +53,15 @@ export type YearQuery = YearsRequestBuilderGetQueryParameters
 type AlbumTrackQuery = albumTracks.TracksRequestBuilderGetQueryParameters
 type ArtistAlbumQuery = artistAlbums.AlbumsRequestBuilderGetQueryParameters
 export type TrackFileQuery = FilesRequestBuilderGetQueryParameters
-export type { AlbumGroupQuery, ArtistGroupQuery, TrackGroupQuery }
+export type { AlbumGroupQuery, ArtistGroupQuery, GenreGroupQuery, TrackGroupQuery }
 
 export function listTracks(query: TrackQuery): Promise<TrackPage | undefined> {
     return apiClient.api.v1.tracks.get({ queryParameters: query })
 }
 
 /**
- * The groups of the track list with the same query (without its offset and limit): runs of the
- * same album with their position in the list.
+ * The groups of the track list with the same query (offset and limit page the groups): the groups
+ * of its sort order with their position in the list, the same each track carries.
  */
 export function listTrackGroups(query: TrackGroupQuery): Promise<ListGroupPage | undefined> {
     return apiClient.api.v1.tracks.groups.get({ queryParameters: query })
@@ -182,6 +183,11 @@ export function listArtistAlbums(
 
 export function listGenres(query: GenreQuery): Promise<GenrePage | undefined> {
     return apiClient.api.v1.genres.get({ queryParameters: query })
+}
+
+/** The groups of the genre list with the same query (sorted by name: one per letter). */
+export function listGenreGroups(query: GenreGroupQuery): Promise<ListGroupPage | undefined> {
+    return apiClient.api.v1.genres.groups.get({ queryParameters: query })
 }
 
 export function listMoods(query: MoodQuery): Promise<MoodPage | undefined> {

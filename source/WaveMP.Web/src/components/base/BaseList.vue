@@ -17,6 +17,12 @@ export interface ListGroup<Row extends ListRowBase> {
      * list), and the list names its rows.
      */
     readonly title?: string
+    /** Accessible name of the title where it differs from the text, e.g. for "#". */
+    readonly titleLabel?: string
+    /** What the rows of the group have in common (data-kind of list-group), e.g. "album". */
+    readonly kind?: string
+    /** Whether the group shows its cover and details (the slot group-info); true by default. */
+    readonly info?: boolean
     /**
      * Position of the first row of the group in the whole list (data-position), for lists that
      * load a window of a long list.
@@ -324,6 +330,7 @@ function onKeydown(event: KeyboardEvent, rowId: string): void {
             data-part="list-group"
             role="rowgroup"
             :aria-labelledby="group.title !== undefined ? titleId(group.id) : undefined"
+            :data-kind="group.kind"
             :data-position="group.position"
         >
             <div v-if="group.title !== undefined" data-part="list-group-header" role="row">
@@ -332,6 +339,7 @@ function onKeydown(event: KeyboardEvent, rowId: string): void {
                     data-part="list-group-title"
                     role="rowheader"
                     :aria-colspan="columns.length"
+                    :aria-label="groupJump ? undefined : group.titleLabel"
                 >
                     <button
                         v-if="groupJump"
@@ -341,6 +349,7 @@ function onKeydown(event: KeyboardEvent, rowId: string): void {
                         aria-haspopup="dialog"
                         :aria-expanded="groupJumpOpen ? 'true' : 'false'"
                         :title="groupJumpHint"
+                        :aria-label="group.titleLabel"
                         @click="openGroupJump($event, group)"
                         @keydown="onGroupJumpKeydown($event, group)"
                     >
@@ -350,7 +359,11 @@ function onKeydown(event: KeyboardEvent, rowId: string): void {
                     <template v-else>{{ group.title }}</template>
                 </span>
             </div>
-            <div v-if="$slots['group-info']" data-part="list-group-info" role="row">
+            <div
+                v-if="$slots['group-info'] && group.info !== false"
+                data-part="list-group-info"
+                role="row"
+            >
                 <slot name="group-info" :group="group" />
             </div>
             <div data-part="list-group-rows" role="presentation">

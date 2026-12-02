@@ -11,7 +11,7 @@ import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory
  */
 export interface GroupsRequestBuilder extends BaseRequestBuilder<GroupsRequestBuilder> {
     /**
-     * Lists the groups of the track list (ListTracks) with the same sort order, search and filters: runs of consecutive tracks of the same album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups.
+     * Lists the groups of the track list (ListTracks) with the same sort order, search and filters. Sorted by AlbumArtist or Album: the tracks of one album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. Sorted by Artist: the tracks of one artist (kind Artist); by Genre: of one genre (kind Genre); by Year: of one year (kind Year); by Title: of one letter of the title (kind Letter). Tracks without artist, genre or year form a group of kind Unknown, and the letter "#" comes last. Duration, FirstSeenAt, Rating and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ListGroupPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -19,14 +19,14 @@ export interface GroupsRequestBuilder extends BaseRequestBuilder<GroupsRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<GroupsRequestBuilderGetQueryParameters> | undefined) : Promise<ListGroupPage | undefined>;
     /**
-     * Lists the groups of the track list (ListTracks) with the same sort order, search and filters: runs of consecutive tracks of the same album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups.
+     * Lists the groups of the track list (ListTracks) with the same sort order, search and filters. Sorted by AlbumArtist or Album: the tracks of one album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. Sorted by Artist: the tracks of one artist (kind Artist); by Genre: of one genre (kind Genre); by Year: of one year (kind Year); by Title: of one letter of the title (kind Letter). Tracks without artist, genre or year form a group of kind Unknown, and the letter "#" comes last. Duration, FirstSeenAt, Rating and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<GroupsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the groups of the track list (ListTracks) with the same sort order, search and filters: runs of consecutive tracks of the same album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups.
+ * Lists the groups of the track list (ListTracks) with the same sort order, search and filters. Sorted by AlbumArtist or Album: the tracks of one album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. Sorted by Artist: the tracks of one artist (kind Artist); by Genre: of one genre (kind Genre); by Year: of one year (kind Year); by Title: of one letter of the title (kind Letter). Tracks without artist, genre or year form a group of kind Unknown, and the letter "#" comes last. Duration, FirstSeenAt, Rating and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups.
  */
 export interface GroupsRequestBuilderGetQueryParameters {
     /**

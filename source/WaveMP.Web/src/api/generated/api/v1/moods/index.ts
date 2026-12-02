@@ -4,14 +4,20 @@
 // @ts-ignore
 import { createMoodPageFromDiscriminatorValue, createProblemDetailsFromDiscriminatorValue, createValidationProblemFromDiscriminatorValue, type MoodPage, type MoodSort, type ProblemDetails, type SortDirection, type ValidationProblem } from '../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { GroupsRequestBuilderRequestsMetadata, type GroupsRequestBuilder } from './groups/index.js';
+// @ts-ignore
+import { type BaseRequestBuilder, type Guid, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/moods
  */
 export interface MoodsRequestBuilder extends BaseRequestBuilder<MoodsRequestBuilder> {
     /**
-     * Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods.
+     * The groups property
+     */
+    get groups(): GroupsRequestBuilder;
+    /**
+     * Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods. Sorted by Name, every mood carries its group (see ListMoodGroups); the moods of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<MoodPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -19,14 +25,14 @@ export interface MoodsRequestBuilder extends BaseRequestBuilder<MoodsRequestBuil
      */
      get(requestConfiguration?: RequestConfiguration<MoodsRequestBuilderGetQueryParameters> | undefined) : Promise<MoodPage | undefined>;
     /**
-     * Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods.
+     * Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods. Sorted by Name, every mood carries its group (see ListMoodGroups); the moods of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<MoodsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods.
+ * Lists the moods of the tracks with the number of their tracks and albums. Moods whose names differ only in case, diacritics, spaces or punctuation are one mood; use its name as mood filter of the track list. An empty page means the library has no moods. Sorted by Name, every mood carries its group (see ListMoodGroups); the moods of a group are always consecutive.
  */
 export interface MoodsRequestBuilderGetQueryParameters {
     /**
@@ -58,6 +64,14 @@ export interface MoodsRequestBuilderGetQueryParameters {
  * Uri template for the request builder.
  */
 export const MoodsRequestBuilderUriTemplate = "{+baseurl}/api/v1/moods{?direction*,limit*,myMusic*,offset*,sort*,sourceId*}";
+/**
+ * Metadata for all the navigation properties in the request builder.
+ */
+export const MoodsRequestBuilderNavigationMetadata: Record<Exclude<keyof MoodsRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    groups: {
+        requestsMetadata: GroupsRequestBuilderRequestsMetadata,
+    },
+};
 /**
  * Metadata for all the requests in the request builder.
  */

@@ -20,14 +20,16 @@ const { defaultLayoutOptions, layoutOptions } = await import('@/themes/layoutOpt
 
 const artist = { id: 'artist', name: 'Long Artist' }
 
-/** Song n of a long list: ten songs per album. */
+/** Song n of a long list: ten songs per album, each with its album group from the server. */
 function song(index: number): Track {
-    const album = Math.floor(index / 10)
+    const number = Math.floor(index / 10)
+    const album = { id: `album-${number}`, title: `Album ${number}`, artist, isCompilation: false }
     return {
         id: `song-${index}`,
         title: `Song ${index}`,
         artist,
-        album: { id: `album-${album}`, title: `Album ${album}`, artist, isCompilation: false },
+        album,
+        group: { key: `album:${album.id}`, kind: 'Album', album, letter: 'A' },
         trackNumber: (index % 10) + 1,
         hasAudio: true,
         hasVideo: false,
@@ -339,5 +341,76 @@ describe('TrackCollection', () => {
             delete dialogPrototype.showModal
             delete dialogPrototype.close
         }
+    })
+
+    async function mountSorted(sort: string, items: Track[]) {
+        api.listTracks.mockResolvedValue({ items, offset: 0, limit: 100, total: items.length })
+        const router = createRouter({ history: createMemoryHistory(), routes: createRoutes() })
+        await router.push('/library/songs')
+        const wrapper = mount(TrackCollection, {
+            props: { label: 'Songs', sort, direction: 'Asc' },
+            global: { plugins: [router, createWaveMpI18n('en')] },
+            attachTo: document.body,
+        })
+        await flushPromises()
+        return wrapper
+    }
+
+    function titles(wrapper: Wrapper): string[] {
+        return wrapper.findAll('[data-part="list-group-title"]').map((title) => title.text())
+    }
+
+    it('shows the letters of the server for songs by title, without group details', async () => {
+        stubDesktop(true)
+        const letter = (key: string) => ({ key, kind: 'Letter' as const, letter: key })
+        const wrapper = await mountSorted('Title', [
+            { ...song(0), title: '\ud83c\udfb5 Chillout', group: letter('C') },
+            { ...song(1), title: 'Celine', group: letter('C') },
+            { ...song(2), title: '...Dots', group: letter('D') },
+            { ...song(3), title: '99 Problems', group: letter('9') },
+            { ...song(4), title: '\u0416anna', group: letter('\u0416') },
+            { ...song(5), title: '!!!', group: letter('#') },
+        ])
+
+        expect(titles(wrapper)).toEqual(['C', 'D', '9', '\u0416', '#'])
+        const groups = wrapper.findAll('[data-part="list-group"]')
+        expect(groups.every((group) => group.attributes('data-kind') === 'letter')).toBe(true)
+        // "#" is read out as what it stands for, on the heading or on its jump button.
+        const other = groups[4]!.get('[data-part="list-group-title"]')
+        expect(
+            other.find('button').attributes('aria-label') ?? other.attributes('aria-label'),
+        ).toBe('Symbols')
+        expect(wrapper.find('[data-part="list-group-info"]').exists()).toBe(false)
+        expect(listState(wrapper)).toContain('no-group-info')
+        wrapper.unmount()
+    })
+
+    it('shows genres and the songs without genre as the server groups them', async () => {
+        stubDesktop(true)
+        const rock = { key: 'genre:r', kind: 'Genre' as const, genre: { id: 'r', name: 'Rock' } }
+        const wrapper = await mountSorted('Genre', [
+            { ...song(0), group: rock },
+            { ...song(1), group: rock },
+            { ...song(2), group: { key: 'unknown', kind: 'Unknown', letter: '#' } },
+        ])
+
+        expect(titles(wrapper)).toEqual(['Rock', 'Unknown genre'])
+        expect(
+            wrapper.findAll('[data-part="list-group"]').map((g) => g.attributes('data-kind')),
+        ).toEqual(['genre', 'unknown'])
+        wrapper.unmount()
+    })
+
+    it('shows a plain list without quick jump for a sort order without groups', async () => {
+        stubDesktop(true)
+        const wrapper = await mountSorted('Duration', [
+            { ...song(0), group: null },
+            { ...song(1), group: null },
+        ])
+
+        expect(wrapper.find('[data-part="list-group-title"]').exists()).toBe(false)
+        expect(wrapper.find('[data-part="btn-group-jump"]').exists()).toBe(false)
+        expect(listState(wrapper)).toContain('ungrouped')
+        wrapper.unmount()
     })
 })

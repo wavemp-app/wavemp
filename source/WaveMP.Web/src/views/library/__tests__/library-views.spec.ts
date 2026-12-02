@@ -87,9 +87,13 @@ describe('LibraryView', () => {
         }
     })
 
-    it('shows the songs grouped by album with the sort order of the route', async () => {
+    it('shows the songs under the groups of the server with the sort order of the route', async () => {
+        const group = { key: 'O', kind: 'Letter' as const, letter: 'O' }
         api.listTracks.mockResolvedValue({
-            items: [track('Opening', { trackNumber: 1 }), track('Closing', { trackNumber: 2 })],
+            items: [
+                track('Opening', { trackNumber: 1, group }),
+                track('\ud83c\udfb5 Overture', { trackNumber: 2, group }),
+            ],
             total: 2,
         })
 
@@ -102,7 +106,14 @@ describe('LibraryView', () => {
         expect(api.listTracks).toHaveBeenCalledWith(
             expect.objectContaining({ offset: 0, limit: 100, sort: 'Title', direction: 'Desc' }),
         )
-        expect(wrapper.get('[data-part="list-group-title"]').text()).toBe('First Album')
+        expect(
+            wrapper.findAll('[data-part="list-group-title"]').map((title) => title.text()),
+        ).toEqual(['O'])
+        expect(wrapper.get('[data-part="list-group"]').attributes('data-kind')).toBe('letter')
+        expect(wrapper.get('[data-part="list"]').attributes('data-state')).toContain(
+            'no-group-info',
+        )
+        expect(wrapper.find('[data-part="list-group-info"]').exists()).toBe(false)
         expect(wrapper.findAll('[data-part="list-row"]')).toHaveLength(2)
         expect(wrapper.find('[data-part="placeholder-notice"]').exists()).toBe(false)
         wrapper.unmount()

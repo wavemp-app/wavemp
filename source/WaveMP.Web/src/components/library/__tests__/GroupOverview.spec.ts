@@ -36,18 +36,18 @@ const songsGroups: OverviewGroup[] = [
     },
     {
         id: 'g2',
-        kind: 'unknown',
-        unknown: 'album',
+        kind: 'artist',
         position: 21,
         count: 3,
         artist: { id: 'a2', name: 'Solo' },
+        letter: 'S',
     },
     { id: 'g3', kind: 'unknown', unknown: 'album', position: 24, count: 1 },
 ]
 
-/** 40 album groups of the artists A, B, C, E, F ... (no D), two per letter. */
+/** 40 album groups of the artists 7, A, B, C, E, F ... (no D) and #, two per letter. */
 function manyGroups(): OverviewGroup[] {
-    const letters = 'ABCEFGHKLMNPRSTVWXY#'
+    const letters = '7ABCEFGHKLMNPRSTVW\u0416#'
     return Array.from({ length: 40 }, (_, index) => ({
         id: `m${index}`,
         kind: 'album',
@@ -112,13 +112,13 @@ describe('GroupOverview', () => {
         expect(all.map((tile) => tile.attributes('data-kind'))).toEqual([
             'album',
             'album',
-            'unknown',
+            'artist',
             'unknown',
         ])
         expect(all.map((tile) => tile.find('[data-part="label"]').text())).toEqual([
             'Blue',
             'Hits',
-            'Unknown album',
+            'Solo',
             'Unknown album',
         ])
         expect(
@@ -126,9 +126,9 @@ describe('GroupOverview', () => {
                 const detail = tile.find('[data-part="group-tile-detail"]')
                 return detail.exists() ? detail.text() : null
             }),
-        ).toEqual(['Band', 'Various artists', 'Solo', null])
+        ).toEqual(['Band', 'Various artists', null, null])
         expect(all[0]?.find('[data-part="group-tile-count"]').text()).toBe('Songs: 12')
-        // Albums show their cover, the songs without album the placeholder.
+        // Albums show their cover, artists the artist icon, the songs without album the placeholder.
         expect(all.map((tile) => tile.find('[data-part="cover"]').exists())).toEqual([
             true,
             true,
@@ -153,7 +153,7 @@ describe('GroupOverview', () => {
         // Letters are the tile: no cover.
         expect(all[0]?.find('[data-part="cover"]').exists()).toBe(false)
         expect(all[1]?.find('[data-part="label"]').text()).toBe('#')
-        expect(all[1]?.attributes('aria-label')).toBe('Numbers and symbols, Artists: 2')
+        expect(all[1]?.attributes('aria-label')).toBe('Symbols, Artists: 2')
 
         const albums = mountOverview({
             groups: [{ id: 'y', kind: 'year', position: 0, count: 4, year: 1999 }],
@@ -162,6 +162,27 @@ describe('GroupOverview', () => {
         await flushPromises()
         expect(tiles(albums)[0]?.text()).toContain('Albums: 4')
         expect(tiles(albums)[0]?.find('[data-part="label"]').text()).toBe('1999')
+
+        const genres = mountOverview({
+            groups: [
+                { id: 'g', kind: 'genre', position: 0, count: 2, genre: { id: 'g', name: 'Pop' } },
+                { id: 'u', kind: 'unknown', unknown: 'genre', position: 2, count: 1 },
+            ],
+            unit: 'songs',
+        })
+        await flushPromises()
+        expect(tiles(genres).map((tile) => tile.find('[data-part="label"]').text())).toEqual([
+            'Pop',
+            'Unknown genre',
+        ])
+        expect(tiles(genres)[0]?.attributes('data-kind')).toBe('genre')
+
+        const genreLetters = mountOverview({
+            groups: [{ id: 'p', kind: 'letter', position: 0, count: 6, letter: 'P' }],
+            unit: 'genres',
+        })
+        await flushPromises()
+        expect(tiles(genreLetters)[0]?.text()).toContain('Genres: 6')
     })
 
     it('marks the group of the current position', async () => {
@@ -198,25 +219,22 @@ describe('GroupOverview', () => {
         const wrapper = mountOverview({ groups: manyGroups(), current: 12 })
         await flushPromises()
         const letters = wrapper.findAll('[data-part="letter"]')
+        // Only the letters of the groups, as the server gives them and in their order.
         expect(letters.map((letter) => letter.attributes('data-item')).join('')).toBe(
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZ#',
+            '7ABCEFGHKLMNPRSTVW\u0416#',
         )
-        const d = letters.find((letter) => letter.attributes('data-item') === 'D')
-        expect(d?.attributes('aria-disabled')).toBe('true')
-        expect(
-            letters.find((letter) => letter.attributes('data-item') === 'A')?.attributes(),
-        ).not.toHaveProperty('aria-disabled')
-        // Position 12 is in the third group, of the letter B.
+        expect(letters.some((letter) => letter.attributes('aria-disabled'))).toBe(false)
+        // Position 12 is in the third group, of the letter A.
         expect(
             letters
                 .filter((letter) => letter.attributes('data-state') === 'current')
                 .map((letter) => letter.attributes('data-item')),
-        ).toEqual(['B'])
+        ).toEqual(['A'])
         expect(
             letters
                 .find((letter) => letter.attributes('data-item') === '#')
                 ?.attributes('aria-label'),
-        ).toBe('Numbers and symbols')
+        ).toBe('Symbols')
     })
 
     it('moves to the first group of a letter without closing', async () => {
@@ -225,15 +243,13 @@ describe('GroupOverview', () => {
 
         await wrapper.find('[data-part="letter"][data-item="E"]').trigger('click')
         await flushPromises()
-        // E is the fourth letter with groups: its first group is the seventh.
-        expect(document.activeElement).toBe(tiles(wrapper)[6]?.element)
+        // E is the fifth letter: its first group is the ninth.
+        expect(document.activeElement).toBe(tiles(wrapper)[8]?.element)
         expect(wrapper.emitted('choose')).toBeUndefined()
         expect(wrapper.emitted('update:open')).toBeUndefined()
 
-        // A letter without groups does nothing.
-        await wrapper.find('[data-part="letter"][data-item="D"]').trigger('click')
-        await flushPromises()
-        expect(document.activeElement).toBe(tiles(wrapper)[6]?.element)
+        // There is no button for a letter without groups.
+        expect(wrapper.find('[data-part="letter"][data-item="D"]').exists()).toBe(false)
     })
 
     it('moves the focus with the arrow keys by the columns of the grid', async () => {
@@ -274,11 +290,13 @@ describe('GroupOverview', () => {
 
         await tiles(wrapper)[0]?.trigger('keydown', { key: 'u' })
         await flushPromises()
-        expect(document.activeElement).toBe(tiles(wrapper)[2]?.element)
-
-        await tiles(wrapper)[2]?.trigger('keydown', { key: 'u' })
-        await flushPromises()
         expect(document.activeElement).toBe(tiles(wrapper)[3]?.element)
+
+        const other = mountOverview()
+        await flushPromises()
+        await tiles(other)[0]?.trigger('keydown', { key: 's' })
+        await flushPromises()
+        expect(document.activeElement).toBe(tiles(other)[2]?.element)
     })
 
     it('chooses a group by click', async () => {

@@ -4,6 +4,7 @@
 
 import {
     ArtistRoleObject,
+    ListGroupKindObject,
     type LayoutTemplatePath,
     type LibraryIssue,
     type LibraryIssueSummary,
@@ -19,7 +20,7 @@ import {
 import type { Tile } from '@/components/library/TileList.vue'
 import type { OverviewGroup } from '@/library/groupOverview'
 import type { OnlineMatch, OnlineValues } from '@/library/onlineMetadata'
-import type { TileGroup } from '@/library/tileGrouping'
+import type { GroupRun } from '@/library/listGroups'
 import type { LyricsMatch } from '@/lyrics/api'
 import type { LyricsLineTiming, TrackLyrics } from '@/lyrics/timing'
 import type { VideoDiagnosticsSnapshot } from '@/player/videoDiagnostics'
@@ -71,6 +72,13 @@ export function sampleTracks(t: Translate): Track[] {
                 id: `sample-artist-${album.artistNumber}`,
                 name: t('placeholders.artist', { number: album.artistNumber }),
             }
+            const albumReference = {
+                id: `sample-album-${album.number}`,
+                title: t('placeholders.album', { number: album.number }),
+                artist,
+                artists: [{ ...artist, role: ArtistRoleObject.Main }],
+                isCompilation: false,
+            }
             return {
                 id: `sample-track-${track.title}`,
                 title: t('placeholders.track', { number: track.title }),
@@ -87,12 +95,14 @@ export function sampleTracks(t: Translate): Track[] {
                               },
                           ]
                         : [{ ...artist, role: ArtistRoleObject.Main }],
-                album: {
-                    id: `sample-album-${album.number}`,
-                    title: t('placeholders.album', { number: album.number }),
-                    artist,
-                    artists: [{ ...artist, role: ArtistRoleObject.Main }],
-                    isCompilation: false,
+                album: albumReference,
+                // The groups of the server in the default order: one per album.
+                group: {
+                    key: `album:${albumReference.id}`,
+                    kind: ListGroupKindObject.Album,
+                    album: albumReference,
+                    letter: 'P',
+                    hasCover: false,
                 },
                 trackNumber: index + 1,
                 discNumber: 1,
@@ -168,10 +178,11 @@ export function sampleTiles(t: Translate): Tile[] {
 }
 
 /**
- * Artist tiles grouped by initial letter, as in the artists sorted by name: two letters and the
- * group of digits and special characters, the first group starting further down a long list.
+ * Artist tiles grouped by letter as the server groups the artists sorted by name: a letter, a
+ * digit and the group of names without letters or digits, the first group starting further down
+ * a long list.
  */
-export function sampleTileGroups(t: Translate): TileGroup<Tile>[] {
+export function sampleTileGroups(t: Translate): GroupRun<Tile>[] {
     const artist = (number: number): Tile => ({
         id: `artist-${number}`,
         kind: 'artist',
@@ -179,27 +190,22 @@ export function sampleTileGroups(t: Translate): TileGroup<Tile>[] {
         subtitle: t('library.songCount', { count: number + 2 }),
         to: { name: 'library-artist', params: { id: `sample-artist-${number}` } },
     })
+    const letter = (key: string) => ({ key, kind: ListGroupKindObject.Letter, letter: key })
     return [
-        {
-            id: 'letter:P',
-            kind: 'letter',
-            letter: 'P',
-            position: 120,
-            items: [artist(1), artist(2)],
-        },
-        { id: 'letter:Q', kind: 'letter', letter: 'Q', position: 122, items: [artist(3)] },
-        { id: 'letter:#', kind: 'letter', letter: '#', position: 123, items: [artist(4)] },
+        { id: 'P', group: letter('P'), position: 120, items: [artist(1), artist(2)] },
+        { id: 'Q', group: letter('Q'), position: 122, items: [artist(3)] },
+        { id: '#', group: letter('#'), position: 123, items: [artist(4)] },
     ]
 }
 
 /**
  * The groups of a long list of songs for the overview of the groups: 40 albums of artists whose
- * names start with 18 different letters (so the letter bar shows, with letters that have no
- * group), then the songs without album of an artist and those without album and artist. The
- * first groups are at the top of the list, the current one is the third.
+ * names start with 18 different letters and digits (so the letter bar shows), then the songs
+ * without album of an artist and those without album and artist. The first groups are at the top
+ * of the list, the current one is the third.
  */
 export function sampleOverviewGroups(t: Translate): OverviewGroup[] {
-    const letters = 'ABCDEFGHKLMNPRSTW#'
+    const letters = '2ABCDEFGHKLMNPRSTW'
     const albums = Array.from({ length: 40 }, (_, index): OverviewGroup => {
         const number = index + 1
         const artistNumber = Math.floor(index / 3) + 1
@@ -225,8 +231,7 @@ export function sampleOverviewGroups(t: Translate): OverviewGroup[] {
         ...albums,
         {
             id: 'without-album',
-            kind: 'unknown',
-            unknown: 'album',
+            kind: 'artist',
             position: 400,
             count: 3,
             artist: { id: 'sample-artist-20', name: t('placeholders.artist', { number: 20 }) },
@@ -239,7 +244,7 @@ export function sampleOverviewGroups(t: Translate): OverviewGroup[] {
 /** The groups of the artists by letter for the overview: the letters as short tiles. */
 export function sampleLetterGroups(): OverviewGroup[] {
     let position = 0
-    return [...'ABCDEFGHIJKLMNOPRSTUVWZ#'].map((letter, index) => {
+    return [...'1ABCDEFGHIJKLMNOPRSTUVWZ#'].map((letter, index) => {
         const count = (index % 5) + 1
         const group: OverviewGroup = {
             id: `letter-${letter}`,

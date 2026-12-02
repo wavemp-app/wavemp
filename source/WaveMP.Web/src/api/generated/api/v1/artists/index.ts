@@ -25,7 +25,7 @@ export interface ArtistsRequestBuilder extends BaseRequestBuilder<ArtistsRequest
      */
      byId(id: Guid) : ArtistsItemRequestBuilder;
     /**
-     * Lists the artists, sorted and optionally searched.
+     * Lists the artists, sorted and optionally searched. Sorted by Name, every artist carries its group (see ListArtistGroups); the artists of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ArtistPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -33,14 +33,14 @@ export interface ArtistsRequestBuilder extends BaseRequestBuilder<ArtistsRequest
      */
      get(requestConfiguration?: RequestConfiguration<ArtistsRequestBuilderGetQueryParameters> | undefined) : Promise<ArtistPage | undefined>;
     /**
-     * Lists the artists, sorted and optionally searched.
+     * Lists the artists, sorted and optionally searched. Sorted by Name, every artist carries its group (see ListArtistGroups); the artists of a group are always consecutive.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<ArtistsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the artists, sorted and optionally searched.
+ * Lists the artists, sorted and optionally searched. Sorted by Name, every artist carries its group (see ListArtistGroups); the artists of a group are always consecutive.
  */
 export interface ArtistsRequestBuilderGetQueryParameters {
     /**

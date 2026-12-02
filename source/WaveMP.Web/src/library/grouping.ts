@@ -1,8 +1,10 @@
-// Groups of tracks for the list grouped by album. Pure functions only; the views translate the
-// texts (unknown album, discs).
+// Groups of tracks: the groups of the server for the song lists (see listGroups), the discs of an
+// album page and the plain list. Pure functions only; the views translate the texts (unknown
+// album, discs).
 
 import type { Album, ArtistCredit, ArtistReference, Track } from '@/api/generated/models'
 import { artistsOf } from './artists'
+import { groupKindOf, groupRuns, type GroupKind, type UnknownGroupKind } from './listGroups'
 
 /** Cover shown for a group: the cover of its album, or of one of its tracks without album. */
 export interface GroupCover {
@@ -12,8 +14,19 @@ export interface GroupCover {
 }
 
 export interface TrackGroup {
-    /** Stable key: the album id, otherwise the artist of tracks without album. */
+    /** Stable key: the key of the group of the server, the disc or "list". */
     readonly id: string
+    /**
+     * What the tracks of a group of the server have in common (data-kind of list-group); none for
+     * the discs of an album page and for a plain list.
+     */
+    readonly kind?: GroupKind
+    /** What an "unknown" group is unknown for. */
+    readonly unknown?: UnknownGroupKind
+    /** The letter or digit of a group of the kind "letter" ("#" for names without one). */
+    readonly letter?: string
+    /** The genre of a group of the kind "genre". */
+    readonly genreName?: string
     /**
      * Position of the first track of the group in the whole list (0-based), also when only a
      * window of the list is loaded; a group cut at the start of the window starts at its first
@@ -38,71 +51,60 @@ export interface TrackGroup {
     readonly tracks: readonly Track[]
 }
 
-function groupKey(track: Track): string {
-    if (track.album?.id) {
-        return `album:${track.album.id}`
+function coverOf(albumId: string | undefined, hasCover: boolean, tracks: readonly Track[]) {
+    if (albumId) {
+        return { kind: 'album', id: albumId, available: hasCover } as const
     }
 
-    return track.artist?.id ? `artist:${track.artist.id}` : 'unknown'
-}
-
-function createGroup(key: string, track: Track, position: number): TrackGroup {
-    // A missing album may arrive as an object without id.
-    const album = track.album?.id ? track.album : null
-    return {
-        id: key,
-        position,
-        albumId: album?.id ?? undefined,
-        title: album?.title ?? null,
-        artist: album ? (album.artist ?? null) : (track.artist ?? null),
-        artists: artistsOf(album ?? track),
-        isCompilation: album?.isCompilation ?? false,
-        year: track.year ?? null,
-        genre: track.genre ?? null,
-        cover: null,
-        tracks: [],
-    }
-}
-
-function coverOf(group: TrackGroup, tracks: readonly Track[]): GroupCover | null {
     const withCover = tracks.find((track) => track.hasCover)
-    if (group.albumId) {
-        return { kind: 'album', id: group.albumId, available: !!withCover }
-    }
-
-    return withCover?.id ? { kind: 'track', id: withCover.id, available: true } : null
+    return withCover?.id ? ({ kind: 'track', id: withCover.id, available: true } as const) : null
 }
 
 /**
- * Groups consecutive tracks of the same album; tracks without album are grouped by their artist.
- * The order of the tracks stays, so a list sorted by album gets one group per album. Year and genre
- * of a group come from its first track that has one. start is the position of the first track in
- * the whole list, when the tracks are a window of it.
+ * The tracks of a page of a song list under the groups the server gives them (see listGroups):
+ * albums, artists, genres, years, letters or unknown. A sort order without groups gives a plain
+ * list. Year and genre of an album come from its first track that has one; the cover of an artist
+ * from its first track with a cover. start is the position of the first track in the whole list,
+ * when the tracks are a window of it; unknown tells what an "unknown" group misses.
  */
-export function groupTracksByAlbum(tracks: readonly Track[], start = 0): TrackGroup[] {
-    const groups: { group: TrackGroup; tracks: Track[] }[] = []
-    tracks.forEach((track, index) => {
-        const key = groupKey(track)
-        const last = groups[groups.length - 1]
-        if (last && last.group.id === key) {
-            last.tracks.push(track)
-        } else {
-            groups.push({ group: createGroup(key, track, start + index), tracks: [track] })
-        }
-    })
+export function groupTracksByListGroup(
+    tracks: readonly Track[],
+    start = 0,
+    unknown: UnknownGroupKind = 'album',
+): TrackGroup[] {
+    const runs = groupRuns(tracks, (track) => track.group, start)
+    if (!runs) {
+        return groupTracksAsList(tracks, start)
+    }
 
-    // Keys repeat when an album appears twice in a list sorted otherwise; the ids must stay unique.
-    const seen = new Map<string, number>()
-    return groups.map(({ group, tracks: groupTracks }) => {
-        const count = seen.get(group.id) ?? 0
-        seen.set(group.id, count + 1)
+    return runs.map((run): TrackGroup => {
+        const { group, items } = run
+        const kind = groupKindOf(group.kind)
+        const album = kind === 'album' ? (group.album ?? null) : null
+        const artist = kind === 'artist' ? (group.artist ?? null) : null
+        const albumId = album?.id ?? undefined
+        const shows = kind === 'album' || kind === 'artist'
         return {
-            ...group,
-            id: count === 0 ? group.id : `${group.id}:${count}`,
-            year: groupTracks.find((track) => track.year)?.year ?? null,
-            genre: groupTracks.find((track) => track.genre)?.genre ?? null,
-            cover: coverOf(group, groupTracks),
-            tracks: groupTracks,
+            id: run.id,
+            kind,
+            unknown: kind === 'unknown' ? unknown : undefined,
+            letter: kind === 'letter' ? (group.letter ?? undefined) : undefined,
+            genreName: kind === 'genre' ? (group.genre?.name ?? undefined) : undefined,
+            position: run.position,
+            albumId,
+            title: album?.title ?? null,
+            artist: album ? (album.artist ?? null) : artist,
+            artists: album ? artistsOf(album) : artistsOf({ artist }),
+            isCompilation: album?.isCompilation ?? false,
+            year:
+                kind === 'year'
+                    ? (group.year ?? null)
+                    : shows
+                      ? (items.find((track) => track.year)?.year ?? null)
+                      : null,
+            genre: shows ? (items.find((track) => track.genre)?.genre ?? null) : null,
+            cover: shows ? coverOf(albumId, group.hasCover ?? false, items) : null,
+            tracks: items,
         }
     })
 }

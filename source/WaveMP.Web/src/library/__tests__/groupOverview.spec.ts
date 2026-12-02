@@ -8,27 +8,36 @@ import {
     letterBarMinimum,
     overviewLetters,
     showsLetterBar,
-    tileOverviewGroups,
-    trackOverviewGroups,
+    overviewGroups,
     type OverviewGroup,
 } from '../groupOverview'
 
 const album = { id: 'album-1', title: 'Blue', artist: { id: 'artist-1', name: 'Band' } }
 
-describe('trackOverviewGroups', () => {
-    it('makes albums, songs without album of an artist and unknown songs', () => {
+describe('overviewGroups', () => {
+    it('takes the groups of the server as they are, with their kind and letter', () => {
         const groups: ListGroup[] = [
-            { kind: 'Album', position: 0, count: 12, album, hasCover: true, letter: 'B' },
             {
+                key: 'album:album-1',
+                kind: 'Album',
+                position: 0,
+                count: 12,
+                album,
+                hasCover: true,
+                letter: 'B',
+            },
+            {
+                key: 'artist:artist-2',
                 kind: 'Artist',
                 position: 12,
                 count: 3,
                 artist: { id: 'artist-2', name: 'Solo' },
+                letter: 'S',
             },
-            { kind: 'Unknown', position: 15, count: 1 },
+            { key: 'unknown', kind: 'Unknown', position: 15, count: 1, letter: '#' },
         ]
 
-        expect(trackOverviewGroups(groups)).toEqual([
+        expect(overviewGroups(groups, 'album')).toEqual([
             {
                 id: 'group-0-0',
                 kind: 'album',
@@ -40,12 +49,11 @@ describe('trackOverviewGroups', () => {
             },
             {
                 id: 'group-12-1',
-                kind: 'unknown',
-                unknown: 'album',
+                kind: 'artist',
                 position: 12,
                 count: 3,
                 artist: { id: 'artist-2', name: 'Solo' },
-                letter: undefined,
+                letter: 'S',
             },
             {
                 id: 'group-15-2',
@@ -53,46 +61,37 @@ describe('trackOverviewGroups', () => {
                 unknown: 'album',
                 position: 15,
                 count: 1,
-                artist: undefined,
-                letter: undefined,
+                letter: '#',
             },
         ])
     })
-})
 
-describe('tileOverviewGroups', () => {
-    it('makes artists, letters and years, and names what an unknown group misses', () => {
+    it('makes genres, letters and years, and names what an unknown group misses', () => {
         const groups: ListGroup[] = [
-            { kind: 'Artist', position: 0, count: 2, artist: { id: 'a', name: 'A band' } },
-            { kind: 'Letter', position: 2, count: 4, letter: 'C' },
-            { kind: 'Year', position: 6, count: 1, year: 1999 },
-            { kind: 'Unknown', position: 7, count: 5 },
+            {
+                key: 'genre:g',
+                kind: 'Genre',
+                position: 0,
+                count: 2,
+                genre: { id: 'g', name: 'Pop' },
+            },
+            { key: 'C', kind: 'Letter', position: 2, count: 4, letter: 'C' },
+            { key: 'year:1999', kind: 'Year', position: 6, count: 1, year: 1999 },
+            { key: 'unknown', kind: 'Unknown', position: 7, count: 5 },
         ]
 
-        const byArtist = tileOverviewGroups(groups, 'artist')
-        expect(byArtist.map((group) => [group.kind, group.position, group.count])).toEqual([
-            ['artist', 0, 2],
+        const byGenre = overviewGroups(groups, 'genre')
+        expect(byGenre.map((group) => [group.kind, group.position, group.count])).toEqual([
+            ['genre', 0, 2],
             ['letter', 2, 4],
             ['year', 6, 1],
             ['unknown', 7, 5],
         ])
-        expect(byArtist[0]?.artist?.name).toBe('A band')
-        expect(byArtist[1]?.letter).toBe('C')
-        expect(byArtist[2]?.year).toBe(1999)
-        expect(byArtist[3]?.unknown).toBe('artist')
-        expect(tileOverviewGroups(groups, 'year')[3]?.unknown).toBe('year')
-    })
-
-    it('treats an artist or year group without its value as unknown', () => {
-        const groups: ListGroup[] = [
-            { kind: 'Artist', position: 0, count: 2 },
-            { kind: 'Year', position: 2, count: 1 },
-        ]
-
-        expect(tileOverviewGroups(groups, 'artist').map((group) => group.unknown)).toEqual([
-            'artist',
-            'year',
-        ])
+        expect(byGenre[0]?.genre?.name).toBe('Pop')
+        expect(byGenre[1]?.letter).toBe('C')
+        expect(byGenre[2]?.year).toBe(1999)
+        expect(byGenre[3]?.unknown).toBe('genre')
+        expect(overviewGroups(groups, 'year')[3]?.unknown).toBe('year')
     })
 })
 
@@ -178,15 +177,29 @@ describe('showsLetterBar', () => {
 })
 
 describe('overviewLetters', () => {
-    it('lists A to Z and # with the first group of each letter', () => {
-        const groups = lettered(6, 'AAC#C#')
+    it('lists the letters of the groups once each, in their order, with the first group', () => {
+        const groups = lettered(8, '2AACCZ##')
         const letters = overviewLetters(groups)
 
-        expect(letters.map((entry) => entry.letter).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ#')
-        expect(letters.find((entry) => entry.letter === 'A')?.index).toBe(0)
-        expect(letters.find((entry) => entry.letter === 'B')?.index).toBe(-1)
-        expect(letters.find((entry) => entry.letter === 'C')?.index).toBe(2)
-        expect(letters.find((entry) => entry.letter === '#')?.index).toBe(3)
+        expect(letters).toEqual([
+            { letter: '2', index: 0 },
+            { letter: 'A', index: 1 },
+            { letter: 'C', index: 3 },
+            { letter: 'Z', index: 5 },
+            { letter: '#', index: 6 },
+        ])
+    })
+
+    it('shows the letters of other scripts as the server gives them', () => {
+        const letters = overviewLetters(lettered(3, 'A\u0416#'))
+
+        expect(letters.map((entry) => entry.letter)).toEqual(['A', '\u0416', '#'])
+    })
+
+    it('skips groups without a letter', () => {
+        const groups = groupsAt([0, 1], [1, 1])
+
+        expect(overviewLetters(groups)).toEqual([])
     })
 })
 

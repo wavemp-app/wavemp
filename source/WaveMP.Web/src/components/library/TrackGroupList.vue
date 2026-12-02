@@ -16,6 +16,7 @@ import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { useFormat } from '@/composables/useFormat'
 import { artistsOf } from '@/library/artists'
 import type { TrackGroup } from '@/library/grouping'
+import { otherGroupLetter } from '@/library/listGroups'
 import {
     artistLabelKey,
     durationSeconds,
@@ -28,8 +29,11 @@ import { useContextMenuStore } from '@/stores/contextMenu'
 import { usePlayerStore } from '@/stores/player'
 
 /**
- * Tracks grouped by album (or by disc on the album page), with cover and details of each group,
- * or as a plain list (one group without title from groupTracksAsList, state "ungrouped").
+ * Tracks in groups: the groups of the server for the sort order of a song list (album, artist,
+ * genre, year, letter or unknown; data-kind of list-group) or the discs of the album page, or a
+ * plain list (one group without title from groupTracksAsList, state "ungrouped"). Albums and
+ * artists show a cover and details; the other groups only their heading (state "no-group-info"
+ * while no group of the list shows details).
  * Details link to the pages of album, artist, genre and year; the context menu of a row (right
  * click, long press, the button "More options" or the keyboard) applies to all selected tracks
  * (Ctrl and Shift with a click choose several). The columns rating and favorite
@@ -92,6 +96,19 @@ const columns = computed(() => [
     { id: 'favorite', label: t('list.columns.favorite') },
 ])
 
+function unknownTitle(group: TrackGroup): string {
+    switch (group.unknown) {
+        case 'artist':
+            return t('library.unknownArtist')
+        case 'genre':
+            return t('library.unknownGenre')
+        case 'year':
+            return t('library.unknownYear')
+        default:
+            return t('library.unknownAlbum')
+    }
+}
+
 function groupTitle(group: TrackGroup): string | undefined {
     if (group.untitled) {
         return undefined
@@ -101,13 +118,49 @@ function groupTitle(group: TrackGroup): string | undefined {
         return t('library.disc', { number: format.number(group.disc) })
     }
 
-    return group.title ?? t('library.unknownAlbum')
+    switch (group.kind) {
+        case 'artist':
+            return group.artist?.name || t('library.unknownArtist')
+        case 'genre':
+            return group.genreName || t('library.unknownGenre')
+        case 'year':
+            return group.year === null ? t('library.unknownYear') : format.year(group.year)
+        case 'letter':
+            return group.letter ?? otherGroupLetter
+        case 'unknown':
+            return unknownTitle(group)
+        default:
+            return group.title ?? t('library.unknownAlbum')
+    }
+}
+
+/**
+ * Albums and artists (and the groups without kind, of other lists) show cover and details, as do
+ * the songs without album or artist where the list is sorted by them.
+ */
+function hasInfo(group: TrackGroup): boolean {
+    switch (group.kind) {
+        case undefined:
+        case 'album':
+        case 'artist':
+            return true
+        case 'unknown':
+            return group.unknown === 'album' || group.unknown === 'artist'
+        default:
+            return false
+    }
 }
 
 const listGroups = computed<ListGroup<TrackRow>[]>(() =>
     props.groups.map((group) => ({
         id: group.id,
         title: groupTitle(group),
+        titleLabel:
+            group.kind === 'letter' && group.letter === otherGroupLetter
+                ? t('library.otherLetter')
+                : undefined,
+        kind: group.kind,
+        info: hasInfo(group),
         position: group.position,
         rows: group.tracks.map((track) => ({
             id: track.id ?? '',
@@ -143,7 +196,13 @@ const ungrouped = computed(
  */
 const listState = computed(() => {
     const state = trackListState(allTracks.value, props.state)
-    return ungrouped.value ? [state, 'ungrouped'].filter(Boolean).join(' ') : state
+    if (ungrouped.value) {
+        return [state, 'ungrouped'].filter(Boolean).join(' ')
+    }
+
+    const withoutInfo =
+        props.showGroupInfo && props.groups.length > 0 && !props.groups.some(hasInfo)
+    return withoutInfo ? [state, 'no-group-info'].filter(Boolean).join(' ') : state
 })
 
 function openMenu(rowId: string, x: number, y: number): void {

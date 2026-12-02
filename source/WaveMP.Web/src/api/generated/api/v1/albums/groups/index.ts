@@ -11,7 +11,7 @@ import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory
  */
 export interface GroupsRequestBuilder extends BaseRequestBuilder<GroupsRequestBuilder> {
     /**
-     * Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist, runs of albums of the same album artist (kind Artist, albums without album artist as kind Unknown); sorted by Title, runs of the same index letter of the title (kind Letter); sorted by Year, runs of the same year (kind Year, albums without year as kind Unknown). FirstSeenAt and Relevance have no groups (an empty page). The position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
+     * Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist, the albums of one album artist (kind Artist, albums without album artist as kind Unknown, last); sorted by Title, the albums of one letter of the title (kind Letter, "#" last); sorted by Year, the albums of one year (kind Year, albums without year as kind Unknown, last). FirstSeenAt and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ListGroupPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -19,14 +19,14 @@ export interface GroupsRequestBuilder extends BaseRequestBuilder<GroupsRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<GroupsRequestBuilderGetQueryParameters> | undefined) : Promise<ListGroupPage | undefined>;
     /**
-     * Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist, runs of albums of the same album artist (kind Artist, albums without album artist as kind Unknown); sorted by Title, runs of the same index letter of the title (kind Letter); sorted by Year, runs of the same year (kind Year, albums without year as kind Unknown). FirstSeenAt and Relevance have no groups (an empty page). The position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
+     * Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist, the albums of one album artist (kind Artist, albums without album artist as kind Unknown, last); sorted by Title, the albums of one letter of the title (kind Letter, "#" last); sorted by Year, the albums of one year (kind Year, albums without year as kind Unknown, last). FirstSeenAt and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<GroupsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist, runs of albums of the same album artist (kind Artist, albums without album artist as kind Unknown); sorted by Title, runs of the same index letter of the title (kind Letter); sorted by Year, runs of the same year (kind Year, albums without year as kind Unknown). FirstSeenAt and Relevance have no groups (an empty page). The position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
+ * Lists the groups of the album list (ListAlbums) with the same sort order, search and filters: sorted by Artist, the albums of one album artist (kind Artist, albums without album artist as kind Unknown, last); sorted by Title, the albums of one letter of the title (kind Letter, "#" last); sorted by Year, the albums of one year (kind Year, albums without year as kind Unknown, last). FirstSeenAt and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListAlbums at which it starts. Offset and limit page the groups.
  */
 export interface GroupsRequestBuilderGetQueryParameters {
     /**
