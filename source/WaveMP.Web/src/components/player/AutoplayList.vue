@@ -18,13 +18,19 @@ import { useContextMenuStore } from '@/stores/contextMenu'
  * the button of the area turns autoplay off. The context menu of a song (right click, long press,
  * "More options" or the keyboard) is the menu of a song; "Play" plays it like choosing it.
  * While a radio plays, the same area shows its next songs (data-mode="radio", data-station with
- * its kind) and its button stops the radio instead.
+ * its kind) and its button stops the radio instead. On a remote, the device that plays chooses the
+ * songs of its radio: the area shows the radio and its button without songs (data-state="remote").
  */
 const props = defineProps<{
     entries: readonly AutoplayEntry[]
     loading: boolean
     /** The running radio; null or missing for autoplay. */
     radio?: RadioChoice | null
+    /**
+     * On a remote: the name of the device that plays the radio and chooses its songs; null or
+     * missing on the device that plays.
+     */
+    remoteDevice?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -39,7 +45,14 @@ const format = useFormat()
 const titleId = useId()
 const hintId = useId()
 
+/** Whether the radio plays on another device, which chooses its songs. */
+const remote = computed(() => !!props.radio && typeof props.remoteDevice === 'string')
+
 const state = computed(() => {
+    if (remote.value) {
+        return 'remote'
+    }
+
     if (props.entries.length > 0) {
         return 'ready'
     }
@@ -70,6 +83,12 @@ function openMenu(entry: AutoplayEntry, x: number, y: number): void {
 const trigger = useContextMenuTrigger(openMenu)
 
 const statusText = computed(() => {
+    if (remote.value) {
+        return props.remoteDevice
+            ? t('radio.remoteStatus', { device: props.remoteDevice })
+            : t('radio.remoteStatusUnnamed')
+    }
+
     if (props.radio) {
         return props.loading ? t('radio.loading') : t('radio.exhausted')
     }
@@ -95,7 +114,7 @@ function duration(track: Track): string {
         :data-station="stationKindName(radio?.station)"
         :aria-labelledby="titleId"
         :aria-describedby="hintId"
-        :aria-busy="loading ? 'true' : undefined"
+        :aria-busy="loading && !remote ? 'true' : undefined"
     >
         <h3 :id="titleId" data-part="section-title">{{ title }}</h3>
         <BaseButton
@@ -115,7 +134,7 @@ function duration(track: Track): string {
         <p :id="hintId" data-part="autoplay-hint">
             {{ radio ? t('radio.queueHint') : t('autoplay.hint') }}
         </p>
-        <ol v-if="entries.length > 0" data-part="autoplay-list">
+        <ol v-if="!remote && entries.length > 0" data-part="autoplay-list">
             <li
                 v-for="entry in entries"
                 :key="entry.key"

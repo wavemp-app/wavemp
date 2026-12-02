@@ -233,7 +233,9 @@
     "playItem": "{title} jetzt abspielen",
     "remove": "Aus dem Radio entfernen",
     "loading": "Die nächsten Titel werden ausgewählt…",
-    "exhausted": "Für dieses Radio gibt es gerade keine weiteren Titel."
+    "exhausted": "Für dieses Radio gibt es gerade keine weiteren Titel.",
+    "remoteStatus": "Die nächsten Titel wählt {device} beim Abspielen aus.",
+    "remoteStatusUnnamed": "Die nächsten Titel wählt das Gerät aus, das gerade spielt."
   },
   "nowPlaying": {
     "emptyTitle": "Es wird nichts wiedergegeben",

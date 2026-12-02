@@ -33,6 +33,7 @@ function mountList(props: {
     entries: readonly AutoplayEntry[]
     loading: boolean
     radio?: RadioChoice | null
+    remoteDevice?: string | null
 }) {
     return mount(AutoplayList, {
         props,
@@ -117,6 +118,35 @@ describe('AutoplayList', () => {
         expect(section.attributes('data-station')).toBe('personal')
         expect(section.get('[data-part="section-title"]').text()).toBe('Your radio')
         expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe('Picking the next songs…')
+        wrapper.unmount()
+    })
+
+    it('shows on a remote the radio of the device that plays it, without its songs', async () => {
+        const wrapper = mountList({
+            entries,
+            loading: true,
+            radio: { station: stationOf('Genre', 'rock'), name: 'Rock' },
+            remoteDevice: 'Living room',
+        })
+
+        const section = wrapper.get('[data-part="autoplay"]')
+        expect(section.attributes('data-state')).toBe('remote')
+        expect(section.attributes('data-mode')).toBe('radio')
+        expect(section.attributes('data-station')).toBe('genre')
+        expect(section.attributes('aria-busy')).toBeUndefined()
+        expect(section.get('[data-part="section-title"]').text()).toBe('Radio: Rock')
+        expect(wrapper.find('[data-part="autoplay-list"]').exists()).toBe(false)
+        expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe(
+            'The next songs are picked on Living room while it plays.',
+        )
+
+        await wrapper.get('[data-item="stop-radio"]').trigger('click')
+        expect(wrapper.emitted('stopRadio')).toHaveLength(1)
+
+        await wrapper.setProps({ remoteDevice: '' })
+        expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe(
+            'The next songs are picked on the device that plays.',
+        )
         wrapper.unmount()
     })
 

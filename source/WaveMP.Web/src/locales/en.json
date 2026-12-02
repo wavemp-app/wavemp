@@ -233,7 +233,9 @@
     "playItem": "Play {title} now",
     "remove": "Remove from radio",
     "loading": "Picking the next songs…",
-    "exhausted": "No more songs for this radio right now."
+    "exhausted": "No more songs for this radio right now.",
+    "remoteStatus": "The next songs are picked on {device} while it plays.",
+    "remoteStatusUnnamed": "The next songs are picked on the device that plays."
   },
   "nowPlaying": {
     "emptyTitle": "Nothing is playing",

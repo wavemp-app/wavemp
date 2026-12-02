@@ -16,6 +16,7 @@ import type { VisualizationSettingsChange } from '@/visualization/settings'
 /**
  * Now Playing: the stage with the current track (cover, video, visualization or lyrics) and the queue of
  * the player, followed by the songs autoplay plays after it while autoplay goes on after the list.
+ * On a remote, the radio of the device that plays shows there with its button, without its songs.
  */
 const { t } = useI18n()
 const player = usePlayerStore()
@@ -34,6 +35,11 @@ const remoteNotice = computed(() => {
     const device = devices.remote ? devices.activeDevice?.name : undefined
     return device ? t('devices.playingOn', { device }) : ''
 })
+
+/** On a remote: the device that plays the radio and chooses its songs; null otherwise. */
+const radioDevice = computed(() =>
+    devices.remote && player.radio ? (devices.activeDevice?.name ?? '') : null,
+)
 
 /**
  * Applies a change of the visualization at once and saves it for the profile. If saving fails
@@ -90,10 +96,11 @@ function updateVisualization(change: VisualizationSettingsChange): void {
             @clear="player.clearQueue"
         >
             <AutoplayList
-                v-if="player.autoplayActive"
+                v-if="player.autoplayActive || radioDevice !== null"
                 :entries="player.autoplay"
                 :loading="player.autoplayLoading"
                 :radio="player.radio"
+                :remote-device="radioDevice"
                 @play="player.playAutoplayEntry"
                 @remove="player.removeAutoplayEntry"
                 @turn-off="player.toggleAutoplay"
