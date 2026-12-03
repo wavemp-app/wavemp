@@ -47,8 +47,9 @@ import { emptyStorageState } from '../helpers/storage'
 // touch screen and the gesture events of WebKit. Playwright's WebKit emulates the device without
 // reporting its touch points (navigator.maxTouchPoints stays 0) and has no gesture events on every
 // platform, so the init script adds both as an iPhone and an iPad report them. Playwright's WebKit
-// on Windows has neither Web Audio nor the Media Session API; there the tests are skipped, and
-// `npm run test:webkit` runs them in the Playwright image of the CI (WebKit of Linux).
+// on Windows has neither Web Audio nor the Media Session API; there the tests are skipped, with or
+// without CI set, and `npm run test:webkit` runs them in the Playwright image of the CI (WebKit of
+// Linux), where a missing API fails them.
 //
 // Test media of scripts/generate-media.sh: "Loose Song" lasts 60 seconds, the songs of
 // "E2E Album" ("First Song", "Second Song", with the album cover) two seconds each. Loose Song lasts
@@ -198,13 +199,17 @@ test.beforeEach(async ({ page, request }) => {
     const capable = await page.evaluate(
         () => 'AudioContext' in window && 'mediaSession' in navigator,
     )
-    if (!process.env.CI) {
-        test.skip(
-            !capable,
-            'This WebKit has no Web Audio or Media Session (WebKit of Windows); ' +
-                'npm run test:webkit runs the tests in the Playwright image',
-        )
-    }
+    // Playwright's WebKit of Windows is built without both APIs (AudioContext, webkitAudioContext
+    // and navigator.mediaSession are missing, also on the secure origin of localhost). Without Web
+    // Audio the player has no effects path that it could pause in the background, so nothing these
+    // tests check exists there, and they are skipped on Windows, also when CI is set for a run like
+    // the CI on a Windows host. Everywhere else, above all in the WebKit of Linux that the CI and
+    // npm run test:webkit use, a missing API fails the test instead of hiding it.
+    test.skip(
+        !capable && process.platform === 'win32',
+        'The WebKit of Windows has no Web Audio or Media Session; ' +
+            'npm run test:webkit runs the tests in the Playwright image',
+    )
     expect(capable, 'WebKit with Web Audio and the Media Session API').toBe(true)
     listener = await createUser(request, `Background ${uniqueSuffix()}`)
 })
