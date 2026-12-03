@@ -48,6 +48,16 @@ test.use({
     },
 })
 
+/**
+ * The time of the tests that draw longest: they wait for pictures of WebGL drawn in software, and
+ * the page answers their clicks between two pictures, so they take as long as the processors leave
+ * them. Next to a busy loop on one of four cores they took 40 to 50 seconds; with every core busy
+ * (the CI runner shared with other jobs, or the theme regression running beside them) up to 2.7
+ * minutes, every step a little slower, so three times the default time of 30 seconds ran out
+ * anywhere in them, for example while the visualization was opened.
+ */
+const moduleTimeout = 240_000
+
 // The app saves a choice in the background, and drawing in software still takes a part of the CPU,
 // so a choice may reach the server a moment later.
 const settled = expect.configure({ timeout: 15_000 })
@@ -407,8 +417,8 @@ function visualizationTests(): void {
         request,
     }) => {
         // Both modules load and draw in software, A-Force twice, and the test watches the picture
-        // for a while.
-        test.slow()
+        // for a while (see moduleTimeout).
+        test.setTimeout(moduleTimeout)
         await drawSmall(page)
         await recordFlashFrames(page)
         await drawAtLowQuality(request, headers)
@@ -564,8 +574,8 @@ function visualizationTests(): void {
         request,
     }) => {
         // Both modules load and draw in software, BlackCap twice, and the test watches the picture
-        // for a while.
-        test.slow()
+        // for a while (see moduleTimeout).
+        test.setTimeout(moduleTimeout)
         await drawSmall(page)
         await recordFlashFrames(page)
         await drawAtLowQuality(request, headers)
@@ -782,8 +792,8 @@ function visualizationTests(): void {
         request,
     }) => {
         // Every preset loads and draws in software, and the test watches the picture for half a
-        // minute.
-        test.slow()
+        // minute (see moduleTimeout).
+        test.setTimeout(moduleTimeout)
         await drawSmall(page)
         await recordFlashFrames(page)
         await drawAtLowQuality(request, headers)
