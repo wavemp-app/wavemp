@@ -1,7 +1,7 @@
-# Builds and tests everything: .NET with unit, media and integration tests, the web app, the line
-# length of the code, the names of the test databases, the license check, the templates of the app
-# catalogs (deploy/), the Docker Hub description, the text of the releases and the Docker image
-# with the E2E tests. Called by pull-request.yml and main.yml.
+# Builds and tests everything: .NET with unit, media and integration tests, the web app, the types
+# of the E2E tests, the line length of the code, the names of the test databases, the license
+# check, the templates of the app catalogs (deploy/), the Docker Hub description, the text of the
+# releases and the Docker image with the E2E tests. Called by pull-request.yml and main.yml.
 #
 # All Docker images are pinned by the digest of their multi-arch index (image:tag@sha256:...); the
 # tag only documents the version. Resolve a new digest with docker buildx imagetools inspect.
@@ -147,6 +147,36 @@ jobs:
 
       - name: Build
         run: npm run build-only
+
+  # Playwright runs the E2E tests without checking their types, so a type error there would go
+  # unnoticed. This job checks the whole E2E project (tests, helpers, screenshots, scripts and the
+  # Playwright configurations) with the compiler and fails on any error, without waiting for the
+  # image the E2E tests need.
+  e2e-type-check:
+    name: E2E tests type check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/WaveMP.E2E
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: tests/WaveMP.E2E/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Type check
+        run: npm run type-check
 
   line-length:
     name: Line length

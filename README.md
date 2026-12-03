@@ -964,6 +964,7 @@ docker compose -f docker-compose.dev.yml up --build -d
 cd tests/WaveMP.E2E
 npm install
 npx playwright install chromium webkit
+npm run type-check                                # types of the whole E2E project, as in the CI
 npm test                                          # E2E_BASE_URL defaults to http://localhost:8080
 npm run test:webkit                               # WebKit tests in the Playwright image (needs Docker)
 
@@ -981,6 +982,8 @@ The integration tests host the service in memory with `WebApplicationFactory` an
 node .github/scripts/check-test-databases.mjs
 node --test .github/scripts/check-test-databases.test.mjs   # tests of the check itself
 ```
+
+Playwright runs the E2E tests without checking their types, so `npm run type-check` in `tests/WaveMP.E2E` checks the whole project (tests, helpers, screenshots, scripts and the Playwright configurations) with `tsc --noEmit` and its `tsconfig.json`; the CI runs it as a job of its own and fails on any type error.
 
 The E2E tests first select the built-in admin profile once (project `setup`, without loading the saved playback state of the admin, so the setup never changes it) and store the browser state in `tests/WaveMP.E2E/playwright/.auth/` (not committed); most tests start with this session. Tests that switch profiles create their own profiles through the API and delete them afterwards.
 

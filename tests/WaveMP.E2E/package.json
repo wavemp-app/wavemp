@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "type-check": "tsc --noEmit -p tsconfig.json",
     "screenshots": "playwright test --config playwright.screenshots.config.ts screenshots/readme.screenshots.ts",
     "screenshots:catalogs": "playwright test --config playwright.screenshots.config.ts screenshots/catalog.screenshots.ts",
     "install-browsers": "playwright install --with-deps chromium webkit",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",
-    "@types/node": "^24.19.2"
+    "@types/node": "^24.19.2",
+    "typescript": "~6.0.0"
   }
 }
