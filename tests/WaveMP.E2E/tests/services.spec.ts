@@ -14,6 +14,13 @@ interface Field {
     readonly environmentVariable?: string | null
 }
 
+/** An entry of GET /api/v1/service-keys, as far as the tests read it. */
+interface ServiceKeyEntry {
+    readonly service: string
+    readonly status: string
+    readonly fields: readonly Field[]
+}
+
 function fanartTv(status: string, isSet: boolean, failure: string | null = null) {
     return {
         service: 'FanartTv',
@@ -141,10 +148,7 @@ test('never returns a value and refuses a test without a key', async ({ request 
 
     const list = await request.get('/api/v1/service-keys', { headers })
     expect(list.status()).toBe(200)
-    const services = (await list.json()).services as {
-        service: string
-        fields: object[]
-    }[]
+    const { services }: { services: ServiceKeyEntry[] } = await list.json()
     expect(services.map((service) => service.service).sort()).toEqual(['FanartTv', 'LastFm'])
     for (const service of services) {
         // Only what a field is and whether it is set, never its value.
@@ -155,8 +159,9 @@ test('never returns a value and refuses a test without a key', async ({ request 
         }
     }
 
-    const fanart = services.find((service) => service.service === 'FanartTv') as {
-        status: string
+    const fanart = services.find((service) => service.service === 'FanartTv')
+    if (fanart === undefined) {
+        throw new Error('GET /api/v1/service-keys lists no entry for FanartTv.')
     }
     test.skip(fanart.status !== 'NotSet', 'The test instance has a key of fanart.tv.')
     const tested = await request.post('/api/v1/service-keys/FanartTv/tests', {
