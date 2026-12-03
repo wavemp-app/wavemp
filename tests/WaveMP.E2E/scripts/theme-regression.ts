@@ -43,8 +43,9 @@ const quote = (arg: string) => `'${arg.replaceAll("'", "'\\''")}'`
 const linux = process.platform === 'linux'
 const command = linux
     ? playwrightArgs.map(quote).join(' ')
-    : `node scripts/forward-port.mjs ${port} host.docker.internal ${port} & ` +
-      `sleep 1; ${playwrightArgs.map(quote).join(' ')}`
+    : // The tests wait until the instance answers (tests/helpers/instance.ts).
+      `node scripts/forward-port.mjs ${port} host.docker.internal ${port} & ` +
+      playwrightArgs.map(quote).join(' ')
 
 const dockerArgs = [
     'run',
