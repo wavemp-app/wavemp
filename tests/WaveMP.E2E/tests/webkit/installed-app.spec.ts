@@ -94,7 +94,11 @@ async function emulate(page: Page, emulation: Emulation): Promise<void> {
     })
 }
 
-/** Shows a shipped theme and variant on the open page, as the theme setting does. */
+/**
+ * Shows a shipped theme and variant on the open page, as the theme setting does. The app applies the
+ * theme of the profile again when its settings or the list of uploaded themes arrive, so a test
+ * checks the theme the page shows (Layout.theme) where it measures.
+ */
 async function showTheme(page: Page, target: ThemeTarget): Promise<void> {
     await page.evaluate(async ({ theme, variant }) => {
         const root = document.documentElement
@@ -106,6 +110,9 @@ async function showTheme(page: Page, target: ThemeTarget): Promise<void> {
                 link.addEventListener('error', () => reject(new Error(`${href} did not load`)), {
                     once: true,
                 })
+                // The app may point the link at another stylesheet meanwhile; then the next
+                // attempt of the test shows the theme again.
+                setTimeout(() => reject(new Error(`${href} did not load in time`)), 10_000)
             })
             link.setAttribute('href', href)
             await loaded
@@ -113,7 +120,6 @@ async function showTheme(page: Page, target: ThemeTarget): Promise<void> {
         root.dataset.theme = theme
         root.dataset.themeVariant = variant
     }, target)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', target.theme)
 }
 
 interface Box {
@@ -124,6 +130,12 @@ interface Box {
 }
 
 interface Layout {
+    /** The theme and variant the page shows, and the stylesheet it has for them. */
+    readonly theme: {
+        readonly theme?: string
+        readonly variant?: string
+        readonly stylesheet: string | null
+    }
     readonly width: number
     readonly height: number
     readonly app: Box
@@ -171,6 +183,11 @@ async function layoutOf(page: Page): Promise<Layout> {
         probe.remove()
         const atTopEdge = document.elementFromPoint(window.innerWidth / 2, 4)
         return {
+            theme: {
+                theme: document.documentElement.dataset.theme,
+                variant: document.documentElement.dataset.themeVariant,
+                stylesheet: document.querySelector('link#wavemp-theme')!.getAttribute('href'),
+            },
             width: window.innerWidth,
             height: window.innerHeight,
             app: box(app)!,
@@ -260,21 +277,32 @@ test.describe('installed app on the home screen', () => {
     for (const name of ['upright', 'sideways']) {
         test(`fills the screen ${name} in every shipped theme`, async ({ page }, testInfo) => {
             const screen = screensOf(testInfo).find((item) => item.name === name)!
-            // One page shows every shipped theme and variant one after another; with the whole
-            // suite running at once, loading all their stylesheets takes longer than one page.
-            test.slow()
+            // One page shows every shipped theme and variant one after another and measures each:
+            // next to busy loops on every core of four (and two other WebKit pages) that took up
+            // to 66 seconds, so the test gets twice that.
+            test.setTimeout(180_000)
             await page.setViewportSize(screen.viewport)
             await emulate(page, { insets: screen.insets, standalone: true })
             await openSongs(page)
 
             for (const target of shippedThemeTargets()) {
-                await showTheme(page, target)
                 const context = `${screen.name}, ${target.theme} ${target.variant}`
-                const layout = await layoutOf(page)
-                expectFilledScreen(layout, screen, context)
-                if (screen.insets.top > 0) {
-                    expect(layout.atTopEdge, context).toBe('status-bar-backdrop')
-                }
+                // The layout counts once it settled: the fonts of the theme may still arrive and
+                // its transitions run (the areas take its sizes), and on a busy machine the app may
+                // apply the theme of the profile again after the test showed its own (showTheme).
+                await expect(async () => {
+                    await showTheme(page, target)
+                    const layout = await layoutOf(page)
+                    expect(layout.theme, context).toEqual({
+                        theme: target.theme,
+                        variant: target.variant,
+                        stylesheet: `/themes/${target.theme}/theme.css`,
+                    })
+                    expectFilledScreen(layout, screen, context)
+                    if (screen.insets.top > 0) {
+                        expect(layout.atTopEdge, context).toBe('status-bar-backdrop')
+                    }
+                }).toPass({ timeout: 30_000 })
             }
         })
     }
