@@ -148,6 +148,19 @@ public class ArtistAliasLookupServiceTests
     }
 
     [Test]
+    public async Task LookUpAsync_MusicBrainzLimits_CarriesTheWaitAndChangesNothing()
+    {
+        _musicBrainz.GetArtistAsync(_musicBrainzId, Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<MusicBrainzArtistDetails>.RateLimited(TimeSpan.FromSeconds(50)));
+
+        ArtistAliasLookupResult result = await _service.LookUpAsync(_artistId);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(50));
+        await _aliases.DidNotReceiveWithAnyArgs().ReplaceMusicBrainzAliasesAsync(default, default!, default, default);
+    }
+
+    [Test]
     public async Task LookUpAsync_MusicBrainzDoesNotKnowTheArtist_RemovesItsAliasesOfMusicBrainz()
     {
         _musicBrainz.GetArtistAsync(_musicBrainzId, Arg.Any<CancellationToken>())

@@ -152,7 +152,7 @@ public class ArtistPictureLookupServiceTests
         ArtistMatchesResult matches = await _service.FindMatchesAsync(_artistId, 0, 10);
         ArtistCandidatesResult candidates = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
         ArtistCandidatePreview preview = await _service.GetPreviewAsync(_artistId, new string('a', 32), 300);
-        ArtistLookupStatus takeOver = await _service.TakeOverAsync(_artistId, new string('a', 32), null);
+        ArtistLookupStatus takeOver = (await _service.TakeOverAsync(_artistId, new string('a', 32), null)).Status;
 
         matches.Status.Should().Be(ArtistLookupStatus.Disabled);
         candidates.Status.Should().Be(ArtistLookupStatus.Disabled);
@@ -387,6 +387,123 @@ public class ArtistPictureLookupServiceTests
         result.Status.Should().Be(ArtistLookupStatus.RateLimited);
     }
 
+    [Test]
+    public async Task FindMatchesAsync_MusicBrainzLimitsTheRequests_CarriesTheWait()
+    {
+        _musicBrainz.SearchAsync(default!, default, default, default)
+            .ReturnsForAnyArgs(OnlineResponse<MusicBrainzArtistPage>.RateLimited(TimeSpan.FromSeconds(30)));
+
+        ArtistMatchesResult result = await _service.FindMatchesAsync(_artistId, 0, 10);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(30));
+    }
+
+    [Test]
+    public async Task FindCandidatesAsync_MusicBrainzLimitsTheDetails_CarriesTheWait()
+    {
+        _musicBrainz.GetArtistAsync(_musicBrainzId, Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<MusicBrainzArtistDetails>.RateLimited(TimeSpan.FromSeconds(20)));
+
+        ArtistCandidatesResult result = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(20));
+    }
+
+    [Test]
+    public async Task FindCandidatesAsync_BothServicesLimit_CarriesTheWaitOfTheServiceThatMayBeAskedFirst()
+    {
+        GivenSettings(enabled: true, ApiKey);
+        _commons.GetImagesAsync(Arg.Any<IReadOnlyList<string>>(), IWikimediaCommonsClient.PreviewWidth, default)
+            .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<WikimediaImage>>.RateLimited(TimeSpan.FromMinutes(10)));
+        _fanartTv.GetArtistPicturesAsync(default, default!, default)
+            .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<FanartTvPicture>>.RateLimited(TimeSpan.FromMinutes(2)));
+
+        ArtistCandidatesResult result = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromMinutes(2));
+    }
+
+    [Test]
+    public async Task FindCandidatesAsync_OneServiceLimitsAndTheOtherFails_CarriesTheWaitOfTheLimit()
+    {
+        GivenSettings(enabled: true, ApiKey);
+        _wikidata.GetImageFileNamesAsync(ItemId, Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<string>>.RateLimited(TimeSpan.FromSeconds(95)));
+        _fanartTv.GetArtistPicturesAsync(default, default!, default)
+            .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<FanartTvPicture>>.Failed(OnlineStatus.Unavailable));
+
+        ArtistCandidatesResult result = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(95));
+    }
+
+    [Test]
+    public async Task FindCandidatesAsync_LimitWithoutKnownWait_HasNoWait()
+    {
+        _wikidata.GetImageFileNamesAsync(ItemId, Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<string>>.Failed(OnlineStatus.RateLimited));
+
+        ArtistCandidatesResult result = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GetPreviewAndTakeOverAsync_DownloadLimited_CarryTheWait()
+    {
+        string id = await FirstCandidateIdAsync();
+        _commons.DownloadAsync(default!, default)
+            .ReturnsForAnyArgs(OnlineResponse<byte[]>.RateLimited(TimeSpan.FromSeconds(40)));
+
+        ArtistCandidatePreview preview = await _service.GetPreviewAsync(_artistId, id, 500);
+        ArtistTakeOverResult takeOver = await _service.TakeOverAsync(_artistId, id, null);
+
+        preview.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        preview.RetryAfter.Should().Be(TimeSpan.FromSeconds(40));
+        takeOver.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        takeOver.RetryAfter.Should().Be(TimeSpan.FromSeconds(40));
+    }
+
+    [Test]
+    public async Task TakeOverAsync_CommonsLimitsTheFullPicture_CarriesTheWait()
+    {
+        string id = await FirstCandidateIdAsync();
+        _commons.GetImagesAsync(Arg.Any<IReadOnlyList<string>>(), IWikimediaCommonsClient.FullWidth, default)
+            .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<WikimediaImage>>.RateLimited(TimeSpan.FromMinutes(5)));
+
+        ArtistTakeOverResult result = await _service.TakeOverAsync(_artistId, id, null);
+
+        result.Status.Should().Be(ArtistLookupStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromMinutes(5));
+        await _commons.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default);
+    }
+
+    [Test]
+    public async Task GetPreviewAsync_ConcurrentRequestsOfALimitedPicture_AllCarryTheWait()
+    {
+        string id = await FirstCandidateIdAsync();
+        TaskCompletionSource<OnlineResponse<byte[]>> download = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commons.DownloadAsync(default!, default).ReturnsForAnyArgs(_ => download.Task);
+
+        Task<ArtistCandidatePreview>[] requests =
+            [.. new int?[] { 500, 300 }.Select(size => _service.GetPreviewAsync(_artistId, id, size))];
+        await Task.Delay(100);
+        download.SetResult(OnlineResponse<byte[]>.RateLimited(TimeSpan.FromSeconds(70)));
+        ArtistCandidatePreview[] previews = await Task.WhenAll(requests);
+
+        previews.Should().AllSatisfy(preview =>
+        {
+            preview.Status.Should().Be(ArtistLookupStatus.RateLimited);
+            preview.RetryAfter.Should().Be(TimeSpan.FromSeconds(70));
+        });
+        await _commons.ReceivedWithAnyArgs(1).DownloadAsync(default!, default);
+    }
+
     [TestCase(OnlineStatus.RateLimited, ArtistLookupStatus.RateLimited)]
     [TestCase(OnlineStatus.NotFound, ArtistLookupStatus.NoPicture)]
     [TestCase(OnlineStatus.Unavailable, ArtistLookupStatus.Unavailable)]
@@ -396,7 +513,7 @@ public class ArtistPictureLookupServiceTests
         _commons.DownloadAsync(default!, default).ReturnsForAnyArgs(OnlineResponse<byte[]>.Failed(download));
 
         ArtistCandidatePreview preview = await _service.GetPreviewAsync(_artistId, id, 500);
-        ArtistLookupStatus takeOver = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus takeOver = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         preview.Status.Should().Be(expected);
         takeOver.Should().Be(expected);
@@ -451,7 +568,7 @@ public class ArtistPictureLookupServiceTests
         _commons.GetImagesAsync(Arg.Any<IReadOnlyList<string>>(), IWikimediaCommonsClient.FullWidth, default)
             .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<WikimediaImage>>.Found([]));
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.NoPicture);
         await _commons.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default);
@@ -503,7 +620,7 @@ public class ArtistPictureLookupServiceTests
             .Returns(new ArtistLookupRow(other, "Other", null));
 
         ArtistCandidatePreview preview = await _service.GetPreviewAsync(other, id, 300);
-        ArtistLookupStatus takeOver = await _service.TakeOverAsync(other, id, null);
+        ArtistLookupStatus takeOver = (await _service.TakeOverAsync(other, id, null)).Status;
 
         preview.Status.Should().Be(ArtistLookupStatus.CandidateNotFound);
         takeOver.Should().Be(ArtistLookupStatus.CandidateNotFound);
@@ -528,7 +645,7 @@ public class ArtistPictureLookupServiceTests
         string id = await FirstCandidateIdAsync();
         _clock.Advance(_options.LookupCacheDuration);
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.CandidateNotFound);
     }
@@ -549,7 +666,7 @@ public class ArtistPictureLookupServiceTests
         string id = await FirstCandidateIdAsync();
         CoverCrop crop = new(0.1, 0.2, 0.5);
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, crop);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, crop)).Status;
 
         status.Should().Be(ArtistLookupStatus.Found);
         await _commons.Received(1).GetImagesAsync(
@@ -584,7 +701,7 @@ public class ArtistPictureLookupServiceTests
         GivenSettings(enabled: true, ApiKey);
         ArtistCandidatesResult candidates = await _service.FindCandidatesAsync(_artistId, _musicBrainzId);
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, candidates.Candidates[1].Id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, candidates.Candidates[1].Id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.Found);
         await _fanartTv.Received(1).DownloadAsync(_fanart, Arg.Any<CancellationToken>());
@@ -600,7 +717,7 @@ public class ArtistPictureLookupServiceTests
     {
         string id = await FirstCandidateIdAsync();
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.Found);
         Received.InOrder(() =>
@@ -616,7 +733,7 @@ public class ArtistPictureLookupServiceTests
         _aliasLookup.LookUpAsync(default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("broken"));
         string id = await FirstCandidateIdAsync();
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.Found);
         await _repository.ReceivedWithAnyArgs(1).ReplaceAsync(default!, default);
@@ -645,7 +762,7 @@ public class ArtistPictureLookupServiceTests
         _store.SaveAsync(Arg.Any<Guid>(), Arg.Any<Stream>(), Arg.Any<CoverCrop?>(), Arg.Any<CancellationToken>())
             .Returns(ArtistPictureSaveResult.Failed(saveStatus));
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(expected);
         await _repository.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default);
@@ -659,7 +776,7 @@ public class ArtistPictureLookupServiceTests
         _repository.ReplaceAsync(Arg.Any<ArtistPicture>(), Arg.Any<CancellationToken>())
             .Returns(new ArtistPictureReplacement(false, []));
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.ArtistNotFound);
         _store.ReceivedWithAnyArgs(1).Delete(default);
@@ -672,7 +789,7 @@ public class ArtistPictureLookupServiceTests
         string id = await FirstCandidateIdAsync();
         GivenSettings(enabled: false);
 
-        ArtistLookupStatus status = await _service.TakeOverAsync(_artistId, id, null);
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
 
         status.Should().Be(ArtistLookupStatus.Disabled);
         await _commons.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default);

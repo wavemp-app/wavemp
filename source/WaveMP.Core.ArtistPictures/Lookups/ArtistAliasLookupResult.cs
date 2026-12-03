@@ -11,8 +11,14 @@ namespace WaveMP.Core.ArtistPictures.Lookups;
 /// </param>
 public sealed record ArtistAliasLookupResult(ArtistLookupStatus Status, IReadOnlyList<ArtistAliasRow> Aliases)
 {
-    public static ArtistAliasLookupResult Failed(ArtistLookupStatus status)
+    /// <summary>
+    /// How long the service still limits the requests; with <see cref="ArtistLookupStatus.RateLimited"/> only,
+    /// <c>null</c> if unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    public static ArtistAliasLookupResult Failed(ArtistLookupStatus status, TimeSpan? retryAfter = null)
     {
-        return new ArtistAliasLookupResult(status, []);
+        return new ArtistAliasLookupResult(status, []) { RetryAfter = retryAfter };
     }
 }

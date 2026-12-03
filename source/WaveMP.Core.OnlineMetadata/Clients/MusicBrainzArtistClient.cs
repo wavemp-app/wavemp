@@ -46,8 +46,9 @@ internal sealed class MusicBrainzArtistClient(
         if (!response.IsFound)
         {
             // A search that finds nothing is an empty list; 404 only comes from a wrong address.
-            return OnlineResponse<MusicBrainzArtistPage>.Failed(
-                response.Status == OnlineStatus.NotFound ? OnlineStatus.Unavailable : response.Status);
+            return response.Status == OnlineStatus.NotFound
+                ? OnlineResponse<MusicBrainzArtistPage>.Failed(OnlineStatus.Unavailable)
+                : OnlineResponse<MusicBrainzArtistPage>.Failed(response);
         }
 
         MusicBrainzArtistMatch[] artists =
@@ -77,7 +78,7 @@ internal sealed class MusicBrainzArtistClient(
         OnlineResponse<ArtistWithRelations> response = await GetAsync<ArtistWithRelations>(url, cancellationToken);
         if (!response.IsFound)
         {
-            return OnlineResponse<MusicBrainzArtistDetails>.Failed(response.Status);
+            return OnlineResponse<MusicBrainzArtistDetails>.Failed(response);
         }
 
         string? item = response.Value.Relations
@@ -148,7 +149,7 @@ internal sealed class MusicBrainzArtistClient(
             cancellationToken);
         if (!response.IsFound)
         {
-            return OnlineResponse<T>.Failed(response.Status);
+            return OnlineResponse<T>.Failed(response);
         }
 
         try

@@ -37,10 +37,11 @@ internal sealed class OnlineMetadataApplier(
             return TrackApplyResult.Failure(OnlineApplyError.TrackNotFound);
         }
 
-        (byte[]? picture, OnlineApplyError? coverError) = await DownloadCoverAsync(coverReleaseId, cancellationToken);
+        (byte[]? picture, OnlineApplyError? coverError, TimeSpan? retryAfter) =
+            await DownloadCoverAsync(coverReleaseId, cancellationToken);
         if (coverError is { } failed)
         {
-            return TrackApplyResult.Failure(failed);
+            return TrackApplyResult.Failure(failed, retryAfter);
         }
 
         TrackMetadata? metadata = null;
@@ -87,10 +88,11 @@ internal sealed class OnlineMetadataApplier(
             return AlbumApplyResult.Failure(OnlineApplyError.AlbumNotFound);
         }
 
-        (byte[]? picture, OnlineApplyError? coverError) = await DownloadCoverAsync(coverReleaseId, cancellationToken);
+        (byte[]? picture, OnlineApplyError? coverError, TimeSpan? retryAfter) =
+            await DownloadCoverAsync(coverReleaseId, cancellationToken);
         if (coverError is { } failed)
         {
-            return AlbumApplyResult.Failure(failed);
+            return AlbumApplyResult.Failure(failed, retryAfter);
         }
 
         TagChanges albumChanges = AlbumFieldsOf(changes);
@@ -154,15 +156,15 @@ internal sealed class OnlineMetadataApplier(
 
     /// <summary>
     /// The front cover of the release (1200 pixels, or 500 if the release has no larger one), or the error why it
-    /// cannot be applied; nothing without a release.
+    /// cannot be applied, with the wait of a limit; nothing without a release.
     /// </summary>
-    private async Task<(byte[]? Picture, OnlineApplyError? Error)> DownloadCoverAsync(
+    private async Task<(byte[]? Picture, OnlineApplyError? Error, TimeSpan? RetryAfter)> DownloadCoverAsync(
         Guid? releaseId,
         CancellationToken cancellationToken)
     {
         if (releaseId is not { } release)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         OnlineResponse<byte[]> response =
@@ -175,11 +177,11 @@ internal sealed class OnlineMetadataApplier(
         return response.Status switch
         {
             OnlineStatus.Found when response.IsFound && ImageFormats.Detect(response.Value) is not null =>
-                (response.Value, null),
-            OnlineStatus.NotFound => (null, OnlineApplyError.CoverNotFound),
-            OnlineStatus.Disabled => (null, OnlineApplyError.Disabled),
-            OnlineStatus.RateLimited => (null, OnlineApplyError.RateLimited),
-            _ => (null, OnlineApplyError.Unavailable),
+                (response.Value, null, null),
+            OnlineStatus.NotFound => (null, OnlineApplyError.CoverNotFound, null),
+            OnlineStatus.Disabled => (null, OnlineApplyError.Disabled, null),
+            OnlineStatus.RateLimited => (null, OnlineApplyError.RateLimited, response.RetryAfter),
+            _ => (null, OnlineApplyError.Unavailable, null),
         };
     }
 

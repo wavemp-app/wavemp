@@ -55,9 +55,15 @@ public enum OnlineApplyError
 /// </summary>
 public sealed record TrackApplyResult(OnlineApplyError? Error, TrackMetadata? Metadata, CoverSaveOutcome Cover)
 {
-    public static TrackApplyResult Failure(OnlineApplyError error)
+    /// <summary>
+    /// How long the Cover Art Archive still limits the requests; with the status of a limit only, <c>null</c> if
+    /// unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    public static TrackApplyResult Failure(OnlineApplyError error, TimeSpan? retryAfter = null)
     {
-        return new TrackApplyResult(error, null, CoverSaveOutcome.None);
+        return new TrackApplyResult(error, null, CoverSaveOutcome.None) { RetryAfter = retryAfter };
     }
 }
 
@@ -73,8 +79,14 @@ public sealed record AlbumApplyResult(
     int TracksSkipped,
     CoverSaveOutcome Cover)
 {
-    public static AlbumApplyResult Failure(OnlineApplyError error)
+    /// <summary>
+    /// How long the Cover Art Archive still limits the requests; with the status of a limit only, <c>null</c> if
+    /// unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    public static AlbumApplyResult Failure(OnlineApplyError error, TimeSpan? retryAfter = null)
     {
-        return new AlbumApplyResult(error, null, 0, 0, CoverSaveOutcome.None);
+        return new AlbumApplyResult(error, null, 0, 0, CoverSaveOutcome.None) { RetryAfter = retryAfter };
     }
 }

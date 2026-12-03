@@ -41,7 +41,7 @@ internal sealed class OnlineMetadataSearchService(
             cancellationToken);
         if (!response.IsFound)
         {
-            return TrackSearchResult.Failure(ToStatus(response.Status));
+            return TrackSearchResult.Failure(ToStatus(response.Status), response.RetryAfter);
         }
 
         return new TrackSearchResult(
@@ -70,7 +70,7 @@ internal sealed class OnlineMetadataSearchService(
             cancellationToken);
         if (!response.IsFound)
         {
-            return AlbumSearchResult.Failure(ToStatus(response.Status));
+            return AlbumSearchResult.Failure(ToStatus(response.Status), response.RetryAfter);
         }
 
         int editable = 0;
@@ -106,7 +106,7 @@ internal sealed class OnlineMetadataSearchService(
         OnlineResponse<byte[]> response = await coverArtArchive.GetFrontCoverAsync(releaseId, size, cancellationToken);
         if (!response.IsFound)
         {
-            return new OnlineCoverPreview(response.Status, null, null);
+            return new OnlineCoverPreview(response.Status, null, null) { RetryAfter = response.RetryAfter };
         }
 
         string? contentType = ImageFormats.Detect(response.Value);

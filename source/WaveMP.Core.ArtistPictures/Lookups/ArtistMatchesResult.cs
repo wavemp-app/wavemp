@@ -16,8 +16,14 @@ public sealed record ArtistMatchesResult(
     int Total,
     Guid? RememberedId)
 {
-    public static ArtistMatchesResult Failed(ArtistLookupStatus status)
+    /// <summary>
+    /// How long the service still limits the requests; with <see cref="ArtistLookupStatus.RateLimited"/> only,
+    /// <c>null</c> if unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    public static ArtistMatchesResult Failed(ArtistLookupStatus status, TimeSpan? retryAfter = null)
     {
-        return new ArtistMatchesResult(status, [], 0, null);
+        return new ArtistMatchesResult(status, [], 0, null) { RetryAfter = retryAfter };
     }
 }

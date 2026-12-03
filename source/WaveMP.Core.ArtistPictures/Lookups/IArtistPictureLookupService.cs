@@ -48,7 +48,7 @@ public interface IArtistPictureLookupService
     /// stores it as the online picture of the artist with its credit, replacing an earlier one, and remembers the
     /// MusicBrainz artist for the next lookup.
     /// </summary>
-    Task<ArtistLookupStatus> TakeOverAsync(
+    Task<ArtistTakeOverResult> TakeOverAsync(
         Guid artistId,
         string candidateId,
         CoverCrop? crop,

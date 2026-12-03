@@ -14,8 +14,9 @@ namespace WaveMP.Core.OnlineMetadata.Clients;
 /// MusicBrainz wait in the <see cref="MusicBrainzRequestQueue"/>, requests of a <see cref="OnlineLane"/> are sent one
 /// after the other, and a busy service (429 or 503) is asked again after a growing wait or the one it names
 /// (Retry-After), as long as that wait is not longer than <see cref="OnlineMetadataOptions.MaxRetryDelay"/>. If it is,
-/// or the service stays busy, the answer is <see cref="OnlineStatus.RateLimited"/> and its host is not asked again
-/// before the wait has passed (see <see cref="OnlineRateLimits"/>). The request carries the User-Agent of
+/// or the service stays busy, the answer is <see cref="OnlineStatus.RateLimited"/> with the rest of the wait
+/// (<see cref="OnlineResponse{T}.RetryAfter"/>) and its host is not asked again before the wait has passed (see
+/// <see cref="OnlineRateLimits"/>). The request carries the User-Agent of
 /// <see cref="OnlineUserAgent"/>. Requests of the artist picture
 /// lookup use a client of their own that never follows redirects on its own: up to <see cref="MaxRedirects"/>
 /// redirects are followed here, and only to addresses of the <see cref="OnlineHostAllowlist"/>. Never throws for
@@ -145,7 +146,7 @@ internal sealed class OnlineRequestSender(
                         "{Host} limits the requests; no request is sent to it for another {Remaining}",
                         url.Host,
                         remaining);
-                    return OnlineResponse<byte[]>.Failed(OnlineStatus.RateLimited);
+                    return OnlineResponse<byte[]>.RateLimited(remaining);
                 }
 
                 exchange = await ExchangeAsync(request, url, artist, cancellationToken);
@@ -193,7 +194,7 @@ internal sealed class OnlineRequestSender(
                     (int)exchange.Busy!,
                     exchange.RetryAfter,
                     blocked);
-                return OnlineResponse<byte[]>.Failed(OnlineStatus.RateLimited);
+                return OnlineResponse<byte[]>.RateLimited(blocked);
             }
 
             TimeSpan wait = RetryDelay(attempt, exchange.RetryAfter, current.RetryDelay, current.MaxRetryDelay);

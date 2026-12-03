@@ -195,7 +195,7 @@ internal sealed class ArtistLookupCache(
 
         public int Users { get; set; }
 
-        public ArtistLookupStatus? Failure { get; set; }
+        public ArtistCandidatePreview? Failure { get; set; }
     }
 
     /// <summary>
@@ -216,10 +216,10 @@ internal sealed class ArtistLookupCache(
         }
 
         /// <summary>
-        /// The outcome of a request that held the key before and failed, while requests waited for it; <c>null</c>
-        /// if none failed.
+        /// The outcome of a request that held the key before and failed (with the wait of a limit), while requests
+        /// waited for it; <c>null</c> if none failed.
         /// </summary>
-        public ArtistLookupStatus? Failure
+        public ArtistCandidatePreview? Failure
         {
             get => _entry.Failure;
             set => _entry.Failure = value;

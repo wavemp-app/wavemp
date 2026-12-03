@@ -47,7 +47,7 @@ internal sealed class WikidataClient(
             cancellationToken);
         if (!response.IsFound)
         {
-            return OnlineResponse<IReadOnlyList<string>>.Failed(response.Status);
+            return OnlineResponse<IReadOnlyList<string>>.Failed(response);
         }
 
         try

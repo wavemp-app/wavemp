@@ -15,9 +15,9 @@ internal sealed class MusicBrainzArtistDetailsLoader(
 {
     /// <summary>
     /// The details from the cache or from MusicBrainz. An artist MusicBrainz does not know has empty details; any
-    /// other failure returns its status and no details.
+    /// other failure is returned as it is, with the wait of a limit.
     /// </summary>
-    public async Task<(OnlineStatus Status, MusicBrainzArtistDetails? Details)> LoadAsync(
+    public async Task<OnlineResponse<MusicBrainzArtistDetails>> LoadAsync(
         Guid musicBrainzArtistId,
         CancellationToken cancellationToken)
     {
@@ -27,18 +27,18 @@ internal sealed class MusicBrainzArtistDetailsLoader(
         MusicBrainzArtistDetails? details = await cache.ReadAsync<MusicBrainzArtistDetails>(name, cancellationToken);
         if (details is not null)
         {
-            return (OnlineStatus.Found, details);
+            return OnlineResponse<MusicBrainzArtistDetails>.Found(details);
         }
 
         OnlineResponse<MusicBrainzArtistDetails> response =
             await musicBrainz.GetArtistAsync(musicBrainzArtistId, cancellationToken);
         if (response.Status is not (OnlineStatus.Found or OnlineStatus.NotFound))
         {
-            return (response.Status, null);
+            return response;
         }
 
         details = response.Value ?? new MusicBrainzArtistDetails(null, null, []);
         await cache.WriteAsync(name, details, cancellationToken);
-        return (OnlineStatus.Found, details);
+        return OnlineResponse<MusicBrainzArtistDetails>.Found(details);
     }
 }

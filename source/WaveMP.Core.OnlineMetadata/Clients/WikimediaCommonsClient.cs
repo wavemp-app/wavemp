@@ -49,8 +49,9 @@ internal sealed class WikimediaCommonsClient(
             cancellationToken);
         if (!response.IsFound)
         {
-            return OnlineResponse<IReadOnlyList<WikimediaImage>>.Failed(
-                response.Status == OnlineStatus.NotFound ? OnlineStatus.Unavailable : response.Status);
+            return response.Status == OnlineStatus.NotFound
+                ? OnlineResponse<IReadOnlyList<WikimediaImage>>.Failed(OnlineStatus.Unavailable)
+                : OnlineResponse<IReadOnlyList<WikimediaImage>>.Failed(response);
         }
 
         try

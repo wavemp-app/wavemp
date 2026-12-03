@@ -90,6 +90,29 @@ public class OnlineMetadataSearchServiceTests
     }
 
     [Test]
+    public async Task SearchTrackAsync_MusicBrainzLimits_CarriesTheWait()
+    {
+        _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.RateLimited(TimeSpan.FromSeconds(42)));
+
+        TrackSearchResult result = await _service.SearchTrackAsync(_trackId);
+
+        result.Status.Should().Be(OnlineSearchStatus.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(42));
+    }
+
+    [Test]
+    public async Task SearchTrackAsync_MusicBrainzUnavailable_HasNoWait()
+    {
+        _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.Unavailable));
+
+        TrackSearchResult result = await _service.SearchTrackAsync(_trackId);
+
+        result.RetryAfter.Should().BeNull();
+    }
+
+    [Test]
     public async Task SearchTrackAsync_Recordings_SearchesByTagsAndDurationAndRanksTheBestFirst()
     {
         _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -204,6 +227,18 @@ public class OnlineMetadataSearchServiceTests
 
         preview.Status.Should().Be(OnlineStatus.Found);
         preview.ContentType.Should().Be("image/png");
+    }
+
+    [Test]
+    public async Task GetCoverAsync_CoverArtArchiveLimits_CarriesTheWait()
+    {
+        _coverArtArchive.GetFrontCoverAsync(Arg.Any<Guid>(), Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<byte[]>.RateLimited(TimeSpan.FromMinutes(2)));
+
+        OnlineCoverPreview preview = await _service.GetCoverAsync(Guid.NewGuid(), CoverArtSize.Small);
+
+        preview.Status.Should().Be(OnlineStatus.RateLimited);
+        preview.RetryAfter.Should().Be(TimeSpan.FromMinutes(2));
     }
 
     [Test]

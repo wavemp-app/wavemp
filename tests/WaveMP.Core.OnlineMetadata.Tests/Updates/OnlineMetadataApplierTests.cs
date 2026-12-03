@@ -137,6 +137,34 @@ public class OnlineMetadataApplierTests
     }
 
     [Test]
+    public async Task ApplyToTrackAsync_CoverArchiveLimits_CarriesTheWait()
+    {
+        _coverArtArchive.GetFrontCoverAsync(_releaseId, Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<byte[]>.RateLimited(TimeSpan.FromSeconds(75)));
+
+        TrackApplyResult result = await _applier.ApplyToTrackAsync(_trackId, TitleChange(), _releaseId);
+
+        result.Error.Should().Be(OnlineApplyError.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromSeconds(75));
+    }
+
+    [Test]
+    public async Task ApplyToAlbumAsync_CoverArchiveLimits_CarriesTheWaitAndWritesNothing()
+    {
+        _repository.FindAlbumAsync(_albumId, Arg.Any<CancellationToken>()).Returns(new OnlineAlbumRow(
+            _albumId,
+            [new OnlineAlbumTrackRow(_trackId, _sourceId, "Band/Album", null)]));
+        _coverArtArchive.GetFrontCoverAsync(_releaseId, Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<byte[]>.RateLimited(TimeSpan.FromMinutes(3)));
+
+        AlbumApplyResult result = await _applier.ApplyToAlbumAsync(_albumId, TitleChange(), _releaseId);
+
+        result.Error.Should().Be(OnlineApplyError.RateLimited);
+        result.RetryAfter.Should().Be(TimeSpan.FromMinutes(3));
+        _editor.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Test]
     public async Task ApplyToTrackAsync_NoLargeCover_UsesTheSmallerOne()
     {
         _coverArtArchive.GetFrontCoverAsync(_releaseId, CoverArtSize.ExtraLarge, Arg.Any<CancellationToken>())

@@ -36,7 +36,7 @@ internal sealed class MusicBrainzClient(
             await SearchAsync<MusicBrainzRecordingList>("recording", query, cancellationToken);
         return response.IsFound
             ? OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Found(response.Value.Recordings)
-            : OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(response.Status);
+            : OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(response);
     }
 
     public async Task<OnlineResponse<IReadOnlyList<MusicBrainzRelease>>> SearchReleasesAsync(
@@ -47,7 +47,7 @@ internal sealed class MusicBrainzClient(
             await SearchAsync<MusicBrainzReleaseList>("release", query, cancellationToken);
         return response.IsFound
             ? OnlineResponse<IReadOnlyList<MusicBrainzRelease>>.Found(response.Value.Releases)
-            : OnlineResponse<IReadOnlyList<MusicBrainzRelease>>.Failed(response.Status);
+            : OnlineResponse<IReadOnlyList<MusicBrainzRelease>>.Failed(response);
     }
 
     /// <summary>
@@ -75,8 +75,9 @@ internal sealed class MusicBrainzClient(
         if (!response.IsFound)
         {
             // A search that finds nothing is an empty list; 404 only comes from a wrong address.
-            return OnlineResponse<T>.Failed(
-                response.Status == OnlineStatus.NotFound ? OnlineStatus.Unavailable : response.Status);
+            return response.Status == OnlineStatus.NotFound
+                ? OnlineResponse<T>.Failed(OnlineStatus.Unavailable)
+                : OnlineResponse<T>.Failed(response);
         }
 
         try

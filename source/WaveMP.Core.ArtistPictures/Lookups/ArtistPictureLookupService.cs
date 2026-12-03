@@ -71,7 +71,7 @@ internal sealed class ArtistPictureLookupService(
                 await musicBrainz.SearchAsync(artist.Name, pageOffset, pageLimit, cancellationToken);
             if (!response.IsFound)
             {
-                return ArtistMatchesResult.Failed(ArtistLookupStatuses.Of(response.Status));
+                return ArtistMatchesResult.Failed(ArtistLookupStatuses.Of(response.Status), response.RetryAfter);
             }
 
             page = response.Value;
@@ -120,10 +120,11 @@ internal sealed class ArtistPictureLookupService(
         if (candidates.Count == 0 && (wikimedia.Failed || fanart.Failed))
         {
             // A limit tells the admin to try again later; it wins over a service that cannot be reached.
-            return ArtistCandidatesResult.Failed(
-                wikimedia.Status == OnlineStatus.RateLimited || fanart.Status == OnlineStatus.RateLimited
-                    ? ArtistLookupStatus.RateLimited
-                    : ArtistLookupStatus.Unavailable);
+            return wikimedia.Status == OnlineStatus.RateLimited || fanart.Status == OnlineStatus.RateLimited
+                ? ArtistCandidatesResult.Failed(
+                    ArtistLookupStatus.RateLimited,
+                    Source.EarliestRetry(wikimedia, fanart))
+                : ArtistCandidatesResult.Failed(ArtistLookupStatus.Unavailable);
         }
 
         foreach (ArtistCandidateRecord candidate in candidates)
@@ -180,7 +181,7 @@ internal sealed class ArtistPictureLookupService(
 
             if (hold.Failure is { } failed)
             {
-                return ArtistCandidatePreview.Failed(failed);
+                return failed;
             }
 
             OnlineResponse<byte[]> download = await DownloadAsync(candidate.Provider, url, cancellationToken);
@@ -189,8 +190,9 @@ internal sealed class ArtistPictureLookupService(
                 : ArtistLookupStatuses.OfPicture(download.Status);
             if (encoded != ArtistLookupStatus.Found)
             {
-                hold.Failure = encoded;
-                return ArtistCandidatePreview.Failed(encoded);
+                var failure = ArtistCandidatePreview.Failed(encoded, download.RetryAfter);
+                hold.Failure = failure;
+                return failure;
             }
         }
 
@@ -199,7 +201,7 @@ internal sealed class ArtistPictureLookupService(
             : ArtistCandidatePreview.Failed(ArtistLookupStatus.ProcessingUnavailable);
     }
 
-    public async Task<ArtistLookupStatus> TakeOverAsync(
+    public async Task<ArtistTakeOverResult> TakeOverAsync(
         Guid artistId,
         string candidateId,
         CoverCrop? crop,
@@ -207,26 +209,26 @@ internal sealed class ArtistPictureLookupService(
     {
         if (!IsEnabled)
         {
-            return ArtistLookupStatus.Disabled;
+            return ArtistTakeOverResult.Failed(ArtistLookupStatus.Disabled);
         }
 
         (ArtistLookupStatus status, ArtistCandidateRecord? candidate) =
             await FindCandidateAsync(artistId, candidateId, cancellationToken);
         if (candidate is null)
         {
-            return status;
+            return ArtistTakeOverResult.Failed(status);
         }
 
         OnlineResponse<Uri> address = await FullPictureUrlAsync(candidate, cancellationToken);
         if (!address.IsFound)
         {
-            return ArtistLookupStatuses.OfPicture(address.Status);
+            return ArtistTakeOverResult.Failed(ArtistLookupStatuses.OfPicture(address.Status), address.RetryAfter);
         }
 
         OnlineResponse<byte[]> download = await DownloadAsync(candidate.Provider, address.Value, cancellationToken);
         if (!download.IsFound)
         {
-            return ArtistLookupStatuses.OfPicture(download.Status);
+            return ArtistTakeOverResult.Failed(ArtistLookupStatuses.OfPicture(download.Status), download.RetryAfter);
         }
 
         var pictureId = Guid.CreateVersion7();
@@ -241,13 +243,13 @@ internal sealed class ArtistPictureLookupService(
             case ArtistPictureSaveStatus.Saved:
                 break;
             case ArtistPictureSaveStatus.Unavailable:
-                return ArtistLookupStatus.ProcessingUnavailable;
+                return ArtistTakeOverResult.Failed(ArtistLookupStatus.ProcessingUnavailable);
             default:
                 logger.LogWarning(
                     "The picture of {Provider} for the artist {ArtistId} is no usable JPEG, PNG or WebP picture",
                     candidate.Provider,
                     artistId);
-                return ArtistLookupStatus.NoPicture;
+                return ArtistTakeOverResult.Failed(ArtistLookupStatus.NoPicture);
         }
 
         ArtistPicture picture = new()
@@ -285,12 +287,12 @@ internal sealed class ArtistPictureLookupService(
         {
             // The artist was removed during the download.
             store.Delete(pictureId);
-            return ArtistLookupStatus.ArtistNotFound;
+            return ArtistTakeOverResult.Failed(ArtistLookupStatus.ArtistNotFound);
         }
 
         await pictures.RememberMusicBrainzArtistAsync(artistId, candidate.MusicBrainzArtistId, CancellationToken.None);
         await TakeOverAliasesAsync(artistId);
-        return ArtistLookupStatus.Found;
+        return new ArtistTakeOverResult(ArtistLookupStatus.Found);
     }
 
     /// <summary>
@@ -370,12 +372,14 @@ internal sealed class ArtistPictureLookupService(
         List<ArtistCandidateRecord> candidates,
         CancellationToken cancellationToken)
     {
-        (OnlineStatus status, MusicBrainzArtistDetails? details) =
+        OnlineResponse<MusicBrainzArtistDetails> loaded =
             await _details.LoadAsync(musicBrainzArtistId, cancellationToken);
-        if (details is null)
+        if (!loaded.IsFound)
         {
-            return new Source(status);
+            return Source.Of(loaded);
         }
+
+        MusicBrainzArtistDetails details = loaded.Value;
 
         if (details.WikidataItemId is not { } itemId)
         {
@@ -390,7 +394,7 @@ internal sealed class ArtistPictureLookupService(
                 await wikidata.GetImageFileNamesAsync(itemId, cancellationToken);
             if (response.Status is not (OnlineStatus.Found or OnlineStatus.NotFound))
             {
-                return new Source(response.Status);
+                return Source.Of(response);
             }
 
             fileNames = [.. response.Value ?? []];
@@ -406,7 +410,7 @@ internal sealed class ArtistPictureLookupService(
             await ImagesAsync(fileNames, IWikimediaCommonsClient.PreviewWidth, cancellationToken);
         if (!images.IsFound)
         {
-            return new Source(images.Status);
+            return Source.Of(images);
         }
 
         foreach (WikimediaImage image in images.Value)
@@ -456,7 +460,7 @@ internal sealed class ArtistPictureLookupService(
                 await fanartTv.GetArtistPicturesAsync(musicBrainzArtistId, apiKey, cancellationToken);
             if (!response.IsFound)
             {
-                return new Source(response.Status);
+                return Source.Of(response);
             }
 
             found = [.. response.Value];
@@ -512,7 +516,7 @@ internal sealed class ArtistPictureLookupService(
             await commons.GetImagesAsync(fileNames, width, cancellationToken);
         if (!response.IsFound)
         {
-            return OnlineResponse<WikimediaImage[]>.Failed(response.Status);
+            return OnlineResponse<WikimediaImage[]>.Failed(response);
         }
 
         images = [.. response.Value];
@@ -544,7 +548,7 @@ internal sealed class ArtistPictureLookupService(
             await ImagesAsync([fileName], IWikimediaCommonsClient.FullWidth, cancellationToken);
         if (!images.IsFound)
         {
-            return OnlineResponse<Uri>.Failed(images.Status);
+            return OnlineResponse<Uri>.Failed(images);
         }
 
         // Commons no longer knows the file, or names no picture of it.
@@ -631,10 +635,27 @@ internal sealed class ArtistPictureLookupService(
     }
 
     /// <summary>
-    /// How asking one service went.
+    /// How asking one service went, with the wait of a limit.
     /// </summary>
-    private sealed record Source(OnlineStatus Status)
+    private sealed record Source(OnlineStatus Status, TimeSpan? RetryAfter = null)
     {
         public bool Failed => Status is OnlineStatus.Unavailable or OnlineStatus.RateLimited;
+
+        public static Source Of<T>(OnlineResponse<T> response)
+        {
+            return new Source(response.Status, response.RetryAfter);
+        }
+
+        /// <summary>
+        /// The shortest wait of the sources that limit the requests: after it, one of them may be asked again;
+        /// <c>null</c> if none named a wait.
+        /// </summary>
+        public static TimeSpan? EarliestRetry(params Source[] sources)
+        {
+            return sources
+                .Where(source => source.Status == OnlineStatus.RateLimited)
+                .Select(source => source.RetryAfter)
+                .Min();
+        }
     }
 }

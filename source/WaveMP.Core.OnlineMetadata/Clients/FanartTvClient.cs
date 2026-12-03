@@ -75,7 +75,7 @@ internal sealed class FanartTvClient(
 
         if (!response.IsFound)
         {
-            return OnlineResponse<IReadOnlyList<FanartTvPicture>>.Failed(response.Status);
+            return OnlineResponse<IReadOnlyList<FanartTvPicture>>.Failed(response);
         }
 
         try

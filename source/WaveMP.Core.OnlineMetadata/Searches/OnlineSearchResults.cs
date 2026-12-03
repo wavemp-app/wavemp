@@ -46,9 +46,14 @@ public sealed record TrackSearchResult(
     TrackMetadata? Current,
     IReadOnlyList<TrackMatch> Matches)
 {
-    public static TrackSearchResult Failure(OnlineSearchStatus status)
+    /// <summary>
+    /// How long MusicBrainz still limits the requests; with the status of a limit only, <c>null</c> if unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    public static TrackSearchResult Failure(OnlineSearchStatus status, TimeSpan? retryAfter = null)
     {
-        return new TrackSearchResult(status, null, []);
+        return new TrackSearchResult(status, null, []) { RetryAfter = retryAfter };
     }
 }
 
@@ -71,9 +76,14 @@ public sealed record AlbumSearchResult(
     AlbumCurrent? Current,
     IReadOnlyList<AlbumMatch> Matches)
 {
-    public static AlbumSearchResult Failure(OnlineSearchStatus status)
+    /// <summary>
+    /// How long MusicBrainz still limits the requests; with the status of a limit only, <c>null</c> if unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+
+    public static AlbumSearchResult Failure(OnlineSearchStatus status, TimeSpan? retryAfter = null)
     {
-        return new AlbumSearchResult(status, null, []);
+        return new AlbumSearchResult(status, null, []) { RetryAfter = retryAfter };
     }
 }
 
@@ -83,4 +93,11 @@ public sealed record AlbumSearchResult(
 /// <param name="Status">Found, not found (the release has no cover), disabled or unavailable.</param>
 /// <param name="Picture">The picture; with <see cref="Clients.OnlineStatus.Found"/> only.</param>
 /// <param name="ContentType">The type of the picture, recognized by its content.</param>
-public sealed record OnlineCoverPreview(Clients.OnlineStatus Status, byte[]? Picture, string? ContentType);
+public sealed record OnlineCoverPreview(Clients.OnlineStatus Status, byte[]? Picture, string? ContentType)
+{
+    /// <summary>
+    /// How long the Cover Art Archive still limits the requests; with the status of a limit only, <c>null</c> if
+    /// unknown.
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
+}

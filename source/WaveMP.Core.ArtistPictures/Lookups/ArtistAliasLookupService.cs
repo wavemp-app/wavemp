@@ -37,13 +37,15 @@ internal sealed class ArtistAliasLookupService(
             return ArtistAliasLookupResult.Failed(ArtistLookupStatus.MusicBrainzArtistMissing);
         }
 
-        (OnlineStatus status, MusicBrainzArtistDetails? details) =
+        OnlineResponse<MusicBrainzArtistDetails> loaded =
             await new MusicBrainzArtistDetailsLoader(cache, musicBrainz, onlineSettings)
                 .LoadAsync(musicBrainzArtistId, cancellationToken);
-        if (details is null)
+        if (!loaded.IsFound)
         {
-            return ArtistAliasLookupResult.Failed(ArtistLookupStatuses.Of(status));
+            return ArtistAliasLookupResult.Failed(ArtistLookupStatuses.Of(loaded.Status), loaded.RetryAfter);
         }
+
+        MusicBrainzArtistDetails details = loaded.Value;
 
         IReadOnlyList<ArtistAliasRow>? saved = await aliases.ReplaceMusicBrainzAliasesAsync(
             artistId,
