@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -7,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using AwesomeAssertions;
 using WaveMP.Service.Dtos;
+using WaveMP.Service.Tests.IntegrationTests.Waits;
 
 namespace WaveMP.Service.Tests.IntegrationTests.Extensions;
 
@@ -16,11 +16,6 @@ namespace WaveMP.Service.Tests.IntegrationTests.Extensions;
 internal static class HttpClientExtensions
 {
     private static readonly string[] _validationErrorMembers = ["field", "code", "min", "max"];
-
-    /// <summary>
-    /// How long the helpers wait for a scan, a job run or idle jobs.
-    /// </summary>
-    private static readonly TimeSpan _waitLimit = TimeSpan.FromSeconds(60);
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -128,7 +123,7 @@ internal static class HttpClientExtensions
     /// </summary>
     public static async Task<ScanDto> WaitForScanAsync(this HttpClient client, Guid id)
     {
-        ScanDto scan = await PollAsync(
+        ScanDto scan = await BackgroundWait.UntilAsync(
             () => client.GetJsonAsync<ScanDto>($"/api/v1/scans/{id}"),
             scan => scan.Status is not (JobRunStatusDto.Queued or JobRunStatusDto.Running),
             scan => $"the scan {id} is still {scan.Status}");
@@ -141,7 +136,7 @@ internal static class HttpClientExtensions
     /// </summary>
     public static async Task WaitForJobsIdleAsync(this HttpClient client)
     {
-        await PollAsync(
+        await BackgroundWait.UntilAsync(
             () => client.GetJsonAsync<PageDto<JobDto>>("/api/v1/jobs?limit=100"),
             jobs => jobs.Items.All(job => job.State == JobStateDto.Idle),
             jobs => "jobs still active: " + string.Join(
@@ -154,34 +149,10 @@ internal static class HttpClientExtensions
     /// </summary>
     public static Task<JobRunDto> WaitForJobRunAsync(this HttpClient client, string jobId, Guid runId)
     {
-        return PollAsync(
+        return BackgroundWait.UntilAsync(
             () => client.GetJsonAsync<JobRunDto>($"/api/v1/jobs/{jobId}/runs/{runId}"),
             run => run.Status is not (JobRunStatusDto.Queued or JobRunStatusDto.Running),
             run => $"the run {runId} of the job {jobId} is still {run.Status}");
-    }
-
-    /// <summary>
-    /// Reads a state every 100 ms until it is done and returns it. After <see cref="_waitLimit"/> the test fails with
-    /// the description of the last state, so a failure tells what was still going on.
-    /// </summary>
-    private static async Task<T> PollAsync<T>(Func<Task<T>> read, Func<T, bool> isDone, Func<T, string> describe)
-    {
-        var watch = Stopwatch.StartNew();
-        while (true)
-        {
-            T state = await read();
-            if (isDone(state))
-            {
-                return state;
-            }
-
-            if (watch.Elapsed >= _waitLimit)
-            {
-                Assert.Fail($"Not done after {_waitLimit.TotalSeconds} s: {describe(state)}");
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100));
-        }
     }
 
     /// <summary>

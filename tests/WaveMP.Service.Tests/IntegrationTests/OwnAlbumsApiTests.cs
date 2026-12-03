@@ -7,6 +7,7 @@ using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
+using WaveMP.Service.Tests.IntegrationTests.Waits;
 using WaveMP.Testing.Files;
 using WaveMP.Testing.Media;
 using WaveMP.Testing.Seeds;
@@ -310,21 +311,12 @@ public class OwnAlbumsApiTests
         OrganizeOperationDto queued =
             (await response.Content.ReadFromJsonAsync<OrganizeOperationDto>(HttpClientExtensions.JsonOptions))!;
         queued.SkipConflicts.Should().BeTrue();
-        OrganizeOperationDto? finished = null;
-        for (int attempt = 0; attempt < 300 && finished is null; attempt++)
-        {
-            OrganizeOperationDto current = await _admin.GetJsonAsync<OrganizeOperationDto>(
-                $"{OrganizePath}/operations/{preview.Id}");
-            if (current.Status is OrganizeOperationStatusDto.Queued or OrganizeOperationStatusDto.Running)
-            {
-                await Task.Delay(100);
-                continue;
-            }
+        OrganizeOperationDto finished = await BackgroundWait.UntilAsync(
+            () => _admin.GetJsonAsync<OrganizeOperationDto>($"{OrganizePath}/operations/{preview.Id}"),
+            current => current.Status is not (OrganizeOperationStatusDto.Queued or OrganizeOperationStatusDto.Running),
+            current => $"the organize operation {preview.Id} is still {current.Status}");
 
-            finished = current;
-        }
-
-        (finished!.Status, finished.SkippedItems, finished.DoneItems)
+        (finished.Status, finished.SkippedItems, finished.DoneItems)
             .Should().Be((OrganizeOperationStatusDto.Completed, 1, 0), "the only song has a conflict and is skipped");
         await (await _admin.PostAsJsonAsync($"{OrganizePath}/apply", new { operationId = preview.Id }))
             .ShouldBeProblemAsync(HttpStatusCode.Conflict, "organize.not_previewed");

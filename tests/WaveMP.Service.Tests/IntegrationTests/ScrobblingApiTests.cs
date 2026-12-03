@@ -9,6 +9,7 @@ using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
+using WaveMP.Service.Tests.IntegrationTests.Waits;
 using WaveMP.Testing.Files;
 using WaveMP.Testing.Media;
 
@@ -26,8 +27,6 @@ public class ScrobblingApiTests
     private const string DatabaseName = "wavemp_tests_service_scrobbling";
     private const string NoKeyDatabaseName = "wavemp_tests_service_scrobbling_nokey";
     private const string RestartDatabaseName = "wavemp_tests_service_scrobbling_restart";
-
-    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(20);
 
     private TemporaryDirectory _media = null!;
     private WaveMpWebApplicationFactory _factory = null!;
@@ -476,18 +475,12 @@ public class ScrobblingApiTests
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
     }
 
-    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    /// <summary>
+    /// Waits until the queue of the scrobbles, which sends them in the background, reached the state.
+    /// </summary>
+    private static Task WaitUntilAsync(Func<Task<bool>> condition)
     {
-        DateTimeOffset end = DateTimeOffset.UtcNow + _timeout;
-        while (!await condition())
-        {
-            if (DateTimeOffset.UtcNow > end)
-            {
-                Assert.Fail("The condition was not met in time.");
-            }
-
-            await Task.Delay(100);
-        }
+        return BackgroundWait.UntilAsync(condition, "the queue of the scrobbles did not reach the state");
     }
 
     private async Task<string> ConnectListenBrainzAsync(HttpClient client)
