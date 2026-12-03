@@ -1,15 +1,36 @@
-import { expect, test, type Locator, type Page } from './helpers/test'
-import { withoutSavedPlayback } from './helpers/player'
+import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
+import { send, sessionHeaders } from '../screenshots/helpers'
+import { adminToken, createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
+import { homeUrl, profileTile } from './helpers/navigation'
+import { emptyStorageState } from './helpers/storage'
 
 // The queue on Now Playing with the synthetic test media of scripts/generate-media.sh: all songs
-// of the library with audio, plus the first three added once more from their context menu, give
-// a queue long enough to hide older played entries. The queue is built with the context menu of
-// the desktop, so the tests run in the project "chromium" only and change the viewport later.
-test.beforeEach(async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium', 'Builds the queue with the desktop menu')
-    // The tests of the built-in admin share one profile: the queue starts empty instead of with
-    // the saved playback state of another test.
-    await withoutSavedPlayback(page)
+// of the library with audio, plus the first three once more, give a queue long enough to hide
+// older played entries. Each test starts with a profile of its own whose saved playback state is
+// that queue, paused on its sixth entry on the device of the page, so the player shows it as it
+// left it. Building the queue in the page instead (a double click, the context menu three times
+// and Next five times) took most of the time limit of a test on a busy machine, where every click
+// took about two seconds, and is not what these tests check: adding to the queue and moving on are
+// tested with the context menus and the player. The tests set the viewport of each device
+// themselves, so they run in the project "chromium" only.
+test.use({ storageState: emptyStorageState, locale: 'en-US' })
+
+/** Key of the id of the device in the local storage of the web app (src/player/device.ts). */
+const deviceIdKey = 'wavemp.device-id'
+
+/** The profile of the running test. */
+let listener: TestUser | null = null
+
+test.beforeEach(async ({ request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Sets the viewports of the devices itself')
+    listener = await createUser(request, `Queue ${uniqueSuffix()}`)
+})
+
+test.afterEach(async ({ request }) => {
+    if (listener) {
+        await deleteUser(request, listener.id)
+        listener = null
+    }
 })
 
 const iPadLandscape = { width: 1180, height: 820 }
@@ -23,32 +44,51 @@ function queueItems(page: Page): Locator {
     return page.locator("[data-part='app'] [data-part='queue'] [data-part='queue-item']")
 }
 
-/** Plays all songs of the library plus three added again, paused on the sixth entry. */
-async function buildQueue(page: Page): Promise<number> {
-    await page.goto('/library/songs')
-    // Songs with a video only cannot be queued.
-    const rows = page.locator(
-        "[data-part='app'] [data-part='list-row']:not([data-state~='video-only'])",
-    )
-    await expect(rows.first()).toBeVisible()
-    const songs = await rows.count()
+/** Ids of the songs of the library that have audio (songs with a video only cannot be queued). */
+async function songsWithAudio(request: APIRequestContext): Promise<string[]> {
+    const response = await request.get('/api/v1/tracks?limit=100', {
+        headers: { Authorization: `Bearer ${await adminToken(request)}` },
+    })
+    expect(response.status()).toBe(200)
+    const tracks = (await response.json()).items as { id: string; hasAudio: boolean }[]
+    return tracks.filter((track) => track.hasAudio).map((track) => track.id)
+}
 
-    // The first song may last only two seconds: pausing right away keeps it from ending.
-    await rows.first().dblclick()
-    await part(page, 'btn-play').click()
-    await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+/**
+ * Saves all songs with audio plus the first three again as the queue of the profile of the test,
+ * paused on the sixth entry on the device of the page, with autoplay off, and selects the profile.
+ * Returns the length of the queue.
+ */
+async function buildQueue(page: Page, request: APIRequestContext): Promise<number> {
+    const songs = await songsWithAudio(request)
+    expect(songs.length, 'songs with audio in the test media').toBeGreaterThanOrEqual(3)
+    const trackIds = [...songs, ...songs.slice(0, 3)]
 
-    for (let index = 0; index < 3; index++) {
-        await rows.nth(index).click({ button: 'right' })
-        await page.locator("[data-part='context-menu'] [data-item='add-to-queue']").click()
-    }
+    const headers = await sessionHeaders(request, listener!.id)
+    await send(request, headers, 'patch', '/api/v1/me/settings', {
+        language: 'en',
+        autoplay: { enabled: false },
+    })
+    const device = { id: `queue-${uniqueSuffix()}`, name: 'Chrome · Windows' }
+    await send(request, headers, 'put', '/api/v1/me/playback-state', {
+        items: trackIds.map((trackId) => ({ trackId })),
+        currentIndex: 5,
+        positionMilliseconds: 0,
+        shuffle: false,
+        originalOrder: [],
+        repeat: 'Off',
+        device,
+    })
 
-    for (let step = 0; step < 5; step++) {
-        await part(page, 'btn-next').click()
-        await expect(part(page, 'transport')).not.toHaveAttribute('data-state', /\bloading\b/)
-    }
-    await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
-    return songs + 3
+    // The saved queue belongs to this device, so the player takes it over without a notice.
+    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+        deviceIdKey,
+        device.id,
+    ] as const)
+    await page.goto('/profiles')
+    await profileTile(page, listener!.name).click()
+    await expect(page).toHaveURL(homeUrl)
+    return trackIds.length
 }
 
 function contentArea(page: Page): Locator {
@@ -86,16 +126,22 @@ async function expectWindow(page: Page, total: number): Promise<void> {
     )
 }
 
-test('shows the last three played songs, the current one and all that follow', async ({ page }) => {
-    const total = await buildQueue(page)
+test('shows the last three played songs, the current one and all that follow', async ({
+    page,
+    request,
+}) => {
+    const total = await buildQueue(page, request)
     await openNowPlaying(page)
 
     await expectWindow(page, total)
     await expect(queueItems(page).nth(3)).toBeInViewport()
 })
 
-test('keeps the current entry in view of a short queue beside the stage', async ({ page }) => {
-    const total = await buildQueue(page)
+test('keeps the current entry in view of a short queue beside the stage', async ({
+    page,
+    request,
+}) => {
+    const total = await buildQueue(page, request)
     await page.setViewportSize({ width: iPadLandscape.width, height: 420 })
     await openNowPlaying(page)
 
@@ -106,8 +152,8 @@ test('keeps the current entry in view of a short queue beside the stage', async 
     expect(await queue.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
 })
 
-test('shows the queue on an iPad in landscape beside the stage', async ({ page }) => {
-    const total = await buildQueue(page)
+test('shows the queue on an iPad in landscape beside the stage', async ({ page, request }) => {
+    const total = await buildQueue(page, request)
     await page.setViewportSize(iPadLandscape)
     await openNowPlaying(page)
 
@@ -117,8 +163,9 @@ test('shows the queue on an iPad in landscape beside the stage', async ({ page }
 
 test('shows the queue on an iPhone below the stage without scrolling the page', async ({
     page,
+    request,
 }) => {
-    const total = await buildQueue(page)
+    const total = await buildQueue(page, request)
     await page.setViewportSize(iPhone)
     await openNowPlaying(page)
 
