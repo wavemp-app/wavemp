@@ -11,6 +11,7 @@
     "install-browsers": "playwright install --with-deps chromium webkit",
     "theme:screenshots": "node screenshots/theme-run.ts",
     "theme:contrast": "node screenshots/theme-run.ts --contrast-only",
+    "test:image": "node scripts/image-tests.ts",
     "test:webkit": "node scripts/webkit-tests.ts",
     "test:themes": "node scripts/theme-regression.ts",
     "test:themes:update": "node scripts/theme-regression.ts --update"
