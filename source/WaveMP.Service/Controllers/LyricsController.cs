@@ -1,7 +1,5 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Net.Http.Headers;
 using WaveMP.Core.Lyrics.Downloads;
 using WaveMP.Core.Lyrics.Lookups;
 using WaveMP.Core.Lyrics.Searches;
@@ -10,6 +8,7 @@ using WaveMP.Core.Lyrics.Uploads;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service.Controllers;
@@ -33,6 +32,12 @@ public sealed class LyricsController(
     ILyricsSearchService searches,
     ILyricsUploader uploader) : ControllerBase
 {
+    /// <summary>
+    /// The description of the Retry-After header of the 503 answers in the OpenAPI document.
+    /// </summary>
+    private const string LyricsRetryAfter = "Only with code `lyrics.rate_limited`: whole seconds (rounded up) "
+        + "until LRCLIB may be asked again. Missing if LRCLIB names no wait.";
+
     /// <summary>
     /// Returns the lyrics of a track from the source of the highest priority that has lyrics: the lyrics file, then
     /// downloaded lyrics stored in the database, then the tags. Synchronized lyrics carry the start of every line (and
@@ -78,6 +83,7 @@ public sealed class LyricsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LyricsRetryAfter)]
     public async Task<ActionResult<LyricsDto>> DownloadTrackLyricsAsync(Guid id, CancellationToken cancellationToken)
     {
         LyricsDownloadResult result = await downloader.DownloadAsync(id, LyricsDownloadMode.Manual, cancellationToken);
@@ -108,6 +114,7 @@ public sealed class LyricsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LyricsRetryAfter)]
     public async Task<ActionResult<LyricsOnlineMatchesDto>> SearchTrackLyricsOnlineMatchesAsync(
         Guid id,
         [FromQuery] string? title,
@@ -122,7 +129,7 @@ public sealed class LyricsController(
             LyricsSearchStatus.Searched => Ok(result.ToDto()),
             LyricsSearchStatus.Disabled =>
                 this.Problem(ProblemCodeDto.LyricsDownloadDisabled, StatusCodes.Status409Conflict),
-            LyricsSearchStatus.RateLimited => RateLimited(result.RetryAfter),
+            LyricsSearchStatus.RateLimited => this.RateLimited(ProblemCodeDto.LyricsRateLimited, result.RetryAfter),
             LyricsSearchStatus.Unavailable =>
                 this.Problem(ProblemCodeDto.LyricsServiceUnavailable, StatusCodes.Status503ServiceUnavailable),
             _ => this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound),
@@ -146,7 +153,7 @@ public sealed class LyricsController(
     /// <c>lyrics.download_disabled</c>) or the lyrics file of the track cannot be replaced (code
     /// <c>lyrics.file_not_writable</c>).</response>
     /// <response code="503">LRCLIB cannot be reached (code <c>lyrics.service_unavailable</c>) or refuses requests for a
-    /// while (code <c>lyrics.rate_limited</c>).</response>
+    /// while (code <c>lyrics.rate_limited</c>, with Retry-After if LRCLIB names a time).</response>
     [HttpPut("online-match", Name = "ChooseTrackLyricsOnlineMatch")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<LyricsDto>(StatusCodes.Status200OK, "application/json")]
@@ -155,6 +162,7 @@ public sealed class LyricsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LyricsRetryAfter)]
     public async Task<ActionResult<LyricsDto>> ChooseTrackLyricsOnlineMatchAsync(
         Guid id,
         ChooseLyricsOnlineMatchDto request,
@@ -244,7 +252,7 @@ public sealed class LyricsController(
             case LyricsDownloadOutcome.FileNotWritable:
                 return this.Problem(ProblemCodeDto.LyricsFileNotWritable, StatusCodes.Status409Conflict);
             case LyricsDownloadOutcome.RateLimited:
-                return RateLimited(result.RetryAfter);
+                return this.RateLimited(ProblemCodeDto.LyricsRateLimited, result.RetryAfter);
             case LyricsDownloadOutcome.Unavailable:
                 return this.Problem(ProblemCodeDto.LyricsServiceUnavailable, StatusCodes.Status503ServiceUnavailable);
             default:
@@ -311,20 +319,6 @@ public sealed class LyricsController(
                 this.Problem(ProblemCodeDto.LyricsLookupNotFound, StatusCodes.Status404NotFound),
             _ => this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound),
         };
-    }
-
-    /// <summary>
-    /// The answer while LRCLIB refuses requests, with Retry-After if LRCLIB names a time.
-    /// </summary>
-    private ObjectResult RateLimited(TimeSpan? retryAfter)
-    {
-        if (retryAfter is { } wait && wait > TimeSpan.Zero)
-        {
-            Response.Headers[HeaderNames.RetryAfter] =
-                Math.Ceiling(wait.TotalSeconds).ToString(CultureInfo.InvariantCulture);
-        }
-
-        return this.Problem(ProblemCodeDto.LyricsRateLimited, StatusCodes.Status503ServiceUnavailable);
     }
 
     private ActionResult<LyricsDto> ToResponse(LyricsResult result)

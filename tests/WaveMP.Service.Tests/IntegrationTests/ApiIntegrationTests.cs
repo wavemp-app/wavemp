@@ -162,6 +162,31 @@ public class ApiIntegrationTests
     }
 
     [Test]
+    public async Task GetOpenApiDocument_Always_DescribesRetryAfterWithEveryLimitOfAnOnlineService()
+    {
+        JsonNode document = await GetOpenApiDocumentAsync();
+
+        List<JsonNode> responses = [.. FindOperations(document)
+            .SelectMany(operation => operation["responses"]!.AsObject())
+            .Where(response => response.Value!["description"]?.GetValue<string>().Contains(
+                "rate_limited`",
+                StringComparison.Ordinal) == true)
+            .Select(response => response.Value!)];
+
+        // Album search (2), cover preview, applying to songs and albums, MusicBrainz matches, picture candidates,
+        // their preview, the take-over, the alias import and the three lyrics endpoints of LRCLIB.
+        responses.Should().HaveCount(13);
+        responses.Should().AllSatisfy(response =>
+        {
+            JsonNode retryAfter = response["headers"]!["Retry-After"]!;
+            retryAfter["required"]?.GetValue<bool>().Should().NotBe(true);
+            retryAfter["schema"]!["type"]!.GetValue<string>().Should().Be("integer");
+            retryAfter["schema"]!["minimum"]!.GetValue<int>().Should().Be(1);
+            retryAfter["description"]!.GetValue<string>().Should().Contain("rate_limited");
+        });
+    }
+
+    [Test]
     public async Task GetOpenApiDocument_Always_DescribesProblemCodeAsRequiredNamedEnum()
     {
         string[] expectedCodes = [.. Enum.GetValues<ProblemCodeDto>()

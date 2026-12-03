@@ -269,25 +269,41 @@ public class OnlineMetadataApiTests
     }
 
     [Test]
-    public async Task SearchTrackOnlineMatches_ServiceLimitsTheRequests_ReturnsRateLimited()
+    public async Task SearchTrackOnlineMatches_ServiceLimitsTheRequests_ReturnsRateLimitedWithTheWait()
     {
         await SetEnabledAsync(true);
         TrackDto track = await TrackAsync("Offline");
         var limited = Guid.NewGuid();
+        var unknownWait = Guid.NewGuid();
         _musicBrainz.SearchRecordingsAsync(
                 Arg.Is<string>(query => query.Contains("Offline", StringComparison.Ordinal)),
                 Arg.Any<CancellationToken>())
-            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.RateLimited));
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.RateLimited(TimeSpan.FromSeconds(42.3)));
         _coverArtArchive.GetFrontCoverAsync(limited, Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<byte[]>.RateLimited(TimeSpan.FromMinutes(2)));
+        _coverArtArchive.GetFrontCoverAsync(unknownWait, Arg.Any<CoverArtSize>(), Arg.Any<CancellationToken>())
             .Returns(OnlineResponse<byte[]>.Failed(OnlineStatus.RateLimited));
 
         try
         {
             HttpResponseMessage search = await _admin.GetAsync($"/api/v1/tracks/{track.Id}/online-matches");
             HttpResponseMessage cover = await _admin.GetAsync($"/api/v1/online-releases/{limited}/cover");
+            HttpResponseMessage unknown = await _admin.GetAsync($"/api/v1/online-releases/{unknownWait}/cover");
+            HttpResponseMessage apply = await _admin.SendJsonAsync(
+                "POST",
+                $"/api/v1/tracks/{track.Id}/online-metadata",
+                $$"""{ "coverReleaseId": "{{limited}}" }""");
 
             await search.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "lookup.rate_limited");
             await cover.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "lookup.rate_limited");
+            await unknown.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "lookup.rate_limited");
+            await apply.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "lookup.rate_limited");
+
+            // Whole seconds, rounded up; no header when the wait is unknown.
+            search.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(43));
+            cover.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(120));
+            apply.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(120));
+            unknown.Headers.RetryAfter.Should().BeNull();
         }
         finally
         {

@@ -1145,7 +1145,17 @@
             }
           },
           "503": {
-            "description": "MusicBrainz limits the requests for a while (code `artist.picture_lookup_rate_limited`).",
+            "description": "MusicBrainz limits the requests for a while (code `artist.picture_lookup_rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `artist.picture_lookup_rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1277,7 +1287,17 @@
             }
           },
           "503": {
-            "description": "The service limits the requests for a while (code `artist.picture_lookup_rate_limited`); try again later.",
+            "description": "The service limits the requests for a while (code `artist.picture_lookup_rate_limited`, with Retry-After if the wait is known); try again later.",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `artist.picture_lookup_rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1418,7 +1438,17 @@
             }
           },
           "503": {
-            "description": "The cache cannot be written (code `service.unavailable`), or the services limit the requests for a while and no picture was found (code `artist.picture_lookup_rate_limited`).",
+            "description": "The cache cannot be written (code `service.unavailable`), or the services limit the requests for a while and no picture was found (code `artist.picture_lookup_rate_limited`, with Retry-After for the service that may be asked again first, if its wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `artist.picture_lookup_rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1582,7 +1612,17 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed: ffmpeg is missing or the cache cannot be written (code `service.unavailable`), or the service limits the requests for a while (code `artist.picture_lookup_rate_limited`).",
+            "description": "Pictures cannot be processed: ffmpeg is missing or the cache cannot be written (code `service.unavailable`), or the service limits the requests for a while (code `artist.picture_lookup_rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `artist.picture_lookup_rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1709,7 +1749,17 @@
             }
           },
           "503": {
-            "description": "Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written (code `service.unavailable`), or the service limits the requests for a while (code `artist.picture_lookup_rate_limited`).",
+            "description": "Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written (code `service.unavailable`), or the service limits the requests for a while (code `artist.picture_lookup_rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `artist.picture_lookup_rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7014,6 +7064,16 @@
           },
           "503": {
             "description": "LRCLIB cannot be reached, e.g. without an internet connection (code `lyrics.service_unavailable`), or refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lyrics.rate_limited`: whole seconds (rounded up) until LRCLIB may be asked again. Missing if LRCLIB names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7118,6 +7178,16 @@
           },
           "503": {
             "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`) or refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lyrics.rate_limited`: whole seconds (rounded up) until LRCLIB may be asked again. Missing if LRCLIB names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7236,7 +7306,17 @@
             }
           },
           "503": {
-            "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`) or refuses requests for a while (code `lyrics.rate_limited`).",
+            "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`) or refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lyrics.rate_limited`: whole seconds (rounded up) until LRCLIB may be asked again. Missing if LRCLIB names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8846,7 +8926,17 @@
             }
           },
           "503": {
-            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
+            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8934,7 +9024,17 @@
             }
           },
           "503": {
-            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
+            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9066,7 +9166,17 @@
             }
           },
           "503": {
-            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9180,7 +9290,17 @@
             }
           },
           "503": {
-            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9294,7 +9414,17 @@
             }
           },
           "503": {
-            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`).",
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -14262,6 +14392,16 @@
           },
           "429": {
             "description": "Too many wrong PINs: the profile is locked out (code `profile.pin_locked`); the header Retry-After says after how many seconds the next attempt is possible.",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds until the next attempt with a PIN is possible.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17264,6 +17404,16 @@
           },
           "503": {
             "description": "Nothing can be transcoded (code `transcode.unavailable`), all transcode slots are in use (code `transcode.busy`) or the segment was not ready in time (code `transcode.timeout`); the last two with Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `transcode.busy` or `transcode.timeout`: whole seconds after which to ask again.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {

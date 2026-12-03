@@ -8,6 +8,7 @@ using WaveMP.Core.OnlineMetadata.Updates;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service.Controllers;
@@ -32,6 +33,12 @@ public sealed class OnlineMetadataController(
     private const string CoverCacheControl = "private, max-age=3600";
 
     /// <summary>
+    /// The description of the Retry-After header of the 503 answers in the OpenAPI document.
+    /// </summary>
+    private const string LookupRetryAfter = "Only with code `lookup.rate_limited`: whole seconds (rounded up) "
+        + "until WaveMP asks the service again. Missing if the wait is unknown.";
+
+    /// <summary>
     /// Searches a song in MusicBrainz by its title, artist, album and duration (from its tags, otherwise from the
     /// folder and file name) and returns the matches with their degree of agreement, the best first, next to its
     /// current tags. Requests to MusicBrainz wait in a queue that keeps the shortest time between two of them.
@@ -42,12 +49,13 @@ public sealed class OnlineMetadataController(
     /// <response code="404">The song does not exist (code <c>track.not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
-    /// requests for a while (code <c>lookup.rate_limited</c>).</response>
+    /// requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known).</response>
     [HttpGet("api/v1/tracks/{id:guid}/online-matches", Name = "SearchTrackOnlineMatches")]
     [ProducesResponseType<OnlineTrackMatchesDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
     public async Task<ActionResult<OnlineTrackMatchesDto>> SearchTrackOnlineMatchesAsync(
         Guid id,
         CancellationToken cancellationToken)
@@ -62,7 +70,7 @@ public sealed class OnlineMetadataController(
             });
         }
 
-        return SearchProblem(result.Status, ProblemCodeDto.TrackNotFound);
+        return SearchProblem(result.Status, result.RetryAfter, ProblemCodeDto.TrackNotFound);
     }
 
     /// <summary>
@@ -75,12 +83,13 @@ public sealed class OnlineMetadataController(
     /// <response code="404">The album does not exist (code <c>album.not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
-    /// requests for a while (code <c>lookup.rate_limited</c>).</response>
+    /// requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known).</response>
     [HttpGet("api/v1/albums/{id:guid}/online-matches", Name = "SearchAlbumOnlineMatches")]
     [ProducesResponseType<OnlineAlbumMatchesDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
     public async Task<ActionResult<OnlineAlbumMatchesDto>> SearchAlbumOnlineMatchesAsync(
         Guid id,
         CancellationToken cancellationToken)
@@ -97,7 +106,7 @@ public sealed class OnlineMetadataController(
             });
         }
 
-        return SearchProblem(result.Status, ProblemCodeDto.AlbumNotFound);
+        return SearchProblem(result.Status, result.RetryAfter, ProblemCodeDto.AlbumNotFound);
     }
 
     /// <summary>
@@ -111,7 +120,8 @@ public sealed class OnlineMetadataController(
     /// <response code="404">The release has no cover (code <c>lookup.cover_not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
-    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>).</response>
+    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>, with
+    /// Retry-After if the wait is known).</response>
     [HttpGet("api/v1/online-releases/{releaseId:guid}/cover", Name = "GetOnlineReleaseCover")]
     [ProducesResponseType<Stream>(
         StatusCodes.Status200OK,
@@ -124,6 +134,7 @@ public sealed class OnlineMetadataController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
     public async Task<IActionResult> GetOnlineReleaseCoverAsync(
         Guid releaseId,
         [FromQuery] OnlineCoverSizeDto size = OnlineCoverSizeDto.Small,
@@ -141,8 +152,7 @@ public sealed class OnlineMetadataController(
         {
             OnlineStatus.NotFound => this.Problem(ProblemCodeDto.LookupCoverNotFound, StatusCodes.Status404NotFound),
             OnlineStatus.Disabled => this.Problem(ProblemCodeDto.LookupDisabled, StatusCodes.Status409Conflict),
-            OnlineStatus.RateLimited =>
-                this.Problem(ProblemCodeDto.LookupRateLimited, StatusCodes.Status503ServiceUnavailable),
+            OnlineStatus.RateLimited => this.RateLimited(ProblemCodeDto.LookupRateLimited, preview.RetryAfter),
             _ => this.Problem(ProblemCodeDto.LookupUnavailable, StatusCodes.Status503ServiceUnavailable),
         };
     }
@@ -164,7 +174,8 @@ public sealed class OnlineMetadataController(
     /// file (code <c>track.no_audio</c>) or its audio file cannot be written (code
     /// <c>track.not_writable</c>).</response>
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
-    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>).</response>
+    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>, with
+    /// Retry-After if the wait is known).</response>
     [HttpPost("api/v1/tracks/{id:guid}/online-metadata", Name = "ApplyTrackOnlineMetadata")]
     [Consumes("application/json")]
     [ProducesResponseType<OnlineTrackApplyResultDto>(StatusCodes.Status200OK, "application/json")]
@@ -172,6 +183,7 @@ public sealed class OnlineMetadataController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
     public async Task<ActionResult<OnlineTrackApplyResultDto>> ApplyTrackOnlineMetadataAsync(
         Guid id,
         ApplyTrackOnlineMetadataDto request,
@@ -185,7 +197,7 @@ public sealed class OnlineMetadataController(
             return Ok(new OnlineTrackApplyResultDto { Metadata = metadata.ToDto(), Cover = result.Cover.ToDto() });
         }
 
-        return ApplyProblem(result.Error);
+        return ApplyProblem(result.Error, result.RetryAfter);
     }
 
     /// <summary>
@@ -202,7 +214,8 @@ public sealed class OnlineMetadataController(
     /// <c>lookup.cover_not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
-    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>).</response>
+    /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>, with
+    /// Retry-After if the wait is known).</response>
     [HttpPost("api/v1/albums/{id:guid}/online-metadata", Name = "ApplyAlbumOnlineMetadata")]
     [Consumes("application/json")]
     [ProducesResponseType<OnlineAlbumApplyResultDto>(StatusCodes.Status200OK, "application/json")]
@@ -210,6 +223,7 @@ public sealed class OnlineMetadataController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
     public async Task<ActionResult<OnlineAlbumApplyResultDto>> ApplyAlbumOnlineMetadataAsync(
         Guid id,
         ApplyAlbumOnlineMetadataDto request,
@@ -229,23 +243,22 @@ public sealed class OnlineMetadataController(
             });
         }
 
-        return ApplyProblem(result.Error);
+        return ApplyProblem(result.Error, result.RetryAfter);
     }
 
-    private ObjectResult SearchProblem(OnlineSearchStatus status, ProblemCodeDto notFound)
+    private ObjectResult SearchProblem(OnlineSearchStatus status, TimeSpan? retryAfter, ProblemCodeDto notFound)
     {
         return status switch
         {
             OnlineSearchStatus.Disabled => this.Problem(ProblemCodeDto.LookupDisabled, StatusCodes.Status409Conflict),
             OnlineSearchStatus.Unavailable =>
                 this.Problem(ProblemCodeDto.LookupUnavailable, StatusCodes.Status503ServiceUnavailable),
-            OnlineSearchStatus.RateLimited =>
-                this.Problem(ProblemCodeDto.LookupRateLimited, StatusCodes.Status503ServiceUnavailable),
+            OnlineSearchStatus.RateLimited => this.RateLimited(ProblemCodeDto.LookupRateLimited, retryAfter),
             _ => this.Problem(notFound, StatusCodes.Status404NotFound),
         };
     }
 
-    private ObjectResult ApplyProblem(OnlineApplyError? error)
+    private ObjectResult ApplyProblem(OnlineApplyError? error, TimeSpan? retryAfter)
     {
         return error switch
         {
@@ -259,8 +272,7 @@ public sealed class OnlineMetadataController(
                 this.Problem(ProblemCodeDto.LookupCoverNotFound, StatusCodes.Status404NotFound),
             OnlineApplyError.Unavailable =>
                 this.Problem(ProblemCodeDto.LookupUnavailable, StatusCodes.Status503ServiceUnavailable),
-            OnlineApplyError.RateLimited =>
-                this.Problem(ProblemCodeDto.LookupRateLimited, StatusCodes.Status503ServiceUnavailable),
+            OnlineApplyError.RateLimited => this.RateLimited(ProblemCodeDto.LookupRateLimited, retryAfter),
             _ => this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound),
         };
     }

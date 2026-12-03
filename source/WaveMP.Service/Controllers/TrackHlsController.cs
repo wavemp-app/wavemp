@@ -9,6 +9,7 @@ using WaveMP.Core.Transcoding.Transcodes;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
 
@@ -174,6 +175,9 @@ public sealed class TrackHlsController(ITranscodingService transcoding, MediaUrl
     /// last two with Retry-After.</response>
     [HttpGet("{media}/{variant}/segments/{index:int:min(0)}", Name = "GetTrackHlsSegment")]
     [SignedMedia(MediaResource.TrackHls)]
+    [RetryAfterHeader(
+        StatusCodes.Status503ServiceUnavailable,
+        "Only with code `transcode.busy` or `transcode.timeout`: whole seconds after which to ask again.")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, HlsPlaylistWriter.SegmentContentType)]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

@@ -6,6 +6,7 @@ using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Hubs;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service.Controllers;
@@ -39,6 +40,9 @@ public sealed class SessionsController(
     /// header Retry-After says after how many seconds the next attempt is possible.</response>
     [HttpPost(Name = "CreateSession")]
     [AllowAnonymous]
+    [RetryAfterHeader(
+        StatusCodes.Status429TooManyRequests,
+        "Whole seconds until the next attempt with a PIN is possible.")]
     [Consumes("application/json")]
     [ProducesResponseType<CreatedSessionDto>(StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]

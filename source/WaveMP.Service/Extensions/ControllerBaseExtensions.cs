@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using WaveMP.Core.Caching.Covers;
@@ -32,6 +33,33 @@ public static class ControllerBaseExtensions
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The 503 Problem Details response of an online service that limits the requests, with <c>Retry-After</c> in
+    /// whole seconds (rounded up) when the wait is known, so clients can name it and native clients can schedule
+    /// the next attempt.
+    /// </summary>
+    /// <param name="controller">The controller that answers.</param>
+    /// <param name="code">The code of the limit, e.g. <see cref="ProblemCodeDto.LookupRateLimited"/>.</param>
+    /// <param name="retryAfter">How long the service still limits the requests; <c>null</c> if unknown.</param>
+    public static ObjectResult RateLimited(this ControllerBase controller, ProblemCodeDto code, TimeSpan? retryAfter)
+    {
+        if (retryAfter is { } wait && wait > TimeSpan.Zero)
+        {
+            controller.Response.Headers[HeaderNames.RetryAfter] =
+                RetryAfterSeconds(wait).ToString(CultureInfo.InvariantCulture);
+        }
+
+        return controller.Problem(code, StatusCodes.Status503ServiceUnavailable);
+    }
+
+    /// <summary>
+    /// A wait in whole seconds for <c>Retry-After</c>: rounded up, at least one.
+    /// </summary>
+    public static long RetryAfterSeconds(TimeSpan wait)
+    {
+        return Math.Max(1, (long)Math.Ceiling(wait.TotalSeconds));
     }
 
     /// <summary>

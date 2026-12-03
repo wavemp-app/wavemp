@@ -9,6 +9,7 @@ using WaveMP.Data.Repositories;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Queries;
 using WaveMP.Service.Tokens;
 
@@ -162,7 +163,7 @@ public sealed class ArtistAliasesController(
     /// <response code="502">MusicBrainz cannot be reached or failed (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">MusicBrainz limits the requests for a while (code
-    /// <c>artist.picture_lookup_rate_limited</c>).</response>
+    /// <c>artist.picture_lookup_rate_limited</c>, with Retry-After if the wait is known).</response>
     [HttpPost("musicbrainz-imports", Name = "ImportArtistAliasesFromMusicBrainz")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<PageDto<ArtistAliasDto>>(StatusCodes.Status200OK, "application/json")]
@@ -171,6 +172,9 @@ public sealed class ArtistAliasesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(
+        StatusCodes.Status503ServiceUnavailable,
+        ArtistPictureLookupsController.ArtistLookupRetryAfter)]
     public async Task<ActionResult<PageDto<ArtistAliasDto>>> ImportArtistAliasesFromMusicBrainzAsync(
         Guid id,
         CancellationToken cancellationToken)
@@ -191,9 +195,8 @@ public sealed class ArtistAliasesController(
                 this.Problem(ProblemCodeDto.ArtistPictureLookupDisabled, StatusCodes.Status409Conflict),
             ArtistLookupStatus.MusicBrainzArtistMissing =>
                 this.Problem(ProblemCodeDto.ArtistMusicBrainzArtistMissing, StatusCodes.Status409Conflict),
-            ArtistLookupStatus.RateLimited => this.Problem(
-                ProblemCodeDto.ArtistPictureLookupRateLimited,
-                StatusCodes.Status503ServiceUnavailable),
+            ArtistLookupStatus.RateLimited =>
+                this.RateLimited(ProblemCodeDto.ArtistPictureLookupRateLimited, result.RetryAfter),
             _ => this.Problem(ProblemCodeDto.ArtistPictureLookupUnavailable, StatusCodes.Status502BadGateway),
         };
     }

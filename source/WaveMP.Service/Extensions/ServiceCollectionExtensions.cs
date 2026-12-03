@@ -295,6 +295,7 @@ public static class ServiceCollectionExtensions
             // After the bearer requirement, which it replaces with the alternatives of media endpoints.
             options.AddOperationTransformer<SignedMediaUrlTransformer>();
             options.AddOperationTransformer<LocationHeaderTransformer>();
+            options.AddOperationTransformer<RetryAfterHeaderTransformer>();
 
             options.AddDocumentTransformer((document, _, _) =>
             {

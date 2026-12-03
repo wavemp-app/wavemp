@@ -10,6 +10,7 @@ using WaveMP.Data.Projections;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
 
@@ -22,7 +23,7 @@ namespace WaveMP.Service.Controllers;
 /// by default; while it is off, every endpoint answers 409 (code <c>artist.picture_lookup_disabled</c>) without
 /// sending any request. Answers of the services are kept in the cache for 7 days by default. A service that limits
 /// the requests (429, with or without Retry-After) is not asked again before the wait it named has passed (code
-/// <c>artist.picture_lookup_rate_limited</c>). Pictures are only
+/// <c>artist.picture_lookup_rate_limited</c>, with the rest of the wait in Retry-After). Pictures are only
 /// referenced by the ids of their candidates, never by an address of a client, and every request of the server goes to
 /// an https address of an allowed host only, also when a service redirects it.
 /// </summary>
@@ -42,6 +43,12 @@ public sealed class ArtistPictureLookupsController(
     private const string PreviewCacheControl = "private, max-age=3600";
 
     /// <summary>
+    /// The description of the Retry-After header of the 503 answers in the OpenAPI document.
+    /// </summary>
+    internal const string ArtistLookupRetryAfter = "Only with code `artist.picture_lookup_rate_limited`: whole "
+        + "seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.";
+
+    /// <summary>
     /// Searches MusicBrainz for artists with the name of the artist, the most relevant first. Requests to MusicBrainz
     /// wait in the queue that keeps the shortest time between two of them. The artist name is sent to MusicBrainz.
     /// </summary>
@@ -57,7 +64,7 @@ public sealed class ArtistPictureLookupsController(
     /// <response code="502">MusicBrainz cannot be reached or failed (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">The service limits the requests for a while (code
-    /// <c>artist.picture_lookup_rate_limited</c>); try again later.</response>
+    /// <c>artist.picture_lookup_rate_limited</c>, with Retry-After if the wait is known); try again later.</response>
     [HttpGet("musicbrainz-matches", Name = "ListArtistMusicBrainzMatches")]
     [ProducesResponseType<PageDto<MusicBrainzArtistMatchDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -65,6 +72,7 @@ public sealed class ArtistPictureLookupsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, ArtistLookupRetryAfter)]
     public async Task<ActionResult<PageDto<MusicBrainzArtistMatchDto>>> ListArtistMusicBrainzMatchesAsync(
         Guid id,
         [FromQuery, Range(0, 10_000)] int offset = 0,
@@ -74,7 +82,7 @@ public sealed class ArtistPictureLookupsController(
         ArtistMatchesResult result = await lookup.FindMatchesAsync(id, offset, limit, cancellationToken);
         if (result.Status != ArtistLookupStatus.Found)
         {
-            return LookupProblem(result.Status);
+            return LookupProblem(result.Status, result.RetryAfter);
         }
 
         return Ok(new PageDto<MusicBrainzArtistMatchDto>
@@ -106,7 +114,8 @@ public sealed class ArtistPictureLookupsController(
     /// <response code="502">The services cannot be reached or failed and no picture was found (code
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">The cache cannot be written (code <c>service.unavailable</c>), or the services limit
-    /// the requests for a while and no picture was found (code <c>artist.picture_lookup_rate_limited</c>).</response>
+    /// the requests for a while and no picture was found (code <c>artist.picture_lookup_rate_limited</c>, with
+    /// Retry-After for the service that may be asked again first, if its wait is known).</response>
     [HttpGet("online-picture-candidates", Name = "ListArtistPictureCandidates")]
     [ProducesResponseType<PageDto<ArtistPictureCandidateDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -114,6 +123,7 @@ public sealed class ArtistPictureLookupsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, ArtistLookupRetryAfter)]
     public async Task<ActionResult<PageDto<ArtistPictureCandidateDto>>> ListArtistPictureCandidatesAsync(
         Guid id,
         [FromQuery] Guid? musicBrainzArtistId = null,
@@ -130,7 +140,7 @@ public sealed class ArtistPictureLookupsController(
 
         if (result.Status != ArtistLookupStatus.Found)
         {
-            return LookupProblem(result.Status);
+            return LookupProblem(result.Status, result.RetryAfter);
         }
 
         return Ok(new PageDto<ArtistPictureCandidateDto>
@@ -170,7 +180,7 @@ public sealed class ArtistPictureLookupsController(
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">Pictures cannot be processed: ffmpeg is missing or the cache cannot be written (code
     /// <c>service.unavailable</c>), or the service limits the requests for a while (code
-    /// <c>artist.picture_lookup_rate_limited</c>).</response>
+    /// <c>artist.picture_lookup_rate_limited</c>, with Retry-After if the wait is known).</response>
     [HttpGet(
         "online-picture-candidates/{candidateId}/preview",
         Name = MediaUrlFactory.ArtistPictureCandidatePreviewRoute)]
@@ -182,6 +192,7 @@ public sealed class ArtistPictureLookupsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, ArtistLookupRetryAfter)]
     public async Task<IActionResult> GetArtistPictureCandidatePreviewAsync(
         Guid id,
         string candidateId,
@@ -195,7 +206,7 @@ public sealed class ArtistPictureLookupsController(
             return File(content, ImageFormats.WebP);
         }
 
-        return LookupProblem(preview.Status);
+        return LookupProblem(preview.Status, preview.RetryAfter);
     }
 
     /// <summary>
@@ -220,7 +231,7 @@ public sealed class ArtistPictureLookupsController(
     /// <c>artist.picture_lookup_unavailable</c>).</response>
     /// <response code="503">Pictures cannot be processed: ffmpeg is missing or the data folder cannot be written
     /// (code <c>service.unavailable</c>), or the service limits the requests for a while (code
-    /// <c>artist.picture_lookup_rate_limited</c>).</response>
+    /// <c>artist.picture_lookup_rate_limited</c>, with Retry-After if the wait is known).</response>
     [HttpPut("online-picture", Name = "TakeOverArtistOnlinePicture")]
     [Consumes("application/json")]
     [ProducesResponseType<ArtistDto>(StatusCodes.Status200OK, "application/json")]
@@ -229,19 +240,20 @@ public sealed class ArtistPictureLookupsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, ArtistLookupRetryAfter)]
     public async Task<ActionResult<ArtistDto>> TakeOverArtistOnlinePictureAsync(
         Guid id,
         TakeOverArtistPictureDto request,
         CancellationToken cancellationToken)
     {
-        ArtistLookupStatus status = await lookup.TakeOverAsync(
+        ArtistTakeOverResult result = await lookup.TakeOverAsync(
             id,
             request.CandidateId,
             request.Crop.ToCrop(),
             cancellationToken);
-        if (status != ArtistLookupStatus.Found)
+        if (result.Status != ArtistLookupStatus.Found)
         {
-            return LookupProblem(status);
+            return LookupProblem(result.Status, result.RetryAfter);
         }
 
         ArtistRow? artist = await artists.GetAsync(id, User.GetUserId(), cancellationToken);
@@ -256,7 +268,7 @@ public sealed class ArtistPictureLookupsController(
             ?? throw new InvalidOperationException("A candidate id is no GUID of 32 hexadecimal digits.");
     }
 
-    private ObjectResult LookupProblem(ArtistLookupStatus status)
+    private ObjectResult LookupProblem(ArtistLookupStatus status, TimeSpan? retryAfter)
     {
         return status switch
         {
@@ -268,9 +280,8 @@ public sealed class ArtistPictureLookupsController(
                 this.Problem(ProblemCodeDto.ArtistPictureLookupDisabled, StatusCodes.Status409Conflict),
             ArtistLookupStatus.ProcessingUnavailable =>
                 this.Problem(ProblemCodeDto.ServiceUnavailable, StatusCodes.Status503ServiceUnavailable),
-            ArtistLookupStatus.RateLimited => this.Problem(
-                ProblemCodeDto.ArtistPictureLookupRateLimited,
-                StatusCodes.Status503ServiceUnavailable),
+            ArtistLookupStatus.RateLimited =>
+                this.RateLimited(ProblemCodeDto.ArtistPictureLookupRateLimited, retryAfter),
             ArtistLookupStatus.NoPicture =>
                 this.Problem(ProblemCodeDto.ArtistPictureLookupNoPicture, StatusCodes.Status404NotFound),
             _ => this.Problem(ProblemCodeDto.ArtistPictureLookupUnavailable, StatusCodes.Status502BadGateway),
