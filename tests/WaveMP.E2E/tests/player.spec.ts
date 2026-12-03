@@ -122,6 +122,28 @@ test('plays a song of the list by double click and shows the queue', async ({ pa
     await expect(items.nth(0)).toHaveAttribute('aria-current', 'true')
 })
 
+/**
+ * Records in the page every position the seek bar shows while the song with this title is the
+ * current one, from now on; the returned function reads them. The page records them as they come,
+ * so a song that ends quickly on a busy machine does not take a position away from the test.
+ */
+async function recordPositions(page: Page, song: string): Promise<() => Promise<number[]>> {
+    const shown = await page.evaluateHandle((title) => {
+        const positions: number[] = []
+        const app = document.querySelector("[data-part='app']")!
+        new MutationObserver(() => {
+            const current = app.querySelector("[data-part='now-playing-title']")
+            const slider = app.querySelector("[data-part='seek'] [role='slider']")
+            const value = slider?.getAttribute('aria-valuenow')
+            if (current?.textContent?.trim() === title && value) {
+                positions.push(Number(value))
+            }
+        }).observe(app, { subtree: true, attributes: true, attributeFilter: ['aria-valuenow'] })
+        return positions
+    }, song)
+    return () => shown.jsonValue()
+}
+
 /** Requests of the page to a path that wait until the test lets them go. */
 async function hold(page: Page, path: RegExp): Promise<() => void> {
     let release: () => void = () => undefined
@@ -174,10 +196,17 @@ test('keeps a seek made while the song is still loading', async ({ page, isMobil
     await page.waitForTimeout(1500)
     await expect(slider).toHaveAttribute('aria-valuenow', '1')
 
-    // Play goes on from there, not from the start of the song.
+    // Play goes on from there, not from the start of the song: every position the song shows while
+    // it plays lies after the seek. The song lasts two seconds, so on a busy machine its last second
+    // may be over (and autoplay go on with the next song) before a pause of the test arrives; the
+    // page records the positions instead.
+    const positions = await recordPositions(page, 'Second Song')
     await part(page, 'btn-play').click()
     await expect(transport(page)).toHaveAttribute('data-state', /\bplaying\b/)
+    await expect
+        .poll(async () => (await positions()).some((value) => value > 1), { timeout: 15_000 })
+        .toBe(true)
     await part(page, 'btn-play').click()
     await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
-    expect(Number(await slider.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(1)
+    expect(Math.min(...(await positions()))).toBeGreaterThanOrEqual(1)
 })
