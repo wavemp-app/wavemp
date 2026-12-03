@@ -1,6 +1,7 @@
 // Requests of the lyrics. The only place of the web app that calls the lyrics endpoints, so the
 // player store and its tests can replace it as a whole (vi.mock('@/lyrics/api')).
 
+import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary'
 import { apiClient } from '@/api/client'
 import {
     LyricsPublicationObject,
@@ -9,6 +10,14 @@ import {
 } from '@/api/generated/models'
 import { problemCodeOf, statusOf } from '@/api/problems'
 import { toTrackLyrics, type TrackLyrics } from './timing'
+
+/**
+ * The server answers itself when LRCLIB cannot be reached (lyrics.service_unavailable) or refuses
+ * requests (lyrics.rate_limited, with the wait in Retry-After). The client does not repeat that
+ * answer: it would wait for the named time without a word and send further requests to LRCLIB.
+ * The admin sees the message with the wait instead.
+ */
+const once = { options: [new RetryHandlerOptions({ maxRetries: 0 })] }
 
 /**
  * The lyrics of a track, or null if it has none (lyrics.not_found). Other errors, also an unknown
@@ -33,7 +42,7 @@ export async function getLyrics(trackId: string): Promise<TrackLyrics | null> {
  * example lyrics.download_not_found or lyrics.service_unavailable.
  */
 export async function downloadLyrics(trackId: string): Promise<TrackLyrics | null> {
-    const lyrics = await apiClient.api.v1.tracks.byId(trackId).lyrics.download.post()
+    const lyrics = await apiClient.api.v1.tracks.byId(trackId).lyrics.download.post(once)
     return lyrics ? toTrackLyrics(trackId, lyrics) : null
 }
 
@@ -68,13 +77,14 @@ export async function searchLyrics(
     trackId: string,
     names?: { readonly title: string; readonly artist: string },
 ): Promise<LyricsSearch> {
-    const found = await apiClient.api.v1.tracks
-        .byId(trackId)
-        .lyrics.onlineMatches.get(
-            names
-                ? { queryParameters: { title: names.title.trim(), artist: names.artist.trim() } }
-                : undefined,
-        )
+    const found = await apiClient.api.v1.tracks.byId(trackId).lyrics.onlineMatches.get(
+        names
+            ? {
+                  ...once,
+                  queryParameters: { title: names.title.trim(), artist: names.artist.trim() },
+              }
+            : once,
+    )
     return {
         title: found?.title ?? names?.title ?? '',
         artist: found?.artist ?? null,
@@ -101,7 +111,9 @@ export async function searchLyrics(
  * lyrics file. Returns the lyrics the track has afterwards.
  */
 export async function chooseLyrics(trackId: string, matchId: number): Promise<TrackLyrics | null> {
-    const lyrics = await apiClient.api.v1.tracks.byId(trackId).lyrics.onlineMatch.put({ matchId })
+    const lyrics = await apiClient.api.v1.tracks
+        .byId(trackId)
+        .lyrics.onlineMatch.put({ matchId }, once)
     return lyrics ? toTrackLyrics(trackId, lyrics) : null
 }
 

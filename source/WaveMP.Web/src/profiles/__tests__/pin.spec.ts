@@ -5,7 +5,6 @@ import {
     lockoutMinutes,
     pinPadKeys,
     removeLastDigit,
-    retryAfterSecondsOf,
     sanitizePin,
 } from '../pin'
 
@@ -63,22 +62,6 @@ describe('pinPadKeys', () => {
             '0',
             'submit',
         ])
-    })
-})
-
-describe('retryAfterSecondsOf', () => {
-    it('reads the seconds of the Retry-After header', () => {
-        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['297'] } })).toBe(297)
-        expect(retryAfterSecondsOf({ responseHeaders: { 'Retry-After': '60' } })).toBe(60)
-    })
-
-    it('is undefined without a usable header', () => {
-        expect(retryAfterSecondsOf(undefined)).toBeUndefined()
-        expect(retryAfterSecondsOf(new Error('offline'))).toBeUndefined()
-        expect(retryAfterSecondsOf({ responseHeaders: {} })).toBeUndefined()
-        expect(
-            retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['soon'] } }),
-        ).toBeUndefined()
     })
 })
 

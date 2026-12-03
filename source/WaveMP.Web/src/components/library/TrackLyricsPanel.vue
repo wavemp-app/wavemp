@@ -2,10 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LyricsLookup } from '@/api/generated/models'
-import { problemCodeOf } from '@/api/problems'
+import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useRetryMessage } from '@/composables/useRetryMessage'
 import { downloadLyrics, getLyrics } from '@/lyrics/api'
 import { forgetLyricsLookup, getLyricsLookup } from '@/lyrics/lookupApi'
 import {
@@ -38,6 +39,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const format = useFormat()
+const retryMessage = useRetryMessage()
 
 const lyrics = ref<TrackLyrics | null>(null)
 const lookup = ref<LyricsLookup | null>(null)
@@ -48,7 +50,8 @@ const forgetting = ref(false)
 const forgotten = ref(false)
 const searchOpen = ref(false)
 const uploadOpen = ref(false)
-const failure = ref<{ labelKey: string; tone: 'info' | 'error' } | null>(null)
+// The message of a failed request; retryAfter is the wait of LRCLIB in seconds, when the server names it.
+const failure = ref<{ labelKey: string; tone: 'info' | 'error'; retryAfter?: number } | null>(null)
 let generation = 0
 
 const summary = computed(() => {
@@ -128,7 +131,10 @@ async function download(): Promise<void> {
         }
     } catch (error) {
         if (current === generation) {
-            failure.value = downloadFailureOf(problemCodeOf(error))
+            failure.value = {
+                ...downloadFailureOf(problemCodeOf(error)),
+                retryAfter: retryAfterSecondsOf(error),
+            }
         }
     } finally {
         // The download stored a new result of the lookup.
@@ -212,7 +218,11 @@ onMounted(load)
         <p data-part="form-note">{{ t('trackLyrics.hint') }}</p>
         <BaseAlert v-if="downloaded" tone="success" :message="t('trackLyrics.downloaded')" />
         <BaseAlert v-if="forgotten" tone="success" :message="t('trackLyrics.lookup.forgotten')" />
-        <BaseAlert v-if="failure" :tone="failure.tone" :message="t(failure.labelKey)" />
+        <BaseAlert
+            v-if="failure"
+            :tone="failure.tone"
+            :message="retryMessage(failure.labelKey, failure.retryAfter)"
+        />
         <div data-part="view-actions">
             <BaseButton
                 data-item="download-lyrics"

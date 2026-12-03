@@ -69,8 +69,12 @@ const trackMatches: OnlineTrackMatches = {
     ],
 }
 
-function problem(code: string): Error {
-    return Object.assign(new Error(code), { code })
+function problem(code: string, retryAfter?: string): Error {
+    return Object.assign(
+        new Error(code),
+        { code },
+        retryAfter === undefined ? {} : { responseHeaders: { 'retry-after': [retryAfter] } },
+    )
 }
 
 async function mountDialog(props: { owner?: 'track' | 'album'; hasCover?: boolean } = {}) {
@@ -320,6 +324,17 @@ describe('OnlineMetadataDialog', () => {
         wrapper.unmount()
     })
 
+    it('names the wait the server sends with the limit', async () => {
+        api.searchTrackOnline.mockRejectedValueOnce(problem('lookup.rate_limited', '125'))
+        const wrapper = await mountDialog()
+
+        expect(search(wrapper).attributes('data-state')).toBe('rateLimited')
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'MusicBrainz is limiting requests right now. Try again in 3 minutes.',
+        )
+        wrapper.unmount()
+    })
+
     it('says when there is no match', async () => {
         api.searchTrackOnline.mockResolvedValue({ ...trackMatches, matches: [] })
         const wrapper = await mountDialog()
@@ -354,6 +369,20 @@ describe('OnlineMetadataDialog', () => {
         expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
             'The Cover Art Archive is limiting requests right now. Nothing was changed; try again in a few ' +
                 'minutes.',
+        )
+        wrapper.unmount()
+    })
+
+    it('names the wait of the Cover Art Archive when applying is limited', async () => {
+        api.applyTrackOnline.mockRejectedValue(problem('lookup.rate_limited', '45'))
+        const wrapper = await mountDialog()
+
+        await applyButton(wrapper).trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'The Cover Art Archive is limiting requests right now. Nothing was changed; try again in ' +
+                '45 seconds.',
         )
         wrapper.unmount()
     })

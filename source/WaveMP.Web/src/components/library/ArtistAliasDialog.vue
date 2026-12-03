@@ -2,12 +2,13 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Artist, ArtistAlias } from '@/api/generated/models'
-import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
+import { problemCodeOf, retryAfterSecondsOf, statusOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import { useRetryMessage } from '@/composables/useRetryMessage'
 import { validationMessagesByField } from '@/i18n/validation'
 import {
     addArtistAlias,
@@ -36,6 +37,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
+const retryMessage = useRetryMessage()
 const formId = useId()
 
 const aliases = ref<ArtistAlias[]>([])
@@ -119,7 +121,7 @@ function report(failure: unknown, action: AliasAction): void {
         return
     }
 
-    error.value = t(key)
+    error.value = retryMessage(key, retryAfterSecondsOf(failure))
     if (key === 'artistAliases.errors.aliasNotFound') {
         void load()
     }

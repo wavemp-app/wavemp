@@ -7,8 +7,38 @@ import {
     formatFrequency,
     formatNumber,
     formatPercent,
+    formatWait,
     formatYear,
 } from '../format'
+
+describe('formatWait', () => {
+    it('names seconds below one minute', () => {
+        expect(formatWait(1, 'en')).toBe('1 second')
+        expect(formatWait(45, 'en')).toBe('45 seconds')
+        expect(formatWait(59, 'en')).toBe('59 seconds')
+        expect(formatWait(59.2, 'en')).toBe('1 minute')
+        expect(formatWait(45, 'de')).toBe('45 Sekunden')
+    })
+
+    it('rounds up to whole minutes below one hour', () => {
+        expect(formatWait(60, 'en')).toBe('1 minute')
+        expect(formatWait(61, 'en')).toBe('2 minutes')
+        expect(formatWait(125, 'de')).toBe('3 Minuten')
+        expect(formatWait(3540, 'en')).toBe('59 minutes')
+    })
+
+    it('rounds up to whole hours from one hour on', () => {
+        expect(formatWait(3541, 'en')).toBe('1 hour')
+        expect(formatWait(3600, 'de')).toBe('1 Stunde')
+        expect(formatWait(3601, 'en')).toBe('2 hours')
+    })
+
+    it('shows invalid, zero and negative waits as one second', () => {
+        expect(formatWait(0, 'en')).toBe('1 second')
+        expect(formatWait(-5, 'en')).toBe('1 second')
+        expect(formatWait(Number.NaN, 'de')).toBe('1 Sekunde')
+    })
+})
 
 describe('formatDuration', () => {
     it('formats minutes and seconds', () => {

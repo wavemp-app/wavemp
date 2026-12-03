@@ -4,9 +4,40 @@ import {
     isUnauthorized,
     memberOf,
     problemCodeOf,
+    retryAfterSecondsOf,
     statusOf,
     validationErrorsOf,
 } from '../problems'
+
+describe('retryAfterSecondsOf', () => {
+    it('reads the seconds of the Retry-After header', () => {
+        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['297'] } })).toBe(297)
+        expect(retryAfterSecondsOf({ responseHeaders: { 'Retry-After': '60' } })).toBe(60)
+        expect(
+            retryAfterSecondsOf({
+                code: 'lookup.rate_limited',
+                responseStatusCode: 503,
+                responseHeaders: { 'retry-after': [' 125 '] },
+            }),
+        ).toBe(125)
+    })
+
+    it('is undefined without a usable header', () => {
+        expect(retryAfterSecondsOf(undefined)).toBeUndefined()
+        expect(retryAfterSecondsOf(new Error('offline'))).toBeUndefined()
+        expect(retryAfterSecondsOf({ responseHeaders: {} })).toBeUndefined()
+        expect(
+            retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['soon'] } }),
+        ).toBeUndefined()
+        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': [''] } })).toBeUndefined()
+        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['-5'] } })).toBeUndefined()
+        expect(
+            retryAfterSecondsOf({
+                responseHeaders: { 'retry-after': ['Wed, 21 Oct 2026 07:28:00 GMT'] },
+            }),
+        ).toBeUndefined()
+    })
+})
 
 describe('problemCodeOf', () => {
     it('returns known problem codes', () => {

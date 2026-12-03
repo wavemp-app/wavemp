@@ -119,6 +119,34 @@ describe('TrackLyricsPanel', () => {
         wrapper.unmount()
     })
 
+    it('names the wait of LRCLIB when the server sends one with the limit', async () => {
+        api.getLyrics.mockResolvedValue(null)
+        api.downloadLyrics.mockRejectedValueOnce({
+            responseStatusCode: 503,
+            code: 'lyrics.rate_limited',
+            responseHeaders: { 'retry-after': ['90'] },
+        })
+        api.downloadLyrics.mockRejectedValueOnce({
+            responseStatusCode: 503,
+            code: 'lyrics.rate_limited',
+        })
+        const wrapper = await mountPanel()
+        const button = wrapper.get('[data-part="button"][data-item="download-lyrics"]')
+
+        await button.trigger('click')
+        await flushPromises()
+        expect(wrapper.get('[data-part="alert"]').text()).toBe(
+            'LRCLIB refuses requests for a while. Try again in 2 minutes.',
+        )
+
+        await button.trigger('click')
+        await flushPromises()
+        expect(wrapper.get('[data-part="alert"]').text()).toBe(
+            'LRCLIB refuses requests for a while. Try again later.',
+        )
+        wrapper.unmount()
+    })
+
     it('says when the last lookup found no lyrics and forgets the result', async () => {
         api.getLyrics.mockResolvedValue(null)
         lookupApi.getLyricsLookup.mockResolvedValue({

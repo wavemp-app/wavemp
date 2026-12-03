@@ -469,7 +469,8 @@ test.describe('online lookup', () => {
             }),
         )
         // The crop asks with the session token (size=500) and first gets the answer of a server
-        // whose picture service limits the requests; the list loads its signed address.
+        // whose picture service limits the requests for two more minutes; the list loads its
+        // signed address.
         let limited = true
         await page.route(`${base}/online-picture-candidates/*/preview?**`, (route) => {
             const signed = new URL(route.request().url()).searchParams.has('sig')
@@ -477,6 +478,7 @@ test.describe('online lookup', () => {
                 return route.fulfill({
                     status: 503,
                     contentType: 'application/problem+json',
+                    headers: { 'retry-after': '120' },
                     json: {
                         type: 'about:blank',
                         status: 503,
@@ -509,7 +511,7 @@ test.describe('online lookup', () => {
         await expect(
             crop.locator("[data-part='form-note'][data-item='preview-failure']"),
         ).toHaveText(
-            'The service with this picture is limiting requests right now. Try again in a few minutes.',
+            'The service with this picture is limiting requests right now. Try again in 2 minutes.',
         )
         await expect(
             dialog.locator("[data-part='picture-candidate'] [data-part='cover-image']"),

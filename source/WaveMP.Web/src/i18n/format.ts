@@ -22,6 +22,23 @@ export function formatDuration(seconds: number, locale: string): string {
     return `${digits(minutes, locale)}:${digits(rest, locale, 2)}`
 }
 
+/**
+ * Formats a wait in seconds as the long unit of the language, rounded up to the largest unit that
+ * fits: seconds below one minute, minutes below one hour, otherwise hours (45 seconds, 3 minutes,
+ * 2 hours). Waits of zero or less are shown as one second.
+ */
+export function formatWait(seconds: number, locale: string): string {
+    const total = Number.isFinite(seconds) ? Math.max(1, Math.ceil(seconds)) : 1
+    const minutes = Math.ceil(total / 60)
+    const [value, unit] =
+        total < 60
+            ? [total, 'second']
+            : minutes < 60
+              ? [minutes, 'minute']
+              : [Math.ceil(total / 3600), 'hour']
+    return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
+}
+
 /** Formats a year without digit grouping (2007, not 2,007). */
 export function formatYear(year: number, locale: string): string {
     return digits(year, locale)

@@ -587,6 +587,54 @@ describe('ArtistPictureDialog', () => {
         wrapper.unmount()
     })
 
+    it('names the wait the server sends with a limit', async () => {
+        const limited = (seconds: string) => ({
+            responseStatusCode: 503,
+            code: 'artist.picture_lookup_rate_limited',
+            responseHeaders: { 'retry-after': [seconds] },
+        })
+        api.listMusicBrainzMatches.mockRejectedValueOnce(limited('30'))
+        const wrapper = await mountDialog()
+        await online(wrapper)
+        await button(wrapper, 'find-online').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-item="matches"] [data-part="alert"]').text()).toBe(
+            'MusicBrainz is limiting requests right now. Try again in 30 seconds.',
+        )
+
+        api.listPictureCandidates.mockRejectedValueOnce(limited('600'))
+        await button(wrapper, 'change-match').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-item="candidates"] [data-part="alert"]').text()).toBe(
+            'Wikimedia Commons or fanart.tv is limiting requests right now. Try again in 10 minutes.',
+        )
+
+        api.fetchCandidatePreview.mockRejectedValueOnce(limited('61'))
+        await button(wrapper, 'change-match').trigger('click')
+        await flushPromises()
+
+        expect(
+            wrapper
+                .get('[data-item="crop"] [data-part="form-note"][data-item="preview-failure"]')
+                .text(),
+        ).toBe(
+            'The service with this picture is limiting requests right now. Try again in 2 minutes.',
+        )
+
+        await button(wrapper, 'retry-preview').trigger('click')
+        await flushPromises()
+        api.takeOverPicture.mockRejectedValueOnce(limited('3600'))
+        await button(wrapper, 'take-over').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.get('[data-part="alert"][data-state="error"]').text()).toBe(
+            'The picture service is limiting requests right now. Nothing was changed; try again in 1 hour.',
+        )
+        wrapper.unmount()
+    })
+
     it('shows the placeholder for a preview that fails and lists again once the addresses expired', async () => {
         const wrapper = await mountDialog()
         await online(wrapper)

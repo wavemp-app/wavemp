@@ -7,7 +7,7 @@ import {
     type ArtistPictureCandidate,
     type MusicBrainzArtistMatch,
 } from '@/api/generated/models'
-import { problemCodeOf } from '@/api/problems'
+import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -19,6 +19,7 @@ import BaseSegmentedControl, {
     type SegmentOption,
 } from '@/components/base/BaseSegmentedControl.vue'
 import AvatarCropper from '@/components/profiles/AvatarCropper.vue'
+import { useRetryMessage } from '@/composables/useRetryMessage'
 import {
     fetchCandidatePreview,
     listMusicBrainzMatches,
@@ -77,6 +78,7 @@ type CandidateState = 'idle' | 'loading' | 'ready' | LookupFailure
 type PreviewState = 'idle' | 'loading' | 'ready' | 'noPicture' | LookupFailure
 
 const { t } = useI18n()
+const retryMessage = useRetryMessage()
 const covers = useCoversStore()
 const sourcesTitleId = useId()
 const matchesTitleId = useId()
@@ -96,6 +98,10 @@ const versionsKey = ref(0)
 
 // Online lookup
 const matchState = ref<MatchState>('idle')
+// Seconds until the limiting service may be asked again, per step, when the server names them.
+const matchRetryAfter = ref<number | undefined>(undefined)
+const candidateRetryAfter = ref<number | undefined>(undefined)
+const previewRetryAfter = ref<number | undefined>(undefined)
 const matches = ref<MusicBrainzArtistMatch[]>([])
 const showMatches = ref(false)
 const selectedMatch = ref<string | null>(null)
@@ -251,7 +257,10 @@ async function run(action: () => Promise<Artist | undefined>, done: string): Pro
         emit('changed', changed)
         return true
     } catch (failure) {
-        error.value = t(pictureFailureKey(problemCodeOf(failure)))
+        error.value = retryMessage(
+            pictureFailureKey(problemCodeOf(failure)),
+            retryAfterSecondsOf(failure),
+        )
         return false
     } finally {
         busy.value = false
@@ -329,8 +338,8 @@ function lookupMessage(state: MatchState | CandidateState, of: 'matches' | 'cand
 
     if (state === 'rateLimited') {
         return of === 'matches'
-            ? t('artistPictures.online.musicBrainzRateLimited')
-            : t('artistPictures.online.servicesRateLimited')
+            ? retryMessage('artistPictures.online.musicBrainzRateLimited', matchRetryAfter.value)
+            : retryMessage('artistPictures.online.servicesRateLimited', candidateRetryAfter.value)
     }
 
     return t('artistPictures.online.failed')
@@ -342,7 +351,7 @@ function previewMessage(state: PreviewState): string {
         case 'unavailable':
             return t('artistPictures.online.previewUnavailable')
         case 'rateLimited':
-            return t('artistPictures.online.previewRateLimited')
+            return retryMessage('artistPictures.online.previewRateLimited', previewRetryAfter.value)
         case 'noPicture':
             return t('artistPictures.online.previewNoPicture')
         default:
@@ -380,6 +389,7 @@ async function loadMatches(): Promise<void> {
     } catch (failure) {
         if (current === lookupGeneration) {
             const state = lookupState(failure)
+            matchRetryAfter.value = retryAfterSecondsOf(failure)
             matchState.value = state === 'noPicture' ? 'error' : state
         }
     }
@@ -414,6 +424,7 @@ async function loadCandidates(musicBrainzArtistId: string | null): Promise<void>
             matchState.value = 'disabled'
             candidateState.value = 'idle'
         } else {
+            candidateRetryAfter.value = retryAfterSecondsOf(failure)
             candidateState.value = state === 'noPicture' ? 'error' : state
         }
     }
@@ -485,6 +496,7 @@ async function loadPreview(candidateId: string | null): Promise<void> {
         }
 
         const state = lookupState(failure)
+        previewRetryAfter.value = retryAfterSecondsOf(failure)
         previewState.value = state === 'disabled' ? 'error' : state
         if (problemCodeOf(failure) === ProblemCodeObject.ArtistPicture_candidate_not_found) {
             error.value = t('artistPictures.errors.candidateExpired')

@@ -42,22 +42,6 @@ export function isCompletePin(pin: string): boolean {
     return new RegExp(`^[0-9]{${pinMinLength},${pinMaxLength}}$`).test(pin)
 }
 
-/**
- * Seconds of the Retry-After header of a failed request (a lockout after wrong PINs), or undefined.
- * Kiota passes the headers of the answer with lower-case names.
- */
-export function retryAfterSecondsOf(error: unknown): number | undefined {
-    const headers = (error as { responseHeaders?: unknown } | null | undefined)?.responseHeaders
-    if (typeof headers !== 'object' || headers === null) {
-        return undefined
-    }
-
-    const entry = Object.entries(headers).find(([name]) => name.toLowerCase() === 'retry-after')
-    const raw: unknown = Array.isArray(entry?.[1]) ? entry[1][0] : entry?.[1]
-    const seconds = typeof raw === 'string' ? Number(raw.trim()) : Number.NaN
-    return Number.isInteger(seconds) && seconds >= 0 ? seconds : undefined
-}
-
 /** Whole minutes of a lockout, at least one, for the message after too many wrong PINs. */
 export function lockoutMinutes(seconds: number | undefined): number {
     return Math.max(1, Math.ceil((seconds ?? 60) / 60))

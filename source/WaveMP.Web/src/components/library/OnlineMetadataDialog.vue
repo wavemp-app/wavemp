@@ -10,13 +10,14 @@ import {
     type OnlineTrackApplyResult,
     type TrackMetadataStatus,
 } from '@/api/generated/models'
-import { problemCodeOf } from '@/api/problems'
+import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useRetryMessage } from '@/composables/useRetryMessage'
 import {
     albumValues,
     compareRows,
@@ -76,11 +77,14 @@ type State =
 
 const { t } = useI18n()
 const format = useFormat()
+const retryMessage = useRetryMessage()
 const covers = useCoversStore()
 const matchesTitleId = useId()
 const compareTitleId = useId()
 
 const state = ref<State>('loading')
+// Seconds until MusicBrainz may be asked again, when the server names them.
+const retryAfter = ref<number | undefined>(undefined)
 const matches = ref<OnlineMatch[]>([])
 const current = ref<OnlineValues>({})
 const trackStatus = ref<TrackMetadataStatus | null>(null)
@@ -242,6 +246,7 @@ async function search(): Promise<void> {
         } else if (code === ProblemCodeObject.LookupUnavailable) {
             state.value = 'unavailable'
         } else if (code === ProblemCodeObject.LookupRate_limited) {
+            retryAfter.value = retryAfterSecondsOf(failure)
             state.value = 'rateLimited'
         } else if (
             code === ProblemCodeObject.TrackNot_found ||
@@ -278,7 +283,10 @@ function applyFailure(failure: unknown): string {
         case ProblemCodeObject.LookupUnavailable:
             return t('onlineMetadata.errors.coverUnavailable')
         case ProblemCodeObject.LookupRate_limited:
-            return t('onlineMetadata.errors.coverRateLimited')
+            return retryMessage(
+                'onlineMetadata.errors.coverRateLimited',
+                retryAfterSecondsOf(failure),
+            )
         case ProblemCodeObject.LookupCover_not_found:
             return t('onlineMetadata.errors.coverNotFound')
         case ProblemCodeObject.TrackNot_writable:
@@ -398,7 +406,7 @@ onBeforeUnmount(freeCover)
                         state === 'unavailable'
                             ? t('onlineMetadata.unavailable')
                             : state === 'rateLimited'
-                              ? t('onlineMetadata.rateLimited')
+                              ? retryMessage('onlineMetadata.rateLimited', retryAfter)
                               : t('onlineMetadata.searchFailed')
                     "
                 />

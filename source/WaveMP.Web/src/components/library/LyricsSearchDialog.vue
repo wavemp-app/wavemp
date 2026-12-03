@@ -2,13 +2,14 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ProblemCodeObject } from '@/api/generated/models'
-import { problemCodeOf } from '@/api/problems'
+import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import { useRetryMessage } from '@/composables/useRetryMessage'
 import { chooseLyrics, searchLyrics, type LyricsMatch } from '@/lyrics/api'
 import { downloadFailureOf } from '@/lyrics/presentation'
 import type { TrackLyrics } from '@/lyrics/timing'
@@ -44,9 +45,12 @@ type State =
     | 'applied'
 
 const { t } = useI18n()
+const retryMessage = useRetryMessage()
 const matchesTitleId = useId()
 
 const state = ref<State>('loading')
+// Seconds until LRCLIB may be asked again, when the server names them.
+const retryAfter = ref<number | undefined>(undefined)
 const title = ref('')
 const artist = ref('')
 const matches = ref<LyricsMatch[]>([])
@@ -101,6 +105,7 @@ async function search(withNames: boolean): Promise<void> {
                 state.value = 'unavailable'
                 break
             case ProblemCodeObject.LyricsRate_limited:
+                retryAfter.value = retryAfterSecondsOf(failure)
                 state.value = 'rateLimited'
                 break
             case ProblemCodeObject.TrackNot_found:
@@ -132,7 +137,10 @@ async function apply(): Promise<void> {
         emit('saved', lyrics)
     } catch (failure) {
         if (current === generation) {
-            applyError.value = t(downloadFailureOf(problemCodeOf(failure)).labelKey)
+            applyError.value = retryMessage(
+                downloadFailureOf(problemCodeOf(failure)).labelKey,
+                retryAfterSecondsOf(failure),
+            )
             state.value = 'ready'
         }
     }
@@ -143,7 +151,7 @@ function failureMessage(value: State): string {
         case 'unavailable':
             return t('trackLyrics.errors.serviceUnavailable')
         case 'rateLimited':
-            return t('trackLyrics.errors.rateLimited')
+            return retryMessage('trackLyrics.errors.rateLimited', retryAfter.value)
         case 'notFound':
             return t('trackLyrics.errors.trackNotFound')
         default:

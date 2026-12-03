@@ -27,6 +27,23 @@ export function statusOf(error: unknown): number | undefined {
     return typeof status === 'number' ? status : undefined
 }
 
+/**
+ * Seconds of the Retry-After header of a failed request, or undefined without a usable header: a
+ * lockout after wrong PINs, or an online service that limits the requests (*.rate_limited). Kiota
+ * passes the headers of the answer with lower-case names.
+ */
+export function retryAfterSecondsOf(error: unknown): number | undefined {
+    const headers = (error as { responseHeaders?: unknown } | null | undefined)?.responseHeaders
+    if (typeof headers !== 'object' || headers === null) {
+        return undefined
+    }
+
+    const entry = Object.entries(headers).find(([name]) => name.toLowerCase() === 'retry-after')
+    const raw: unknown = Array.isArray(entry?.[1]) ? entry[1][0] : entry?.[1]
+    const seconds = typeof raw === 'string' && raw.trim() !== '' ? Number(raw.trim()) : Number.NaN
+    return Number.isInteger(seconds) && seconds >= 0 ? seconds : undefined
+}
+
 /** True if the server rejected the session token. */
 export function isUnauthorized(error: unknown): boolean {
     return statusOf(error) === 401 || problemCodeOf(error) === ProblemCodeObject.AuthUnauthorized

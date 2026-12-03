@@ -7,6 +7,7 @@ import {
     formatFrequency,
     formatNumber,
     formatPercent,
+    formatWait,
     formatYear,
 } from '@/i18n/format'
 
@@ -25,5 +26,6 @@ export function useFormat() {
         fileSize: (bytes: number) => formatFileSize(bytes, locale.value),
         decibels: (value: number) => formatDecibels(value, locale.value),
         frequency: (hertz: number) => formatFrequency(hertz, locale.value),
+        wait: (seconds: number) => formatWait(seconds, locale.value),
     }
 }
