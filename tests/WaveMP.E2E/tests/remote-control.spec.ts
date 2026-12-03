@@ -212,12 +212,15 @@ test.describe('remote control', () => {
         await expect.poll(() => volume(a)).toBeCloseTo(Math.max(0, start - 0.05), 2)
         await expect.poll(() => volume(b)).toBeCloseTo(Math.max(0, start - 0.05), 2)
 
-        // The queue: B adds First Song from its library, then skips to it.
+        // The queue: B adds First Song from its library, then skips to it. B loads the page again,
+        // so it acts as the remote of A only once it is connected again and knows that A plays;
+        // until then an action of B is one of its own player (it would add the song to its own
+        // queue, and A would stay on Loose Song when B skips).
         await b.goto('/library/songs')
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
         const firstSong = part(b, 'list-row').filter({ hasText: 'First Song' }).first()
         await firstSong.click({ button: 'right' })
         await b.locator("[data-part='context-menu'] [data-item='add-to-queue']").click()
-        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
         await part(b, 'btn-next').click()
         await expect(part(a, 'now-playing-title')).toHaveText('First Song')
         await expect(part(b, 'now-playing-title')).toHaveText('First Song')
