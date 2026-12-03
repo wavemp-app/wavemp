@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using WaveMP.Data.Migrators;
 using WaveMP.Data.Options;
+using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Data.Extensions;
@@ -44,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOnlineMetadataRepository, OnlineMetadataRepository>();
         services.AddScoped<ILibraryImageRepository, LibraryImageRepository>();
         services.AddScoped<IReplacedPictureRepository, ReplacedPictureRepository>();
+        services.AddSingleton(RandomSeeds.Shared);
         services.AddScoped<ITrackRepository, TrackRepository>();
         services.AddScoped<ICoverRepository, CoverRepository>();
         services.AddScoped<IFileSelectionRepository, FileSelectionRepository>();

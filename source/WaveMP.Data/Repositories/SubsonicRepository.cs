@@ -7,8 +7,13 @@ using WaveMP.Data.Texts;
 
 namespace WaveMP.Data.Repositories;
 
-internal sealed class SubsonicRepository(WaveMpDbContext dbContext) : ISubsonicRepository
+internal sealed class SubsonicRepository(WaveMpDbContext dbContext, RandomSeeds? seeds = null) : ISubsonicRepository
 {
+    /// <summary>
+    /// The seeds of the weighted random selections; tests pass their own to repeat the draws.
+    /// </summary>
+    private readonly RandomSeeds _seeds = seeds ?? RandomSeeds.Shared;
+
     public Task<SubsonicAccount?> FindAccountAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return dbContext.SubsonicAccounts.AsNoTracking()
@@ -308,7 +313,7 @@ internal sealed class SubsonicRepository(WaveMpDbContext dbContext) : ISubsonicR
             tracks = tracks.Where(track => track.Year != null && track.Year <= toYear);
         }
 
-        return await RandomSelection.Weighted(tracks, dbContext, query.UserId)
+        return await RandomSelection.Weighted(tracks, dbContext, query.UserId, _seeds.Next())
             .Take(query.Size)
             .Select(track => track.Id)
             .ToListAsync(cancellationToken);

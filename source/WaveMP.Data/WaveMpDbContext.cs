@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using WaveMP.Data.Configurations;
 using WaveMP.Data.Entities;
+using WaveMP.Data.Queries;
 using WaveMP.Data.Texts;
 
 namespace WaveMP.Data;
@@ -118,6 +119,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension(TrigramExtension);
+        RandomSelection.Configure(modelBuilder);
 
         // Applied one by one instead of scanning the assembly: a scan also loads the design-time types, whose
         // dependency (Microsoft.EntityFrameworkCore.Design) is not part of the published service. A configuration

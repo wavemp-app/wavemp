@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using WaveMP.Data.Entities;
@@ -11,9 +12,9 @@ namespace WaveMP.Data.Tests.Repositories;
 /// <summary>
 /// The random selections of songs in the database: never a song with the thumbs down of the profile, the stars weigh
 /// the choice, every song at most once. The distribution is checked with a synthetic library and many draws. The draws
-/// are not repeatable: the songs get new IDs in every run, and the order in which the database hands out the random
-/// values to the rows depends on them, so seeding the random generator of the connection does not fix the result.
-/// Every assertion therefore either holds for every draw or allows for the spread of the draws.
+/// are the same in every run: the songs of the synthetic library have fixed ids, and the tests pass seeds from a
+/// generator with a fixed seed (<see cref="RandomSeeds"/>), which decide the order of a draw together with the ids,
+/// whatever plan or connection the database uses. A wrong selection therefore fails every run, a correct one never.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -22,8 +23,13 @@ public class RandomSelectionTests : LibraryDatabaseTests
     private const int SongsPerKind = 10;
 
     /// <summary>
+    /// The seed of the generator of the seeds of the draws.
+    /// </summary>
+    private const int DrawSeed = 176;
+
+    /// <summary>
     /// Standard deviations a share of the draws may lie from its expected share: a correct selection misses this
-    /// bound with a probability of less than one in a million.
+    /// bound with a probability of less than one in a million, so the fixed draws do not have to be picked to pass.
     /// </summary>
     private const double MaxDeviations = 5;
 
@@ -35,11 +41,13 @@ public class RandomSelectionTests : LibraryDatabaseTests
         SyntheticLibrary library = await SeedSyntheticLibraryAsync();
         await using WaveMpDbContext dbContext = CreateDbContext();
         var counts = library.KindOf.Values.Distinct().ToDictionary(kind => kind, _ => 0);
+        RandomSeeds seeds = FixedSeeds();
         const int Draws = 3000;
 
         for (int draw = 0; draw < Draws; draw++)
         {
-            Guid id = await RandomSelection.Weighted(dbContext.Tracks.AsNoTracking(), dbContext, library.User.Id)
+            Guid id = await RandomSelection
+                .Weighted(dbContext.Tracks.AsNoTracking(), dbContext, library.User.Id, seeds.Next())
                 .Select(track => track.Id)
                 .FirstAsync();
             counts[library.KindOf[id]]++;
@@ -134,18 +142,34 @@ public class RandomSelectionTests : LibraryDatabaseTests
     public async Task SubsonicListRandomTrackIdsAsync_ManyDraws_NeverChoosesADislikedSong()
     {
         SyntheticLibrary library = await SeedSyntheticLibraryAsync();
-        SubsonicRepository repository = new(CreateDbContext());
-        HashSet<Guid> chosen = [];
+        LibrarySeed seed = new();
+        User other = seed.User();
+        await SaveAsync(seed);
+        Guid[] disliked = [.. library.KindOf.Where(pair => pair.Value == "disliked").Select(pair => pair.Key)];
 
-        for (int draw = 0; draw < 50; draw++)
-        {
-            IReadOnlyList<Guid> ids = await repository.ListRandomTrackIdsAsync(
-                new SubsonicRandomTrackQuery(library.User.Id, 20));
-            ids.Should().HaveCount(20).And.OnlyHaveUniqueItems();
-            chosen.UnionWith(ids);
-        }
+        HashSet<Guid> chosen = await DrawSubsonicSongsAsync(library.User.Id);
+        HashSet<Guid> chosenForOther = await DrawSubsonicSongsAsync(other.Id);
 
-        chosen.Should().NotContain(library.KindOf.Where(pair => pair.Value == "disliked").Select(pair => pair.Key));
+        chosen.Should().NotContain(disliked);
+        // The same draws for a profile without the thumbs down reach these songs (each of them in 50 draws with a
+        // chance of about 1 - 0.77^50), so only the thumbs down keeps them out above.
+        chosenForOther.Should().Contain(disliked);
+    }
+
+    [Test]
+    public async Task SubsonicListRandomTrackIdsAsync_SameSeeds_DrawsTheSameSongsAndNewSeedsOthers()
+    {
+        SyntheticLibrary library = await SeedSyntheticLibraryAsync();
+        SubsonicRandomTrackQuery query = new(library.User.Id, 20);
+        SubsonicRepository first = new(CreateDbContext(), FixedSeeds());
+        SubsonicRepository second = new(CreateDbContext(), FixedSeeds());
+
+        IReadOnlyList<Guid> firstDraw = await first.ListRandomTrackIdsAsync(query);
+        IReadOnlyList<Guid> repeated = await second.ListRandomTrackIdsAsync(query);
+        IReadOnlyList<Guid> nextDraw = await first.ListRandomTrackIdsAsync(query);
+
+        repeated.Should().Equal(firstDraw);
+        nextDraw.Should().NotEqual(firstDraw);
     }
 
     [Test]
@@ -158,6 +182,33 @@ public class RandomSelectionTests : LibraryDatabaseTests
 
         ids.Should().OnlyHaveUniqueItems();
         ids.Should().BeEquivalentTo(library.KindOf.Where(pair => pair.Value != "disliked").Select(pair => pair.Key));
+    }
+
+    /// <summary>
+    /// The seeds of the draws, the same in every run.
+    /// </summary>
+    private static RandomSeeds FixedSeeds()
+    {
+        return new RandomSeeds(new Random(DrawSeed));
+    }
+
+    /// <summary>
+    /// The songs of 50 random draws of 20 songs for Subsonic clients with <see cref="FixedSeeds"/>, each draw with 20
+    /// different songs.
+    /// </summary>
+    private async Task<HashSet<Guid>> DrawSubsonicSongsAsync(Guid userId)
+    {
+        SubsonicRepository repository = new(CreateDbContext(), FixedSeeds());
+        HashSet<Guid> chosen = [];
+        for (int draw = 0; draw < 50; draw++)
+        {
+            IReadOnlyList<Guid> ids = await repository.ListRandomTrackIdsAsync(
+                new SubsonicRandomTrackQuery(userId, 20));
+            ids.Should().HaveCount(20).And.OnlyHaveUniqueItems();
+            chosen.UnionWith(ids);
+        }
+
+        return chosen;
     }
 
     /// <summary>
@@ -177,7 +228,7 @@ public class RandomSelectionTests : LibraryDatabaseTests
 
     /// <summary>
     /// Ten songs of every kind for one profile: without rating, 1 to 5 stars, favorite without rating and with the
-    /// thumbs down.
+    /// thumbs down. The songs have the same ids in every run, so the same seeds draw the same songs.
     /// </summary>
     private async Task<SyntheticLibrary> SeedSyntheticLibraryAsync()
     {
@@ -190,7 +241,7 @@ public class RandomSelectionTests : LibraryDatabaseTests
         {
             for (int number = 0; number < SongsPerKind; number++)
             {
-                Track track = seed.Track($"{kind} {number}", artist);
+                Track track = seed.Track($"{kind} {number}", artist, id: FixedId(kindOf.Count));
                 kindOf[track.Id] = kind;
                 switch (kind)
                 {
@@ -201,7 +252,7 @@ public class RandomSelectionTests : LibraryDatabaseTests
                         seed.Dislike(user, track);
                         break;
                     case not "unrated":
-                        seed.Rating(user, track, int.Parse(kind, System.Globalization.CultureInfo.InvariantCulture));
+                        seed.Rating(user, track, int.Parse(kind, CultureInfo.InvariantCulture));
                         break;
                 }
             }
@@ -210,6 +261,14 @@ public class RandomSelectionTests : LibraryDatabaseTests
         await SaveAsync(seed);
         await AnalyzeAsync();
         return new SyntheticLibrary(user, kindOf);
+    }
+
+    /// <summary>
+    /// The id of the song with the number in the synthetic library, the same in every run.
+    /// </summary>
+    private static Guid FixedId(int number)
+    {
+        return Guid.Parse($"00000000-0000-7000-8000-{number:D12}", CultureInfo.InvariantCulture);
     }
 
     private sealed record SyntheticLibrary(User User, IReadOnlyDictionary<Guid, string> KindOf);

@@ -59,11 +59,43 @@ public static class RandomSelection
     }
 
     /// <summary>
+    /// <see cref="HashOf"/> is reduced modulo this to a number in (-2^31, 2^31), which <see cref="Weighted"/> turns
+    /// into a uniform number in (0, 1). It never reaches 0, whose logarithm PostgreSQL refuses.
+    /// </summary>
+    private const long UniformRange = 1L << 31;
+
+    /// <summary>
+    /// The 64-bit hash of a UUID with a seed (PostgreSQL <c>uuid_hash_extended</c>), only for queries: the random
+    /// number of a track in <see cref="Weighted"/>. The same id and seed always give the same hash, another seed an
+    /// unrelated one.
+    /// </summary>
+    public static long HashOf(Guid id, long seed)
+    {
+        throw new NotSupportedException("Only translated to SQL by the database.");
+    }
+
+    /// <summary>
+    /// Maps <see cref="HashOf"/> to the built-in function of PostgreSQL.
+    /// </summary>
+    internal static void Configure(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDbFunction(typeof(RandomSelection).GetMethod(nameof(HashOf))!)
+            .HasName("uuid_hash_extended")
+            .IsBuiltIn();
+    }
+
+    /// <summary>
     /// The tracks without the thumbs down of the user, in a random order weighted by <see cref="WeightOf"/>: the first
     /// n of them are a weighted random sample without repetition (each track gets the key ln(u) / weight with a uniform
-    /// u in (0, 1]; the largest keys come first).
+    /// u in (0, 1); the largest keys come first). u is the hash of the id of the track with the seed, so the order
+    /// only depends on the seed and the tracks, not on the plan of the query or the order in which the database reads
+    /// the rows; a new seed for every selection (<see cref="RandomSeeds"/>) makes every selection a new random one.
     /// </summary>
-    internal static IQueryable<Track> Weighted(IQueryable<Track> tracks, WaveMpDbContext dbContext, Guid userId)
+    internal static IQueryable<Track> Weighted(
+        IQueryable<Track> tracks,
+        WaveMpDbContext dbContext,
+        Guid userId,
+        long seed)
     {
         return WithoutDislikes(tracks, dbContext, userId)
             .Select(track => new
@@ -76,7 +108,8 @@ public static class RandomSelection
                 IsFavorite = dbContext.Favorites.Any(favorite =>
                     favorite.UserId == userId && favorite.TrackId == track.Id),
             })
-            .OrderByDescending(row => Math.Log(1.0 - EF.Functions.Random())
+            .OrderByDescending(row => Math.Log(
+                    ((double)(HashOf(row.Track.Id, seed) % UniformRange) + UniformRange) / (2.0 * UniformRange))
                 / ((row.Rating == 1 ? OneStarWeight
                     : row.Rating == 2 ? TwoStarsWeight
                     : row.Rating == 4 ? FourStarsWeight

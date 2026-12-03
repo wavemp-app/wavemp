@@ -7,7 +7,7 @@ using WaveMP.Data.Texts;
 
 namespace WaveMP.Data.Repositories;
 
-internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackRepository
+internal sealed class TrackRepository(WaveMpDbContext dbContext, RandomSeeds? seeds = null) : ITrackRepository
 {
     /// <summary>
     /// Weights of a match of the artist and of the album against a match of the title in the relevance.
@@ -16,6 +16,11 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
     private const double AlbumWeight = 0.8;
 
     private const string BinaryCollation = "C";
+
+    /// <summary>
+    /// The seeds of the weighted random selections; tests pass their own to repeat the draws.
+    /// </summary>
+    private readonly RandomSeeds _seeds = seeds ?? RandomSeeds.Shared;
 
     public Task<Page<TrackRow>> ListAsync(TrackListQuery query, CancellationToken cancellationToken = default)
     {
@@ -117,7 +122,7 @@ internal sealed class TrackRepository(WaveMpDbContext dbContext) : ITrackReposit
 
         int total = await RandomSelection.WithoutDislikes(tracks, dbContext, query.UserId)
             .CountAsync(cancellationToken);
-        List<Guid> ids = await RandomSelection.Weighted(tracks, dbContext, query.UserId)
+        List<Guid> ids = await RandomSelection.Weighted(tracks, dbContext, query.UserId, _seeds.Next())
             .Take(query.Limit)
             .Select(track => track.Id)
             .ToListAsync(cancellationToken);

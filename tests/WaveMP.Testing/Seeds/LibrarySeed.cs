@@ -81,10 +81,11 @@ public sealed class LibrarySeed
         MediaSource? source = null,
         IReadOnlyList<Artist>? moreArtists = null,
         IReadOnlyList<Artist>? featuring = null,
-        string? mood = null)
+        string? mood = null,
+        Guid? id = null)
     {
         string baseName = $"{++_counter:D4} {title}";
-        var trackId = Guid.CreateVersion7();
+        Guid trackId = id ?? Guid.CreateVersion7();
         (Artist Artist, ArtistRole Role)[] credits = artist is null
             ? []
             :
