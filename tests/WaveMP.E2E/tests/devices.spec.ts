@@ -120,12 +120,14 @@ const pages = [
     '/admin/users',
 ]
 
+// One test per page, each with its own time limit: one test that loaded all ten pages one after
+// another ran out of its 30 seconds on a busy machine, where each page took seconds to show.
 for (const size of iPadSizes) {
     test.describe(`iPad in ${size.name}`, () => {
         test.use({ viewport: size.viewport, isMobile: true, hasTouch: true })
 
-        test('scrolls only the areas, never the page', async ({ page }) => {
-            for (const path of pages) {
+        for (const path of pages) {
+            test(`scrolls only the areas of ${path}, never the page`, async ({ page }) => {
                 await page.goto(path)
                 await expect(
                     page.locator("[data-part='app'] > [data-part='content']"),
@@ -167,7 +169,7 @@ for (const size of iPadSizes) {
                     nested: [],
                     sideways: [],
                 })
-            }
-        })
+            })
+        }
     })
 }

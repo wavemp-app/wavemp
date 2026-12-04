@@ -75,6 +75,10 @@ test('shows the ambient light around a playing video and switches it off', async
     page,
     request,
 }) => {
+    // It loads four pages and waits for the video twice: next to four busy loops on four cores it
+    // took up to 32 seconds (8 seconds in a full run next to one busy loop), so it gets twice the
+    // time limit of a test.
+    test.setTimeout(60_000)
     await selectProfile(page)
     const id = await findTrackId(request, 'Loose Song')
     await playSong(page, id, 'Loose Song')
