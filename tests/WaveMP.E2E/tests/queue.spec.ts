@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
-import { send, sessionHeaders } from '../screenshots/helpers'
 import { adminToken, createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
+import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // The queue on Now Playing with the synthetic test media of scripts/generate-media.sh: all songs
@@ -14,9 +14,6 @@ import { emptyStorageState } from './helpers/storage'
 // tested with the context menus and the player. The tests set the viewport of each device
 // themselves, so they run in the project "chromium" only.
 test.use({ storageState: emptyStorageState, locale: 'en-US' })
-
-/** Key of the id of the device in the local storage of the web app (src/player/device.ts). */
-const deviceIdKey = 'wavemp.device-id'
 
 /** The profile of the running test. */
 let listener: TestUser | null = null
@@ -64,27 +61,7 @@ async function buildQueue(page: Page, request: APIRequestContext): Promise<numbe
     expect(songs.length, 'songs with audio in the test media').toBeGreaterThanOrEqual(3)
     const trackIds = [...songs, ...songs.slice(0, 3)]
 
-    const headers = await sessionHeaders(request, listener!.id)
-    await send(request, headers, 'patch', '/api/v1/me/settings', {
-        language: 'en',
-        autoplay: { enabled: false },
-    })
-    const device = { id: `queue-${uniqueSuffix()}`, name: 'Chrome · Windows' }
-    await send(request, headers, 'put', '/api/v1/me/playback-state', {
-        items: trackIds.map((trackId) => ({ trackId })),
-        currentIndex: 5,
-        positionMilliseconds: 0,
-        shuffle: false,
-        originalOrder: [],
-        repeat: 'Off',
-        device,
-    })
-
-    // The saved queue belongs to this device, so the player takes it over without a notice.
-    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
-        deviceIdKey,
-        device.id,
-    ] as const)
+    await savePausedQueue(page, request, listener!.id, { trackIds, currentIndex: 5 })
     await page.goto('/profiles')
     await profileTile(page, listener!.name).click()
     await expect(page).toHaveURL(homeUrl)

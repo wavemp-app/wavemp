@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
-import { createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
+import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
+import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // Autoplay with the synthetic test media of scripts/generate-media.sh: E2E Album of E2E Artist
@@ -9,21 +10,14 @@ import { emptyStorageState } from './helpers/storage'
 // Only and then has no more songs.
 // Autoplay belongs to the profile, so the tests select their own profile: turning it off must not
 // change the player of the tests that run with the built-in admin at the same time.
+// The album lasts four seconds, so the tests never start it before they have checked the songs
+// that wait below it: their profile starts with the album as its saved queue, waiting paused at the
+// start of First Song, and the tests press play themselves once the checks are done. Played from
+// the album page instead, autoplay moved Video Only into the queue while the checks of the
+// waiting song still ran on a busy machine.
 
 function part(page: Page, name: string): Locator {
     return page.locator(`[data-part='app'] [data-part='${name}']`)
-}
-
-async function openAlbum(page: Page): Promise<void> {
-    await page.goto('/library/albums')
-    await part(page, 'tile')
-        .filter({
-            has: page.locator("[data-part='tile-title']", {
-                hasText: 'E2E Album',
-            }),
-        })
-        .click()
-    await expect(part(page, 'detail-title')).toHaveText('E2E Album')
 }
 
 /** Opens Now Playing without loading the page again, so the player keeps its queue. */
@@ -51,9 +45,16 @@ test.describe('autoplay', () => {
 
     test.beforeEach(async ({ page, request }) => {
         user = await createUser(request, `Autoplay ${uniqueSuffix()}`)
+        const album = [
+            await findTrackId(request, 'First Song'),
+            await findTrackId(request, 'Second Song'),
+        ]
+        await savePausedQueue(page, request, user.id, { trackIds: album, keepAutoplay: true })
         await page.goto('/profiles')
         await profileTile(page, user.name).click()
         await expect(page).toHaveURL(homeUrl)
+        await expect(part(page, 'now-playing-title')).toHaveText('First Song')
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
     })
 
     test.afterEach(async ({ request }) => {
@@ -61,9 +62,9 @@ test.describe('autoplay', () => {
     })
 
     test('goes on with a song of the artist when the album has ended', async ({ page }) => {
-        await openAlbum(page)
-        await part(page, 'detail-actions').locator("[data-item='play']").click()
-        await expect(part(page, 'now-playing-title')).toHaveText('First Song')
+        // It plays three songs to their ends, each loaded from the server: next to four busy
+        // loops it took up to 20 seconds, so it gets the time of its two waits of 30 seconds.
+        test.setTimeout(60_000)
         await openNowPlaying(page)
 
         // Autoplay is on for a new profile: the button is pressed, and the song that follows the
@@ -79,7 +80,8 @@ test.describe('autoplay', () => {
             'video-only',
         )
 
-        // The album ends: Video Only moves into the queue, marked as autoplay, and plays.
+        // The album plays and ends: Video Only moves into the queue, marked as autoplay, and plays.
+        await part(page, 'btn-play').click()
         await expect(part(page, 'now-playing-title')).toHaveText('Video Only', {
             timeout: 30_000,
         })
@@ -107,10 +109,6 @@ test.describe('autoplay', () => {
         page,
         request,
     }) => {
-        await openAlbum(page)
-        await part(page, 'detail-actions').locator("[data-item='play']").click()
-        await part(page, 'btn-play').click()
-        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
         await openNowPlaying(page)
 
         const autoplay = part(page, 'autoplay')

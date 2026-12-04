@@ -1,7 +1,7 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
-import { send, sessionHeaders } from '../screenshots/helpers'
+import { expect, test, type Locator, type Page } from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { chooseFromProfileMenu, homeUrl, profileTile } from './helpers/navigation'
+import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // The ambient light of videos with the synthetic test media of scripts/generate-media.sh:
@@ -12,8 +12,6 @@ import { emptyStorageState } from './helpers/storage'
 // Second Song lasts two seconds. The test of its portrait video therefore never plays it: it starts
 // from a saved queue that waits paused in the middle of the song, with autoplay off, so the video
 // stays on the stage however long the checks take on a busy machine.
-
-const deviceIdKey = 'wavemp.device-id'
 
 test.use({ storageState: emptyStorageState, locale: 'en-US' })
 
@@ -67,40 +65,6 @@ async function selectProfile(page: Page): Promise<void> {
     await page.goto('/profiles', { waitUntil: 'domcontentloaded' })
     await profileTile(page, user.name).click()
     await expect(page).toHaveURL(homeUrl)
-}
-
-/**
- * Saves the song as the queue of the profile of the test, waiting paused at the position on the
- * device of the page, with autoplay off: the player takes it over without playing it once the
- * profile is selected.
- */
-async function savePausedSong(
-    page: Page,
-    request: APIRequestContext,
-    trackId: string,
-    positionMilliseconds: number,
-): Promise<void> {
-    const headers = await sessionHeaders(request, user.id)
-    await send(request, headers, 'patch', '/api/v1/me/settings', {
-        language: 'en',
-        autoplay: { enabled: false },
-    })
-    const device = { id: `ambient-${uniqueSuffix()}`, name: 'Chrome · Windows' }
-    await send(request, headers, 'put', '/api/v1/me/playback-state', {
-        items: [{ trackId }],
-        currentIndex: 0,
-        positionMilliseconds,
-        shuffle: false,
-        originalOrder: [],
-        repeat: 'Off',
-        device,
-    })
-
-    // The saved queue belongs to this device, so the player takes it over without a notice.
-    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
-        deviceIdKey,
-        device.id,
-    ] as const)
 }
 
 test.afterEach(async ({ request }) => {
@@ -204,7 +168,10 @@ test('fills the sides of a portrait video and the screen in full screen', async 
     // core the whole test took up to 28 seconds, so it gets the time of its waits for the video.
     test.setTimeout(90_000)
     const id = await findTrackId(request, 'Second Song')
-    await savePausedSong(page, request, id, 1000)
+    await savePausedQueue(page, request, user.id, {
+        trackIds: [id],
+        positionMilliseconds: 1000,
+    })
     await selectProfile(page)
     await openNowPlaying(page)
     await expect(part(page, 'now-playing-title')).toHaveText('Second Song')
