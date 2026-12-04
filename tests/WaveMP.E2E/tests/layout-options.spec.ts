@@ -7,6 +7,7 @@ import {
     findTrackId,
     uniqueSuffix,
 } from "./helpers/api";
+import { longListExpect, longListTestTimeout } from "./helpers/longList";
 import { homeUrl, profileTile } from "./helpers/navigation";
 import { withoutSavedPlayback } from "./helpers/player";
 import { emptyStorageState } from "./helpers/storage";
@@ -232,6 +233,9 @@ test.describe("with the view options", () => {
         isMobile,
     }) => {
         test.skip(isMobile, "Desktop layout only");
+        // Every step lays out up to 200 rows of the list (see helpers/longList.ts).
+        test.setTimeout(longListTestTimeout);
+        const expect = longListExpect;
         await mockLongList(page);
         await page.goto("/library/songs");
         const list = page.locator("[data-part='app'] [data-part='list']");

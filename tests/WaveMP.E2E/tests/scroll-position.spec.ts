@@ -1,3 +1,4 @@
+import { longListExpect, longListTestTimeout } from './helpers/longList'
 import { expect, test, type Locator, type Page } from './helpers/test'
 
 // The pages scroll in the content area of the app shell, not in the window: a new page starts at
@@ -134,19 +135,23 @@ test.describe('a long list of songs', () => {
         'with the back button and with browser back', async ({
         page,
     }) => {
+        // Every step lays out up to 200 rows of the list (see helpers/longList.ts).
+        test.setTimeout(longListTestTimeout)
+        const expect = longListExpect
         const offsets = await mockLongList(page)
         await page.goto('/library/songs')
         const content = contentArea(page)
         const rows = page.locator("[data-part='app'] [data-part='list-row']")
-        await expect(rows.first()).toBeVisible()
+        await expect(rows).toHaveCount(100)
 
-        // Scroll down until the second page of the list has loaded.
+        // Scrolled to its end once, the list loads its second page, and only that: the button that
+        // loads more moves out of view with the new rows and loads again only when it comes back.
+        // Scrolling to the end again while the page still loads would load the third page as well.
         const song = rows.filter({ hasText: 'Long Song 150' })
-        await expect(async () => {
-            await scrollToEnd(content)
-            await expect(song).toHaveCount(1, { timeout: 1_000 })
-        }).toPass()
+        await scrollToEnd(content)
+        await expect(rows).toHaveCount(200)
         await expect(page.locator("[data-part='load-more'][data-state~='loading']")).toHaveCount(0)
+        expect(offsets).toEqual([0, 100])
         await song.evaluate((element) => element.scrollIntoView({ block: 'center' }))
         const top = await scrollTop(content)
         const place = (await song.boundingBox())!.y

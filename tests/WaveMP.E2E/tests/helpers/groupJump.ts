@@ -36,12 +36,17 @@ function escapeRegExp(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** Waits until the overview is open with its groups loaded. */
-export async function expectOverviewReady(page: Page): Promise<Locator> {
+/**
+ * Waits until the overview is open with its groups loaded, each state for the time given (the
+ * default time of an assertion when none is given).
+ */
+export async function expectOverviewReady(page: Page, timeout?: number): Promise<Locator> {
     const overview = openOverview(page)
-    await expect(overview).toBeVisible()
-    await expect(overview).toHaveAttribute('data-state', 'ready')
-    await expect(overview.locator("[data-part='group-overview-title']")).toHaveText('Jump to')
+    await expect(overview).toBeVisible({ timeout })
+    await expect(overview).toHaveAttribute('data-state', 'ready', { timeout })
+    await expect(overview.locator("[data-part='group-overview-title']")).toHaveText('Jump to', {
+        timeout,
+    })
     return overview
 }
 

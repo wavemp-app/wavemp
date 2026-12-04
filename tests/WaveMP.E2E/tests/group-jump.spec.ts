@@ -13,6 +13,7 @@ import {
     openOverview,
     recordKeydowns,
 } from './helpers/groupJump'
+import { longListAssertionTimeout, longListExpect, longListTestTimeout } from './helpers/longList'
 
 // The quick jump of grouped lists (WMP-45) on the desktop ("chromium") and on a phone ("mobile"):
 // a click on a group heading, Ctrl+Minus or Escape opens the overview of all groups of the list,
@@ -322,13 +323,17 @@ test.describe('pages without a grouped list', () => {
 
 test.describe('a long list', () => {
     test('jumps to a late group without loading the list up to it', async ({ page }) => {
+        // Every step lays out a page of the list or the 900 tiles of the overview (see
+        // helpers/longList.ts).
+        test.setTimeout(longListTestTimeout)
+        const expect = longListExpect
         const requests = await mockLongTrackList(page)
         await page.goto('/library/songs')
         await expect(groupHeading(page, 0)).toBeVisible()
         expect(requests.offsets).toEqual([0])
 
         await groupHeading(page, 0).click()
-        const overview = await expectOverviewReady(page)
+        const overview = await expectOverviewReady(page, longListAssertionTimeout)
         await expect(overview.locator("[data-part='group-tile']")).toHaveCount(mockGroups.length)
         expect(requests.groupOffsets).toEqual([0])
 
