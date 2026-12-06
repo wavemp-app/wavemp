@@ -1126,6 +1126,13 @@ export const usePlayerStore = defineStore('player', () => {
     }
 
     function onEnded(): void {
+        // While the next track loads, the end of the previous one moves nothing on: after a jump
+        // in the queue in the last moments of a song, the queue would otherwise move on from the
+        // chosen entry to the one after it.
+        if (!loaded) {
+            return
+        }
+
         if (sleep.stopsAfterCurrent(isLastEntry())) {
             stopForSleep()
             return

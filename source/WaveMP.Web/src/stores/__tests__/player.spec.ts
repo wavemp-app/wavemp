@@ -1192,6 +1192,31 @@ describe('player store', () => {
         expect(player.queue.items.map((item) => item.track.id)).toEqual(['y'])
     })
 
+    it('stays on the entry chosen in the queue when the previous track ends while it loads', async () => {
+        const player = usePlayerStore()
+        player.playTracks(abc, 1)
+        await flushPromises()
+
+        // The playback of the chosen entry is still on its way when the track that played ends.
+        let answer: (value: TrackPlayback) => void = () => undefined
+        vi.mocked(getPlayback).mockImplementationOnce(
+            () =>
+                new Promise<TrackPlayback>((resolve) => {
+                    answer = resolve
+                }),
+        )
+        player.playItem(player.queue.items[0]!.key)
+        engine.events.ended?.()
+        await flushPromises()
+        expect(player.state.trackId).toBe('a')
+
+        answer(direct('a'))
+        await flushPromises()
+        expect(player.state.trackId).toBe('a')
+        expect(engine.lastUrl).toBe('/stream/a')
+        expect(player.state.playback).toBe('playing')
+    })
+
     it('makes the first added track current without playing it', async () => {
         const player = usePlayerStore()
 
