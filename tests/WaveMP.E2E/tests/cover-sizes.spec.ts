@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { expect, test, type Locator, type Page } from './helpers/test'
-import { withoutSavedPlayback } from './helpers/player'
+import { audioStream, hold, withoutSavedPlayback } from './helpers/player'
 
 // Covers are loaded in the size they are shown with times the pixel density of the screen, so they
 // stay sharp on a phone with a density of 3 and on a 4K screen, in lists and in the player. The
@@ -103,11 +103,16 @@ async function openAlbum(page: Page): Promise<void> {
     await expect(part(page, 'detail-title')).toHaveText('E2E Album')
 }
 
-/** Plays the album and pauses at once, so the songs of two seconds do not end during the test. */
+/**
+ * Plays the album and pauses at once, so the songs of two seconds do not end during the test;
+ * the audio waits until the album is paused (see hold).
+ */
 async function playAlbum(page: Page): Promise<void> {
+    const releaseStream = await hold(page, audioStream)
     await part(page, 'detail-actions').locator("[data-item='play']").click()
     await part(page, 'btn-play').click()
     await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+    releaseStream()
     await expect(part(page, 'now-playing-title')).toHaveText('First Song')
 }
 

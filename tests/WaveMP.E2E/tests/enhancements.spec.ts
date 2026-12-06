@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
+import { audioStream, hold } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // Equalizer and sleep timer with the synthetic test media of scripts/generate-media.sh:
@@ -181,10 +182,13 @@ test.describe('with a profile of its own', () => {
         isMobile,
     }) => {
         await openAlbum(page)
-        // The songs last two seconds: pause at once and set the timer before playing on.
+        // The songs last two seconds: pause at once and set the timer before playing on. The
+        // audio waits until the album is paused, so the first song cannot end before.
+        const releaseStream = await hold(page, audioStream)
         await part(page, 'detail-actions').locator("[data-item='play']").click()
         await part(page, 'btn-play').click()
         await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+        releaseStream()
         await expect(part(page, 'now-playing-title')).toHaveText('First Song')
 
         await showPlayerControls(page, isMobile)

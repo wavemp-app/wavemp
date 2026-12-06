@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
+import { audioStream, hold } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // The crossfade switch of the transport bar, the collapsible sidebar and the segmented controls.
@@ -60,9 +61,13 @@ async function startAlbum(page: Page, isMobile: boolean): Promise<void> {
         .filter({ has: page.locator("[data-part='tile-title']", { hasText: 'E2E Album' }) })
         .click()
     await expect(part(page, 'detail-title')).toHaveText('E2E Album')
+    // The audio waits until the album is paused, so the first song of two seconds cannot
+    // end before (see hold).
+    const releaseStream = await hold(page, audioStream)
     await part(page, 'detail-actions').locator("[data-item='play']").click()
     await part(page, 'btn-play').click()
     await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+    releaseStream()
     if (isMobile) {
         await part(page, 'now-playing-mini').click()
         await expect(part(page, 'transport')).toHaveAttribute('data-state', /\bexpanded\b/)

@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
+import { audioStream, hold } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // Resuming playback with the synthetic test media of scripts/generate-media.sh: E2E Album holds
@@ -99,10 +100,15 @@ test.describe('resume playback', () => {
         isMobile,
     }) => {
         await openAlbum(page)
-        // The songs last two seconds: pausing right away keeps the first one from ending.
+        // The songs last two seconds: the audio waits until the album is paused, so the first
+        // song neither ends nor moves on before the test seeks in it. Pausing right after the start
+        // still came late on a busy machine, and the save of the position it had played to (1.6
+        // seconds) passed for the save of the seek.
+        const releaseStream = await hold(page, audioStream)
         await part(page, 'detail-actions').locator("[data-item='play']").click()
         await part(page, 'btn-play').click()
         await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+        releaseStream()
         await expect(part(page, 'now-playing-title')).toHaveText('First Song')
         await expect(part(page, 'transport')).not.toHaveAttribute('data-state', /\bloading\b/)
         if (isMobile) {
@@ -150,9 +156,12 @@ test.describe('resume playback', () => {
 
     test('follows the profile to another device', async ({ page, request, browser, isMobile }) => {
         await openAlbum(page)
+        // The audio waits until the album is paused, so the first song cannot end before.
+        const releaseStream = await hold(page, audioStream)
         await part(page, 'detail-actions').locator("[data-item='play']").click()
         await part(page, 'btn-play').click()
         await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+        releaseStream()
         if (isMobile) {
             await part(page, 'now-playing-mini').click()
             await expect(part(page, 'transport')).toHaveAttribute('data-state', /\bexpanded\b/)

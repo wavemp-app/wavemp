@@ -8,6 +8,7 @@ import {
     type TestUser,
 } from "./helpers/api";
 import { homeUrl, profileTile } from "./helpers/navigation";
+import { savePausedQueue } from "./helpers/player";
 import { emptyStorageState } from "./helpers/storage";
 
 // The lyrics with the synthetic test media of scripts/generate-media.sh:
@@ -317,8 +318,17 @@ test.describe("with a profile of its own", () => {
         page,
         request,
     }) => {
+        // Loose Song waits paused at one second, in the first line and its first word: the lyrics
+        // follow the position of the song. Played from its page, the first line (sung for three
+        // and a half seconds) was already over on a busy machine before the test had opened the
+        // lyrics. The page takes the saved queue over when it loads.
         const id = await findTrackId(request, "Loose Song");
-        await playSong(page, id, "Loose Song");
+        await savePausedQueue(page, request, user.id, {
+            trackIds: [id],
+            positionMilliseconds: 1000,
+        });
+        await page.goto("/");
+        await expect(part(page, "now-playing-title")).toHaveText("Loose Song");
         await openNowPlaying(page);
 
         await expect(viewSegment(page, "lyrics")).toBeEnabled();
@@ -335,14 +345,8 @@ test.describe("with a profile of its own", () => {
         await expect(lyrics).toHaveAttribute("data-words", "true");
         await expect(part(page, "lyrics-line")).toHaveCount(4);
 
-        // A line becomes active while it is sung, and so do its words.
-        await expect(lyricsLine(page, 0)).toHaveAttribute(
-            "data-state",
-            "active",
-            {
-                timeout: 10_000,
-            },
-        );
+        // A line is active while it is sung, and so are its words.
+        await expect(lyricsLine(page, 0)).toHaveAttribute("data-state", "active");
         await expect(lyricsLine(page, 0)).toHaveAttribute(
             "aria-current",
             "true",
@@ -354,7 +358,12 @@ test.describe("with a profile of its own", () => {
         ).toHaveCount(1);
         await expect(lyricsLine(page, 2)).toHaveAttribute("data-empty", "true");
 
-        // A click on the last line jumps there.
+        // Played on, a click on the last line jumps there.
+        await part(page, "btn-play").click();
+        await expect(part(page, "transport")).toHaveAttribute(
+            "data-state",
+            /\bplaying\b/,
+        );
         await lyricsLine(page, 3)
             .locator("[data-part='lyrics-line-button']")
             .click();

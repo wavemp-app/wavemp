@@ -228,6 +228,15 @@ test.describe('with a profile of its own', () => {
     }) => {
         const firstSong = await findTrackId(request, 'First Song')
         const looseSong = await findTrackId(request, 'Loose Song')
+        // First Song lasts two seconds, so on a busy machine it ends while the test checks its
+        // views. With autoplay on, a song of autoplay with a video then took its place and the
+        // video could be chosen. With autoplay off, First Song stays the current song once it has
+        // ended; the page reads the setting when it loads the song.
+        const settings = await request.patch('/api/v1/me/settings', {
+            headers: await sessionHeaders(request, user.id),
+            data: { autoplay: { enabled: false } },
+        })
+        expect(settings.ok(), await settings.text()).toBe(true)
 
         // First Song has no video: the stage shows its cover, and the video cannot be chosen.
         await playSong(page, firstSong, 'First Song')

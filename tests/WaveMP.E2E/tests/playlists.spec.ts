@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { adminHeaders, findTrackId, uniqueSuffix } from './helpers/api'
-import { withoutSavedPlayback } from './helpers/player'
+import { audioStream, hold, withoutSavedPlayback } from './helpers/player'
 
 // Playlists of the built-in admin profile with the synthetic test media of
 // scripts/generate-media.sh: E2E Album (with cover.jpg) holds First Song and Second Song.
@@ -275,10 +275,13 @@ test.describe('on the desktop', () => {
             await expect.poll(() => entryTitles(request, id)).toEqual(['Second Song', 'First Song'])
             await expectPlaylistIdle(page)
 
-            // Play; pausing right away keeps the short song from ending during the test.
+            // Play; pausing right away keeps the short song from ending during the test. The
+            // audio waits until it is paused, so it cannot end before.
+            const releaseStream = await hold(page, audioStream)
             await part(page, 'detail-actions').locator("[data-item='play']").click()
             await part(page, 'btn-play').click()
             await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+            releaseStream()
             await expect(part(page, 'now-playing-title')).toHaveText('Second Song')
 
             // Delete

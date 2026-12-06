@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './helpers/test'
-import { withoutSavedPlayback } from './helpers/player'
+import { audioStream, hold, withoutSavedPlayback } from './helpers/player'
 
 // The mini player (compact mode) with the synthetic test media of scripts/generate-media.sh:
 // E2E Album holds First Song and Second Song, two seconds each. The compact mode button exists on
@@ -26,9 +26,13 @@ async function playAlbumPaused(page: Page): Promise<void> {
         })
         .click()
     await expect(appPart(page, 'detail-title')).toHaveText('E2E Album')
+    // The audio waits until the album is paused, so the first song of two seconds cannot
+    // end before (see hold).
+    const releaseStream = await hold(page, audioStream)
     await appPart(page, 'detail-actions').locator("[data-item='play']").click()
     await appPart(page, 'btn-play').click()
     await expect(appPart(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+    releaseStream()
     await expect(appPart(page, 'now-playing-title')).toHaveText('First Song')
     await appPart(page, 'btn-repeat').click()
     await expect(appPart(page, 'btn-repeat')).toHaveAttribute('data-state', 'all')

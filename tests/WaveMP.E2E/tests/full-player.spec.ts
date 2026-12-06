@@ -1,6 +1,7 @@
 import { expect, test, type CDPSession, type Locator, type Page } from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
 import { homeUrl, profileTile } from './helpers/navigation'
+import { audioStream, hold } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
 // The player (WMP-108): titles and artists too long for their place scroll like a marquee, the
@@ -39,13 +40,18 @@ async function playSong(page: Page, id: string, title: string): Promise<void> {
     await expect(marquee(page, 'now-playing-title')).toHaveText(title)
 }
 
-/** Plays a song and pauses it at once, so it stays the current song. */
+/**
+ * Plays a song and pauses it at once, so it stays the current song. The audio waits until the song
+ * is paused, so a song of two seconds cannot end before (see hold).
+ */
 async function playPaused(page: Page, id: string, title: string): Promise<void> {
+    const releaseStream = await hold(page, audioStream)
     await playSong(page, id, title)
     const transport = part(page, 'transport')
     await expect(transport).toHaveAttribute('data-state', /^playing\b/)
     await part(page, 'btn-play').filter({ visible: true }).click()
     await expect(transport).toHaveAttribute('data-state', /^paused\b/)
+    releaseStream()
 }
 
 async function expandPlayer(page: Page): Promise<void> {
