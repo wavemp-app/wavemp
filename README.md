@@ -844,6 +844,7 @@ and add it when you start the development setup: `docker compose -f docker-compo
 | `source/WaveMP.Web` | Vue 3 web app |
 | `tests/` | Unit and integration tests (NUnit), E2E tests (Playwright); `tests/WaveMP.Testing` holds helpers shared by the test projects (test databases, temporary folders, synthetic media) |
 | `assets/` | Logo, graphics, icons, themes and license texts; `assets/web` is served unchanged by the web app |
+| `scripts/` | Tools for developers: `ios-simulators.ps1` checks the web app in the iOS simulators of a Mac, see [iOS simulators](#ios-simulators) |
 | `deploy/` | Templates for the app catalogs of TrueNAS, Unraid, ZimaOS and CasaOS; see [deploy/README.md](deploy/README.md) |
 | `.github/` | GitHub Actions workflows, license check script and policy, check of the app catalog templates |
 | `THEMING.md` | Theme API for theme authors |
@@ -1044,9 +1045,42 @@ The screenshots of this README in `assets/screenshots` are taken with Playwright
 
 `npm run lint:check` only reports problems, like the CI does; `npm run lint` fixes what it can. The E2E tests check the version that `/api/v1/health` and the settings page report: exactly if `E2E_EXPECTED_VERSION` is set (the CI sets it to the version of the image it built), otherwise any version of the form `1.0.N` or `1.0.0-dev`. They scan the media folder of the running instance before the tests (project `setup`) and need the test media of `tests/WaveMP.E2E/scripts/generate-media.sh` in it (see [Local development](#local-development)): the library tests browse and search exactly these songs. With `E2E_EXPECTED_TRACKS=4` they also check the number of songs, as the CI does. "Loose Song" lasts 60 seconds, so the tests can switch the view of Now Playing while it plays, and it does not end before the slowest test that plays it (the WebKit tests of playback in the background, 60 seconds at most) has checked it. In the project `mobile` they also switch it by tap in every shipped theme, once like Chrome on Android and once like Safari on the iPhone, whose videos load only once they are played (`tests/helpers/media.ts` makes Chromium behave like that). The test of the metadata editor writes genre and year of "Loose Song" and removes them again afterwards, so the media folder must be writable for the container (`generate-media.sh` makes the files it creates writable for everyone). The test of the review inbox (project `chromium` only) puts all songs back into the review inbox before and after it. The project `organize` runs after all other tests that use the media and before the theme checks, in one worker: it gathers the three songs into an own album, moves their files, checks that favorites, ratings, history and playlists stay with them, undoes the move and compares every path with the one before; it undoes any run of its album left over from an aborted test before and after it. For that the media folder itself and its folders must be writable for the container too (`generate-media.sh` does this).
 
+### iOS simulators
+
+What the installed app looks like on iPhone and iPad (added to the Home Screen, display mode standalone) can only be seen in iOS itself; Playwright's WebKit emulates the safe areas but not the status bar and the bars iOS draws around the page. `scripts/ios-simulators.ps1` (PowerShell 7) drives three simulators on a Mac over SSH with `xcrun simctl` and [AXe](https://github.com/cameroncooke/AXe) and checks the development build there, also as Home Screen web app.
+
+**Setup.** The Mac needs Xcode with an iOS runtime, AXe on the `PATH` of a non-interactive SSH session (for Homebrew in `~/.zshenv`) and the public SSH key of your Windows user; no admin rights. The script uses three fixed simulators and never creates, erases or deletes them: `WMP iPhone 18 Pro`, `WMP iPhone Duo` (a foldable) and `WMP iPad Pro 13`, with the UDIDs at the top of `scripts/IosSimulators.psm1`. The SSH destination is `WAVEMP_IOS_MAC` (environment or `.env`, default `claudius@192.168.0.65`), the port of the development build `WAVEMP_PORT` (default 8080).
+
+**One run.** With the development build running (see [Local development](#local-development)):
+
+```powershell
+pwsh scripts/ios-simulators.ps1 homescreen
+```
+
+For every simulator the run boots it, opens the profile selection in Safari, adds it to the Home Screen as web app, launches it from there and takes a screenshot in every theme of `-Theme` (default `daylight:light` and `midnight:dark`, a light and a dark theme): it creates a profile `iOS check`, sets its theme and the light or dark appearance of the simulator through the API and selects the profile in the app the first time. Every screenshot shows a fresh launch of the app with the profile selected (on the iPad, iOS keeps the status bar of the profile selection after the switch into the app until the next launch). On the iPhone Duo it does this on the outer screen (folded) and on the inner screen (unfolded, `axe hinge set open`, turned upright). If the hinge takes longer than AXe waits, AXe blocks the input of the simulator and names a lock file to delete; the script deletes only that file, as AXe asks, and reads the hinge again. Afterwards, also after an error, it removes the Home Screen app, the profile and the tunnel and shuts every simulator down. The screenshots land in `screenshots/ios/<time>/` (ignored by Git) as `<device>[-outer|-inner]-<theme>-<light|dark>.png` (and `<device>-failure.png` with what a simulator showed when its run failed); `-EvidenceFolder <folder>` also writes copies 600 pixels wide for the branch `screenshots` (below). `-Device` limits the run to some simulators (name, slug such as `ipad-pro-13`, or UDID).
+
+The other commands drive one simulator step by step: `boot`, `shutdown` (all three without `-Device`, and the tunnel), `open -Url /settings` (starts the tunnel), `screenshot -Path <file>`, `tap -X <x> -Y <y>` or `tap -Label <label>` / `tap -Id <identifier>` (controls of iOS or of the web page), `add-to-home`, `launch -AppName WaveMP`, `remove-app -AppName WaveMP` and `fold -State open|closed` (iPhone Duo). `Get-Help scripts/ios-simulators.ps1 -Full` lists all parameters.
+
+**Nothing is opened to the network.** The development build keeps listening on 127.0.0.1 of your computer (the script refuses a port that listens on another address). A reverse SSH tunnel (`ssh -R 127.0.0.1:<port>:127.0.0.1:<port>`) makes it reachable as `http://localhost:<port>` on the Mac only, which is a secure context for the service worker and Add to Home Screen; the script checks that the tunnel listens on the loopback address of the Mac and stops it at the end. The Mac keeps the default of sshd (`GatewayPorts no`), so a tunnel can never listen on its address in the network.
+
+**Screenshots as evidence.** Screenshots never go onto `main`. They go onto the orphan branch `screenshots` of this repository, which has no common history with `main` and is never merged into it: one folder per issue, `issue-<number>/<device>-<theme>-<light|dark>.png`, as optimized PNGs, each change a new commit on top (never `--force`, never a rewrite of its history). Create the commit without touching your working tree, for example in a worktree of its own:
+
+```bash
+git fetch origin screenshots                                   # if the branch exists
+git worktree add ../wavemp-screenshots screenshots             # or: git worktree add --orphan -b screenshots ../wavemp-screenshots
+pwsh scripts/ios-simulators.ps1 homescreen -EvidenceFolder ../wavemp-screenshots/issue-214
+git -C ../wavemp-screenshots add issue-214 && git -C ../wavemp-screenshots commit -m "Issue 214: Home Screen screenshots"
+git -C ../wavemp-screenshots push origin screenshots
+git worktree remove ../wavemp-screenshots
+```
+
+Comments in issues link to the files with the commit id, never with the branch name, so the picture stays the one that was checked: `https://github.com/wavemp-app/wavemp/blob/<commit>/issue-214/iphone-18-pro-midnight-dark.png?raw=true`.
+
+The pure helpers of the module (the tunnel bound to localhost, the check of the listener, reading AXe) are tested without a Mac: `node --test scripts/ios-simulators.test.mjs` (needs `pwsh`; the CI runs it).
+
 ### Line length
 
-Lines of code have at most 120 characters (`max_line_length` of the `.editorconfig`): C#, TypeScript, Vue, JavaScript, CSS and shell scripts. Longer calls and signatures get one argument or parameter per line. The CI checks every file that git tracks:
+Lines of code have at most 120 characters (`max_line_length` of the `.editorconfig`): C#, TypeScript, Vue, JavaScript, CSS, shell and PowerShell scripts. Longer calls and signatures get one argument or parameter per line. The CI checks every file that git tracks:
 
 ```bash
 node .github/scripts/check-line-length.mjs

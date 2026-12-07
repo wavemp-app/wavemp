@@ -28,6 +28,8 @@ describe('isCheckedPath', () => {
             '.github/scripts/check-deploy.mjs',
             'assets/web/themes/midnight/theme.css',
             'source/WaveMP.Service/docker-entrypoint.sh',
+            'scripts/ios-simulators.ps1',
+            'scripts/IosSimulators.psm1',
         ]) {
             assert.equal(isCheckedPath(file), true, file)
         }

@@ -1,0 +1,1353 @@
+# Helpers of scripts/ios-simulators.ps1: drive the iOS simulators of the Mac mini over SSH to check the web
+# app, also as installed Home Screen web app (standalone mode). See "iOS simulators" in the README.
+#
+# The functions in the first part are pure (no SSH, no files) and covered by scripts/ios-simulators.test.mjs;
+# the second part talks to the Mac (xcrun simctl, AXe) and to the development build.
+
+Set-StrictMode -Version 3.0
+
+# ---------------------------------------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------------------------------------
+
+# The three fixed simulators of the Mac mini. They are never created, erased or deleted by this script.
+# Displays: the screens a run photographs; the iPhone Duo is a foldable with an outer screen (closed) and
+# an inner screen (open).
+$script:Simulators = @(
+    [pscustomobject]@{
+        Name = 'WMP iPhone 18 Pro'
+        Udid = '0A2FCF82-BCCB-4F92-B013-E6721A458146'
+        Slug = 'iphone-18-pro'
+        Displays = @([pscustomobject]@{ Slug = ''; Fold = $null })
+    }
+    [pscustomobject]@{
+        Name = 'WMP iPhone Duo'
+        Udid = '96630026-8FE4-43B0-A350-78173916D28D'
+        Slug = 'iphone-duo'
+        Displays = @(
+            [pscustomobject]@{ Slug = 'outer'; Fold = 'closed' }
+            [pscustomobject]@{ Slug = 'inner'; Fold = 'open' }
+        )
+    }
+    [pscustomobject]@{
+        Name = 'WMP iPad Pro 13'
+        Udid = '49FA33F0-464A-441C-A101-A5F984D75249'
+        Slug = 'ipad-pro-13'
+        Displays = @([pscustomobject]@{ Slug = ''; Fold = $null })
+    }
+)
+
+# Labels of system controls that have no stable identifier, in the languages the simulators may use.
+$script:SystemLabels = @{
+    AddToHomeScreen = @('Add to Home Screen', 'Zum Home-Bildschirm')
+    ShowMore = @('Show More', 'Mehr anzeigen')
+    OpenAsWebApp = @('Open as Web App', 'Als Web-App öffnen')
+    ConfirmDelete = @('Delete', 'Löschen')
+}
+
+# Identifiers of system controls (the same in every language).
+$script:SystemIds = @{
+    ShareButton = 'ShareButton'
+    MoreMenuButton = 'MoreMenuButton'
+    AddButton = 'AddToHomeScreenAddButton'
+    DeleteApp = 'com.apple.springboardhome.application-shortcut-item.delete-app'
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# Pure helpers (unit tested)
+# ---------------------------------------------------------------------------------------------------------
+
+<#
+.SYNOPSIS
+The fixed simulators, or the one whose name, slug or UDID matches (case-insensitive).
+#>
+function Get-WmpSimulator {
+    param([string] $Name)
+
+    if (-not $Name) {
+        return $script:Simulators
+    }
+    $found = @($script:Simulators | Where-Object {
+            $_.Name -eq $Name -or $_.Slug -eq $Name -or $_.Udid -eq $Name
+        })
+    if ($found.Count -ne 1) {
+        $known = ($script:Simulators | ForEach-Object { "'$($_.Name)'" }) -join ', '
+        throw "Unknown simulator '$Name'. Known simulators: $known."
+    }
+    return $found[0]
+}
+
+<#
+.SYNOPSIS
+Flattens the accessibility tree of `axe describe-ui` (JSON) into a list of elements with their frames.
+.DESCRIPTION
+Frames of a remote view (share sheet, Add to Home Screen) are relative to that view; pass its origin as
+offset to get screen coordinates. Every element keeps the number of its children, so hosts of remote views
+(leaf groups) can be told apart.
+#>
+function ConvertTo-WmpAxElement {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyString()] [string] $Json,
+        [double] $OffsetX = 0,
+        [double] $OffsetY = 0
+    )
+
+    if (-not $Json.Trim()) {
+        return @()
+    }
+    $root = $Json | ConvertFrom-Json -Depth 200
+    $elements = [System.Collections.Generic.List[object]]::new()
+    $visit = {
+        param($node, [int] $depth)
+        if ($node -is [array]) {
+            foreach ($item in $node) {
+                & $visit $item $depth
+            }
+            return
+        }
+        if ($null -eq $node -or $node -isnot [pscustomobject]) {
+            return
+        }
+        $frame = $node.PSObject.Properties['frame']?.Value
+        $children = @($node.PSObject.Properties['children']?.Value | Where-Object { $null -ne $_ })
+        $elements.Add([pscustomobject]@{
+                Type = [string]$node.PSObject.Properties['type']?.Value
+                Label = [string]$node.PSObject.Properties['AXLabel']?.Value
+                Id = [string]$node.PSObject.Properties['AXUniqueId']?.Value
+                Value = [string]$node.PSObject.Properties['AXValue']?.Value
+                X = $frame ? [double]$frame.x + $OffsetX : 0.0
+                Y = $frame ? [double]$frame.y + $OffsetY : 0.0
+                Width = $frame ? [double]$frame.width : 0.0
+                Height = $frame ? [double]$frame.height : 0.0
+                ChildCount = $children.Count
+                Depth = $depth
+            })
+        foreach ($child in $children) {
+            & $visit $child ($depth + 1)
+        }
+    }
+    & $visit $root 0
+    return $elements.ToArray()
+}
+
+<#
+.SYNOPSIS
+The first element with one of the labels or identifiers (and the type, if given) that has a size.
+.PARAMETER OnScreen
+Only elements whose centre lies on the screen (for example icons of the visible Home Screen page).
+#>
+function Find-WmpAxElement {
+    param(
+        [object[]] $Elements,
+        [string[]] $Label = @(),
+        [string[]] $Id = @(),
+        [string] $Type,
+        [switch] $OnScreen,
+        [double] $ScreenWidth = 0,
+        [double] $ScreenHeight = 0
+    )
+
+    foreach ($element in $Elements) {
+        # Safari adds a state to some identifiers, such as MoreMenuButton?availabilityIndicator=translation.
+        $baseId = $element.Id -replace '\?.*$', ''
+        $matchesName = ($Label -and $Label -ccontains $element.Label) -or ($Id -and $Id -ccontains $baseId)
+        if (-not $matchesName) {
+            continue
+        }
+        if ($Type -and $element.Type -ne $Type) {
+            continue
+        }
+        if ($element.Width -le 0 -or $element.Height -le 0) {
+            continue
+        }
+        if ($OnScreen -and -not (Test-WmpOnScreen -Element $element -Width $ScreenWidth -Height $ScreenHeight)) {
+            continue
+        }
+        return $element
+    }
+    return $null
+}
+
+<# .SYNOPSIS The centre of an element in points, rounded for `axe tap`. #>
+function Get-WmpAxCenter {
+    param([Parameter(Mandatory)] $Element)
+
+    return [pscustomobject]@{
+        X = [math]::Round($Element.X + $Element.Width / 2)
+        Y = [math]::Round($Element.Y + $Element.Height / 2)
+    }
+}
+
+<#
+.SYNOPSIS
+    Points that must all hit an element found in a remote view before it is tapped: its centre and two points a
+    quarter inside from opposite corners. The frames of a remote view are relative to its host, and nested hosts
+    can be shifted by less than the height of a button: the centre alone may still hit with the wrong origin.
+#>
+function Get-WmpVerifyPoint {
+    param([Parameter(Mandatory)] $Element)
+
+    $points = foreach ($share in 0.5, 0.25, 0.75) {
+        [pscustomobject]@{
+            X = [math]::Round($Element.X + $Element.Width * $share)
+            Y = [math]::Round($Element.Y + $Element.Height * $share)
+        }
+    }
+    return @($points)
+}
+
+<# .SYNOPSIS Whether the centre of an element lies on a screen of the given size. #>
+function Test-WmpOnScreen {
+    param([Parameter(Mandatory)] $Element, [double] $Width, [double] $Height)
+
+    $center = Get-WmpAxCenter -Element $Element
+    return $center.X -ge 0 -and $center.X -lt $Width -and $center.Y -ge 0 -and $center.Y -lt $Height
+}
+
+<#
+.SYNOPSIS
+The hosts of remote views in a tree, clipped to the screen: groups whose identifier names a remote view
+(the share sheet ShareSheet.RemoteContainerView, the sheet AddToHomeScreenView) first, then other groups
+with an identifier and a size but no children, the topmost (last) first. Regions that only dismiss a
+popover hold no remote view and are left out.
+#>
+function Get-WmpRemoteHost {
+    param(
+        [object[]] $Elements,
+        [double] $ScreenWidth = [double]::MaxValue,
+        [double] $ScreenHeight = [double]::MaxValue
+    )
+
+    $named = [System.Collections.Generic.List[object]]::new()
+    $leaves = [System.Collections.Generic.List[object]]::new()
+    foreach ($element in $Elements) {
+        if ($element.Type -ne 'Group' -or -not $element.Id -or $element.Id -match 'Dismiss') {
+            continue
+        }
+        $left = [math]::Max(0, $element.X)
+        $top = [math]::Max(0, $element.Y)
+        $width = [math]::Min($ScreenWidth, $element.X + $element.Width) - $left
+        $height = [math]::Min($ScreenHeight, $element.Y + $element.Height) - $top
+        if ($width -le 0 -or $height -le 0) {
+            continue
+        }
+        $region = [pscustomobject]@{ Id = $element.Id; X = $left; Y = $top; Width = $width; Height = $height }
+        if ($element.Id -match 'Remote|AddToHomeScreenView') {
+            $named.Insert(0, $region)
+        } elseif ($element.ChildCount -eq 0) {
+            $leaves.Insert(0, $region)
+        }
+    }
+    return @($named) + @($leaves)
+}
+
+<#
+.SYNOPSIS
+The grid of a probe inside a frame, in whole points: the centre, then the rows from the top, 'Step' apart.
+#>
+function Get-WmpProbeGrid {
+    param(
+        [Parameter(Mandatory)] [double] $X,
+        [Parameter(Mandatory)] [double] $Y,
+        [Parameter(Mandatory)] [double] $Width,
+        [Parameter(Mandatory)] [double] $Height,
+        [int] $Step = 40
+    )
+
+    $half = [int][math]::Floor($Step / 2)
+    return [pscustomobject]@{
+        CenterX = [int][math]::Round($X + $Width / 2)
+        CenterY = [int][math]::Round($Y + $Height / 2)
+        FirstX = [int][math]::Ceiling($X) + $half
+        LastX = [int][math]::Floor($X + $Width) - 1
+        FirstY = [int][math]::Ceiling($Y) + $half
+        LastY = [int][math]::Floor($Y + $Height) - 1
+        Step = $Step
+    }
+}
+
+<#
+.SYNOPSIS
+A zsh command for the Mac that probes a grid (Get-WmpProbeGrid) until the description at a point holds
+one of the labels or identifiers, prints the point ('#x,y') and that description and exits with 0 (3 if no
+point holds it). The grid is expanded on the Mac, so the command stays short on any screen.
+#>
+function Get-WmpProbeCommand {
+    param(
+        [Parameter(Mandatory)] [string] $Udid,
+        [Parameter(Mandatory)] $Grid,
+        [string[]] $Label = @(),
+        [string[]] $Id = @()
+    )
+
+    $needles = @($Label | ForEach-Object { '"AXLabel" : "{0}"' -f $_ }) +
+    @($Id | ForEach-Object { '"AXUniqueId" : "{0}' -f $_ })
+    if (-not $needles) {
+        throw 'A probe needs at least one label or identifier.'
+    }
+    foreach ($text in @($Label) + @($Id) + @($Udid)) {
+        if ($text -match "[`'\\]") {
+            throw "Labels and identifiers must not contain quotes or backslashes: $text"
+        }
+    }
+    $patterns = ($needles | ForEach-Object { "-e '$_'" }) -join ' '
+    $g = $Grid
+    $rows = "$($g.CenterX),$($g.CenterY) {$($g.FirstY)..$($g.LastY)..$($g.Step)}"
+    $columns = "{$($g.FirstX)..$($g.LastX)..$($g.Step)}"
+    return (
+        "for r in $rows; do " +
+        "if [[ `$r == *,* ]]; then ps=(`$r); else ps=($columns,`$r); fi; " +
+        'for p in $ps; do ' +
+        "o=`$(axe describe-ui --point `$p --udid $Udid --minimal-keys 2>/dev/null) || continue; " +
+        "if print -r -- `"`$o`" | grep -qF $patterns; then " +
+        "print -r -- `"#`$p`"; print -r -- `"`$o`"; exit 0; fi; " +
+        'done; done; exit 3'
+    )
+}
+
+<#
+.SYNOPSIS
+Reads the output of a probe (Get-WmpProbeCommand): the point that matched (first line, '#x,y') and the
+description of the element there.
+#>
+function ConvertFrom-WmpProbeOutput {
+    param([Parameter(Mandatory)] [AllowEmptyString()] [string] $Output)
+
+    $lines = $Output -split "`r?`n", 2
+    if ($lines.Count -lt 2 -or $lines[0] -notmatch '^#(?<x>-?\d+(\.\d+)?),(?<y>-?\d+(\.\d+)?)$') {
+        return $null
+    }
+    return [pscustomobject]@{ X = [double]$Matches.x; Y = [double]$Matches.y; Json = $lines[1] }
+}
+
+<#
+.SYNOPSIS
+Possible origins of the remote view a probe at a point looked into: the origins of the elements of the
+screen that contain the point, the innermost first, then the origin of the screen.
+.DESCRIPTION
+The frames in the description of a remote view are relative to its host. Which element hosts it is not
+told, so every candidate is checked with a second probe (Test-WmpProbeHit).
+#>
+function Get-WmpCandidateOrigin {
+    param([object[]] $Elements, [Parameter(Mandatory)] [double] $X, [Parameter(Mandatory)] [double] $Y)
+
+    $origins = [System.Collections.Generic.List[object]]::new()
+    $containing = @($Elements | Where-Object {
+            $_.Width -gt 0 -and $_.Height -gt 0 -and $X -ge $_.X -and $X -lt $_.X + $_.Width -and
+            $Y -ge $_.Y -and $Y -lt $_.Y + $_.Height
+        } | Sort-Object -Property Depth -Descending -Stable)
+    foreach ($element in @($containing) + @([pscustomobject]@{ X = 0.0; Y = 0.0 })) {
+        if (-not ($origins | Where-Object { $_.X -eq $element.X -and $_.Y -eq $element.Y })) {
+            $origins.Add([pscustomobject]@{ X = [double]$element.X; Y = [double]$element.Y })
+        }
+    }
+    return $origins.ToArray()
+}
+
+<#
+.SYNOPSIS
+Whether the description at the centre of a found element (with the frames relative to the remote view)
+shows that element: its first element is the element itself or lies inside it.
+#>
+function Test-WmpProbeHit {
+    param([object[]] $Hit, [Parameter(Mandatory)] $Element)
+
+    $root = $Hit | Select-Object -First 1
+    if (-not $root) {
+        return $false
+    }
+    $same = [math]::Abs($root.X - $Element.X) -lt 1 -and [math]::Abs($root.Y - $Element.Y) -lt 1 -and
+    [math]::Abs($root.Width - $Element.Width) -lt 1 -and [math]::Abs($root.Height - $Element.Height) -lt 1
+    $inside = $root.X -ge $Element.X - 1 -and $root.Y -ge $Element.Y - 1 -and
+    $root.X + $root.Width -le $Element.X + $Element.Width + 1 -and
+    $root.Y + $root.Height -le $Element.Y + $Element.Height + 1
+    return $same -or $inside
+}
+
+<#
+.SYNOPSIS
+Reads the snapshot of `axe describe-ui --agent --web`: its id and the rows (ref, action, role, label,
+value) that the agent commands act on.
+#>
+function ConvertFrom-WmpAgentSnapshot {
+    param([Parameter(Mandatory)] [string] $Json)
+
+    $result = $Json | ConvertFrom-Json -Depth 50
+    $capture = $result.data.capture
+    $rows = foreach ($row in @($capture.rows)) {
+        $parts = ([string]$row).Split('|')
+        [pscustomobject]@{
+            Ref = $parts[0]
+            Action = $parts.Count -gt 1 ? $parts[1] : ''
+            Role = $parts.Count -gt 2 ? $parts[2] : ''
+            Label = $parts.Count -gt 3 ? $parts[3] : ''
+            Value = $parts.Count -gt 4 ? ($parts[4..($parts.Count - 1)] -join '|') : ''
+        }
+    }
+    return [pscustomobject]@{ SnapshotId = [string]$capture.snapshotID; Rows = @($rows) }
+}
+
+<#
+.SYNOPSIS
+Arguments of the reverse tunnel: the Mac forwards its port on localhost (127.0.0.1 only, never a LAN
+address) to the same port on 127.0.0.1 of this computer.
+#>
+function Get-WmpTunnelArgument {
+    param([Parameter(Mandatory)] [string] $MacHost, [Parameter(Mandatory)] [int] $Port)
+
+    if ($Port -lt 1 -or $Port -gt 65535) {
+        throw "Invalid port: $Port"
+    }
+    return @(
+        '-N'
+        '-o', 'BatchMode=yes'
+        '-o', 'ExitOnForwardFailure=yes'
+        '-o', 'ServerAliveInterval=15'
+        '-R', "127.0.0.1:${Port}:127.0.0.1:${Port}"
+        $MacHost
+    )
+}
+
+<#
+.SYNOPSIS
+Whether a listening socket of `netstat -an` on the Mac for the port is bound to localhost only.
+.OUTPUTS
+$true if every listening line for the port is on 127.0.0.1 or ::1, $false if one is on any other address,
+$null if none listens.
+#>
+function Test-WmpLocalOnlyListener {
+    param([AllowEmptyString()] [string] $Netstat, [Parameter(Mandatory)] [int] $Port)
+
+    $addresses = foreach ($line in $Netstat -split "`r?`n") {
+        $columns = $line.Trim() -split '\s+'
+        if ($columns.Count -lt 6 -or $columns[-1] -ne 'LISTEN' -or $columns[0] -notlike 'tcp*') {
+            continue
+        }
+        $local = $columns[3]
+        $separator = $local.LastIndexOf('.')
+        if ($separator -lt 0 -or $local.Substring($separator + 1) -ne [string]$Port) {
+            continue
+        }
+        $local.Substring(0, $separator)
+    }
+    if (-not $addresses) {
+        return $null
+    }
+    return -not ($addresses | Where-Object { $_ -notin @('127.0.0.1', '::1') })
+}
+
+<# .SYNOPSIS Reads a theme of a run, 'id:light' or 'id:dark' (the variant the screenshot shows). #>
+function ConvertTo-WmpThemeSpec {
+    param([Parameter(Mandatory)] [string] $Spec)
+
+    if ($Spec -notmatch '^(?<id>[a-z0-9]+(-[a-z0-9]+)*):(?<variant>light|dark)$') {
+        throw "Invalid theme '$Spec': expected <theme id>:light or <theme id>:dark, for example daylight:light."
+    }
+    return [pscustomobject]@{ Id = $Matches.id; Variant = $Matches.variant }
+}
+
+<# .SYNOPSIS File name of a screenshot: <device>[-<display>]-<theme>-<light|dark>.png. #>
+function Get-WmpScreenshotName {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        $Display,
+        [Parameter(Mandatory)] [string] $Theme,
+        [Parameter(Mandatory)] [string] $Variant
+    )
+
+    $device = $Display -and $Display.Slug ? "$($Simulator.Slug)-$($Display.Slug)" : $Simulator.Slug
+    return "$device-$Theme-$Variant.png"
+}
+
+<#
+.SYNOPSIS
+Which way to swipe the Home Screen so that an icon on another page comes into view: 'left' if it lies to
+the right of the screen, 'right' if to the left, $null if it is on the screen.
+#>
+function Get-WmpPageSwipe {
+    param([Parameter(Mandatory)] $Element, [Parameter(Mandatory)] [double] $ScreenWidth)
+
+    $center = Get-WmpAxCenter -Element $Element
+    if ($center.X -ge $ScreenWidth) {
+        return 'left'
+    }
+    if ($center.X -lt 0) {
+        return 'right'
+    }
+    return $null
+}
+
+<#
+.SYNOPSIS
+    The file AXe names when it blocks the input of a simulator after a hinge move timed out, or $null. Only a
+    lock file in the folder of AXe is returned, so the script never deletes anything else.
+#>
+function Get-WmpHingeQuarantine {
+    param([AllowEmptyString()] [string] $Output)
+
+    $pattern = '(?<path>/[\w./-]*/axe-hid-\d+/[0-9a-f]+-[0-9a-f]+-v\d+\.sock\.quarantine\.json)'
+    $match = [regex]::Match($Output, $pattern)
+    if (-not $match.Success -or $match.Groups['path'].Value -match '/\.\./') {
+        return $null
+    }
+    return $match.Groups['path'].Value
+}
+<#
+.SYNOPSIS
+    The name and size in points of the active screen from the output of `axe displays`, or $null.
+#>
+function ConvertFrom-WmpDisplayList {
+    param([AllowEmptyString()] [string] $Output)
+
+    $pattern = '(?m)^Active\s+(?<name>\S+)\s+(?<width>\d+(\.\d+)?)\s*[x×]\s*(?<height>\d+(\.\d+)?)\s*pt'
+    $match = [regex]::Match($Output, $pattern)
+    if (-not $match.Success) {
+        return $null
+    }
+    $culture = [System.Globalization.CultureInfo]::InvariantCulture
+    return [pscustomobject]@{
+        Name = $match.Groups['name'].Value
+        Width = [double]::Parse($match.Groups['width'].Value, $culture)
+        Height = [double]::Parse($match.Groups['height'].Value, $culture)
+    }
+}
+<# .SYNOPSIS Whether a screen of the given size (in points) is upright. #>
+function Test-WmpPortrait {
+    param([double] $Width, [double] $Height)
+
+    return $Height -gt $Width
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# Mac, simulators and the development build
+# ---------------------------------------------------------------------------------------------------------
+
+$script:MacHost = 'claudius@192.168.0.65'
+$script:SshOptions = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15')
+
+<# .SYNOPSIS Sets the SSH destination of the Mac (user@host). #>
+function Set-WmpMacHost {
+    param([Parameter(Mandatory)] [string] $MacHost)
+
+    $script:MacHost = $MacHost
+}
+
+<#
+.SYNOPSIS
+Runs a command on the Mac (zsh, with Homebrew on the PATH through ~/.zshenv) and returns its output.
+#>
+function Invoke-WmpMac {
+    param([Parameter(Mandatory)] [string] $Command, [switch] $AllowFailure)
+
+    # The Mac answers in UTF-8 (labels such as "Löschen"); the console of Windows would read it in its code page.
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $output = & ssh @script:SshOptions $script:MacHost $Command 2>&1
+    $code = $LASTEXITCODE
+    $text = (@($output) | ForEach-Object { [string]$_ }) -join "`n"
+    if ($code -ne 0 -and -not $AllowFailure) {
+        throw "Command on the Mac failed with exit code ${code}: $Command`n$text"
+    }
+    return [pscustomobject]@{ ExitCode = $code; Output = $text }
+}
+
+<# .SYNOPSIS Standard output of a command on the Mac (stderr dropped), for JSON. #>
+function Invoke-WmpMacJson {
+    param([Parameter(Mandatory)] [string] $Command)
+
+    return (Invoke-WmpMac -Command "$Command 2>/dev/null").Output
+}
+
+<# .SYNOPSIS Retries a script block until it returns a value or the time runs out. #>
+function Wait-WmpCondition {
+    param(
+        [Parameter(Mandatory)] [scriptblock] $Condition,
+        [Parameter(Mandatory)] [string] $Description,
+        [double] $TimeoutSeconds = 30,
+        [double] $IntervalSeconds = 1
+    )
+
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    do {
+        $value = & $Condition
+        if ($value) {
+            return $value
+        }
+        Start-Sleep -Milliseconds ([int]($IntervalSeconds * 1000))
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Timed out after $TimeoutSeconds s waiting for $Description."
+}
+
+<# .SYNOPSIS Checks that SSH to the Mac works and AXe is installed. #>
+function Test-WmpMac {
+    $result = Invoke-WmpMac -Command 'axe --version && xcrun simctl help >/dev/null' -AllowFailure
+    if ($result.ExitCode -ne 0) {
+        throw "The Mac $script:MacHost cannot be reached over SSH, or xcrun/AXe are missing:`n$($result.Output)"
+    }
+}
+
+<# .SYNOPSIS Checks that the development build answers on 127.0.0.1 and listens on localhost only. #>
+function Test-WmpDevBuild {
+    param([Parameter(Mandatory)] [int] $Port)
+
+    try {
+        $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/v1/health" -TimeoutSec 10
+    } catch {
+        throw "No development build answers on http://127.0.0.1:$Port (start it first, see the README)."
+    }
+    if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
+        $listeners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+        $open = @($listeners | Where-Object { $_.LocalAddress -notin @('127.0.0.1', '::1') })
+        if ($open) {
+            $addresses = ($open | ForEach-Object LocalAddress | Sort-Object -Unique) -join ', '
+            throw "Port $Port listens on $addresses, not only on 127.0.0.1. Publish the build on localhost only."
+        }
+    }
+    return $health
+}
+
+function Get-WmpStateFolder {
+    param([Parameter(Mandatory)] [string] $OutputRoot)
+
+    $folder = Join-Path $OutputRoot '.state'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    return $folder
+}
+
+<#
+.SYNOPSIS
+Starts the reverse tunnel in the background (or keeps a running one) and checks on the Mac that the port
+answers and is bound to localhost only.
+#>
+function Start-WmpTunnel {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] [string] $OutputRoot)
+
+    $state = Get-WmpStateFolder -OutputRoot $OutputRoot
+    $pidFile = Join-Path $state "tunnel-$Port.pid"
+    if (Test-Path $pidFile) {
+        $process = Get-Process -Id ([int](Get-Content $pidFile -Raw)) -ErrorAction SilentlyContinue
+        if ($process -and -not $process.HasExited) {
+            return $process
+        }
+        Remove-Item $pidFile -Force
+    }
+    $log = Join-Path $state "tunnel-$Port.log"
+    $arguments = Get-WmpTunnelArgument -MacHost $script:MacHost -Port $Port
+    $process = Start-Process -FilePath 'ssh' -ArgumentList $arguments -PassThru -NoNewWindow `
+        -RedirectStandardError $log -RedirectStandardOutput (Join-Path $state "tunnel-$Port.out")
+    Set-Content -Path $pidFile -Value $process.Id
+    try {
+        $check = "curl -s -o /dev/null -w '%{http_code}' http://localhost:$Port/api/v1/health"
+        Wait-WmpCondition -Description "the tunnel on port $Port" -TimeoutSeconds 20 -Condition {
+            if ($process.HasExited) {
+                throw "The tunnel ended: $(Get-Content $log -Raw -ErrorAction SilentlyContinue)"
+            }
+            (Invoke-WmpMac -Command $check -AllowFailure).Output -eq '200'
+        } | Out-Null
+        $netstat = (Invoke-WmpMac -Command 'netstat -an -p tcp; netstat -an -p tcp6 2>/dev/null' -AllowFailure).Output
+        if (-not (Test-WmpLocalOnlyListener -Netstat $netstat -Port $Port)) {
+            throw "Port $Port on the Mac is not bound to localhost only; the tunnel was stopped."
+        }
+    } catch {
+        Stop-WmpTunnel -Port $Port -OutputRoot $OutputRoot
+        throw
+    }
+    Write-Host "Tunnel: localhost:$Port on the Mac -> 127.0.0.1:$Port here (process $($process.Id))"
+    return $process
+}
+
+<# .SYNOPSIS Stops the reverse tunnel of the port, if one runs. #>
+function Stop-WmpTunnel {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] [string] $OutputRoot)
+
+    $pidFile = Join-Path (Get-WmpStateFolder -OutputRoot $OutputRoot) "tunnel-$Port.pid"
+    if (-not (Test-Path $pidFile)) {
+        return
+    }
+    $process = Get-Process -Id ([int](Get-Content $pidFile -Raw)) -ErrorAction SilentlyContinue
+    if ($process -and $process.ProcessName -like 'ssh*') {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    }
+    Remove-Item $pidFile -Force
+}
+
+<# .SYNOPSIS Boots a simulator and waits until it has finished booting. #>
+function Start-WmpSimulator {
+    param([Parameter(Mandatory)] $Simulator)
+
+    Write-Host "$($Simulator.Name): boot"
+    $state = (Invoke-WmpMac -Command "xcrun simctl list devices | grep -F '$($Simulator.Udid)'").Output
+    if ($state -notmatch '\(Booted\)') {
+        Invoke-WmpMac -Command "xcrun simctl boot $($Simulator.Udid)" | Out-Null
+    }
+    Invoke-WmpMac -Command "xcrun simctl bootstatus $($Simulator.Udid) -b >/dev/null" | Out-Null
+}
+
+<# .SYNOPSIS Shuts a simulator down, if it runs. #>
+function Stop-WmpSimulator {
+    param([Parameter(Mandatory)] $Simulator)
+
+    $state = (Invoke-WmpMac -Command "xcrun simctl list devices | grep -F '$($Simulator.Udid)'" -AllowFailure).Output
+    if ($state -match '\(Booted\)') {
+        Write-Host "$($Simulator.Name): shut down"
+        Invoke-WmpMac -Command "axe shutdown --udid $($Simulator.Udid)" -AllowFailure | Out-Null
+    }
+}
+
+<# .SYNOPSIS The elements of the accessibility tree of the screen. #>
+function Get-WmpScreenElement {
+    param([Parameter(Mandatory)] $Simulator)
+
+    $json = Invoke-WmpMacJson -Command "axe describe-ui --udid $($Simulator.Udid) --minimal-keys"
+    return ConvertTo-WmpAxElement -Json $json
+}
+
+<#
+.SYNOPSIS
+    The size of the active screen in points (the frame of the application in front). After the iPhone Duo
+    unfolds, the application keeps the frame of the outer screen: Get-WmpDisplaySize reads the real one.
+#>
+function Get-WmpScreenSize {
+    param([object[]] $Elements)
+
+    $app = $Elements | Where-Object { $_.Type -eq 'Application' -and $_.Width -gt 0 } | Select-Object -First 1
+    return [pscustomobject]@{ Width = $app.Width; Height = $app.Height }
+}
+
+<# .SYNOPSIS The size of the active screen in points, as `axe displays` reports it after a fold or rotation. #>
+function Get-WmpDisplaySize {
+    param([Parameter(Mandatory)] $Simulator)
+
+    $output = (Invoke-WmpMac -Command "axe displays --udid $($Simulator.Udid)").Output
+    $size = ConvertFrom-WmpDisplayList -Output $output
+    if (-not $size) {
+        throw "No active screen in the displays of $($Simulator.Name): $output"
+    }
+    return $size
+}
+
+<# .SYNOPSIS Taps a point in points. #>
+function Invoke-WmpTapPoint {
+    param([Parameter(Mandatory)] $Simulator, [double] $X, [double] $Y, [double] $Hold = 0)
+
+    $holdArgument = $Hold -gt 0 ? " --hold $Hold" : ''
+    $command = "axe tap -x $([math]::Round($X)) -y $([math]::Round($Y))$holdArgument --udid $($Simulator.Udid)"
+    Invoke-WmpMac -Command $command | Out-Null
+}
+
+<#
+.SYNOPSIS
+Finds an element by label or identifier on the screen: in the accessibility tree, then inside the remote
+views (share sheet, Add to Home Screen), whose frames are relative to their host.
+#>
+function Find-WmpElement {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [string[]] $Label = @(),
+        [string[]] $Id = @(),
+        [string] $Type,
+        [switch] $SkipRemote
+    )
+
+    $elements = Get-WmpScreenElement -Simulator $Simulator
+    $element = Find-WmpAxElement -Elements $elements -Label $Label -Id $Id -Type $Type
+    if ($element -or $SkipRemote) {
+        return $element
+    }
+    $screen = Get-WmpScreenSize -Elements $elements
+    $regions = @(Get-WmpRemoteHost -Elements $elements -ScreenWidth $screen.Width `
+            -ScreenHeight $screen.Height)
+    if (-not $regions) {
+        $regions = @([pscustomobject]@{ X = 0.0; Y = 0.0; Width = $screen.Width; Height = $screen.Height })
+    }
+    foreach ($region in $regions) {
+        $grid = Get-WmpProbeGrid -X $region.X -Y $region.Y -Width $region.Width -Height $region.Height
+        $command = Get-WmpProbeCommand -Udid $Simulator.Udid -Grid $grid -Label $Label -Id $Id
+        $probe = Invoke-WmpMac -Command $command -AllowFailure
+        $found = $probe.ExitCode -eq 0 ? (ConvertFrom-WmpProbeOutput -Output $probe.Output) : $null
+        if (-not $found) {
+            continue
+        }
+        $relative = Find-WmpAxElement -Elements (ConvertTo-WmpAxElement -Json $found.Json) -Label $Label `
+            -Id $Id -Type $Type
+        if (-not $relative) {
+            continue
+        }
+        foreach ($origin in Get-WmpCandidateOrigin -Elements $elements -X $found.X -Y $found.Y) {
+            $element = $relative.PSObject.Copy()
+            $element.X += $origin.X
+            $element.Y += $origin.Y
+            if (-not (Test-WmpOnScreen -Element $element -Width $screen.Width -Height $screen.Height)) {
+                continue
+            }
+            $hits = $true
+            foreach ($point in Get-WmpVerifyPoint -Element $element) {
+                $hitJson = Invoke-WmpMacJson -Command (
+                    "axe describe-ui --point $($point.X),$($point.Y) --udid $($Simulator.Udid) --minimal-keys")
+                if (-not (Test-WmpProbeHit -Hit (ConvertTo-WmpAxElement -Json $hitJson) -Element $relative)) {
+                    $hits = $false
+                    break
+                }
+            }
+            if ($hits) {
+                return $element
+            }
+        }
+    }
+    return $null
+}
+
+<# .SYNOPSIS Waits for an element (see Find-WmpElement) and taps its centre. #>
+function Invoke-WmpTapElement {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [string[]] $Label = @(),
+        [string[]] $Id = @(),
+        [string] $Type,
+        [double] $TimeoutSeconds = 15,
+        [double] $Hold = 0
+    )
+
+    $names = (@($Label) + @($Id)) -join "' / '"
+    $element = Wait-WmpCondition -Description "'$names' on $($Simulator.Name)" -TimeoutSeconds $TimeoutSeconds `
+        -Condition { Find-WmpElement -Simulator $Simulator -Label $Label -Id $Id -Type $Type }
+    $center = Get-WmpAxCenter -Element $element
+    Invoke-WmpTapPoint -Simulator $Simulator -X $center.X -Y $center.Y -Hold $Hold
+    return $element
+}
+
+<# .SYNOPSIS The controls of the web page on screen (`axe describe-ui --agent --web`). #>
+function Get-WmpWebSnapshot {
+    param([Parameter(Mandatory)] $Simulator)
+
+    $json = Invoke-WmpMacJson -Command "axe describe-ui --agent --web --udid $($Simulator.Udid)"
+    return ConvertFrom-WmpAgentSnapshot -Json $json
+}
+
+<#
+.SYNOPSIS
+Waits until the web page on screen shows its controls (at least -Count of them), for example after the
+launch of a Home Screen app, which first shows an empty screen while the page loads.
+#>
+function Wait-WmpWebContent {
+    param([Parameter(Mandatory)] $Simulator, [int] $Count = 3, [double] $TimeoutSeconds = 60)
+
+    Wait-WmpCondition -Description "the web page on $($Simulator.Name)" -TimeoutSeconds $TimeoutSeconds `
+        -Condition {
+        try {
+            $rows = @((Get-WmpWebSnapshot -Simulator $Simulator).Rows | Where-Object { $_.Ref -like 'w*' })
+        } catch {
+            # No web view on screen yet.
+            $rows = @()
+        }
+        $rows.Count -ge $Count ? $rows.Count : $null
+    } | Out-Null
+}
+
+<# .SYNOPSIS Taps the control of the web page with the label, through its ref of the agent snapshot. #>
+function Invoke-WmpWebTap {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $Label, [double] $TimeoutSeconds = 20)
+
+    $found = Wait-WmpCondition -Description "the web control '$Label' on $($Simulator.Name)" `
+        -TimeoutSeconds $TimeoutSeconds -Condition {
+        $snapshot = Get-WmpWebSnapshot -Simulator $Simulator
+        $row = $snapshot.Rows | Where-Object { $_.Ref -like 'w*' -and $_.Label -ceq $Label } | Select-Object -First 1
+        $row ? [pscustomobject]@{ Snapshot = $snapshot.SnapshotId; Ref = $row.Ref } : $null
+    }
+    $command = "axe tap --agent --snapshot-id $($found.Snapshot) --ref $($found.Ref) --udid $($Simulator.Udid)"
+    Invoke-WmpMac -Command "$command >/dev/null" | Out-Null
+}
+
+<#
+.SYNOPSIS
+Taps by coordinates, by identifier or by label: native elements first (also in remote views), then the
+controls of the web page.
+#>
+function Invoke-WmpTap {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [Nullable[double]] $X,
+        [Nullable[double]] $Y,
+        [string] $Label,
+        [string] $Id,
+        [double] $Hold = 0
+    )
+
+    if ($null -ne $X -and $null -ne $Y) {
+        Invoke-WmpTapPoint -Simulator $Simulator -X $X -Y $Y -Hold $Hold
+        return
+    }
+    if (-not $Label -and -not $Id) {
+        throw 'tap needs -X and -Y, -Label or -Id.'
+    }
+    $labels = $Label ? @($Label) : @()
+    $ids = $Id ? @($Id) : @()
+    $element = Find-WmpElement -Simulator $Simulator -Label $labels -Id $ids
+    if ($element) {
+        $center = Get-WmpAxCenter -Element $element
+        Invoke-WmpTapPoint -Simulator $Simulator -X $center.X -Y $center.Y -Hold $Hold
+        return
+    }
+    if (-not $Label) {
+        throw "No element with the identifier '$Id' on $($Simulator.Name)."
+    }
+    Invoke-WmpWebTap -Simulator $Simulator -Label $Label -TimeoutSeconds 5
+}
+
+<# .SYNOPSIS Opens a URL in Safari of the simulator. #>
+function Open-WmpUrl {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $Url)
+
+    if ($Url -notmatch '^https?://[^\s''"\\]+$') {
+        throw "Invalid URL: $Url"
+    }
+    Write-Host "$($Simulator.Name): open $Url"
+    Invoke-WmpMac -Command "xcrun simctl openurl $($Simulator.Udid) '$Url'" | Out-Null
+}
+
+<# .SYNOPSIS Saves a screenshot of the active screen to a local PNG file (and a scaled copy, if asked). #>
+function Save-WmpScreenshot {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [Parameter(Mandatory)] [string] $Path,
+        [string] $ScaledPath,
+        [int] $ScaledWidth = 0
+    )
+
+    $folder = Split-Path -Parent ([System.IO.Path]::GetFullPath($Path))
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $remote = "/tmp/wavemp-ios-$([guid]::NewGuid().ToString('N')).png"
+    try {
+        Invoke-WmpMac -Command "axe screenshot --udid $($Simulator.Udid) --output $remote >/dev/null" | Out-Null
+        Copy-WmpFromMac -Remote $remote -Local $Path
+        if ($ScaledPath -and $ScaledWidth -gt 0) {
+            $scaled = $remote -replace '\.png$', '-scaled.png'
+            Invoke-WmpMac -Command "sips --resampleWidth $ScaledWidth $remote --out $scaled >/dev/null" | Out-Null
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ScaledPath) | Out-Null
+            Copy-WmpFromMac -Remote $scaled -Local $ScaledPath
+        }
+    } finally {
+        Invoke-WmpMac -Command "rm -f $remote $($remote -replace '\.png$', '-scaled.png')" -AllowFailure | Out-Null
+    }
+    Write-Host "$($Simulator.Name): screenshot $Path"
+}
+
+function Copy-WmpFromMac {
+    param([Parameter(Mandatory)] [string] $Remote, [Parameter(Mandatory)] [string] $Local)
+
+    & scp -q @script:SshOptions "$($script:MacHost):$Remote" ([System.IO.Path]::GetFullPath($Local))
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not copy $Remote from the Mac."
+    }
+}
+
+<# .SYNOPSIS Goes to the Home Screen. #>
+function Show-WmpHomeScreen {
+    param([Parameter(Mandatory)] $Simulator)
+
+    # A Safari view service left over from Add to Home Screen makes AXe describe it instead of the Home Screen.
+    Invoke-WmpMac -Command "xcrun simctl terminate $($Simulator.Udid) com.apple.SafariViewService" `
+        -AllowFailure | Out-Null
+    Wait-WmpCondition -Description "the Home Screen of $($Simulator.Name)" -TimeoutSeconds 15 -Condition {
+        (Invoke-WmpMac -Command "axe button home --udid $($Simulator.Udid)" -AllowFailure).ExitCode -eq 0
+    } | Out-Null
+    Start-Sleep -Seconds 1
+}
+
+<#
+.SYNOPSIS
+Finds the icon of a Home Screen app and swipes through the pages until it is on screen.
+#>
+function Find-WmpHomeScreenIcon {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $AppName, [int] $MaxPages = 6)
+
+    # Swipes left page by page from the first page; right only towards an icon seen to the left (never into
+    # the widgets left of the first page).
+    $blindSwipes = 0
+    $screen = Get-WmpDisplaySize -Simulator $Simulator
+    for ($attempt = 0; $attempt -le 2 * $MaxPages; $attempt++) {
+        $elements = Get-WmpScreenElement -Simulator $Simulator
+        $icon = Find-WmpAxElement -Elements $elements -Label $AppName -Type 'Button'
+        $direction = $icon ? (Get-WmpPageSwipe -Element $icon -ScreenWidth $screen.Width) : 'left'
+        if ($icon -and -not $direction) {
+            return $icon
+        }
+        if (-not $icon) {
+            if ($blindSwipes -ge $MaxPages) {
+                return $null
+            }
+            $blindSwipes++
+        }
+        $from = $direction -eq 'left' ? 0.8 : 0.2
+        $to = $direction -eq 'left' ? 0.2 : 0.8
+        $command = ('axe swipe --start-x {0} --start-y {2} --end-x {1} --end-y {2} --duration 0.3 --udid {3}' -f
+            [math]::Round($screen.Width * $from), [math]::Round($screen.Width * $to),
+            [math]::Round($screen.Height / 2), $Simulator.Udid)
+        Invoke-WmpMac -Command "$command >/dev/null" | Out-Null
+        Start-Sleep -Milliseconds 1200
+    }
+    return $null
+}
+
+<# .SYNOPSIS Removes every Home Screen app with the name (only web apps the script added). #>
+function Remove-WmpHomeScreenApp {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $AppName)
+
+    Show-WmpHomeScreen -Simulator $Simulator
+    for ($removed = 0; $removed -lt 10; $removed++) {
+        $icon = Find-WmpHomeScreenIcon -Simulator $Simulator -AppName $AppName
+        if (-not $icon) {
+            return
+        }
+        # Only an icon that is still under the point after the page has settled is pressed: a press on
+        # the icon of another app would remove that one from the Home Screen.
+        Start-Sleep -Milliseconds 800
+        $center = Get-WmpAxCenter -Element $icon
+        $hitJson = Invoke-WmpMacJson -Command (
+            "axe describe-ui --point $($center.X),$($center.Y) --udid $($Simulator.Udid) --minimal-keys")
+        $hit = ConvertTo-WmpAxElement -Json $hitJson | Select-Object -First 1
+        if (-not $hit -or $hit.Label -ne $AppName) {
+            continue
+        }
+        Write-Host "$($Simulator.Name): remove the Home Screen app '$AppName'"
+        Invoke-WmpTapPoint -Simulator $Simulator -X $center.X -Y $center.Y -Hold 1.5
+        Invoke-WmpTapElement -Simulator $Simulator -Id $script:SystemIds.DeleteApp | Out-Null
+        Invoke-WmpTapElement -Simulator $Simulator -Label $script:SystemLabels.ConfirmDelete -Type 'Button' |
+            Out-Null
+        Start-Sleep -Seconds 1
+        Show-WmpHomeScreen -Simulator $Simulator
+    }
+    throw "Could not remove the Home Screen app '$AppName' from $($Simulator.Name)."
+}
+
+<#
+.SYNOPSIS
+Adds the page open in Safari to the Home Screen as web app (share sheet, Add to Home Screen, Open as Web
+App on, Add).
+#>
+function Add-WmpToHomeScreen {
+    param([Parameter(Mandatory)] $Simulator)
+
+    Write-Host "$($Simulator.Name): add the open page to the Home Screen"
+    $share = Find-WmpElement -Simulator $Simulator -Id $script:SystemIds.ShareButton -SkipRemote
+    if (-not $share) {
+        Invoke-WmpTapElement -Simulator $Simulator -Id $script:SystemIds.MoreMenuButton | Out-Null
+    }
+    Invoke-WmpTapElement -Simulator $Simulator -Id $script:SystemIds.ShareButton | Out-Null
+    Start-Sleep -Seconds 2
+    $add = Find-WmpElement -Simulator $Simulator -Label $script:SystemLabels.AddToHomeScreen -Type 'Button'
+    if (-not $add) {
+        Invoke-WmpTapElement -Simulator $Simulator -Label $script:SystemLabels.ShowMore -Type 'Button' | Out-Null
+        Start-Sleep -Seconds 2
+    }
+    Invoke-WmpTapElement -Simulator $Simulator -Label $script:SystemLabels.AddToHomeScreen -Type 'Button' |
+        Out-Null
+    Start-Sleep -Seconds 2
+    $webApp = Find-WmpElement -Simulator $Simulator -Label $script:SystemLabels.OpenAsWebApp -Type 'CheckBox'
+    if ($webApp -and $webApp.Value -eq '0') {
+        $center = Get-WmpAxCenter -Element $webApp
+        Invoke-WmpTapPoint -Simulator $Simulator -X $center.X -Y $center.Y
+    }
+    Invoke-WmpTapElement -Simulator $Simulator -Id $script:SystemIds.AddButton | Out-Null
+    # A tap beside the button leaves the dialog open; fail here instead of at the missing Home Screen app.
+    Wait-WmpCondition -Description "the dialog to close on $($Simulator.Name)" -TimeoutSeconds 15 -Condition {
+        -not (Get-WmpScreenElement -Simulator $Simulator | Where-Object { $_.Id -eq 'AddToHomeScreenView' })
+    } | Out-Null
+    Start-Sleep -Seconds 3
+}
+
+<# .SYNOPSIS Starts a Home Screen web app afresh (ends a running web app first). #>
+function Start-WmpHomeScreenApp {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $AppName)
+
+    Write-Host "$($Simulator.Name): launch '$AppName' from the Home Screen"
+    Invoke-WmpMac -Command "xcrun simctl terminate $($Simulator.Udid) com.apple.webapp" -AllowFailure | Out-Null
+    Show-WmpHomeScreen -Simulator $Simulator
+    $icon = Find-WmpHomeScreenIcon -Simulator $Simulator -AppName $AppName
+    if (-not $icon) {
+        throw "No Home Screen app '$AppName' on $($Simulator.Name)."
+    }
+    $center = Get-WmpAxCenter -Element $icon
+    Invoke-WmpTapPoint -Simulator $Simulator -X $center.X -Y $center.Y
+}
+
+<# .SYNOPSIS Sets the light or dark appearance of the simulator. #>
+function Set-WmpAppearance {
+    param([Parameter(Mandatory)] $Simulator, [ValidateSet('light', 'dark')] [string] $Appearance)
+
+    Invoke-WmpMac -Command "xcrun simctl ui $($Simulator.Udid) appearance $Appearance" | Out-Null
+}
+
+<#
+.SYNOPSIS
+Folds the iPhone Duo (closed: outer screen) or unfolds it (open: inner screen) and turns the active screen
+upright.
+#>
+function Set-WmpFold {
+    param([Parameter(Mandatory)] $Simulator, [ValidateSet('open', 'closed')] [string] $State)
+
+    Write-Host "$($Simulator.Name): hinge $State"
+    # Right after the boot the simulator may still report "an inconsistent screen layout" (AXe asks to try
+    # again) or not answer for the hinge in time.
+    Wait-WmpCondition -Description "the hinge of $($Simulator.Name)" -TimeoutSeconds 60 -IntervalSeconds 3 `
+        -Condition {
+        $result = Invoke-WmpMac -Command "axe hinge set $State --timeout 15 --udid $($Simulator.Udid)" `
+            -AllowFailure
+        if ($result.ExitCode -eq 0) {
+            return $true
+        }
+        # A hinge that moves slower than the timeout makes AXe block the input of the simulator until the
+        # file it names is deleted. That one file is deleted, as AXe asks, and the hinge read: a hinge short of
+        # the state is set again.
+        $quarantine = Get-WmpHingeQuarantine -Output $result.Output
+        if ($quarantine) {
+            Invoke-WmpMac -Command "rm -f '$quarantine'" | Out-Null
+            $read = Invoke-WmpMac -Command "axe hinge read --udid $($Simulator.Udid)" -AllowFailure
+            return $read.ExitCode -eq 0 -and $read.Output -match "\b$State\b"
+        }
+        if ($result.Output -notmatch 'Try again|timed out|could not be read') {
+            throw "axe hinge set $State failed on $($Simulator.Name): $($result.Output)"
+        }
+        return $false
+    } | Out-Null
+    for ($turn = 0; $turn -lt 4; $turn++) {
+        # `axe displays` waits for the fold or rotation to finish; the accessibility tree keeps the old frame.
+        $screen = Get-WmpDisplaySize -Simulator $Simulator
+        if (Test-WmpPortrait -Width $screen.Width -Height $screen.Height) {
+            return
+        }
+        Invoke-WmpMac -Command "axe rotate left --udid $($Simulator.Udid)" | Out-Null
+        Start-Sleep -Seconds 2
+    }
+    throw "Could not turn the $State screen of $($Simulator.Name) upright."
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# Profile of a run (through the API of the development build on 127.0.0.1)
+# ---------------------------------------------------------------------------------------------------------
+
+function Invoke-WmpApi {
+    param(
+        [Parameter(Mandatory)] [int] $Port,
+        [Parameter(Mandatory)] [string] $Method,
+        [Parameter(Mandatory)] [string] $Path,
+        $Body,
+        [string] $Token
+    )
+
+    $parameters = @{
+        Uri = "http://127.0.0.1:$Port$Path"
+        Method = $Method
+        TimeoutSec = 30
+        ContentType = 'application/json'
+    }
+    if ($null -ne $Body) {
+        $parameters.Body = $Body | ConvertTo-Json -Depth 10 -Compress
+    }
+    if ($Token) {
+        $parameters.Headers = @{ Authorization = "Bearer $Token" }
+    }
+    return Invoke-RestMethod @parameters
+}
+
+function New-WmpSessionToken {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] [string] $ProfileId, [string] $Pin)
+
+    $body = @{ profileId = $ProfileId }
+    if ($Pin) {
+        $body.pin = $Pin
+    }
+    return (Invoke-WmpApi -Port $Port -Method Post -Path '/api/v1/sessions' -Body $body).token
+}
+
+<#
+.SYNOPSIS
+Creates the profile of a run (role User), or takes the one with that name left over from an aborted run,
+and returns its id and a session token.
+#>
+function New-WmpRunProfile {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] [string] $Name, [string] $AdminPin)
+
+    $profiles = (Invoke-WmpApi -Port $Port -Method Get -Path '/api/v1/profiles?limit=100').items
+    $admin = $profiles | Where-Object isBuiltIn | Select-Object -First 1
+    $adminToken = New-WmpSessionToken -Port $Port -ProfileId $admin.id -Pin $AdminPin
+    $existing = $profiles | Where-Object { $_.name -ceq $Name -and -not $_.isBuiltIn } | Select-Object -First 1
+    $id = $existing ? $existing.id : (Invoke-WmpApi -Port $Port -Method Post -Path '/api/v1/users' `
+            -Body @{ name = $Name; role = 'User' } -Token $adminToken).id
+    $token = New-WmpSessionToken -Port $Port -ProfileId $id
+    return [pscustomobject]@{ Id = $id; Name = $Name; Token = $token; AdminToken = $adminToken }
+}
+
+function Set-WmpProfileTheme {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile, [Parameter(Mandatory)] $Theme)
+
+    $appearance = $Theme.Variant -eq 'dark' ? 'Dark' : 'Light'
+    Invoke-WmpApi -Port $Port -Method Patch -Path '/api/v1/me/settings' -Token $RunProfile.Token `
+        -Body @{ theme = @{ id = $Theme.Id; appearance = $appearance } } | Out-Null
+}
+
+function Remove-WmpRunProfile {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile)
+
+    try {
+        Invoke-WmpApi -Port $Port -Method Delete -Path "/api/v1/users/$($RunProfile.Id)" `
+            -Token $RunProfile.AdminToken | Out-Null
+    } catch {
+        Write-Warning "Could not remove the profile '$($RunProfile.Name)': $($_.Exception.Message)"
+    }
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# The whole run: Home Screen screenshots on every simulator
+# ---------------------------------------------------------------------------------------------------------
+
+<#
+.SYNOPSIS
+Photographs the development build as Home Screen web app on the simulators, in every theme, and shuts the
+simulators down afterwards, also after an error.
+#>
+function Invoke-WmpHomeScreenRun {
+    param(
+        [Parameter(Mandatory)] [int] $Port,
+        [Parameter(Mandatory)] [object[]] $Simulators,
+        [Parameter(Mandatory)] [object[]] $Themes,
+        [Parameter(Mandatory)] [string] $OutputFolder,
+        [Parameter(Mandatory)] [string] $OutputRoot,
+        [string] $EvidenceFolder,
+        [int] $EvidenceWidth = 0,
+        [string] $AppName = 'WaveMP',
+        [string] $ProfileName = 'iOS check',
+        [string] $AdminPin,
+        [double] $SettleSeconds = 5
+    )
+
+    Test-WmpDevBuild -Port $Port | Out-Null
+    Test-WmpMac
+    New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
+    $runProfile = $null
+    $failures = [System.Collections.Generic.List[string]]::new()
+    $written = [System.Collections.Generic.List[string]]::new()
+    try {
+        $runProfile = New-WmpRunProfile -Port $Port -Name $ProfileName -AdminPin $AdminPin
+        Start-WmpTunnel -Port $Port -OutputRoot $OutputRoot | Out-Null
+        foreach ($simulator in $Simulators) {
+            try {
+                $files = Invoke-WmpSimulatorRun -Simulator $simulator -Port $Port -Themes $Themes `
+                    -RunProfile $runProfile -OutputFolder $OutputFolder -EvidenceFolder $EvidenceFolder `
+                    -EvidenceWidth $EvidenceWidth -AppName $AppName -SettleSeconds $SettleSeconds
+                $written.AddRange([string[]]$files)
+            } catch {
+                $failures.Add("$($simulator.Name): $($_.Exception.Message)")
+                Write-Warning "$($simulator.Name) failed: $($_.Exception.Message)"
+            } finally {
+                try {
+                    if ($simulator.Displays | Where-Object Fold) {
+                        Invoke-WmpMac -Command "axe hinge set closed --udid $($simulator.Udid)" -AllowFailure |
+                            Out-Null
+                    }
+                } finally {
+                    Stop-WmpSimulator -Simulator $simulator
+                }
+            }
+        }
+    } finally {
+        Stop-WmpTunnel -Port $Port -OutputRoot $OutputRoot
+        if ($runProfile) {
+            Remove-WmpRunProfile -Port $Port -RunProfile $runProfile
+        }
+    }
+    if ($failures.Count -gt 0) {
+        throw "The run failed on $($failures.Count) simulator(s):`n$($failures -join "`n")"
+    }
+    return $written.ToArray()
+}
+
+function Invoke-WmpSimulatorRun {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [Parameter(Mandatory)] [int] $Port,
+        [Parameter(Mandatory)] [object[]] $Themes,
+        [Parameter(Mandatory)] $RunProfile,
+        [Parameter(Mandatory)] [string] $OutputFolder,
+        [string] $EvidenceFolder,
+        [int] $EvidenceWidth,
+        [string] $AppName,
+        [double] $SettleSeconds
+    )
+
+    $files = [System.Collections.Generic.List[string]]::new()
+    Start-WmpSimulator -Simulator $Simulator
+    $firstFold = $Simulator.Displays | Where-Object Fold | Select-Object -First 1
+    if ($firstFold) {
+        Set-WmpFold -Simulator $Simulator -State $firstFold.Fold
+    }
+    Set-WmpAppearance -Simulator $Simulator -Appearance $Themes[0].Variant
+    Remove-WmpHomeScreenApp -Simulator $Simulator -AppName $AppName
+    Invoke-WmpMac -Command "xcrun simctl terminate $($Simulator.Udid) com.apple.mobilesafari" -AllowFailure |
+        Out-Null
+    Open-WmpUrl -Simulator $Simulator -Url "http://localhost:$Port/profiles"
+    Start-Sleep -Seconds 4
+    Add-WmpToHomeScreen -Simulator $Simulator
+    Invoke-WmpMac -Command "xcrun simctl terminate $($Simulator.Udid) com.apple.mobilesafari" -AllowFailure |
+        Out-Null
+    $selected = $false
+    try {
+        foreach ($display in $Simulator.Displays) {
+            if ($display.Fold) {
+                Set-WmpFold -Simulator $Simulator -State $display.Fold
+            }
+            foreach ($theme in $Themes) {
+                Set-WmpProfileTheme -Port $Port -RunProfile $RunProfile -Theme $theme
+                Set-WmpAppearance -Simulator $Simulator -Appearance $theme.Variant
+                if (-not $selected) {
+                    # The first launch shows the profile selection. Every screenshot shows a launch of the
+                    # app with the profile selected: on the iPad, iOS 27 keeps the color of the status bar
+                    # of the profile selection after the switch into the app until the next launch.
+                    Start-WmpHomeScreenApp -Simulator $Simulator -AppName $AppName
+                    Invoke-WmpWebTap -Simulator $Simulator -Label $RunProfile.Name -TimeoutSeconds 30
+                    $selected = $true
+                    Wait-WmpWebContent -Simulator $Simulator
+                }
+                Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
+                Start-Sleep -Seconds $SettleSeconds
+                $name = Get-WmpScreenshotName -Simulator $Simulator -Display $display -Theme $theme.Id `
+                    -Variant $theme.Variant
+                $path = Join-Path $OutputFolder $name
+                $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
+                Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
+                $files.Add($path)
+            }
+        }
+    } catch {
+        # What the simulator showed when the run failed, beside the screenshots.
+        try {
+            Save-WmpScreenshot -Simulator $Simulator `
+                -Path (Join-Path $OutputFolder "$($Simulator.Slug)-failure.png") | Out-Null
+        } catch {
+            Write-Warning "$($Simulator.Name): no screenshot of the failure: $($_.Exception.Message)"
+        }
+        throw
+    } finally {
+        Remove-WmpHomeScreenApp -Simulator $Simulator -AppName $AppName
+    }
+    return $files.ToArray()
+}
+
+<#
+.SYNOPSIS
+    Launches the Home Screen app and waits for its page. A launch right after the iPhone Duo unfolded can
+    stay without a page; the app is then launched once more.
+#>
+function Start-WmpHomeScreenAppPage {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $AppName)
+
+    Start-WmpHomeScreenApp -Simulator $Simulator -AppName $AppName
+    try {
+        Wait-WmpWebContent -Simulator $Simulator -TimeoutSeconds 30
+    } catch {
+        Write-Host "$($Simulator.Name): no page after the launch, launch again"
+        Start-WmpHomeScreenApp -Simulator $Simulator -AppName $AppName
+        Wait-WmpWebContent -Simulator $Simulator
+    }
+}
+
+Export-ModuleMember -Function *-Wmp*

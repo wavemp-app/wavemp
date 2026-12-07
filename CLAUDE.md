@@ -218,6 +218,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 - Spätere Features (native Clients, PIN, Overrides) nur dort vorbereiten, wo es teure Umbauten vermeidet, und das ausdrücklich erwähnen.
 - Jedes Feature enthält Tests für seine Geschäftslogik.
 - `README.md` aktuell halten, wenn sich Setup oder Bedienung ändern.
+- **iOS-Simulatoren:** Was die installierte App auf iPhone und iPad betrifft (Statusleiste, Safe Areas, Standalone), wird mit `pwsh scripts/ios-simulators.ps1 homescreen` in den drei Simulatoren des Mac mini geprüft und jeder Screenshot angesehen (README, Abschnitt "iOS simulators"). Screenshots als Nachweis kommen nur auf den Orphan-Branch `screenshots` (`issue-<N>/...`, Links per Commit-ID), nie auf `main`.
 - Keine Emojis in Dokumentation (README, CLAUDE.md, ROADMAP, THEMING.md, CHANGELOG), Commit-Nachrichten und Code-Kommentaren.
 - **Selbstständig entscheiden:** Bei Unklarheiten nicht nachfragen, sondern die bestmögliche Entscheidung nach dieser CLAUDE.md, dem Issue und dem üblichen Vorgehen treffen und weiterarbeiten. Jede solche Entscheidung wird in der Abschlussmeldung unter "Annahmen" aufgeführt (Frage, Entscheidung, kurze Begründung), damit der Maintainer sie nachträglich korrigieren kann.
 - Ausnahme: Ein Issue verlangt ausdrücklich eine Entscheidung des Maintainers. Dann vor der Umsetzung anhalten, das Issue kommentieren und mit dem nächsten Issue weitermachen.

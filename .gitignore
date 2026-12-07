@@ -5,6 +5,8 @@ ROADMAP.md
 !.env.example
 # Own override of docker-compose.dev.yml that opens the development build to the local network (README)
 docker-compose.dev.lan.yml
+# Screenshots of scripts/ios-simulators.ps1; evidence goes onto the branch screenshots (README)
+/screenshots/
 
 # .NET
 bin/

@@ -194,13 +194,34 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # At most 120 characters per line in all code (C#, TypeScript, Vue, JavaScript, CSS, shell
-      # scripts) except generated code; reports every longer line as an error annotation.
+      # At most 120 characters per line in all code (C#, TypeScript, Vue, JavaScript, CSS, shell and
+      # PowerShell scripts) except generated code; reports every longer line as an error annotation.
       - name: Check the line length
         run: node .github/scripts/check-line-length.mjs
 
       - name: Test the line length check
         run: node --test .github/scripts/check-line-length.test.mjs
+
+  ios-simulators:
+    name: Helpers of the iOS simulator check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # scripts/ios-simulators.ps1 drives the simulators of a Mac, which the CI does not have; the pure
+      # helpers of its module (tunnel bound to localhost, listener check, parsing of AXe) run here with
+      # the PowerShell of the runner image.
+      - name: Test the helpers of the iOS simulator check
+        run: node --test scripts/ios-simulators.test.mjs
 
   test-databases:
     name: Names of the test databases

@@ -4,8 +4,8 @@
 //   node .github/scripts/check-line-length.mjs
 //
 // CLAUDE.md and the .editorconfig allow at most 120 characters per line in all code: C#, TypeScript,
-// Vue, JavaScript, CSS and shell scripts. The check reads the files that git tracks and reports every
-// longer line. Prettier wraps the code of the web app at 100 characters and ESLint (@stylistic/max-len)
+// Vue, JavaScript, CSS, shell and PowerShell scripts. The check reads the files that git tracks and
+// reports every longer line. Prettier wraps the code of the web app at 100 characters and ESLint (@stylistic/max-len)
 // reports long strings and comments there; this check covers all code, including the C# projects,
 // the tests, the themes and the scripts.
 // Not checked:
@@ -41,6 +41,8 @@ export const checkedExtensions = new Set([
     '.vue',
     '.css',
     '.sh',
+    '.ps1',
+    '.psm1',
 ])
 
 /** Folders of generated code (paths relative to the repository root, with forward slashes). */
