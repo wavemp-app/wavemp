@@ -87,4 +87,9 @@ public sealed class LivePlaybackDto
     /// The radio the active device plays, which chooses the songs that follow; null while none plays.
     /// </summary>
     public required PlayingRadioDto? Radio { get; init; }
+
+    /// <summary>
+    /// Whether the radio still chooses its first songs before it plays; remotes show that it starts.
+    /// </summary>
+    public required bool RadioStarting { get; init; }
 }

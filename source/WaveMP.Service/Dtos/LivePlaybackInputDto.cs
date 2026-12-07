@@ -50,4 +50,10 @@ public sealed class LivePlaybackInputDto
     /// The radio the device plays, which chooses the songs that follow; null or missing while none plays.
     /// </summary>
     public RadioStationDto? Radio { get; init; }
+
+    /// <summary>
+    /// Whether the radio still chooses its first songs before it plays; false or missing otherwise. Ignored without a
+    /// radio.
+    /// </summary>
+    public bool RadioStarting { get; init; }
 }

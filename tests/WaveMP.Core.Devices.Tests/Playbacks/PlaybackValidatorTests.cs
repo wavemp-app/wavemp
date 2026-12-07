@@ -58,6 +58,43 @@ public class PlaybackValidatorTests
     }
 
     [Test]
+    public void Validate_MoreThan100WaitingSongs_IsTooLong()
+    {
+        LivePlaybackInput playback = DeviceTestContext.Playback(_tracks) with
+        {
+            Queue = new LiveQueueInput(
+                [.. _tracks.Select(id => new PlaybackStateItem(id, false))],
+                false,
+                [],
+                null,
+                [.. Enumerable.Range(0, 101).Select(_ => Guid.NewGuid())]),
+            Radio = new PlaybackRadio(PlaybackRadioKind.Personal),
+        };
+
+        PlaybackValidator.Validate(new PublishPlaybackCommand(true, playback), 0)
+            .Should().ContainSingle()
+            .Which.Should().Be(
+                new DeviceValidationError("playback.queue.waitingTrackIds", DeviceValidationCode.MaxItems, Max: 100));
+    }
+
+    [Test]
+    public void Validate_100WaitingSongs_IsValid()
+    {
+        LivePlaybackInput playback = DeviceTestContext.Playback(_tracks) with
+        {
+            Queue = new LiveQueueInput(
+                [.. _tracks.Select(id => new PlaybackStateItem(id, false))],
+                false,
+                [],
+                null,
+                [.. Enumerable.Range(0, 100).Select(_ => Guid.NewGuid())]),
+            Radio = new PlaybackRadio(PlaybackRadioKind.Personal),
+        };
+
+        PlaybackValidator.Validate(new PublishPlaybackCommand(true, playback), 0).Should().BeEmpty();
+    }
+
+    [Test]
     public void Validate_ShuffledQueueWithAnIncompleteOrder_IsInvalid()
     {
         LivePlaybackInput playback = DeviceTestContext.Playback(_tracks) with

@@ -65,8 +65,10 @@ info:
     - The server runs one call of a connection at a time; further calls wait.
     - Every accepted change of the live state raises its `version`. Clients ignore a `PlaybackChanged` with a
       lower version than the one they have. The queue itself is not part of `PlaybackChanged`: when its
-      `queueVersion` changes, remotes read it with `GetQueue`. Commands on entries of the queue name the
-      `queueVersion` the remote saw; a queue that changed since then answers `Conflict`. A hand-over may name
+      `queueVersion` changes, remotes read it with `GetQueue`. The songs a radio keeps waiting below the queue
+      belong to the queue: the active device publishes them with it, and `GetQueue` returns them as `waiting`.
+      Commands on entries of the queue and on waiting songs name the `queueVersion` the remote saw; a queue that
+      changed since then answers `Conflict`. A hand-over may name
       the `version` the remote saw; two hand-overs at once answer `Conflict` to the second one. After a conflict,
       a client reads the state again and lets the user decide anew; it does not retry on its own.
     - Commands go to the active device only, and only while it is open and allows remote control. The server
@@ -378,6 +380,12 @@ components:
             type: RemoveQueueEntry
             index: 4
             expectedQueueVersion: 1764034567012
+        - name: Play a waiting song of the radio
+          payload:
+            targetDeviceId: living-room
+            type: PlayWaitingEntry
+            index: 2
+            expectedQueueVersion: 1764034567012
     SendCommandResult:
       name: SendCommandResult
       title: Result of the command
@@ -565,6 +573,9 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/RadioStation'
+        radioStarting:
+          type: boolean
+          description: Whether the radio still chooses its first songs before it plays; false or missing otherwise. Ignored without a radio.
     LiveQueueInput:
       type: object
       description: The queue of a device as it publishes it.
@@ -589,6 +600,13 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/PlaybackSource'
+        waitingTrackIds:
+          type: ['null', array]
+          maxItems: 100
+          description: The songs the radio of the device chose and keeps waiting below the queue, in the order they play next; null, missing or empty while none wait. Ignored while the device plays no radio. Part of the queue, so a change of them changes the queueVersion.
+          items:
+            type: string
+            format: uuid
     LiveQueueItem:
       type: object
       description: An entry of the queue a device publishes.
@@ -641,8 +659,10 @@ components:
         `PlayQueueEntry`, `RemoveQueueEntry` (index, expectedQueueVersion); `MoveQueueEntry` (index, toIndex,
         expectedQueueVersion); `ClearQueue` (expectedQueueVersion; keeps the current entry); `StartRadio` (radio,
         optionally trackIds that play first; starts the radio in place of the queue as if the user started it on
-        the device, which then chooses the songs that follow); `StopRadio` (none; the current song plays on).
-      enum: [Play, Pause, Stop, Next, Previous, Seek, SetVolume, SetShuffle, SetRepeat, SetCrossfade, SetAutoplay, PlayTracks, AddToQueue, PlayNext, PlayQueueEntry, RemoveQueueEntry, MoveQueueEntry, ClearQueue, StartRadio, StopRadio]
+        the device, which then chooses the songs that follow); `StopRadio` (none; the current song plays on);
+        `PlayWaitingEntry`, `RemoveWaitingEntry` (index among the waiting songs of the radio, expectedQueueVersion;
+        plays the waiting song now and skips those before it, or removes it so the radio does not choose it again).
+      enum: [Play, Pause, Stop, Next, Previous, Seek, SetVolume, SetShuffle, SetRepeat, SetCrossfade, SetAutoplay, PlayTracks, AddToQueue, PlayNext, PlayQueueEntry, RemoveQueueEntry, MoveQueueEntry, ClearQueue, StartRadio, StopRadio, PlayWaitingEntry, RemoveWaitingEntry]
     DeviceCommand:
       type: object
       description: A command for the active device of the profile. Only the members its type uses are read.
@@ -656,7 +676,7 @@ components:
         expectedQueueVersion:
           type: ['null', integer]
           format: int64
-          description: The queueVersion the remote saw; required for commands on entries of the queue.
+          description: The queueVersion the remote saw; required for commands on entries of the queue and on waiting songs of the radio.
         positionMilliseconds:
           type: ['null', integer]
           format: int32
@@ -699,7 +719,7 @@ components:
           type: ['null', integer]
           format: int32
           minimum: 0
-          description: The position of the entry in the live queue.
+          description: The position of the entry in the live queue; for PlayWaitingEntry and RemoveWaitingEntry the position among the waiting songs of the radio.
         toIndex:
           type: ['null', integer]
           format: int32
@@ -767,7 +787,7 @@ components:
     DeviceQueue:
       type: object
       description: The live queue of the profile with its songs.
-      required: [version, queueVersion, currentIndex, shuffle, source, items]
+      required: [version, queueVersion, currentIndex, shuffle, source, items, waiting]
       properties:
         version:
           type: integer
@@ -791,6 +811,29 @@ components:
           maxItems: 2000
           items:
             $ref: '#/components/schemas/DeviceQueueEntry'
+        waiting:
+          type: array
+          maxItems: 100
+          description: The songs the radio of the active device keeps waiting below the queue, in the order they play next; empty while no radio plays. Remotes list them and play or remove one with PlayWaitingEntry and RemoveWaitingEntry.
+          items:
+            $ref: '#/components/schemas/DeviceWaitingEntry'
+    DeviceWaitingEntry:
+      type: object
+      description: A song the radio of the active device keeps waiting below the live queue.
+      required: [position, trackId, track]
+      properties:
+        position:
+          type: integer
+          format: int32
+          description: Its position among the waiting songs; PlayWaitingEntry and RemoveWaitingEntry name it as index.
+        trackId:
+          type: string
+          format: uuid
+        track:
+          description: The song with the favorite and rating of the profile; null if it left the library.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Track'
     DeviceQueueEntry:
       type: object
       description: An entry of the live queue.
@@ -823,7 +866,7 @@ components:
     LivePlayback:
       type: object
       description: The live playback of the profile as the remotes show it.
-      required: [version, queueVersion, activeDeviceId, status, currentIndex, currentTrackId, queueLength, positionMilliseconds, durationMilliseconds, shuffle, repeat, source, volume, muted, crossfade, autoplay, handover, radio]
+      required: [version, queueVersion, activeDeviceId, status, currentIndex, currentTrackId, queueLength, positionMilliseconds, durationMilliseconds, shuffle, repeat, source, volume, muted, crossfade, autoplay, handover, radio, radioStarting]
       properties:
         version:
           type: integer
@@ -881,6 +924,9 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/PlayingRadio'
+        radioStarting:
+          type: boolean
+          description: Whether the radio still chooses its first songs before it plays; remotes show that it starts.
     PlaybackHandover:
       type: object
       description: Playback moved to another device. The new active device loads GET /api/v1/me/playback-state, which the server wrote with the position of the hand-over.

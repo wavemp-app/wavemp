@@ -27,6 +27,7 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="Autoplay">Whether similar songs follow when the queue ends.</param>
 /// <param name="Handover">Set when this change moved playback to another device.</param>
 /// <param name="Radio">The radio the active device plays; <c>null</c> while none plays.</param>
+/// <param name="RadioStarting">Whether the radio still chooses its first songs before it plays.</param>
 public sealed record LivePlaybackView(
     long Version,
     long QueueVersion,
@@ -45,4 +46,5 @@ public sealed record LivePlaybackView(
     bool Crossfade,
     bool Autoplay,
     PlaybackHandover? Handover,
-    PlayingRadio? Radio = null);
+    PlayingRadio? Radio = null,
+    bool RadioStarting = false);

@@ -114,12 +114,79 @@ public class LivePlaybackTests
     }
 
     [Test]
+    public void From_RadioWithWaitingSongs_KeepsThemWhileTheQueueIsLeftOut()
+    {
+        Guid[] waiting = [Guid.NewGuid(), Guid.NewGuid()];
+        LivePlayback previous = Published(WithRadio(waiting));
+
+        var next = LivePlayback.From(WithRadio(waiting) with { Queue = null }, previous, _now);
+
+        previous.Waiting.Should().Equal(waiting);
+        next.Waiting.Should().Equal(waiting);
+        next.HasSameQueueAs(previous).Should().BeTrue();
+    }
+
+    [Test]
+    public void From_WithoutRadio_HasNoWaitingSongsAndNoStartingRadio()
+    {
+        LivePlayback previous = Published(WithRadio([Guid.NewGuid()]) with { RadioStarting = true });
+
+        var next = LivePlayback.From(
+            WithRadio([Guid.NewGuid()]) with { Radio = null, RadioStarting = true },
+            previous,
+            _now);
+        var left = LivePlayback.From(
+            WithRadio([]) with { Queue = null, Radio = null, RadioStarting = true },
+            previous,
+            _now);
+
+        previous.RadioStarting.Should().BeTrue();
+        next.Waiting.Should().BeEmpty();
+        next.RadioStarting.Should().BeFalse();
+        left.Waiting.Should().BeEmpty();
+        left.RadioStarting.Should().BeFalse();
+    }
+
+    [Test]
+    public void HasSameQueueAs_OtherWaitingSongs_IsFalse()
+    {
+        Guid[] waiting = [Guid.NewGuid(), Guid.NewGuid()];
+        LivePlayback playback = Published(WithRadio(waiting));
+
+        playback.HasSameQueueAs(playback with { WaitingTrackIds = [waiting[1]] }).Should().BeFalse();
+        playback.HasSameQueueAs(playback with { WaitingTrackIds = [waiting[1], waiting[0]] }).Should().BeFalse();
+        playback.HasSameQueueAs(playback with { WaitingTrackIds = [.. waiting] }).Should().BeTrue();
+    }
+
+    [Test]
+    public void ToView_StartingRadio_SaysThatItStarts()
+    {
+        LivePlayback playback = Published(WithRadio([]) with { RadioStarting = true });
+
+        playback.ToView(1, 1, "laptop", _now).RadioStarting.Should().BeTrue();
+    }
+
+    [Test]
     public void ToView_WithoutCurrentEntry_HasNoCurrentSong()
     {
         LivePlaybackView view = LivePlayback.Empty(_now).ToView(1, 1, null, _now);
 
         view.CurrentTrackId.Should().BeNull();
         view.QueueLength.Should().Be(0);
+    }
+
+    private static LivePlaybackInput WithRadio(IReadOnlyList<Guid> waiting)
+    {
+        return DeviceTestContext.Playback(_tracks) with
+        {
+            Queue = new LiveQueueInput(
+                [.. _tracks.Select(id => new PlaybackStateItem(id, false))],
+                false,
+                [],
+                null,
+                waiting),
+            Radio = new PlaybackRadio(PlaybackRadioKind.Personal),
+        };
     }
 
     private static LivePlayback Published(LivePlaybackInput input)

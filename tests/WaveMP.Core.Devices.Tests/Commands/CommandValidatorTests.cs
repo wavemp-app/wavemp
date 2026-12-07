@@ -181,6 +181,8 @@ public class CommandValidatorTests
 
     [TestCase(DeviceCommandType.PlayQueueEntry)]
     [TestCase(DeviceCommandType.RemoveQueueEntry)]
+    [TestCase(DeviceCommandType.PlayWaitingEntry)]
+    [TestCase(DeviceCommandType.RemoveWaitingEntry)]
     public void Validate_EntryCommands_NeedTheQueueVersionAndAnIndex(DeviceCommandType type)
     {
         CommandValidator.Validate(new DeviceCommand(Target, type)).Select(error => error.Field)
@@ -219,6 +221,10 @@ public class CommandValidatorTests
             DeviceCommandType.RemoveQueueEntry,
             DeviceCommandType.MoveQueueEntry,
             DeviceCommandType.ClearQueue,
+            DeviceCommandType.PlayWaitingEntry,
+            DeviceCommandType.RemoveWaitingEntry,
         ]);
+        Enum.GetValues<DeviceCommandType>().Where(CommandValidator.UsesWaitingSongs).Should().BeEquivalentTo(
+            [DeviceCommandType.PlayWaitingEntry, DeviceCommandType.RemoveWaitingEntry]);
     }
 }

@@ -564,6 +564,78 @@ public class DeviceHubTests
     }
 
     [Test]
+    public async Task GetQueue_WhileARadioPlays_ReturnsItsWaitingSongsAndRemotesPlayOrRemoveOne()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await using DeviceHubClient remote = await ConnectAsync(profile);
+        await speaker.RegisterAsync("speaker", remoteControl: true);
+        await remote.RegisterAsync("remote");
+        LivePlaybackInputDto playing = Playback(LivePlaybackStatusDto.Playing, [_first.Id], 0);
+        RadioStationDto station = new() { Kind = RadioStationKindDto.Personal };
+
+        // The device still chooses the first songs of its radio: the remotes see that it starts.
+        PublishResultDto starting = await speaker.PublishAsync(
+            WithRadio(playing, station, [], radioStarting: true),
+            claim: true);
+        LivePlaybackDto startingLive = await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == starting.Version);
+        startingLive.RadioStarting.Should().BeTrue();
+
+        PublishResultDto published = await speaker.PublishAsync(
+            WithRadio(playing, station, [_second.Id, _first.Id], radioStarting: false));
+        LivePlaybackDto live = await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == published.Version);
+        live.RadioStarting.Should().BeFalse();
+        live.QueueVersion.Should().Be(published.QueueVersion).And.BeGreaterThan(starting.QueueVersion);
+
+        DeviceQueueResultDto queue = await remote.GetQueueAsync();
+        queue.Queue!.Items.Select(entry => entry.TrackId).Should().Equal(_first.Id);
+        queue.Queue.Waiting.Should().BeEquivalentTo(
+            [
+                new { Position = 0, TrackId = _second.Id, Track = new { Title = "Second Hub Song" } },
+                new { Position = 1, TrackId = _first.Id, Track = new { Title = "First Hub Song" } },
+            ],
+            options => options.WithStrictOrdering());
+
+        CommandResultDto played = await remote.SendAsync(new DeviceCommandDto
+        {
+            TargetDeviceId = "speaker",
+            Type = DeviceCommandTypeDto.PlayWaitingEntry,
+            Index = 1,
+            ExpectedQueueVersion = queue.Queue.QueueVersion,
+        });
+        CommandResultDto outside = await remote.SendAsync(new DeviceCommandDto
+        {
+            TargetDeviceId = "speaker",
+            Type = DeviceCommandTypeDto.RemoveWaitingEntry,
+            Index = 2,
+            ExpectedQueueVersion = queue.Queue.QueueVersion,
+        });
+
+        played.Status.Should().Be(CommandStatusDto.Accepted);
+        (await speaker.NextAsync<ReceivedCommandDto>(DeviceHubClient.CommandReceived)).Should().BeEquivalentTo(new
+        {
+            Type = DeviceCommandTypeDto.PlayWaitingEntry,
+            Index = (int?)1,
+            ExpectedQueueVersion = (long?)queue.Queue.QueueVersion,
+        });
+        outside.Status.Should().Be(CommandStatusDto.Invalid);
+        outside.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Field = "index", Code = ValidationErrorCodeDto.OutOfRange, Min = 0, Max = 1 });
+        speaker.HasMessage(DeviceHubClient.CommandReceived).Should().BeFalse();
+
+        // The radio stops: no songs wait any more.
+        PublishResultDto stopped = await speaker.PublishAsync(playing);
+        await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == stopped.Version);
+        (await remote.GetQueueAsync()).Queue!.Waiting.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task SendCommand_StartRadioOfAnUnknownSeed_IsInvalid()
     {
         Profile profile = await CreateProfileAsync();
@@ -910,6 +982,35 @@ public class DeviceHubTests
             Muted = false,
             Crossfade = false,
             Autoplay = false,
+        };
+    }
+
+    private static LivePlaybackInputDto WithRadio(
+        LivePlaybackInputDto playback,
+        RadioStationDto station,
+        IReadOnlyList<Guid> waiting,
+        bool radioStarting)
+    {
+        return new LivePlaybackInputDto
+        {
+            Status = playback.Status,
+            Queue = new LiveQueueInputDto
+            {
+                Items = playback.Queue!.Items,
+                Shuffle = playback.Queue.Shuffle,
+                Source = playback.Queue.Source,
+                WaitingTrackIds = waiting,
+            },
+            CurrentIndex = playback.CurrentIndex,
+            PositionMilliseconds = playback.PositionMilliseconds,
+            DurationMilliseconds = playback.DurationMilliseconds,
+            Repeat = playback.Repeat,
+            Volume = playback.Volume,
+            Muted = playback.Muted,
+            Crossfade = playback.Crossfade,
+            Autoplay = playback.Autoplay,
+            Radio = station,
+            RadioStarting = radioStarting,
         };
     }
 

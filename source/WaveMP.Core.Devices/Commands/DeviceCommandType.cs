@@ -108,4 +108,15 @@ public enum DeviceCommandType
     /// Stop the radio; the current song plays on.
     /// </summary>
     StopRadio,
+
+    /// <summary>
+    /// Play the song of the radio waiting at <see cref="DeviceCommand.Index"/> now; the songs waiting before it are
+    /// skipped.
+    /// </summary>
+    PlayWaitingEntry,
+
+    /// <summary>
+    /// Remove the song of the radio waiting at <see cref="DeviceCommand.Index"/>; the radio does not choose it again.
+    /// </summary>
+    RemoveWaitingEntry,
 }

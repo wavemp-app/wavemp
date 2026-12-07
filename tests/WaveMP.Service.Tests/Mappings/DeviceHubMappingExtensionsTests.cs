@@ -156,6 +156,49 @@ public class DeviceHubMappingExtensionsTests
         queue.Shuffle.Should().BeTrue();
         queue.OriginalOrder.Should().BeEmpty();
         queue.Source.Should().BeNull();
+        queue.WaitingTrackIds.Should().BeNull();
+    }
+
+    [Test]
+    public void ToCommand_RadioWithWaitingSongs_KeepsThemAndTheStart()
+    {
+        Guid[] waiting = [Guid.NewGuid(), Guid.NewGuid()];
+        PublishPlaybackDto request = new()
+        {
+            Claim = false,
+            Playback = new LivePlaybackInputDto
+            {
+                Status = LivePlaybackStatusDto.Playing,
+                Queue = new LiveQueueInputDto { Items = [], Shuffle = false, WaitingTrackIds = waiting },
+                CurrentIndex = -1,
+                PositionMilliseconds = 0,
+                DurationMilliseconds = 0,
+                Repeat = RepeatModeDto.Off,
+                Volume = 1,
+                Muted = false,
+                Crossfade = false,
+                Autoplay = false,
+                Radio = new RadioStationDto { Kind = RadioStationKindDto.Personal },
+                RadioStarting = true,
+            },
+        };
+
+        LivePlaybackInput playback = request.ToCommand().Playback;
+
+        playback.Queue!.WaitingTrackIds.Should().Equal(waiting);
+        playback.RadioStarting.Should().BeTrue();
+        playback.Radio.Should().Be(new PlaybackRadio(PlaybackRadioKind.Personal));
+    }
+
+    [Test]
+    public void ToDto_QueueWithWaitingSongs_KeepsTheirPositionsAndSongs()
+    {
+        var gone = Guid.NewGuid();
+        DeviceQueueView queue = new(5, 4, -1, false, null, [], [new DeviceWaitingEntry(0, gone, null)]);
+
+        DeviceQueueDto dto = queue.ToDto();
+
+        dto.Waiting.Should().BeEquivalentTo([new { Position = 0, TrackId = gone, Track = (TrackDto?)null }]);
     }
 
     [Test]
@@ -179,7 +222,9 @@ public class DeviceHubMappingExtensionsTests
             false,
             true,
             false,
-            new PlaybackHandover("phone", true));
+            new PlaybackHandover("phone", true),
+            null,
+            true);
 
         LivePlaybackDto dto = view.ToDto();
 
@@ -202,6 +247,7 @@ public class DeviceHubMappingExtensionsTests
             Crossfade = true,
             Autoplay = false,
             Handover = new { FromDeviceId = "phone", Play = true },
+            RadioStarting = true,
         });
     }
 

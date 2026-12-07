@@ -30,6 +30,11 @@ public static class DeviceLimits
     public const int MaxQueueItems = PlaybackStateLimits.MaxItems;
 
     /// <summary>
+    /// Most songs the radio of the active device publishes as waiting below the queue.
+    /// </summary>
+    public const int MaxWaitingItems = 100;
+
+    /// <summary>
     /// Most songs of a command that plays or queues songs.
     /// </summary>
     public const int MaxTrackIds = PlaybackStateLimits.MaxItems;

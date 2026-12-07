@@ -103,6 +103,7 @@ public static class DeviceHubMappingExtensions
                 ? new PlaybackHandoverDto { FromDeviceId = handover.FromDeviceId, Play = handover.Play }
                 : null,
             Radio = playback.Radio?.ToDto(),
+            RadioStarting = playback.RadioStarting,
         };
     }
 
@@ -148,6 +149,12 @@ public static class DeviceHubMappingExtensions
                 Position = entry.Position,
                 TrackId = entry.TrackId,
                 Autoplay = entry.Autoplay,
+                Track = entry.Track?.ToDto(),
+            })],
+            Waiting = [.. queue.Waiting.Select(entry => new DeviceWaitingEntryDto
+            {
+                Position = entry.Position,
+                TrackId = entry.TrackId,
                 Track = entry.Track?.ToDto(),
             })],
         };
@@ -239,6 +246,8 @@ public static class DeviceHubMappingExtensions
             DeviceCommandType.ClearQueue => DeviceCommandTypeDto.ClearQueue,
             DeviceCommandType.StartRadio => DeviceCommandTypeDto.StartRadio,
             DeviceCommandType.StopRadio => DeviceCommandTypeDto.StopRadio,
+            DeviceCommandType.PlayWaitingEntry => DeviceCommandTypeDto.PlayWaitingEntry,
+            DeviceCommandType.RemoveWaitingEntry => DeviceCommandTypeDto.RemoveWaitingEntry,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown command."),
         };
     }
@@ -267,6 +276,8 @@ public static class DeviceHubMappingExtensions
             DeviceCommandTypeDto.ClearQueue => DeviceCommandType.ClearQueue,
             DeviceCommandTypeDto.StartRadio => DeviceCommandType.StartRadio,
             DeviceCommandTypeDto.StopRadio => DeviceCommandType.StopRadio,
+            DeviceCommandTypeDto.PlayWaitingEntry => DeviceCommandType.PlayWaitingEntry,
+            DeviceCommandTypeDto.RemoveWaitingEntry => DeviceCommandType.RemoveWaitingEntry,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown command."),
         };
     }
@@ -318,7 +329,8 @@ public static class DeviceHubMappingExtensions
                             : new PlaybackStateItem(item.TrackId, item.Autoplay))],
                     queue.Shuffle,
                     queue.OriginalOrder ?? [],
-                    ToSource(queue.Source)),
+                    ToSource(queue.Source),
+                    queue.WaitingTrackIds),
             playback.CurrentIndex,
             playback.PositionMilliseconds,
             playback.DurationMilliseconds,
@@ -327,7 +339,8 @@ public static class DeviceHubMappingExtensions
             playback.Muted,
             playback.Crossfade,
             playback.Autoplay,
-            playback.Radio?.ToPlaybackRadio());
+            playback.Radio?.ToPlaybackRadio(),
+            playback.RadioStarting);
     }
 
     /// <summary>

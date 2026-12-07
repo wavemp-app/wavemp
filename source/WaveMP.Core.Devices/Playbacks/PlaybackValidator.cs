@@ -134,6 +134,14 @@ public static class PlaybackValidator
             errors.Add(new DeviceValidationError(QueuePrefix + "source.kind", DeviceValidationCode.InvalidValue));
         }
 
+        if (queue.WaitingTrackIds is { Count: > DeviceLimits.MaxWaitingItems })
+        {
+            errors.Add(new DeviceValidationError(
+                QueuePrefix + "waitingTrackIds",
+                DeviceValidationCode.MaxItems,
+                Max: DeviceLimits.MaxWaitingItems));
+        }
+
         return count;
     }
 

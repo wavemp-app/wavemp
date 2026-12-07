@@ -62,7 +62,10 @@ public static class CommandValidator
             case DeviceCommandType.AddToQueue or DeviceCommandType.PlayNext:
                 ValidateTrackIds(command.TrackIds, errors);
                 break;
-            case DeviceCommandType.PlayQueueEntry or DeviceCommandType.RemoveQueueEntry:
+            case DeviceCommandType.PlayQueueEntry
+                or DeviceCommandType.RemoveQueueEntry
+                or DeviceCommandType.PlayWaitingEntry
+                or DeviceCommandType.RemoveWaitingEntry:
                 Require(command.ExpectedQueueVersion is not null, "expectedQueueVersion", errors);
                 ValidateIndex(command.Index, "index", errors);
                 break;
@@ -111,15 +114,25 @@ public static class CommandValidator
     }
 
     /// <summary>
-    /// Whether commands of this type name entries of the queue by their position, so they need the queue version the
-    /// remote saw.
+    /// Whether commands of this type name entries of the queue or waiting songs of the radio by their position, so they
+    /// need the queue version the remote saw.
     /// </summary>
     public static bool UsesQueueVersion(DeviceCommandType type)
     {
         return type is DeviceCommandType.PlayQueueEntry
             or DeviceCommandType.RemoveQueueEntry
             or DeviceCommandType.MoveQueueEntry
-            or DeviceCommandType.ClearQueue;
+            or DeviceCommandType.ClearQueue
+            or DeviceCommandType.PlayWaitingEntry
+            or DeviceCommandType.RemoveWaitingEntry;
+    }
+
+    /// <summary>
+    /// Whether commands of this type name a waiting song of the radio instead of an entry of the queue.
+    /// </summary>
+    public static bool UsesWaitingSongs(DeviceCommandType type)
+    {
+        return type is DeviceCommandType.PlayWaitingEntry or DeviceCommandType.RemoveWaitingEntry;
     }
 
     private static void ValidatePlayTracks(DeviceCommand command, List<DeviceValidationError> errors)

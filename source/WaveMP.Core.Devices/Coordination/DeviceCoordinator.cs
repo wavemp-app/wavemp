@@ -296,7 +296,7 @@ internal sealed class DeviceCoordinator(
                     }
 
                     IReadOnlyList<DeviceValidationError> positions =
-                        ValidatePositions(command, session.Playback.Items.Count);
+                        ValidatePositions(command, session.Playback);
                     if (positions.Count > 0)
                     {
                         return CommandResult.Invalid(positions) with
@@ -434,12 +434,11 @@ internal sealed class DeviceCoordinator(
         }
 
         IReadOnlyList<PlaybackStateItem> items = live.Playback.Items;
-        Dictionary<Guid, TrackRow> tracks = items.Count == 0
+        IReadOnlyList<Guid> waiting = live.Playback.Waiting;
+        Guid[] trackIds = [.. items.Select(item => item.TrackId).Concat(waiting).Distinct()];
+        Dictionary<Guid, TrackRow> tracks = trackIds.Length == 0
             ? []
-            : (await ListTracksAsync(
-                    connection.UserId,
-                    [.. items.Select(item => item.TrackId).Distinct()],
-                    cancellationToken))
+            : (await ListTracksAsync(connection.UserId, trackIds, cancellationToken))
                 .ToDictionary(track => track.Id);
         DeviceQueueView queue = new(
             live.Version,
@@ -451,7 +450,11 @@ internal sealed class DeviceCoordinator(
                 position,
                 item.TrackId,
                 item.Autoplay,
-                tracks.GetValueOrDefault(item.TrackId)))]);
+                tracks.GetValueOrDefault(item.TrackId)))],
+            [.. waiting.Select((trackId, position) => new DeviceWaitingEntry(
+                position,
+                trackId,
+                tracks.GetValueOrDefault(trackId)))]);
         return new DeviceQueueResult(CommandStatus.Accepted, queue);
     }
 
@@ -627,13 +630,21 @@ internal sealed class DeviceCoordinator(
         return new CommandResult(status, session.Version, session.QueueVersion, []);
     }
 
-    private static IReadOnlyList<DeviceValidationError> ValidatePositions(DeviceCommand command, int queueLength)
+    /// <summary>
+    /// The positions of the command that are not in the live queue, or for a waiting song not among the waiting songs
+    /// of the radio.
+    /// </summary>
+    private static IReadOnlyList<DeviceValidationError> ValidatePositions(DeviceCommand command, LivePlayback playback)
     {
         List<DeviceValidationError> errors = [];
         if (command.Type == DeviceCommandType.ClearQueue)
         {
             return errors;
         }
+
+        int queueLength = CommandValidator.UsesWaitingSongs(command.Type)
+            ? playback.Waiting.Count
+            : playback.Items.Count;
 
         if (command.Index is { } index && index >= queueLength)
         {

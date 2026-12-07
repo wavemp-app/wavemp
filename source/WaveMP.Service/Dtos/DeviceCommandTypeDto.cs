@@ -109,4 +109,14 @@ public enum DeviceCommandTypeDto
     /// Stop the radio; the current song plays on.
     /// </summary>
     StopRadio,
+
+    /// <summary>
+    /// Play the song of the radio waiting at <c>index</c> now; the songs waiting before it are skipped.
+    /// </summary>
+    PlayWaitingEntry,
+
+    /// <summary>
+    /// Remove the song of the radio waiting at <c>index</c>; the radio does not choose it again.
+    /// </summary>
+    RemoveWaitingEntry,
 }

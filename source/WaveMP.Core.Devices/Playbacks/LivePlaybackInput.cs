@@ -18,6 +18,8 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="Autoplay">Whether similar songs follow when the queue ends.</param>
 /// <param name="Radio">The radio the device plays, which chooses the songs that follow; <c>null</c> while none
 /// plays.</param>
+/// <param name="RadioStarting">Whether the radio still chooses its first songs before it plays; ignored without a
+/// radio.</param>
 public sealed record LivePlaybackInput(
     LivePlaybackStatus Status,
     LiveQueueInput? Queue,
@@ -29,4 +31,5 @@ public sealed record LivePlaybackInput(
     bool Muted,
     bool Crossfade,
     bool Autoplay,
-    PlaybackRadio? Radio = null);
+    PlaybackRadio? Radio = null,
+    bool RadioStarting = false);
