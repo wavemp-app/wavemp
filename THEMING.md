@@ -1174,7 +1174,7 @@ Graphics and backgrounds take any value of the CSS `background` shorthand: a col
 | `--wmp-backdrop-color` | `rgb(0 0 0 / 45%)` |
 | `--wmp-theme-color` | `var(--wmp-color-surface-raised)` |
 
-`--wmp-theme-color` is a plain color (no gradient or image): the color of the status bar and of the bars of the browser (`<meta name="theme-color">`), of the safe areas around the app and of the root element. It should continue the top of the header (see [Responsive layout](#responsive-layout)).
+`--wmp-theme-color` is a plain, opaque color (no gradient or image, no transparency): the color of the status bar and of the bars of the browser (`<meta name="theme-color">`), of the safe areas around the app and of the root element. It should continue the top of the header (see [Responsive layout](#responsive-layout)).
 
 ### Areas
 

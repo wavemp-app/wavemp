@@ -29,7 +29,7 @@ async function rgb(page: Page, color: string): Promise<string> {
 test.describe('status bar of an iPhone', () => {
     test.use(iPhone)
 
-    test('lets the page reach under the status bar and colors it like the header', async ({
+    test('gives the installed app an opaque status bar in the color of the header', async ({
         page,
     }) => {
         await page.goto('/library/songs')
@@ -40,7 +40,7 @@ test.describe('status bar of an iPhone', () => {
         )
         await expect(
             page.locator('meta[name="apple-mobile-web-app-status-bar-style"]'),
-        ).toHaveAttribute('content', 'black-translucent')
+        ).toHaveAttribute('content', 'default')
 
         const themeColor = await page.evaluate(() =>
             getComputedStyle(document.documentElement).getPropertyValue('--wmp-theme-color').trim(),

@@ -60,7 +60,7 @@ test('blends the status bar into the header', async ({ page }) => {
     )
     await expect(
         page.locator('meta[name="apple-mobile-web-app-status-bar-style"]'),
-    ).toHaveAttribute('content', 'black-translucent')
+    ).toHaveAttribute('content', 'default')
     const themeColor = await page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue('--wmp-theme-color').trim(),
     )
