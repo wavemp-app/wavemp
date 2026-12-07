@@ -16,7 +16,8 @@ import { emptyStorageState } from './helpers/storage'
 // profile. With the synthetic test media of scripts/generate-media.sh: "Loose Song" lasts 60
 // seconds, "First Song" two. The devices are found by their state tokens: "current" is the device
 // of the page itself. The spec opens its own contexts and checks the desktop transport bar, so it
-// runs in the project "chromium" only. The second test checks a radio that a remote starts.
+// runs in the project "chromium" only. The last tests check a radio that a remote starts, the
+// songs it keeps waiting and how a remote shows that it starts.
 test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Two desktop browsers of their own')
 })
@@ -332,16 +333,17 @@ test.describe('remote control', () => {
         await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
         await expect(queueItems(a)).toHaveCount(1)
 
-        // B shows on Now Playing the radio that A plays, with its button and without its songs.
+        // B shows on Now Playing the radio that A plays, with its button and the songs it keeps
+        // waiting, and names the device that picks them.
         await openNowPlaying(b)
         const onB = part(b, 'autoplay')
-        await expect(onB).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-state', 'ready')
         await expect(onB).toHaveAttribute('data-mode', 'radio')
         await expect(onB.locator("[data-part='section-title']")).toHaveText('Radio: Loose Song')
-        await expect(onB.locator("[data-part='autoplay-status']")).toHaveText(
+        await expect(onB.locator("[data-part='autoplay-device']")).toHaveText(
             /^The next songs are picked on .+ while it plays\.$/,
         )
-        await expect(onB.locator("[data-part='autoplay-list']")).toHaveCount(0)
+        await expect(onB.locator("[data-part='autoplay-item']").first()).toBeVisible()
 
         // B pauses, which saves the playback of A; A reloads and goes on with the radio, which
         // chooses its next songs again.
@@ -367,13 +369,15 @@ test.describe('remote control', () => {
         await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
         await allowRemoteControl(a)
         await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
-        await expect(onB).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-state', 'ready')
+        await expect(onB.locator("[data-part='autoplay-device']")).toBeVisible()
 
-        // B reloads and still shows the radio that A plays.
+        // B reloads and still shows the radio that A plays with its waiting songs.
         await b.reload()
         await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
-        await expect(onB).toHaveAttribute('data-state', 'remote')
+        await expect(onB).toHaveAttribute('data-state', 'ready')
         await expect(onB).toHaveAttribute('data-station', 'track')
+        await expect(onB.locator("[data-part='autoplay-device']")).toBeVisible()
 
         // Next on B: A goes on with a song the radio chose, not with the end of a list.
         await part(b, 'btn-next').click()
@@ -389,5 +393,126 @@ test.describe('remote control', () => {
         await expect(
             b.locator("[data-part='app'] [data-part='autoplay'][data-mode='radio']"),
         ).toHaveCount(0)
+    })
+
+    test('lists the waiting songs of a radio on a remote and shows that a radio starts', async ({
+        browser,
+        request,
+    }) => {
+        test.slow()
+        if (!user) {
+            throw new Error('The profile of the test was not created.')
+        }
+        const looseSong = await findTrackId(request, 'Loose Song')
+
+        const a = await newDevice(browser, user)
+        contexts.push(a.context())
+        const b = await newDevice(browser, user)
+        contexts.push(b.context())
+
+        // A plays and allows remote control: B becomes its remote.
+        await a.goto(`/library/tracks/${looseSong}`)
+        await part(a, 'detail-actions').locator("[data-item='play']").click()
+        await expect(transport(a)).toHaveAttribute('data-state', /^playing\b/)
+        await allowRemoteControl(a)
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+
+        // A picks the first songs of a radio only when the test lets it, so the start can be seen.
+        let release: () => void = () => undefined
+        const held = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        await a.route('**/api/v1/me/radio/next*', async (route) => {
+            await held
+            await route.continue()
+        })
+
+        // B starts the personal radio on its home page and shows that it starts.
+        await expect(b).toHaveURL(homeUrl)
+        const radioOnB = part(b, 'radio-personal')
+        await radioOnB.locator("[data-item='start-radio']").click()
+        await expect(radioOnB).toHaveAttribute('data-state', 'starting')
+        await expect(radioOnB.locator("[data-part='radio-status']")).toHaveText('Picking songs…')
+
+        // The state comes from A: after a reload, B still shows that A picks the first songs.
+        await b.reload()
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+        await expect(radioOnB).toHaveAttribute('data-state', 'starting')
+        await expect(radioOnB.locator("[data-part='radio-status']")).toHaveText('Picking songs…')
+        await expect(radioOnB.locator("[data-item='start-radio']")).toBeDisabled()
+
+        // A gets its songs and plays them: B shows the radio on air.
+        release()
+        await expect(radioOnB).toHaveAttribute('data-state', 'playing', { timeout: 15_000 })
+        await expect(radioOnB.locator("[data-part='radio-status']")).toHaveText('On air')
+
+        // B starts the radio of Loose Song, which plays for a minute while the radio of A keeps
+        // the other songs of the library waiting.
+        await b.goto('/library/songs')
+        await expect(part(b, 'btn-devices')).toHaveAttribute('data-state', 'remote')
+        await part(b, 'list-row')
+            .filter({ hasText: 'Loose Song' })
+            .first()
+            .click({ button: 'right' })
+        await b.locator("[data-part='context-menu'] [data-item='start-radio']").click()
+        await openNowPlaying(a)
+        const onA = part(a, 'autoplay')
+        await expect(onA.locator("[data-part='section-title']")).toHaveText('Radio: Loose Song', {
+            timeout: 15_000,
+        })
+        await expect(part(a, 'now-playing-title')).toHaveText('Loose Song')
+        const titlesOnA = onA.locator("[data-part='autoplay-item-title']")
+        await expect.poll(() => titlesOnA.count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(3)
+
+        // B lists the same waiting songs in the same order and names the device that picks them.
+        await openNowPlaying(b)
+        const onB = part(b, 'autoplay')
+        const titlesOnB = onB.locator("[data-part='autoplay-item-title']")
+        await expect(onB).toHaveAttribute('data-mode', 'radio')
+        await expect(onB).toHaveAttribute('data-state', 'ready')
+        await expect(onB.locator("[data-part='section-title']")).toHaveText('Radio: Loose Song')
+        await expect(onB.locator("[data-part='autoplay-device']")).toHaveText(
+            /^The next songs are picked on .+ while it plays\.$/,
+        )
+        /**
+         * B lists the waiting songs of A in the same order (both may still be on their way); some
+         * songs wait unless empty is allowed.
+         */
+        const sameSongs = async (allowEmpty = false): Promise<void> => {
+            await expect
+                .poll(
+                    async () => {
+                        const shownOnA = (await titlesOnA.allTextContents()).join('\n')
+                        const shownOnB = (await titlesOnB.allTextContents()).join('\n')
+                        return (allowEmpty || shownOnA !== '') && shownOnA === shownOnB
+                    },
+                    { timeout: 15_000 },
+                )
+                .toBe(true)
+        }
+        await sameSongs()
+
+        // Removing a waiting song on B removes it on A, and the radio does not pick it again.
+        const removed = (await titlesOnB.first().textContent()) ?? ''
+        await onB
+            .locator("[data-part='autoplay-item']")
+            .first()
+            .locator("[data-item='remove']")
+            .click()
+        await expect(titlesOnA).not.toContainText([removed])
+        await expect(titlesOnB).not.toContainText([removed])
+        await sameSongs()
+
+        // Choosing the second waiting song on B plays it on A at once; the one before it is
+        // skipped and leaves the waiting songs.
+        const skipped = (await titlesOnB.nth(0).textContent()) ?? ''
+        const chosen = (await titlesOnB.nth(1).textContent()) ?? ''
+        await onB.locator("[data-part='autoplay-item-info']").nth(1).click()
+        await expect(queueItems(a).nth(1)).toContainText(chosen, { timeout: 15_000 })
+        await expect(queueItems(a)).not.toContainText([skipped])
+        await expect(titlesOnA).not.toContainText([chosen])
+        await expect(titlesOnA).not.toContainText([skipped])
+        await expect(queueItems(b).nth(1)).toContainText(chosen, { timeout: 15_000 })
+        await sameSongs(true)
     })
 })
