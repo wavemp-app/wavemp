@@ -73,8 +73,7 @@ test.describe('status bar of an iPhone', () => {
             return {
                 headerTop: header.getBoundingClientRect().top,
                 underStatusBar:
-                    underStatusBar ===
-                    app.querySelector(":scope > [data-part='status-bar-backdrop']"),
+                    underStatusBar === document.querySelector("[data-part='status-bar-backdrop']"),
                 bottomNavPadding: parseFloat(getComputedStyle(bottomNav).paddingBottom),
                 bottomNavEnd: bottomNav.getBoundingClientRect().bottom,
             }

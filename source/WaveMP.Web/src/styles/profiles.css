@@ -10,7 +10,7 @@
         justify-items: center;
         gap: var(--wmp-space-xl);
         min-block-size: var(--wmp-app-height);
-        padding: max(var(--wmp-space-xl), env(safe-area-inset-top))
+        padding: max(var(--wmp-space-xl), var(--wmp-safe-area-top))
             max(var(--wmp-space-l), env(safe-area-inset-right))
             max(var(--wmp-space-xl), env(safe-area-inset-bottom))
             max(var(--wmp-space-l), env(safe-area-inset-left));

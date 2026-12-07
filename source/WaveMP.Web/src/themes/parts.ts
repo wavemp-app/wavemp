@@ -3,12 +3,13 @@
 // sync. Changing or removing an existing part increases the version, adding a new part does not.
 
 /** Version of the theme API (data-theme-api on <html>). */
-export const themeApiVersion = 15
+export const themeApiVersion = 16
 
 export const parts = [
     // App
     'app',
     'status-bar-backdrop',
+    'status-bar-side',
 
     // Header
     'header',

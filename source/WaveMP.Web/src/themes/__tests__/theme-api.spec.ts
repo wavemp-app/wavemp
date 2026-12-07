@@ -225,6 +225,95 @@ describe('breakpoint', () => {
     })
 })
 
+// The installed app on iOS has an opaque status bar. iOS takes its color from the background color
+// of a fixed element at the top edge of the page that is at least a few points high (4px were too
+// few, 6px enough) and lays a blur of the page under it without one. The strip status-bar-backdrop
+// is that element (THEMING.md, "Responsive layout"); the screenshots of scripts/ios-simulators.ps1
+// showed the blur while the strip was 0px high there and painted its color as an image.
+describe('status bar of the installed app', () => {
+    const layout = readCss(path.join(stylesDirectory, 'layout.css'))
+    const strip = /\n {4}\[data-part='status-bar-backdrop'\] \{([^}]*)\}/.exec(layout)?.[1] ?? ''
+
+    it('keeps the area of the shell at the top at least 6 pixels high in standalone mode', () => {
+        expect(tokens).toMatch(/--wmp-safe-area-top: env\(safe-area-inset-top, 0px\);/)
+        const standalone = new RegExp(
+            String.raw`@media \(display-mode: standalone\) \{\s*:root \{\s*` +
+                String.raw`--wmp-safe-area-top: max\(env\(safe-area-inset-top, 0px\), ([\d.]+)rem\);`,
+        ).exec(tokens)
+        expect(standalone).not.toBeNull()
+        expect(Number(standalone?.[1]) * 16).toBeGreaterThanOrEqual(6)
+    })
+
+    it('fills it with a strip in the theme color as background color', () => {
+        expect(strip).toMatch(/position: fixed !important;/)
+        expect(strip).toMatch(/inset: 0 0 auto !important;/)
+        expect(strip).toMatch(/block-size: var\(--wmp-safe-area-top\) !important;/)
+        expect(strip).toMatch(/background-color: var\(--wmp-theme-color, Canvas\) !important;/)
+        expect(strip).toMatch(/background-image: none !important;/)
+    })
+
+    it('starts the app, the overlays and the profile selection below it', () => {
+        const mobile = readCss(path.join(stylesDirectory, 'mobile.css'))
+        const profiles = readCss(path.join(stylesDirectory, 'profiles.css'))
+        expect(layout).toMatch(/padding: var\(--wmp-safe-area-top\) var\(--wmp-safe-area-right\)/)
+        expect(mobile).toMatch(/padding: var\(--wmp-safe-area-top\) 0 0 !important;/)
+        expect(mobile.match(/inset: var\(--wmp-safe-area-top\)/g)).toHaveLength(3)
+        expect(profiles).toMatch(/max\(var\(--wmp-space-xl\), var\(--wmp-safe-area-top\)\)/)
+        const shellCss = baseCssFiles.map(readCss).join('\n')
+        expect(shellCss.match(/env\(safe-area-inset-top/g)).toHaveLength(3)
+    })
+
+    it('is one element of the page, kept from the profile selection into the app', () => {
+        const app = read(path.join(sourceDirectory, 'App.vue'))
+        const template = app.slice(app.indexOf('<template>'))
+        expect(template.match(/data-part="status-bar-backdrop"/g)).toHaveLength(1)
+        expect(template.indexOf('data-part="status-bar-backdrop"')).toBeLessThan(
+            template.indexOf('<RouterView'),
+        )
+        for (const file of filesIn(path.join(sourceDirectory, 'components'), '.vue')) {
+            expect(read(file), file).not.toContain('data-part="status-bar-backdrop"')
+        }
+    })
+
+    it('paints a status bar beside the page with a strip along the right edge', () => {
+        const side = /\n {4}\[data-part='status-bar-side'\] \{([^}]*)\}/.exec(layout)?.[1] ?? ''
+        expect(side).toMatch(/position: fixed !important;/)
+        expect(side).toMatch(/inset: 0 0 0 auto !important;/)
+        expect(side).toMatch(/display: none !important;/)
+        expect(side).toMatch(/background-color: var\(--wmp-theme-color, Canvas\) !important;/)
+        expect(side).toMatch(/background-image: none !important;/)
+        // iOS took the color from a strip of 6px, not from one of 1px.
+        const width = /inline-size: ([\d.]+)rem !important;/.exec(side)?.[1]
+        expect(Number(width) * 16).toBeGreaterThanOrEqual(6)
+        const shown = String.raw`:root\[data-status-bar-side='right'\]`
+        expect(layout).toMatch(
+            new RegExp(
+                String.raw`${shown} \[data-part='status-bar-side'\] \{\s*display: block !important;`,
+            ),
+        )
+        // The app keeps its content beside the strip.
+        expect(tokens).toMatch(
+            new RegExp(
+                String.raw`${shown} \{\s*--wmp-safe-area-right: ` +
+                    String.raw`max\(env\(safe-area-inset-right, 0px\), 0\.75rem\);`,
+            ),
+        )
+        const app = read(path.join(sourceDirectory, 'App.vue'))
+        const template = app.slice(app.indexOf('<template>'))
+        expect(template.match(/data-part="status-bar-side"/g)).toHaveLength(1)
+        expect(template.indexOf('data-part="status-bar-side"')).toBeLessThan(
+            template.indexOf('<RouterView'),
+        )
+    })
+
+    it('is kept free by the shipped themes', () => {
+        for (const theme of themes) {
+            const css = readCss(path.join(webAssets, theme.stylesheet))
+            expect(css, theme.id).not.toMatch(/env\(safe-area-inset-top/)
+        }
+    })
+})
+
 // Safari on iOS zooms into fields with text below 16 px; the base keeps them at least that large on
 // touch devices instead of locking the zoom of the page (THEMING.md, "Form fields on touch devices").
 describe('form fields on touch devices', () => {

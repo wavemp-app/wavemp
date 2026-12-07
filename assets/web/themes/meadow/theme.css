@@ -1,5 +1,5 @@
 /*
- * Theme "Meadow" for WaveMP, theme API version 15 (see THEMING.md).
+ * Theme "Meadow" for WaveMP, theme API version 16 (see THEMING.md).
  *
  * A cheerful, chunky desktop look on a sunny day: a strong blue window frame with a glossy title
  * bar and transport bar, the client area inside it with rounded edges, a periwinkle task pane with
@@ -2527,7 +2527,7 @@ a[data-part='breadcrumb-link']:hover {
      */
     [data-part='app'] {
         padding-inline: max(0.375rem, env(safe-area-inset-left))
-            max(0.375rem, env(safe-area-inset-right));
+            max(0.375rem, var(--wmp-safe-area-right));
         background: #0a46c2;
     }
 

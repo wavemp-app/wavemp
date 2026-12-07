@@ -13,6 +13,7 @@ import { shownTheme } from './composables/useThemeSync'
 import { defaultThemeChoice } from './themes/choice'
 import { readCustomThemes } from './themes/custom'
 import { applyTheme, customThemes, darkModeMediaQuery, restoreThemeColor } from './themes/themes'
+import { watchStatusBarSide } from './themes/statusBar'
 
 // The remembered profile is restored before the first navigation, so the route guard knows it.
 const pinia = createPinia()
@@ -36,6 +37,10 @@ const firstTheme = shownTheme(
     systemDark,
 )
 applyTheme(firstTheme.id, firstTheme.variant)
+
+// A status bar beside the page (outer screen of a foldable iPhone) gets a strip of its own
+// (statusBar.ts, layout.css).
+watchStatusBarSide()
 
 // The keyboard shortcuts are defined before the app starts: conflicting ones throw here.
 registerDefaultShortcuts()

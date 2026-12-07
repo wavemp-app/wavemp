@@ -1,5 +1,8 @@
 import { expect, test, type Page, type TestInfo } from '../helpers/test'
 import { shippedThemeTargets, type ThemeTarget } from '../../screenshots/themes'
+import { createUser, deleteUser, uniqueSuffix } from '../helpers/api'
+import { profileTile } from '../helpers/navigation'
+import { emptyStorageState } from '../helpers/storage'
 
 // The web app added to the home screen of an iPhone or iPad (display mode standalone), in WebKit
 // with the screen of an iPhone and an iPad (projects "webkit-iphone" and "webkit-ipad"), in every
@@ -17,7 +20,13 @@ import { shippedThemeTargets, type ThemeTarget } from '../../screenshots/themes'
 // What this spec cannot show: with a translucent status bar, iOS 26 sizes the web view of the app
 // short by the status bar and blurs what lies under it. Neither is part of the page, so no test of
 // a page sees them (the spec of the first fix only checked the page and passed); the opaque status
-// bar avoids both, and the spec checks that the app asks for it.
+// bar avoids both, and the spec checks that the app asks for it. With the opaque status bar, iOS 27
+// takes its color from the background color of a fixed element at the top edge of the page that is
+// at least a few points high (4px were too few, 6px enough); without one it lays a blur of the page
+// under the status bar. So the spec checks that the strip of the shell is such an element in the
+// installed app: at least edgeMinimum high and the theme color as its opaque background color, not
+// a background image (the strip of the second fix was 0px high and painted the color as an image;
+// only the screenshots of scripts/ios-simulators.ps1 showed the blur).
 //
 // Playwright cannot start WebKit as an installed app with the safe areas of a device, so the spec
 // emulates both in the stylesheets the page loads: env(safe-area-inset-*) becomes the insets of the
@@ -102,6 +111,9 @@ const screens: Record<string, readonly Screen[]> = {
     ],
 }
 
+/** The lowest strip at the top edge of the page from which iOS takes the color of its status bar. */
+const edgeMinimum = 6
+
 function screensOf(testInfo: TestInfo): readonly Screen[] {
     return screens[testInfo.project.name] ?? []
 }
@@ -170,13 +182,13 @@ interface Box {
     readonly left: number
 }
 
-/** What covers the safe area at the top: the strip of the shell, opaque and without effects. */
+/** What covers the area of the shell at the top: the strip of the shell, opaque, without effects. */
 interface TopArea {
-    /** The points of the safe area at the top whose topmost element is not the strip. */
+    /** The points of the area at the top whose topmost element is not the strip. */
     readonly coveredBy: readonly string[]
     /** Effects of the strip or of its ancestors that would let something show through it. */
     readonly seeThrough: readonly string[]
-    /** The areas of the app (and its open overlays) that reach into the safe area at the top. */
+    /** The areas of the app (and its open overlays) that reach into the area at the top. */
     readonly areasAbove: readonly string[]
 }
 
@@ -192,10 +204,13 @@ interface Layout {
     readonly app: Box
     readonly header: Box
     readonly backdrop: Box & {
-        readonly color: string
+        /** The background color, as red, green, blue and alpha from 0 to 255. */
+        readonly color: readonly number[]
+        readonly image: string
         readonly position: string
     }
-    readonly themeColor: string
+    /** The theme color without its transparency, as the background color of the strip shows it. */
+    readonly themeColor: readonly number[]
     readonly topArea: TopArea
     readonly bottomNav: (Box & { readonly paddingBottom: number }) | null
     /** The part at the bottom edge of the screen, in the middle. */
@@ -207,8 +222,12 @@ interface Layout {
     readonly areasTop: number
 }
 
-async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
-    return page.evaluate((insets) => {
+/**
+ * The layout of the open page. top is the height of the area of the shell at the top the page
+ * should have (Screen.insets.top in a browser tab, at least edgeMinimum in the installed app).
+ */
+async function layoutOf(page: Page, top: number): Promise<Layout> {
+    return page.evaluate((top) => {
         const box = (element: Element | null) => {
             if (!element) {
                 return null
@@ -228,7 +247,7 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
                 ? `${element.tagName.toLowerCase()}[${element.getAttribute('data-part') ?? ''}]`
                 : 'nothing'
         const app = document.querySelector("[data-part='app']")!
-        const backdrop = app.querySelector(":scope > [data-part='status-bar-backdrop']")!
+        const backdrop = document.querySelector("[data-part='status-bar-backdrop']")!
         const bottomNav = visible(app.querySelector(":scope > [data-part='bottom-nav']"))
         const items = bottomNav
             ? [...bottomNav.querySelectorAll("[data-part='bottom-nav-item']")]
@@ -251,13 +270,25 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
             ),
         ].filter((area) => visible(area) && getComputedStyle(area).position !== 'fixed')
 
-        // (a) Nothing but the opaque strip lies over the safe area at the top.
+        // Red, green, blue and alpha of a computed color, from 0 to 255 (rgb() or color(srgb)).
+        const channels = (color: string) => {
+            const srgb = /color\(srgb ([^)]*)\)/.exec(color)
+            const values = (srgb ?? /rgba?\(([^)]*)\)/.exec(color))?.[1]
+                ?.split(/[\s,/]+/)
+                .filter(Boolean)
+                .map(parseFloat) ?? [0, 0, 0, 0]
+            const [red = 0, green = 0, blue = 0, alpha = 1] = values
+            const scale = srgb ? 255 : 1
+            return [red * scale, green * scale, blue * scale, alpha * 255].map(Math.round)
+        }
+
+        // (a) Nothing but the opaque strip lies over the area at the top.
         const coveredBy: string[] = []
         const seeThrough: string[] = []
         const areasAbove: string[] = []
-        if (insets.top > 0) {
+        if (top > 0) {
             const xs = [0.5, window.innerWidth / 4, window.innerWidth / 2, window.innerWidth - 0.5]
-            const ys = [0.5, insets.top / 2, insets.top - 0.5]
+            const ys = [0.5, top / 2, top - 0.5]
             for (const x of xs) {
                 for (const y of ys) {
                     const topmost = document.elementFromPoint(x, y)
@@ -267,12 +298,7 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
                 }
             }
             const strip = getComputedStyle(backdrop)
-            const alpha = (color: string) => {
-                const match = /rgba?\(([^)]*)\)/.exec(color)
-                const parts = match?.[1]?.split(/[\s,/]+/).filter(Boolean) ?? []
-                return parts.length === 4 ? parseFloat(parts[3]!) : 1
-            }
-            if (alpha(strip.backgroundColor) !== 1) {
+            if (channels(strip.backgroundColor)[3] !== 255) {
                 seeThrough.push(`background ${strip.backgroundColor}`)
             }
             for (const [name, value] of [
@@ -297,15 +323,15 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
             if (strip.visibility !== 'visible') {
                 seeThrough.push(`visibility ${strip.visibility}`)
             }
-            // Glass and backgrounds of the theme start below the safe area at the top: every area
+            // Glass and backgrounds of the theme start below the area at the top: every area
             // of the app, also the drawer and the full-screen player while they are open.
             for (const area of app.querySelectorAll(':scope > *')) {
                 if (area === backdrop || !shown(area)) {
                     continue
                 }
-                const top = area.getBoundingClientRect().top
-                if (top < insets.top - 0.5) {
-                    areasAbove.push(`${describe(area)} at ${top}`)
+                const areaTop = area.getBoundingClientRect().top
+                if (areaTop < top - 0.5) {
+                    areasAbove.push(`${describe(area)} at ${areaTop}`)
                 }
             }
         }
@@ -315,7 +341,7 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
             .getPropertyValue('--wmp-theme-color')
             .trim()
         document.body.append(probe)
-        const themeColor = getComputedStyle(probe).color
+        const themeColor = [...channels(getComputedStyle(probe).color).slice(0, 3), 255]
         probe.remove()
         const atBottomEdge = document.elementFromPoint(
             window.innerWidth / 2,
@@ -333,10 +359,10 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
             header: box(app.querySelector(":scope > [data-part='header']"))!,
             backdrop: {
                 ...box(backdrop)!,
-                // The theme color lies as a layer over the opaque background color.
-                color:
-                    /rgba?\([^)]*\)/.exec(getComputedStyle(backdrop).backgroundImage)?.[0] ??
-                    getComputedStyle(backdrop).backgroundColor,
+                // iOS takes the color of its status bar from the background color, never from an
+                // image.
+                color: channels(getComputedStyle(backdrop).backgroundColor),
+                image: getComputedStyle(backdrop).backgroundImage,
                 position: getComputedStyle(backdrop).position,
             },
             themeColor,
@@ -364,7 +390,7 @@ async function layoutOf(page: Page, insets: Insets): Promise<Layout> {
             transport: box(visible(app.querySelector(":scope > [data-part='transport']"))),
             areasTop: Math.min(...areas.map((area) => area.getBoundingClientRect().top)),
         }
-    }, insets)
+    }, top)
 }
 
 async function openSongs(page: Page): Promise<void> {
@@ -373,7 +399,7 @@ async function openSongs(page: Page): Promise<void> {
     await expect(page.locator("[data-part='view']").first()).toBeVisible()
 }
 
-/** (a) Only the opaque strip of the shell shows in the safe area at the top. */
+/** (a) Only the opaque strip of the shell shows in the area at the top. */
 function expectCalmTopArea(layout: Layout, context: string): void {
     expect(layout.topArea, context).toEqual({
         coveredBy: [],
@@ -382,29 +408,48 @@ function expectCalmTopArea(layout: Layout, context: string): void {
     })
 }
 
+/**
+ * Height of the area of the shell at the top: the safe area at the top, in the installed app at
+ * least 0.75rem (the root font size of every theme is 16px), so iOS takes the color of its status
+ * bar from the strip.
+ */
+function shellTop(screen: Screen, standalone: boolean): number {
+    return standalone ? Math.max(screen.insets.top, 12) : screen.insets.top
+}
+
 /** The app fills the screen and keeps its content out of the safe areas. */
-function expectFilledScreen(layout: Layout, screen: Screen, context: string): void {
+function expectFilledScreen(
+    layout: Layout,
+    screen: Screen,
+    standalone: boolean,
+    context: string,
+): void {
     const { insets } = screen
+    const top = shellTop(screen, standalone)
     expect(layout.app, context).toEqual({
         top: 0,
         right: layout.width,
         bottom: layout.height,
         left: 0,
     })
-    expect(layout.areasTop, context).toBeGreaterThanOrEqual(insets.top)
+    expect(layout.areasTop, context).toBeGreaterThanOrEqual(top)
     expect(layout.backdrop, context).toEqual({
         top: 0,
         right: layout.width,
-        bottom: insets.top,
+        bottom: top,
         left: 0,
         color: layout.themeColor,
+        image: 'none',
         position: 'fixed',
     })
+    if (standalone) {
+        expect(layout.backdrop.bottom, context).toBeGreaterThanOrEqual(edgeMinimum)
+    }
     expectCalmTopArea(layout, context)
 
     if (screen.mobile) {
         // (b) The tab bar reaches the bottom edge; only its entries keep above the home indicator.
-        expect(layout.header.top, context).toBe(insets.top)
+        expect(layout.header.top, context).toBe(top)
         expect(layout.bottomNav, context).not.toBeNull()
         expect(layout.bottomNav!.bottom, context).toBe(layout.height)
         expect(layout.atBottomEdge, context).toBe('bottom-nav')
@@ -502,6 +547,79 @@ async function screenshot(
     await testInfo.attach(name, { path, contentType: 'image/png' })
 }
 
+interface Strip {
+    readonly count: number
+    readonly top: number
+    readonly height: number
+    readonly width: number
+    readonly position: string
+    readonly image: string
+    readonly topmost: boolean
+    readonly color: readonly number[]
+    readonly themeColor: readonly number[]
+    /** The strip is the element the page kept before (window.statusBarStrip). */
+    readonly same: boolean
+}
+
+/** The strip under the status bar of the open page, or null without one. */
+async function stripOf(page: Page): Promise<Strip | null> {
+    return page.evaluate(() => {
+        const strips = document.querySelectorAll("[data-part='status-bar-backdrop']")
+        const backdrop = strips[0]
+        if (!backdrop) {
+            return null
+        }
+        // Red, green, blue and alpha of a computed color, from 0 to 255.
+        const channels = (color: string) => {
+            const srgb = /color\(srgb ([^)]*)\)/.exec(color)
+            const values = (srgb ?? /rgba?\(([^)]*)\)/.exec(color))?.[1]
+                ?.split(/[\s,/]+/)
+                .filter(Boolean)
+                .map(parseFloat) ?? [0, 0, 0, 0]
+            const [red = 0, green = 0, blue = 0, alpha = 1] = values
+            const scale = srgb ? 255 : 1
+            return [red * scale, green * scale, blue * scale, alpha * 255].map(Math.round)
+        }
+        const rect = backdrop.getBoundingClientRect()
+        const style = getComputedStyle(backdrop)
+        const probe = document.createElement('span')
+        probe.style.color = getComputedStyle(document.documentElement)
+            .getPropertyValue('--wmp-theme-color')
+            .trim()
+        document.body.append(probe)
+        const themeColor = channels(getComputedStyle(probe).color)
+        probe.remove()
+        return {
+            count: strips.length,
+            top: rect.top,
+            height: rect.height,
+            width: rect.width,
+            position: style.position,
+            image: style.backgroundImage,
+            topmost: document.elementFromPoint(window.innerWidth / 2, 1) === backdrop,
+            color: channels(style.backgroundColor),
+            themeColor,
+            same:
+                (window as unknown as { statusBarStrip?: Element | null }).statusBarStrip ===
+                backdrop,
+        }
+    })
+}
+
+/** One strip at the top edge, high enough for iOS, with the theme color as opaque background color. */
+function expectOpaqueStrip(strip: Strip | null, screen: Screen, context: string): void {
+    expect(strip, context).not.toBeNull()
+    expect(strip!.count, context).toBe(1)
+    expect(strip!.top, context).toBe(0)
+    expect(strip!.height, context).toBeGreaterThanOrEqual(edgeMinimum)
+    expect(strip!.width, context).toBe(screen.viewport.width)
+    expect(strip!.position, context).toBe('fixed')
+    expect(strip!.image, context).toBe('none')
+    expect(strip!.topmost, context).toBe(true)
+    // iOS takes the color of its status bar from the background color.
+    expect(strip!.color, context).toEqual([...strip!.themeColor.slice(0, 3), 255])
+}
+
 test.describe('installed app on the home screen', () => {
     test.use({ serviceWorkers: 'block' })
 
@@ -561,13 +679,13 @@ test.describe('installed app on the home screen', () => {
                 // apply the theme of the profile again after the test showed its own (showTheme).
                 await expect(async () => {
                     await showTheme(page, target)
-                    const layout = await layoutOf(page, screen.insets)
+                    const layout = await layoutOf(page, shellTop(screen, true))
                     expect(layout.theme, context).toEqual({
                         theme: target.theme,
                         variant: target.variant,
                         stylesheet: `/themes/${target.theme}/theme.css`,
                     })
-                    expectFilledScreen(layout, screen, context)
+                    expectFilledScreen(layout, screen, true, context)
                 }).toPass({ timeout: 30_000 })
                 await screenshot(page, testInfo, screen, target)
 
@@ -575,7 +693,10 @@ test.describe('installed app on the home screen', () => {
                     await withOverlaysOpen(page, async () => {
                         const overlays = `${context}, drawer and full-screen player open`
                         await expect(async () => {
-                            expectCalmTopArea(await layoutOf(page, screen.insets), overlays)
+                            expectCalmTopArea(
+                                await layoutOf(page, shellTop(screen, true)),
+                                overlays,
+                            )
                             for (const selector of [
                                 "[data-part='app'] > [data-part='sidebar']",
                                 "[data-part='app'] > [data-part='sidebar-backdrop']",
@@ -584,14 +705,17 @@ test.describe('installed app on the home screen', () => {
                                 const overlay = await overlayBox(page, selector)
                                 expect(overlay, `${overlays}: ${selector}`).not.toBeNull()
                                 expect(overlay!.top, `${overlays}: ${selector}`).toBe(
-                                    screen.insets.top,
+                                    shellTop(screen, true),
                                 )
                                 expect(overlay!.bottom, `${overlays}: ${selector}`).toBe(
                                     screen.viewport.height,
                                 )
                             }
                         }).toPass({ timeout: 30_000 })
-                        const player = { ...screen, name: `${screen.name} player` }
+                        const player = {
+                            ...screen,
+                            name: `${screen.name} player`,
+                        }
                         await screenshot(page, testInfo, player, target)
                     })
                 }
@@ -613,7 +737,12 @@ test.describe('installed app on the home screen', () => {
             await openSongs(page)
 
             await expect(async () => {
-                expectFilledScreen(await layoutOf(page, screen.insets), screen, screen.name)
+                expectFilledScreen(
+                    await layoutOf(page, shellTop(screen, true)),
+                    screen,
+                    true,
+                    screen.name,
+                )
             }).toPass()
         }
     })
@@ -629,7 +758,7 @@ test.describe('installed app on the home screen', () => {
         await openSongs(page)
 
         await expect(async () => {
-            expectFilledScreen(await layoutOf(page, tab.insets), tab, 'browser tab')
+            expectFilledScreen(await layoutOf(page, 0), tab, false, 'browser tab')
         }).toPass()
         expect(
             await page.evaluate(() =>
@@ -639,4 +768,146 @@ test.describe('installed app on the home screen', () => {
             ),
         ).toBe('100dvh')
     })
+
+    // Selecting another profile ends the session of the device, which the other tests share
+    // (storageState): this test starts on a device of its own.
+    test.describe('on a device of its own', () => {
+        test.use({ storageState: emptyStorageState })
+
+        test('keeps one strip in the theme color from the profile selection into the app', async ({
+            page,
+            request,
+        }, testInfo) => {
+            const screen = screensOf(testInfo).find((item) => item.name === 'upright opaque')!
+            const user = await createUser(request, `Status Bar ${uniqueSuffix()}`)
+            try {
+                const token = (
+                    await (
+                        await request.post('/api/v1/sessions', { data: { profileId: user.id } })
+                    ).json()
+                ).token as string
+                const settings = await request.patch('/api/v1/me/settings', {
+                    data: { theme: { id: 'daylight', appearance: 'Light' } },
+                    headers: { Authorization: `Bearer ${token}` },
+                })
+                expect(settings.ok(), await settings.text()).toBe(true)
+
+                await page.setViewportSize(screen.viewport)
+                await emulate(page, { insets: screen.insets, standalone: true })
+                await page.goto('/profiles')
+                await expect(page.locator("main[data-part='profile-select']")).toBeVisible()
+                await expect(async () => {
+                    expectOpaqueStrip(await stripOf(page), screen, 'profile selection')
+                }).toPass()
+
+                // iOS on the iPad kept the blur under the status bar when the strip of the profile
+                // selection was replaced by another one in the app: the page keeps one strip.
+                await page.evaluate(() => {
+                    const strip = document.querySelector("[data-part='status-bar-backdrop']")
+                    ;(window as unknown as { statusBarStrip?: Element | null }).statusBarStrip =
+                        strip
+                })
+                await profileTile(page, user.name).click()
+                await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
+                await expect(page.locator(':root')).toHaveAttribute('data-theme', 'daylight')
+                await expect(async () => {
+                    const strip = await stripOf(page)
+                    expectOpaqueStrip(strip, screen, 'app')
+                    expect(strip!.same).toBe(true)
+                }).toPass()
+            } finally {
+                await deleteUser(request, user.id)
+            }
+        })
+    })
+
+    // On the outer screen of the folded iPhone Duo the status bar is a column right of the page:
+    // iOS narrows the page from 466 to 382 points, reports no safe area for it and paints the column
+    // in the background color of a strip along the right edge, else in the color of whatever lies
+    // there (white beside the dark header of Midnight).
+    test('paints a status bar beside the page in the theme color', async ({ page }) => {
+        const outer = { width: 382, height: 678 }
+        await page.setViewportSize(outer)
+        await emulate(page, { insets: { top: 0, right: 0, bottom: 0, left: 0 }, standalone: true })
+        await page.addInitScript(() => {
+            Object.defineProperty(screen, 'width', { get: () => 466 })
+            Object.defineProperty(screen, 'height', { get: () => 678 })
+            const matchMedia = window.matchMedia.bind(window)
+            window.matchMedia = (query: string) =>
+                /display-mode:\s*standalone/.test(query)
+                    ? ({
+                          ...matchMedia('(min-width: 0px)'),
+                          matches: true,
+                          media: query,
+                      } as MediaQueryList)
+                    : matchMedia(query)
+        })
+        await openSongs(page)
+        await expect(page.locator(':root')).toHaveAttribute('data-status-bar-side', 'right')
+
+        await expect(async () => {
+            const side = await page.evaluate(() => {
+                const strip = document.querySelector<HTMLElement>("[data-part='status-bar-side']")!
+                const rect = strip.getBoundingClientRect()
+                const probe = document.createElement('span')
+                probe.style.color = getComputedStyle(document.documentElement)
+                    .getPropertyValue('--wmp-theme-color')
+                    .trim()
+                document.body.append(probe)
+                const themeColor = getComputedStyle(probe).color
+                probe.remove()
+                const profile = document
+                    .querySelector("[data-part='header'] > [data-part='btn-profile']")!
+                    .getBoundingClientRect()
+                return {
+                    left: rect.left,
+                    right: rect.right,
+                    top: rect.top,
+                    bottom: rect.bottom,
+                    color: getComputedStyle(strip).backgroundColor,
+                    image: getComputedStyle(strip).backgroundImage,
+                    themeColor,
+                    topmost: [10, 300, 670].every(
+                        (y) => document.elementFromPoint(window.innerWidth - 2, y) === strip,
+                    ),
+                    profileRight: profile.right,
+                }
+            })
+            expect(side.right).toBe(outer.width)
+            expect(side.right - side.left).toBeGreaterThanOrEqual(6)
+            expect(side.top).toBe(0)
+            expect(side.bottom).toBe(outer.height)
+            expect(side.image).toBe('none')
+            expect(side.topmost).toBe(true)
+            expect(parseColor(side.color)).toEqual([
+                ...parseColor(side.themeColor).slice(0, 3),
+                255,
+            ])
+            // The areas reach under the strip, their content stays beside it.
+            expect(side.profileRight).toBeLessThanOrEqual(side.left)
+        }).toPass()
+    })
+
+    test('has no strip at the side while the status bar is above the page', async ({
+        page,
+    }, testInfo) => {
+        const screen = screensOf(testInfo).find((item) => item.name === 'upright opaque')!
+        await page.setViewportSize(screen.viewport)
+        await emulate(page, { insets: screen.insets, standalone: true })
+        await openSongs(page)
+        await expect(page.locator(':root')).not.toHaveAttribute('data-status-bar-side', /.*/)
+        await expect(page.locator("[data-part='status-bar-side']")).toBeHidden()
+    })
 })
+
+/** Red, green, blue and alpha (0 to 255) of a computed color, rgb() or color(srgb). */
+function parseColor(color: string): number[] {
+    const srgb = /color\(srgb ([^)]*)\)/.exec(color)
+    const values = (srgb ?? /rgba?\(([^)]*)\)/.exec(color))?.[1]
+        ?.split(/[\s,/]+/)
+        .filter(Boolean)
+        .map(parseFloat) ?? [0, 0, 0, 0]
+    const [red = 0, green = 0, blue = 0, alpha = 1] = values
+    const scale = srgb ? 255 : 1
+    return [red * scale, green * scale, blue * scale, alpha * 255].map(Math.round)
+}

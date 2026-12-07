@@ -1,5 +1,5 @@
 /*
- * Theme "Backstage" for WaveMP, theme API version 15 (see THEMING.md).
+ * Theme "Backstage" for WaveMP, theme API version 16 (see THEMING.md).
  *
  * A dark streaming room: the app is a near-black frame, and the library and the page lie in it as
  * two dark gray panels with rounded corners. One bright green carries every action and state: the
@@ -2118,7 +2118,7 @@ a[data-part='breadcrumb-link']:hover {
         grid-template-columns: var(--wmp-sidebar-width) minmax(0, 1fr);
         grid-template-rows: auto auto minmax(0, 1fr) auto;
         column-gap: 0.5rem;
-        padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+        padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, var(--wmp-safe-area-right));
     }
 
     /* With the docked play queue, the pane takes a third column beside the page. */
@@ -2169,7 +2169,7 @@ a[data-part='breadcrumb-link']:hover {
         grid-template-areas: 'logo nav-history tabs . server-status btn-profile';
         grid-template-columns: calc(var(--wmp-sidebar-width) - 1rem) auto minmax(0, 1fr) auto auto auto;
         gap: 0.5rem;
-        padding-inline: 1rem max(1rem, env(safe-area-inset-right));
+        padding-inline: 1rem max(1rem, var(--wmp-safe-area-right));
     }
 
     [data-part='header'] > [data-part='logo'] {

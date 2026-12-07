@@ -7,13 +7,15 @@ import { createWaveMpI18n } from '@/i18n'
 import { createRoutes, devRoutes } from '@/router/routes'
 import { devPartPrefix, parts } from '@/themes/parts'
 
-// Parts that only the app shell renders around the page content. The overview shows them in the
-// previews of the real app (iframes), not as single components; resume-notice-space only while the
-// player shows the notice "Continue listening from"; status-bar-backdrop has no height without a
-// safe area at the top.
+// Parts that only the app shell or the root of the page render around the content. The overview
+// shows them in the previews of the real app (iframes), not as single components;
+// resume-notice-space only while the player shows the notice "Continue listening from";
+// status-bar-backdrop has no height without a safe area at the top outside the installed app,
+// status-bar-side is shown only while the status bar of the installed app is beside the page.
 const shownInPreviewsOnly = [
     'app',
     'status-bar-backdrop',
+    'status-bar-side',
     'content',
     'content-title',
     'resume-notice-space',

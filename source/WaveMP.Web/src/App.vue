@@ -34,6 +34,15 @@ onMounted(() => {
 </script>
 
 <template>
+    <!--
+        The strip under the status bar belongs to the page, not to a view: one element from the start
+        on, kept over every change between the profile selection and the app. iOS takes the color of the
+        opaque status bar of the installed app from it and on the iPad did not take it from a strip that
+        a view added later (layout.css). The strip at the right edge is shown only while the status bar
+        is beside the page (themes/statusBar.ts).
+    -->
+    <div data-part="status-bar-backdrop" aria-hidden="true"></div>
+    <div data-part="status-bar-side" aria-hidden="true"></div>
     <RouterView v-if="route.meta.bare" />
     <AppShell v-else>
         <AppPage />

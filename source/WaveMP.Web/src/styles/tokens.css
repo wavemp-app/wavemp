@@ -502,6 +502,39 @@
         }
     }
 
+    /*
+     * Height of the area at the top that belongs to the shell (set by the base only, THEMING.md):
+     * the strip status-bar-backdrop fills it with the theme color, the areas of the app start below
+     * it. In a browser tab it is the safe area at the top. The installed app on iOS has an opaque
+     * status bar and no safe area at the top; there iOS takes the color of the status bar from a
+     * fixed element at the top edge of the page that is at least a few points high, and without one
+     * it lays a blur of the page under the status bar that the page cannot switch off. So in the
+     * installed app the area is at least 0.75rem high (iOS 27: a strip of 4px was too low, 6px high
+     * enough), or as high as the safe area at the top if that is higher.
+     */
+    :root {
+        --wmp-safe-area-top: env(safe-area-inset-top, 0px);
+    }
+
+    @media (display-mode: standalone) {
+        :root {
+            --wmp-safe-area-top: max(env(safe-area-inset-top, 0px), 0.75rem);
+        }
+    }
+
+    /*
+     * Width of the area at the right edge that belongs to the shell: the safe area at the right, and
+     * while the status bar is beside the page (themes/statusBar.ts) at least the width of the strip
+     * status-bar-side, which iOS takes the color of that status bar from.
+     */
+    :root {
+        --wmp-safe-area-right: env(safe-area-inset-right, 0px);
+    }
+
+    :root[data-status-bar-side='right'] {
+        --wmp-safe-area-right: max(env(safe-area-inset-right, 0px), 0.75rem);
+    }
+
     /* The dark variant of a theme shows the dark variant of the logo. */
     :root[data-theme-variant='dark'] {
         --wmp-image-logo: url('/logo/wavemp-logo-dark.svg') center / contain no-repeat;

@@ -8,10 +8,11 @@
     /*
      * The app fills the screen up to its edges (viewport-fit=cover) and is exactly as high as the
      * screen (--wmp-app-height, see tokens.css; a layered !important, so no theme makes it higher or
-     * lower than the visible area). Its padding keeps the areas out of the safe areas at the top
-     * (status bar, notch) and at the sides. At the bottom, the bottom navigation (mobile) and the
-     * transport bar (desktop) reach under the home indicator themselves. Below 64rem, the areas
-     * reach into the safe areas at the sides themselves (mobile.css).
+     * lower than the visible area). Its padding keeps the areas out of the area of the shell at the
+     * top (--wmp-safe-area-top: the status bar, the notch) and out of the safe areas at the sides.
+     * At the bottom, the bottom navigation (mobile) and the transport bar (desktop) reach under the
+     * home indicator themselves. Below 64rem, the areas reach into the safe areas at the sides
+     * themselves (mobile.css).
      */
     [data-part='app'] {
         display: grid;
@@ -20,37 +21,84 @@
         max-block-size: none !important;
         overflow: hidden;
         position: relative;
-        padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+        padding: var(--wmp-safe-area-top) var(--wmp-safe-area-right) 0 env(safe-area-inset-left);
         background: var(--wmp-theme-color);
     }
 
     /*
-     * The safe area at the top belongs to the shell, not to the theme: a fixed, opaque strip in the
-     * theme color, as high as the safe area at the top (0 without one, e.g. on the desktop and in
-     * the installed app with its opaque status bar). It lies above every area of the app, also
-     * above the drawer and the full-screen player, which start below it, so neither glass nor a
-     * translucent background of a theme ever shows under the status bar. All of its properties are
-     * a layered !important, which wins over every theme rule: a theme cannot hide, move, blur or
-     * tint it. A theme color with transparency is laid over an opaque color, the strip never lets
-     * anything through. Safari also takes the color of its bars from a fixed element at the top.
+     * The area at the top belongs to the shell, not to the theme: a fixed, opaque strip in the theme
+     * color, as high as --wmp-safe-area-top (tokens.css: the safe area at the top, in the installed
+     * app at least 0.75rem). It lies above every area of the app, also above the drawer and the
+     * full-screen player, which start below it, so neither glass nor a translucent background of a
+     * theme ever shows under the status bar. All of its properties are a layered !important, which
+     * wins over every theme rule: a theme cannot hide, move, blur or tint it. Its color is the theme
+     * color made opaque, given as its background color: Safari and the installed app on iOS take the
+     * color of the bars and of the opaque status bar from the background color of a fixed element at
+     * the top edge, and lay a blur under the status bar when there is none or it is too low. It is
+     * one element of the page (App.vue), before the profile selection and the app, kept while the
+     * page switches between them: the iPad kept the blur when the strip of the profile selection was
+     * replaced by the one of the app.
      */
-    [data-part='app'] > [data-part='status-bar-backdrop'] {
+    [data-part='status-bar-backdrop'] {
         all: unset !important;
         position: fixed !important;
         inset: 0 0 auto !important;
         z-index: 60 !important;
         display: block !important;
         box-sizing: border-box !important;
-        block-size: env(safe-area-inset-top, 0px) !important;
-        background-color: Canvas !important;
-        background-image: linear-gradient(var(--wmp-theme-color, Canvas) 0 0) !important;
+        block-size: var(--wmp-safe-area-top) !important;
+        background-color: var(--wmp-theme-color, Canvas) !important;
+        background-image: none !important;
         opacity: 1 !important;
         visibility: visible !important;
         pointer-events: auto !important;
     }
 
-    [data-part='app'] > [data-part='status-bar-backdrop']::before,
-    [data-part='app'] > [data-part='status-bar-backdrop']::after {
+    /* Without transparency (relative color syntax; older browsers keep the plain theme color). */
+    @supports (color: rgb(from red r g b / 1)) {
+        [data-part='status-bar-backdrop'] {
+            background-color: rgb(from var(--wmp-theme-color, Canvas) r g b / 1) !important;
+        }
+    }
+
+    [data-part='status-bar-backdrop']::before,
+    [data-part='status-bar-backdrop']::after {
+        content: none !important;
+    }
+
+    /*
+     * The status bar beside the page (outer screen of a foldable iPhone, themes/statusBar.ts): iOS
+     * paints it in the background color of a fixed element along the whole right edge of the page,
+     * at least 6 pixels wide. The strip is in the page from the start, like the one at the top, and
+     * shown only while <html> names the side; theme rules cannot change it either.
+     */
+    [data-part='status-bar-side'] {
+        all: unset !important;
+        position: fixed !important;
+        inset: 0 0 0 auto !important;
+        z-index: 60 !important;
+        display: none !important;
+        box-sizing: border-box !important;
+        inline-size: 0.75rem !important;
+        background-color: var(--wmp-theme-color, Canvas) !important;
+        background-image: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+
+    :root[data-status-bar-side='right'] [data-part='status-bar-side'] {
+        display: block !important;
+    }
+
+    @supports (color: rgb(from red r g b / 1)) {
+        [data-part='status-bar-side'] {
+            background-color: rgb(from var(--wmp-theme-color, Canvas) r g b / 1) !important;
+        }
+    }
+
+    [data-part='status-bar-side']::before,
+    [data-part='status-bar-side']::after {
         content: none !important;
     }
 

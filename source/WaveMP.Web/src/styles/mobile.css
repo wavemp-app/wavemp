@@ -27,13 +27,14 @@
             block-size: var(--wmp-app-height) !important;
             overflow: hidden !important;
             /*
-             * The safe areas belong to the shell: the app keeps its areas below the safe area at
-             * the top (the strip status-bar-backdrop covers it) and reaches the bottom edge, where
-             * the bottom navigation pads the safe area at the bottom, once. The bars and the content
-             * reach into the safe areas at the sides (a phone in landscape) with their backgrounds;
-             * only their content keeps out of them (padding below).
+             * The safe areas belong to the shell: the app keeps its areas below the area of the
+             * shell at the top (--wmp-safe-area-top, which the strip status-bar-backdrop covers) and
+             * reaches the bottom edge, where the bottom navigation pads the safe area at the bottom,
+             * once. The bars and the content reach into the safe areas at the sides (a phone in
+             * landscape) with their backgrounds; only their content keeps out of them (padding
+             * below).
              */
-            padding: env(safe-area-inset-top, 0px) 0 0 !important;
+            padding: var(--wmp-safe-area-top) 0 0 !important;
             margin: 0 !important;
             border-width: 0 !important;
         }
@@ -63,7 +64,7 @@
             align-items: center;
             gap: var(--wmp-space-s);
             min-block-size: var(--wmp-header-height);
-            padding: 0 max(var(--wmp-space-m), env(safe-area-inset-right, 0px)) 0
+            padding: 0 max(var(--wmp-space-m), var(--wmp-safe-area-right)) 0
                 max(var(--wmp-space-xs), env(safe-area-inset-left, 0px));
         }
 
@@ -121,7 +122,7 @@
             grid-template-areas: 'search' !important;
             grid-template-columns: minmax(0, 1fr) !important;
             grid-template-rows: auto !important;
-            padding: var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-right, 0px))
+            padding: var(--wmp-space-xs) max(var(--wmp-space-s), var(--wmp-safe-area-right))
                 var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-left, 0px));
         }
 
@@ -142,7 +143,7 @@
             display: block !important;
             min-block-size: 0 !important;
             overflow: auto !important;
-            padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+            padding-inline: env(safe-area-inset-left, 0px) var(--wmp-safe-area-right);
         }
 
         /*
@@ -165,15 +166,15 @@
         /* --- Sidebar as drawer ----------------------------------------------------------- */
 
         /*
-         * The drawer and its backdrop start below the safe area at the top: the strip
+         * The drawer and its backdrop start below the area of the shell at the top: the strip
          * status-bar-backdrop keeps the status bar in the theme color above them, as iOS keeps its
          * opaque status bar, and no glass of the drawer lies under the status bar.
          */
         [data-part='app'] > [data-part='sidebar'] {
             position: fixed !important;
-            inset: env(safe-area-inset-top, 0px) auto auto 0 !important;
+            inset: var(--wmp-safe-area-top) auto auto 0 !important;
             z-index: 30 !important;
-            block-size: calc(var(--wmp-app-height) - env(safe-area-inset-top, 0px)) !important;
+            block-size: calc(var(--wmp-app-height) - var(--wmp-safe-area-top)) !important;
             display: block !important;
             inline-size: min(20rem, 85vw) !important;
             max-block-size: none !important;
@@ -207,9 +208,9 @@
 
         [data-part='app'] > [data-part='sidebar-backdrop'] {
             position: fixed !important;
-            inset: env(safe-area-inset-top, 0px) 0 auto !important;
+            inset: var(--wmp-safe-area-top) 0 auto !important;
             z-index: 29 !important;
-            block-size: calc(var(--wmp-app-height) - env(safe-area-inset-top, 0px)) !important;
+            block-size: calc(var(--wmp-app-height) - var(--wmp-safe-area-top)) !important;
             display: block !important;
         }
 
@@ -266,7 +267,7 @@
             align-items: center;
             column-gap: var(--wmp-space-s);
             min-block-size: var(--wmp-mini-player-height);
-            padding: var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-right, 0px))
+            padding: var(--wmp-space-xs) max(var(--wmp-space-s), var(--wmp-safe-area-right))
                 var(--wmp-space-xs) max(var(--wmp-space-s), env(safe-area-inset-left, 0px));
         }
 
@@ -309,7 +310,7 @@
             position: absolute !important;
             inset-block: auto 100% !important;
             inset-inline: max(var(--wmp-space-s), env(safe-area-inset-left, 0px))
-                max(var(--wmp-space-s), env(safe-area-inset-right, 0px)) !important;
+                max(var(--wmp-space-s), var(--wmp-safe-area-right)) !important;
             display: flex !important;
             max-inline-size: none !important;
         }
@@ -332,14 +333,14 @@
         /* --- Transport as full-screen player --------------------------------------------- */
 
         /*
-         * The full-screen player starts below the safe area at the top, like the drawer: the strip
-         * status-bar-backdrop keeps the status bar in the theme color above it.
+         * The full-screen player starts below the area of the shell at the top, like the drawer:
+         * the strip status-bar-backdrop keeps the status bar in the theme color above it.
          */
         [data-part='app'] > [data-part='transport'][data-state~='expanded'] {
             position: fixed !important;
-            inset: env(safe-area-inset-top, 0px) 0 auto !important;
+            inset: var(--wmp-safe-area-top) 0 auto !important;
             z-index: 40 !important;
-            block-size: calc(var(--wmp-app-height) - env(safe-area-inset-top, 0px)) !important;
+            block-size: calc(var(--wmp-app-height) - var(--wmp-safe-area-top)) !important;
             grid-template-areas:
                 'btn-collapse'
                 'now-playing-mini'
@@ -350,7 +351,7 @@
             grid-template-columns: minmax(0, 1fr) !important;
             grid-template-rows: auto minmax(0, 1fr) auto auto auto auto !important;
             row-gap: var(--wmp-space-l);
-            padding: var(--wmp-space-s) max(var(--wmp-space-l), env(safe-area-inset-right, 0px))
+            padding: var(--wmp-space-s) max(var(--wmp-space-l), var(--wmp-safe-area-right))
                 max(var(--wmp-space-xl), env(safe-area-inset-bottom))
                 max(var(--wmp-space-l), env(safe-area-inset-left, 0px));
             overflow: auto !important;
@@ -697,7 +698,7 @@
             max-block-size: none !important;
             margin: 0 !important;
             padding-block: 0 env(safe-area-inset-bottom, 0px) !important;
-            padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px) !important;
+            padding-inline: env(safe-area-inset-left, 0px) var(--wmp-safe-area-right) !important;
         }
 
         /*

@@ -1,5 +1,5 @@
 /*
- * Theme "Daylight" for WaveMP, theme API version 15 (see THEMING.md).
+ * Theme "Daylight" for WaveMP, theme API version 16 (see THEMING.md).
  *
  * A light glass media library, seen in daylight. On the desktop the window reads like a calm
  * library: the header is a frosted breadcrumb bar with two touching round glass buttons for back
@@ -194,7 +194,7 @@
 [data-part='app'] {
     background:
         linear-gradient(var(--wmp-theme-color), var(--wmp-theme-color)) top / 100%
-            env(safe-area-inset-top, 0px) no-repeat,
+            var(--wmp-safe-area-top) no-repeat,
         var(--daylight-mist);
 }
 

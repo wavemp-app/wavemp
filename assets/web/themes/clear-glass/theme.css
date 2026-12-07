@@ -1,5 +1,5 @@
 /*
- * Theme "Clear Glass" for WaveMP, theme API version 15 (see THEMING.md).
+ * Theme "Clear Glass" for WaveMP, theme API version 16 (see THEMING.md).
  *
  * Thick, clear glass floating over light. Behind the app lies a field of light with soft caustic
  * filaments around two pools of light, washed with the color of the current cover
@@ -3068,8 +3068,8 @@ a[data-part='breadcrumb-link']:hover {
         grid-template-rows: auto auto minmax(0, 1fr) auto;
         gap: 0.75rem;
         padding:
-            max(0.75rem, env(safe-area-inset-top))
-            max(0.75rem, env(safe-area-inset-right))
+            max(0.75rem, var(--wmp-safe-area-top))
+            max(0.75rem, var(--wmp-safe-area-right))
             0
             max(0.75rem, env(safe-area-inset-left));
     }

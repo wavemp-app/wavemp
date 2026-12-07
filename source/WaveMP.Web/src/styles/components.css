@@ -5278,7 +5278,7 @@
         block-size: 100%;
         max-block-size: 100%;
         margin: 0;
-        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        padding: var(--wmp-safe-area-top) env(safe-area-inset-right, 0px)
             env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
         border: 0;
         background: var(--wmp-dialog-background);
