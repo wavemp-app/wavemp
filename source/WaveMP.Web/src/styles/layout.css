@@ -6,17 +6,18 @@
  */
 @layer wavemp.layout {
     /*
-     * The app fills the screen up to its edges (viewport-fit=cover) and is as high as the screen
-     * (--wmp-app-height, see tokens.css). Its padding keeps the areas out of the safe areas at the
-     * top (status bar, notch) and at the sides; the padding shows the theme color, which continues
-     * the top of the header, so the status bar of Safari and of the installed app blends into the
-     * header. At the bottom, the bottom navigation (mobile) and the transport bar (desktop) reach
-     * under the home indicator themselves. Below 64rem, the areas reach into the safe areas at the
-     * sides themselves (mobile.css).
+     * The app fills the screen up to its edges (viewport-fit=cover) and is exactly as high as the
+     * screen (--wmp-app-height, see tokens.css; a layered !important, so no theme makes it higher or
+     * lower than the visible area). Its padding keeps the areas out of the safe areas at the top
+     * (status bar, notch) and at the sides. At the bottom, the bottom navigation (mobile) and the
+     * transport bar (desktop) reach under the home indicator themselves. Below 64rem, the areas
+     * reach into the safe areas at the sides themselves (mobile.css).
      */
     [data-part='app'] {
         display: grid;
-        block-size: var(--wmp-app-height);
+        block-size: var(--wmp-app-height) !important;
+        min-block-size: 0 !important;
+        max-block-size: none !important;
         overflow: hidden;
         position: relative;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
@@ -24,19 +25,45 @@
     }
 
     /*
-     * Behind the status bar: a fixed strip in the theme color, as high as the safe area at the top
-     * (0 without one, e.g. on the desktop). It lies over the padding of the app there. iOS looks
-     * for a fixed element at the top edge to take the color of its status bar from; without one,
-     * the installed app shows a blurred band behind the status bar. Overlays that cover the whole
-     * screen (drawer, full-screen player) lie above it.
+     * The safe area at the top belongs to the shell, not to the theme: a fixed, opaque strip in the
+     * theme color, as high as the safe area at the top (0 without one, e.g. on the desktop and in
+     * the installed app with its opaque status bar). It lies above every area of the app, also
+     * above the drawer and the full-screen player, which start below it, so neither glass nor a
+     * translucent background of a theme ever shows under the status bar. All of its properties are
+     * a layered !important, which wins over every theme rule: a theme cannot hide, move, blur or
+     * tint it. A theme color with transparency is laid over an opaque color, the strip never lets
+     * anything through. Safari also takes the color of its bars from a fixed element at the top.
      */
     [data-part='app'] > [data-part='status-bar-backdrop'] {
-        position: fixed;
-        inset: 0 0 auto;
-        z-index: 28;
-        display: block;
-        block-size: env(safe-area-inset-top, 0px);
-        background: var(--wmp-theme-color);
+        all: unset !important;
+        position: fixed !important;
+        inset: 0 0 auto !important;
+        z-index: 60 !important;
+        display: block !important;
+        box-sizing: border-box !important;
+        block-size: env(safe-area-inset-top, 0px) !important;
+        background-color: Canvas !important;
+        background-image: linear-gradient(var(--wmp-theme-color, Canvas) 0 0) !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
+
+    [data-part='app'] > [data-part='status-bar-backdrop']::before,
+    [data-part='app'] > [data-part='status-bar-backdrop']::after {
+        content: none !important;
+    }
+
+    /*
+     * Nothing a theme sets on the app may let the strip at the top show through: no transparency,
+     * no filter, no mask or clip that would also apply to it.
+     */
+    [data-part='app'] {
+        opacity: 1 !important;
+        filter: none !important;
+        mix-blend-mode: normal !important;
+        mask: none !important;
+        clip-path: none !important;
     }
 
     /*
