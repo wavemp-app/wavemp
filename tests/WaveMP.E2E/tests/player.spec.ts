@@ -89,19 +89,15 @@ test('plays an album, skips to the next song and records the play', async ({
     // More than half of the song played, so it is in the history of the profile.
     const headers = await adminHeaders(request)
     await expect
-        .poll(
-            async () => {
-                const response = await request.get('/api/v1/me/history?limit=50', { headers })
-                expect(response.status()).toBe(200)
-                const entries = (await response.json()).items as HistoryEntry[]
-                return entries.some(
-                    (entry) =>
-                        entry.track.title === 'Second Song' &&
-                        Date.parse(entry.playedAt) >= startedAt,
-                )
-            },
-            { timeout: 10_000 },
-        )
+        .poll(async () => {
+            const response = await request.get('/api/v1/me/history?limit=50', { headers })
+            expect(response.status()).toBe(200)
+            const entries = (await response.json()).items as HistoryEntry[]
+            return entries.some(
+                (entry) =>
+                    entry.track.title === 'Second Song' && Date.parse(entry.playedAt) >= startedAt,
+            )
+        })
         .toBe(true)
 })
 

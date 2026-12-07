@@ -94,7 +94,7 @@ function videoDrift(page: Page): Promise<number> {
 /** Waits until the audio has played on for one more second. */
 async function playsOn(page: Page): Promise<void> {
     const from = await audioPosition(page)
-    await expect.poll(() => audioPosition(page), { timeout: 10_000 }).toBeGreaterThan(from + 1)
+    await expect.poll(() => audioPosition(page)).toBeGreaterThan(from + 1)
 }
 
 /**
@@ -102,7 +102,7 @@ async function playsOn(page: Page): Promise<void> {
  * behind, so the distance may stay a few tenths of a second.
  */
 async function expectVideoInSync(page: Page): Promise<void> {
-    await expect.poll(() => videoDrift(page), { timeout: 10_000 }).toBeLessThan(0.75)
+    await expect.poll(() => videoDrift(page)).toBeLessThan(0.75)
 }
 
 /**

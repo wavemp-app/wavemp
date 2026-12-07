@@ -31,7 +31,10 @@ test.describe.configure({ mode: 'parallel' })
 
 for (const target of shippedThemeTargets()) {
     test(`theme ${target.theme} (${target.variant})`, async ({ browser, request }, testInfo) => {
-        test.setTimeout(300_000)
+        // Every view of the theme on the desktop and on a phone, each loaded, checked for contrast
+        // and photographed: next to two busy loops and the .NET data tests a theme took up to 324
+        // seconds (Clear Glass), more than the 300 seconds it had before.
+        test.setTimeout(600_000)
         const updating =
             testInfo.config.updateSnapshots === 'all' ||
             testInfo.config.updateSnapshots === 'changed'

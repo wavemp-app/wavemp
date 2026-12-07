@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { themeAssertionTimeout } from './tests/helpers/limits'
 
 /**
  * Screenshots and contrast check of themes for theme designers (screenshots/theme.screenshots.ts),
@@ -13,6 +14,8 @@ export default defineConfig({
     fullyParallel: true,
     reporter: 'list',
     timeout: 300_000,
+    // The time an assertion waits on a busy machine beside another theme (tests/helpers/limits.ts).
+    expect: { timeout: themeAssertionTimeout },
     use: {
         ...devices['Desktop Chrome'],
         baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',

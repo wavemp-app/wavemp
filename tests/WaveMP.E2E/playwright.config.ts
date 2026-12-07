@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { assertionTimeout, testTimeout, themeAssertionTimeout } from './tests/helpers/limits'
 import { adminStorageState } from './tests/helpers/storage'
 
 /** Specs that run on the iPhone and iPad projects only (tests/devices). */
@@ -125,6 +126,9 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+    // Time limits measured on a busy machine (tests/helpers/limits.ts).
+    timeout: testTimeout,
+    expect: { timeout: assertionTimeout },
     use: {
         baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
         trace: 'on-first-retry',
@@ -182,6 +186,9 @@ export default defineConfig({
             name: 'themes',
             testMatch: themeSpecs,
             snapshotPathTemplate: '{testDir}/themes/baselines/{arg}{ext}',
+            // Its tests lay out the long list of 6000 songs, which keeps the test beside them from
+            // its next state for longer (tests/helpers/limits.ts).
+            expect: { timeout: themeAssertionTimeout },
             use: { ...devices['Desktop Chrome'] },
             // On an instance of its own, only the scan of the media has to come first.
             dependencies: group === 'themes' ? ['setup'] : ['organize'],

@@ -368,7 +368,7 @@ test.describe("with a profile of its own", () => {
             .locator("[data-part='lyrics-line-button']")
             .click();
         await expect
-            .poll(() => audioPosition(page), { timeout: 10_000 })
+            .poll(() => audioPosition(page))
             .toBeGreaterThanOrEqual(13);
         await expect(lyricsLine(page, 3)).toHaveAttribute(
             "data-state",

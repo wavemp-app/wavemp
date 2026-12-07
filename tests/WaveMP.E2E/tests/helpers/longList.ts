@@ -6,8 +6,8 @@ import { expect } from './test'
 // its columns, and the 900 tiles of the group overview. Without load this takes the browser up to
 // a second per step; next to busy loops on every core a single step (the first page of the list,
 // the overview, a click that waits until the rows stand still) took up to 10.5 seconds and the
-// whole test up to 61 seconds, while the default limits are 5 seconds per assertion and 30 seconds
-// per test.
+// whole test up to 61 seconds, while an assertion waits 15 seconds and a test may run 60 seconds
+// by default (helpers/limits.ts).
 
 /** The time limit of a test with a long list, measured next to busy loops on every core. */
 export const longListTestTimeout = 120_000
