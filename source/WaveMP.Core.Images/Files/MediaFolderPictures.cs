@@ -12,18 +12,6 @@ internal sealed class MediaFolderPictures(
     TimeProvider timeProvider,
     ILogger<MediaFolderPictures> logger) : IMediaFolderPictures
 {
-    /// <summary>
-    /// Start of the hidden temporary names; the scan and the file watcher skip names that start with a dot.
-    /// </summary>
-    internal const string TemporaryPrefix = ".wavemp-";
-
-    internal const string TemporaryExtension = ".tmp";
-
-    /// <summary>
-    /// Temporary files of WaveMP older than this are left over from an interrupted run and are removed.
-    /// </summary>
-    internal static readonly TimeSpan StaleAfter = TimeSpan.FromHours(1);
-
     public Task<PictureWriteResult> AddAsync(
         PictureTarget target,
         ReadOnlyMemory<byte> picture,
@@ -56,7 +44,7 @@ internal sealed class MediaFolderPictures(
             return PictureWriteResult.Unavailable;
         }
 
-        string temporary = Path.Combine(folder, TemporaryPrefix + Guid.NewGuid().ToString("N") + TemporaryExtension);
+        string temporary = MediaFolderFiles.TemporaryPathIn(folder);
         try
         {
             RemoveStaleTemporaries(folder);
@@ -68,7 +56,7 @@ internal sealed class MediaFolderPictures(
                 {
                     bool already = same.Count == 1
                         && string.Equals(Path.GetFileName(same[0]), target.FileName, StringComparison.Ordinal)
-                        && await HasContentAsync(same[0], picture, cancellationToken);
+                        && await MediaFolderFiles.HasContentAsync(same[0], picture, cancellationToken);
                     if (!already)
                     {
                         logger.LogInformation(
@@ -88,7 +76,7 @@ internal sealed class MediaFolderPictures(
                 // The folder holds exactly this picture already: nothing to replace, nothing to keep.
                 if (aside.Count == 1
                     && string.Equals(aside[0], fullPath, StringComparison.Ordinal)
-                    && await HasContentAsync(fullPath, picture, cancellationToken))
+                    && await MediaFolderFiles.HasContentAsync(fullPath, picture, cancellationToken))
                 {
                     return PictureWriteResult.AlreadyThere;
                 }
@@ -100,11 +88,11 @@ internal sealed class MediaFolderPictures(
                 }
             }
 
-            await WriteCheckedAsync(temporary, picture, cancellationToken);
+            await MediaFolderFiles.WriteCheckedAsync(temporary, picture, cancellationToken);
 
             // Without replace, an existing file (also one created in the meantime) makes the move fail.
             File.Move(temporary, fullPath, overwrite: replace);
-            if (!await HasContentAsync(fullPath, picture, cancellationToken))
+            if (!await MediaFolderFiles.HasContentAsync(fullPath, picture, cancellationToken))
             {
                 logger.LogWarning("The picture {File} differs from what was written", target.RelativePath);
                 return PictureWriteResult.Unavailable;
@@ -116,7 +104,7 @@ internal sealed class MediaFolderPictures(
             {
                 // The new picture itself, also under another spelling on a file system that ignores case.
                 if (!string.Equals(replaced, fullPath, StringComparison.Ordinal)
-                    && !await HasContentAsync(replaced, picture, cancellationToken))
+                    && !await MediaFolderFiles.HasContentAsync(replaced, picture, cancellationToken))
                 {
                     File.Delete(replaced);
                     changed.Add(target.RelativePathOf(Path.GetFileName(replaced)));
@@ -152,50 +140,14 @@ internal sealed class MediaFolderPictures(
             .Order(StringComparer.Ordinal)];
     }
 
-    private static async Task WriteCheckedAsync(
-        string path,
-        ReadOnlyMemory<byte> picture,
-        CancellationToken cancellationToken)
-    {
-        await using (FileStream stream = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        {
-            await stream.WriteAsync(picture, cancellationToken);
-            stream.Flush(flushToDisk: true);
-        }
-
-        if (!await HasContentAsync(path, picture, cancellationToken))
-        {
-            throw new IOException($"The picture {path} differs from what was written.");
-        }
-    }
-
-    private static async Task<bool> HasContentAsync(
-        string path,
-        ReadOnlyMemory<byte> picture,
-        CancellationToken cancellationToken)
-    {
-        FileInfo file = new(path);
-        if (!file.Exists || file.Length != picture.Length)
-        {
-            return false;
-        }
-
-        byte[] content = await File.ReadAllBytesAsync(path, cancellationToken);
-        return content.AsSpan().SequenceEqual(picture.Span);
-    }
-
     /// <summary>
     /// Removes temporary files of WaveMP that an interrupted run left in the folder.
     /// </summary>
     private void RemoveStaleTemporaries(string folder)
     {
-        DateTime limit = timeProvider.GetUtcNow().UtcDateTime - StaleAfter;
-        foreach (string file in Directory.EnumerateFiles(folder, TemporaryPrefix + "*" + TemporaryExtension))
+        foreach (string file in MediaFolderFiles.StaleTemporariesIn(folder, timeProvider.GetUtcNow()).ToList())
         {
-            if (File.GetLastWriteTimeUtc(file) < limit)
-            {
-                TryDelete(file);
-            }
+            TryDelete(file);
         }
     }
 

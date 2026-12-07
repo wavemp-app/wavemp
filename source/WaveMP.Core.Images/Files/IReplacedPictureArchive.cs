@@ -35,6 +35,6 @@ public interface IReplacedPictureArchive
     /// </summary>
     static string HashOf(ReadOnlySpan<byte> content)
     {
-        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content));
+        return WaveMP.Core.Metadata.Files.VerifiedCopies.HashOf(content);
     }
 }
