@@ -250,6 +250,7 @@ export const parts = [
     'queue-item-actions',
     'autoplay',
     'autoplay-hint',
+    'autoplay-device',
     'autoplay-list',
     'autoplay-item',
     'autoplay-item-info',

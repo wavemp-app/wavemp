@@ -5104,6 +5104,7 @@
     [data-part='autoplay']
         > :is(
             [data-part='autoplay-hint'],
+            [data-part='autoplay-device'],
             [data-part='autoplay-list'],
             [data-part='autoplay-status']
         ) {
@@ -5115,6 +5116,7 @@
     }
 
     [data-part='autoplay-hint'],
+    [data-part='autoplay-device'],
     [data-part='autoplay-status'] {
         margin: 0;
         color: var(--wmp-color-text-muted);

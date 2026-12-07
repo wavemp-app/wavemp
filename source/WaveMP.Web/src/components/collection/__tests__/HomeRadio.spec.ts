@@ -32,6 +32,17 @@ const stations: RadioStations = {
     artists: [{ kind: 'Artist', id: 'a1', name: 'Alpha Band', trackCount: 3 }],
 }
 
+/** The radio picks its first songs until finish answers with them. */
+function pickSlowly(): (items: unknown[]) => void {
+    let finish: (items: unknown[]) => void = () => undefined
+    playerApi.getRadioTracks.mockReturnValue(
+        new Promise((resolve) => {
+            finish = (items) => resolve({ items })
+        }),
+    )
+    return (items) => finish(items)
+}
+
 /** The player plays the radio, as after a reload with it. */
 function playRadio(player: ReturnType<typeof usePlayerStore>, radio: RadioChoice): void {
     player.restore({ queue: emptyQueue, repeat: 'off', position: 0, source: null, radio })
@@ -135,19 +146,19 @@ describe('HomeRadio', () => {
     it('marks the chip of the playing radio and shows why a radio did not start', async () => {
         const wrapper = await mountRadio({ stations })
         const player = usePlayerStore()
-        const start = vi.spyOn(player, 'startRadio').mockImplementation(() => {})
+        const start = vi.spyOn(player, 'startRadio')
         const chips = () => wrapper.findAll('[data-part="chip"]')
+        const finish = pickSlowly()
 
         await chips()[0]!.trigger('click')
         expect(start).toHaveBeenCalledWith({ station: stationOf('Genre', 'g1'), name: 'Rock' })
 
-        player.radioStarting = true
         await flushPromises()
+        expect(player.radioStarting).toBe(true)
         expect(chips()[0]!.attributes('data-state')).toBe('starting')
         expect(chips()[1]!.attributes('data-state')).toBe('idle')
 
-        player.radioStarting = false
-        player.radioFailure = 'empty'
+        finish([])
         await flushPromises()
         expect(chips()[0]!.attributes('data-state')).toBe('empty')
         expect(wrapper.get('[data-part="radio-personal"]').attributes('data-state')).toBe('idle')
@@ -163,18 +174,15 @@ describe('HomeRadio', () => {
 
     it('shows that the personal radio is starting or has no songs', async () => {
         const wrapper = await mountRadio({ stations })
-        const player = usePlayerStore()
-        vi.spyOn(player, 'startRadio').mockImplementation(() => {})
+        const finish = pickSlowly()
 
         await wrapper.get('[data-item="start-radio"]').trigger('click')
-        player.radioStarting = true
         await flushPromises()
         expect(wrapper.get('[data-part="radio"]').attributes('data-state')).toBe('starting')
         expect(wrapper.get('[data-item="start-radio"]').attributes('disabled')).toBeDefined()
         expect(wrapper.get('[data-part="radio-status"]').text()).toBe('Picking songs…')
 
-        player.radioStarting = false
-        player.radioFailure = 'empty'
+        finish([])
         await flushPromises()
         expect(wrapper.get('[data-part="radio"]').attributes('data-state')).toBe('empty')
         expect(wrapper.get('[data-part="radio-status"]').text()).toBe(

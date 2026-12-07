@@ -2986,6 +2986,16 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     </PlayQueue>
                 </div>
                 <div data-part="dev-sample">
+                    <PlayQueue :items="sampleQueue.slice(0, 2)" :current-index="1">
+                        <AutoplayList
+                            :entries="sampleAutoplay"
+                            :loading="false"
+                            :radio="{ station: { kind: 'Personal' } }"
+                            :remote-device="t('dev.deviceSamples.desktop')"
+                        />
+                    </PlayQueue>
+                </div>
+                <div data-part="dev-sample">
                     <QueuePane
                         :items="sampleQueue"
                         :current-index="sampleQueueIndex"

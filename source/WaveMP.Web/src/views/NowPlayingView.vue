@@ -16,7 +16,8 @@ import type { VisualizationSettingsChange } from '@/visualization/settings'
 /**
  * Now Playing: the stage with the current track (cover, video, visualization or lyrics) and the queue of
  * the player, followed by the songs autoplay plays after it while autoplay goes on after the list.
- * On a remote, the radio of the device that plays shows there with its button, without its songs.
+ * On a remote, the radio of the device that plays shows there with its button and the songs it keeps
+ * waiting, which play or are removed on that device.
  */
 const { t } = useI18n()
 const player = usePlayerStore()
@@ -97,7 +98,7 @@ function updateVisualization(change: VisualizationSettingsChange): void {
         >
             <AutoplayList
                 v-if="player.autoplayActive || radioDevice !== null"
-                :entries="player.autoplay"
+                :entries="player.waiting"
                 :loading="player.autoplayLoading"
                 :radio="player.radio"
                 :remote-device="radioDevice"

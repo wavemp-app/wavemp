@@ -1120,6 +1120,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='autoplay-item-artist'],
 [data-part='autoplay-item-duration'],
 [data-part='autoplay-hint'],
+[data-part='autoplay-device'],
 [data-part='autoplay-status'] {
     color: #7fbf92;
     opacity: 1;

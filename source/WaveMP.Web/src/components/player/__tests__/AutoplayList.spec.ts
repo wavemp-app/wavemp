@@ -121,9 +121,9 @@ describe('AutoplayList', () => {
         wrapper.unmount()
     })
 
-    it('shows on a remote the radio of the device that plays it, without its songs', async () => {
+    it('shows on a remote the radio of the device that plays it before its songs arrive', async () => {
         const wrapper = mountList({
-            entries,
+            entries: [],
             loading: true,
             radio: { station: stationOf('Genre', 'rock'), name: 'Rock' },
             remoteDevice: 'Living room',
@@ -136,6 +136,7 @@ describe('AutoplayList', () => {
         expect(section.attributes('aria-busy')).toBeUndefined()
         expect(section.get('[data-part="section-title"]').text()).toBe('Radio: Rock')
         expect(wrapper.find('[data-part="autoplay-list"]').exists()).toBe(false)
+        expect(wrapper.find('[data-part="autoplay-device"]').exists()).toBe(false)
         expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe(
             'The next songs are picked on Living room while it plays.',
         )
@@ -147,6 +148,31 @@ describe('AutoplayList', () => {
         expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe(
             'The next songs are picked on the device that plays.',
         )
+        wrapper.unmount()
+    })
+
+    it('lists on a remote the waiting songs of the radio of the device that plays it', async () => {
+        const wrapper = mountList({
+            entries,
+            loading: false,
+            radio: { station: stationOf('Genre', 'rock'), name: 'Rock' },
+            remoteDevice: 'Living room',
+        })
+
+        const section = wrapper.get('[data-part="autoplay"]')
+        expect(section.attributes('data-state')).toBe('ready')
+        expect(section.attributes('data-mode')).toBe('radio')
+        expect(wrapper.get('[data-part="autoplay-device"]').text()).toBe(
+            'The next songs are picked on Living room while it plays.',
+        )
+        expect(wrapper.find('[data-part="autoplay-status"]').exists()).toBe(false)
+        const items = wrapper.findAll('[data-part="autoplay-item"]')
+        expect(items).toHaveLength(entries.length)
+
+        await items[1]!.get('[data-part="autoplay-item-info"]').trigger('click')
+        await items[0]!.get('[data-item="remove"]').trigger('click')
+        expect(wrapper.emitted('play')).toEqual([[entries[1]!.key]])
+        expect(wrapper.emitted('remove')).toEqual([[entries[0]!.key]])
         wrapper.unmount()
     })
 

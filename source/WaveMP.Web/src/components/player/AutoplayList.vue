@@ -19,7 +19,9 @@ import { useContextMenuStore } from '@/stores/contextMenu'
  * "More options" or the keyboard) is the menu of a song; "Play" plays it like choosing it.
  * While a radio plays, the same area shows its next songs (data-mode="radio", data-station with
  * its kind) and its button stops the radio instead. On a remote, the device that plays chooses the
- * songs of its radio: the area shows the radio and its button without songs (data-state="remote").
+ * songs of its radio: the area lists the songs that device keeps waiting, which play or are removed
+ * there, and names the device (autoplay-device); until that device published songs, it shows the
+ * radio and its button without songs (data-state="remote").
  */
 const props = defineProps<{
     entries: readonly AutoplayEntry[]
@@ -49,12 +51,12 @@ const hintId = useId()
 const remote = computed(() => !!props.radio && typeof props.remoteDevice === 'string')
 
 const state = computed(() => {
-    if (remote.value) {
-        return 'remote'
-    }
-
     if (props.entries.length > 0) {
         return 'ready'
+    }
+
+    if (remote.value) {
+        return 'remote'
     }
 
     return props.loading ? 'loading' : 'empty'
@@ -82,11 +84,16 @@ function openMenu(entry: AutoplayEntry, x: number, y: number): void {
 
 const trigger = useContextMenuTrigger(openMenu)
 
+/** On a remote: which device picks the songs of the radio. */
+const deviceText = computed(() =>
+    props.remoteDevice
+        ? t('radio.remoteStatus', { device: props.remoteDevice })
+        : t('radio.remoteStatusUnnamed'),
+)
+
 const statusText = computed(() => {
     if (remote.value) {
-        return props.remoteDevice
-            ? t('radio.remoteStatus', { device: props.remoteDevice })
-            : t('radio.remoteStatusUnnamed')
+        return deviceText.value
     }
 
     if (props.radio) {
@@ -134,7 +141,10 @@ function duration(track: Track): string {
         <p :id="hintId" data-part="autoplay-hint">
             {{ radio ? t('radio.queueHint') : t('autoplay.hint') }}
         </p>
-        <ol v-if="!remote && entries.length > 0" data-part="autoplay-list">
+        <p v-if="remote && entries.length > 0" data-part="autoplay-device">
+            {{ deviceText }}
+        </p>
+        <ol v-if="entries.length > 0" data-part="autoplay-list">
             <li
                 v-for="entry in entries"
                 :key="entry.key"
