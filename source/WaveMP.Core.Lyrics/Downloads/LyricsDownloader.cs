@@ -223,6 +223,7 @@ internal sealed class LyricsDownloader(
                 LyricsSaveOutcome.SavedToDatabase => LyricsDownloadOutcome.SavedToDatabase,
                 LyricsSaveOutcome.FileExists => LyricsDownloadOutcome.LyricsFileExists,
                 LyricsSaveOutcome.FileNotWritable => LyricsDownloadOutcome.FileNotWritable,
+                LyricsSaveOutcome.BackupFailed => LyricsDownloadOutcome.BackupFailed,
                 _ => LyricsDownloadOutcome.TrackNotFound,
             })
         {

@@ -14,4 +14,9 @@ public enum LyricsOrigin
     /// Uploaded by an admin.
     /// </summary>
     Upload,
+
+    /// <summary>
+    /// An earlier lyrics file an admin restored; stored like uploaded lyrics.
+    /// </summary>
+    Restore,
 }

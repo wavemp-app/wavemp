@@ -1,10 +1,13 @@
 namespace WaveMP.Core.Lyrics.Files;
 
 /// <summary>
-/// The result of creating a lyrics file.
+/// The result of writing a lyrics file.
 /// </summary>
 public enum LyricsFileWriteStatus
 {
+    /// <summary>
+    /// The file holds the content.
+    /// </summary>
     Created,
 
     /// <summary>
@@ -16,4 +19,10 @@ public enum LyricsFileWriteStatus
     /// The folder is not writable (read-only mount, missing permission) or gone.
     /// </summary>
     NotWritable,
+
+    /// <summary>
+    /// The file to replace could not be copied into the data folder and checked, or it changed while it was copied; it
+    /// was not changed.
+    /// </summary>
+    BackupFailed,
 }

@@ -82,6 +82,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<ReplacedPicture> ReplacedPictures => Set<ReplacedPicture>();
 
+    public DbSet<ReplacedLyricsFile> ReplacedLyricsFiles => Set<ReplacedLyricsFile>();
+
     public DbSet<LyricsDownload> LyricsDownloads => Set<LyricsDownload>();
 
     public DbSet<ScrobbleConnection> ScrobbleConnections => Set<ScrobbleConnection>();
@@ -173,6 +175,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new DataUpgradeConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceKeyConfiguration());
         modelBuilder.ApplyConfiguration(new ReplacedPictureConfiguration());
+        modelBuilder.ApplyConfiguration(new ReplacedLyricsFileConfiguration());
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

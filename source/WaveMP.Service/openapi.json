@@ -6888,7 +6888,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.",
+        "summary": "Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions). With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.",
         "operationId": "UploadTrackLyrics",
         "parameters": [
           {
@@ -6976,6 +6976,16 @@
           },
           "409": {
             "description": "The lyrics file of the track cannot be replaced (code `lyrics.file_not_writable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The lyrics file to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7209,7 +7219,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`.",
+        "summary": "Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions).",
         "operationId": "ChooseTrackLyricsOnlineMatch",
         "parameters": [
           {
@@ -7306,7 +7316,7 @@
             }
           },
           "503": {
-            "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`) or refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time).",
+            "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`), refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time), or the lyrics file to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "headers": {
               "Retry-After": {
                 "description": "Only with code `lyrics.rate_limited`: whole seconds (rounded up) until LRCLIB may be asked again. Missing if LRCLIB names no wait.",
@@ -7317,6 +7327,216 @@
                 }
               }
             },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/lyrics/versions": {
+      "get": {
+        "tags": [
+          "Lyrics"
+        ],
+        "summary": "Lists the earlier lyrics files of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, the latest first. WaveMP copied each into its data folder and checked the copy byte by byte before it replaced the file. Copies that are gone are left out; the one with the content of the current lyrics file is marked.",
+        "operationId": "ListTrackLyricsVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of earlier lyrics files to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of earlier lyrics files of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of earlier lyrics files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LyricsVersionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/lyrics/versions/{versionId}/restorations": {
+      "post": {
+        "tags": [
+          "Lyrics"
+        ],
+        "summary": "Restores an earlier lyrics file of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file is copied into the data folder and checked first, so it shows up as an earlier lyrics file and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.",
+        "operationId": "RestoreTrackLyricsVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "description": "Id of the earlier lyrics file.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The lyrics of the track afterwards.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lyrics"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`), the earlier lyrics file does not belong to it or its copy is gone (code `lyrics.version_not_found`), or the restored file has no line with text (code `lyrics.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The lyrics file of the track cannot be replaced (code `lyrics.file_not_writable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The copy of the earlier lyrics file is damaged (code `lyrics.version_damaged`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The current lyrics file could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25005,6 +25225,95 @@
         },
         "description": "The result of uploading lyrics: the lyrics the track has now and what publishing them to LRCLIB did."
       },
+      "LyricsVersion": {
+        "required": [
+          "id",
+          "fileName",
+          "replacedAt",
+          "size",
+          "isCurrent",
+          "type",
+          "lineCount",
+          "preview"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the earlier lyrics file; RestoreTrackLyricsVersion puts it back.",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name the file had in the media folder, e.g. `Song.lrc`."
+          },
+          "replacedAt": {
+            "type": "string",
+            "description": "When the file was replaced.",
+            "format": "date-time"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Size of the file in bytes.",
+            "format": "int64"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether the lyrics file of the song has the same content right now, e.g. after this one was restored."
+          },
+          "type": {
+            "description": "How its lyrics follow the music.",
+            "$ref": "#/components/schemas/LyricsType"
+          },
+          "lineCount": {
+            "type": "integer",
+            "description": "Number of its lines with text; 0 if the copy is damaged.",
+            "format": "int32"
+          },
+          "preview": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its first lines with text (at most 3), without times, as they are in the file."
+          }
+        },
+        "description": "An earlier lyrics file of a song that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the file was replaced."
+      },
+      "LyricsVersionPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LyricsVersion"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
       "LyricsWord": {
         "required": [
           "startMilliseconds",
@@ -27422,6 +27731,9 @@
           "lyrics.lookup_not_found",
           "lyrics.lookup_found_lyrics",
           "lyrics.file_not_writable",
+          "lyrics.backup_failed",
+          "lyrics.version_not_found",
+          "lyrics.version_damaged",
           "lyrics.match_not_found",
           "scrobbling.not_configured",
           "scrobbling.token_invalid",

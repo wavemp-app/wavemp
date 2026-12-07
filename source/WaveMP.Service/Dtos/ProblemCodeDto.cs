@@ -506,6 +506,27 @@ public enum ProblemCodeDto
     LyricsFileNotWritable,
 
     /// <summary>
+    /// The lyrics file of the track that new lyrics would replace could not be copied into the data folder and checked
+    /// byte by byte, e.g. because the data folder is full or cannot be written, or it changed meanwhile; nothing was
+    /// changed (503).
+    /// </summary>
+    [JsonStringEnumMemberName("lyrics.backup_failed")]
+    LyricsBackupFailed,
+
+    /// <summary>
+    /// The earlier lyrics file does not exist for this track, or its copy in the data folder is gone (404).
+    /// </summary>
+    [JsonStringEnumMemberName("lyrics.version_not_found")]
+    LyricsVersionNotFound,
+
+    /// <summary>
+    /// The copy of the earlier lyrics file in the data folder differs from the file that was replaced; it is not
+    /// restored (422).
+    /// </summary>
+    [JsonStringEnumMemberName("lyrics.version_damaged")]
+    LyricsVersionDamaged,
+
+    /// <summary>
     /// The chosen track of the lyrics service no longer exists or has no lyrics (404).
     /// </summary>
     [JsonStringEnumMemberName("lyrics.match_not_found")]

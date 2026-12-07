@@ -5,6 +5,7 @@ using WaveMP.Core.Lyrics.Downloads;
 using WaveMP.Core.Lyrics.Files;
 using WaveMP.Core.Lyrics.Parsers;
 using WaveMP.Core.Lyrics.Saving;
+using WaveMP.Core.Lyrics.Tests.Fakes;
 using WaveMP.Core.Lyrics.Uploads;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Groups;
@@ -37,9 +38,9 @@ public class LyricsUploaderTests
         _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row());
         _repository.SaveDownloadAsync(Arg.Any<LyricsDownload>(), Arg.Any<CancellationToken>()).Returns(true);
         _files = Substitute.For<ILyricsFileStore>();
-        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Created);
-        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Created);
         _lrclib = Substitute.For<ILrclibClient>();
         _lrclib.PublishAsync(Arg.Any<LrclibPublication>(), Arg.Any<CancellationToken>())
@@ -67,7 +68,7 @@ public class LyricsUploaderTests
 
         result.Should().Be(new LyricsUploadResult(LyricsUploadOutcome.SavedToFile));
         await _files.Received(1)
-            .CreateAsync(MediaSource.DefaultId, "Band/Song.lrc", Synced, Arg.Any<CancellationToken>());
+            .CreateAsync(MediaSource.DefaultId, "Band/Song.lrc", Utf8Arg.Is(Synced), Arg.Any<CancellationToken>());
         await _repository.Received(1).SaveDownloadAsync(
             Arg.Is<LyricsDownload>(download => download.Status == LyricsDownloadStatus.Uploaded
                 && download.Content == null
@@ -88,14 +89,14 @@ public class LyricsUploaderTests
         await _files.Received(1).ReplaceAsync(
             MediaSource.DefaultId,
             "Band/Song.LRC",
-            "Plain line",
+            Utf8Arg.Is("Plain line"),
             Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task UploadAsync_FolderNotWritable_StoresTheLyricsInTheDatabase()
     {
-        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.NotWritable);
 
         LyricsUploadResult result = await _uploader.UploadAsync(_trackId, "Plain line", false);
@@ -115,6 +116,21 @@ public class LyricsUploaderTests
         (await _uploader.UploadAsync(_trackId, text, true)).Outcome.Should().Be(LyricsUploadOutcome.Empty);
 
         await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+    }
+
+    [Test]
+    public async Task UploadAsync_OldFileCannotBeKept_ReturnsBackupFailedAndPublishesNothing()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>())
+            .Returns(Row() with { LyricsFilePath = "Band/Song.lrc" });
+        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
+            .Returns(LyricsFileWriteStatus.BackupFailed);
+
+        LyricsUploadResult result = await _uploader.UploadAsync(_trackId, "Plain line", true);
+
+        result.Outcome.Should().Be(LyricsUploadOutcome.BackupFailed);
+        await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+        await _lrclib.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
     }
 
     [Test]

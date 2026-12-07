@@ -53,6 +53,7 @@ internal sealed class LyricsUploader(
             LyricsSaveOutcome.SavedToFile => LyricsUploadOutcome.SavedToFile,
             LyricsSaveOutcome.SavedToDatabase => LyricsUploadOutcome.SavedToDatabase,
             LyricsSaveOutcome.TrackNotFound => LyricsUploadOutcome.TrackNotFound,
+            LyricsSaveOutcome.BackupFailed => LyricsUploadOutcome.BackupFailed,
             _ => LyricsUploadOutcome.FileNotWritable,
         };
         if (outcome is not (LyricsUploadOutcome.SavedToFile or LyricsUploadOutcome.SavedToDatabase) || !publish)

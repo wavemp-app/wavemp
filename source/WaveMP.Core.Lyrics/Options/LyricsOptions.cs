@@ -1,12 +1,24 @@
+using WaveMP.Core.Settings.Paths;
+
 namespace WaveMP.Core.Lyrics.Options;
 
 /// <summary>
 /// Settings of the lyrics (configuration section <c>Lyrics</c>, e.g. <c>Lyrics__RequestInterval</c>). Whether lyrics
-/// are downloaded at all is a library setting the admin switches in the app.
+/// are downloaded at all is a library setting the admin switches in the app. The folder <see cref="FolderName"/> of the
+/// data folder keeps a copy of every lyrics file of the media folder that an admin replaced (<c>replaced</c>).
 /// </summary>
 public sealed class LyricsOptions
 {
     public const string SectionName = "Lyrics";
+    public const string FolderName = "lyrics";
+    public const string ReplacedFolderName = "replaced";
+
+    /// <summary>
+    /// Absolute path of the folder of the lyrics in the data folder, set from the data folder.
+    /// </summary>
+    public string RootPath { get; set; } = DataPaths.DefaultDataPath + "/" + FolderName;
+
+    public string ReplacedPath => Path.Combine(RootPath, ReplacedFolderName);
 
     /// <summary>
     /// Address of the online lyrics database LRCLIB; no API key is needed.

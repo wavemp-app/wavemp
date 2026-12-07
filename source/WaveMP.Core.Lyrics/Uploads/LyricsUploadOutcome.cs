@@ -26,6 +26,12 @@ public enum LyricsUploadOutcome
     FileNotWritable,
 
     /// <summary>
+    /// The lyrics file of the track could not be copied into the data folder and checked before the uploaded lyrics
+    /// would replace it; it was not changed.
+    /// </summary>
+    BackupFailed,
+
+    /// <summary>
     /// The track does not exist.
     /// </summary>
     TrackNotFound,

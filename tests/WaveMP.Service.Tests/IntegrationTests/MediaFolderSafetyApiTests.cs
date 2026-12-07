@@ -103,6 +103,8 @@ public class MediaFolderSafetyApiTests
         after.Keys.Except(before.Keys).Should().OnlyContain(path => path.EndsWith(".lrc", StringComparison.Ordinal));
         after.Keys.Should().Contain("Band/Album/01 One.lrc", "the jobs ran and wrote new lyrics files");
         Directory.Exists(Path.Combine(_factory.DataPath, "library-images", "replaced")).Should().BeFalse();
+        Directory.Exists(Path.Combine(_factory.DataPath, "lyrics", "replaced"))
+            .Should().BeFalse("automatic processes never replace a lyrics file, so they keep no copies");
     }
 
     private static LrclibRecord RecordOf(LrclibQuery query)

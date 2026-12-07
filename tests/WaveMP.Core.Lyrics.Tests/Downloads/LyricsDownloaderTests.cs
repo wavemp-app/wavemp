@@ -7,6 +7,7 @@ using WaveMP.Core.Lyrics.Downloads;
 using WaveMP.Core.Lyrics.Files;
 using WaveMP.Core.Lyrics.Saving;
 using WaveMP.Core.Lyrics.Services;
+using WaveMP.Core.Lyrics.Tests.Fakes;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
@@ -54,9 +55,9 @@ public class LyricsDownloaderTests
         _lrclib.SearchTextAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(LrclibResponse.NotFound);
         _lrclib.GetByIdAsync(Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(LrclibResponse.NotFound);
         _files = Substitute.For<ILyricsFileStore>();
-        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Created);
-        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Created);
         _scanner = Substitute.For<ILibraryScanner>();
         _settings = Substitute.For<ISettingsSnapshot<LibrarySettings>>();
@@ -145,7 +146,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "[00:01.00]Synced",
+            Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
         await _repository.Received(1).SaveDownloadAsync(
             Arg.Is<LyricsDownload>(download =>
@@ -176,7 +177,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "[00:01.00]Synced",
+            Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
         await _repository.Received(1).SaveDownloadAsync(
             Arg.Is<LyricsDownload>(download => download.Status == LyricsDownloadStatus.SavedToFile),
@@ -196,7 +197,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "Plain",
+            Utf8Arg.Is("Plain"),
             Arg.Any<CancellationToken>());
     }
 
@@ -225,7 +226,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Song.lrc",
-            Arg.Any<string>(),
+            Utf8Arg.Any(),
             Arg.Any<CancellationToken>());
     }
 
@@ -234,7 +235,7 @@ public class LyricsDownloaderTests
     {
         _lrclib.GetAsync(Arg.Any<LrclibQuery>(), Arg.Any<CancellationToken>())
             .Returns(LrclibResponse.Found([_synced]));
-        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.NotWritable);
 
         LyricsDownloadResult result = await _downloader.DownloadAsync(_trackId, LyricsDownloadMode.Manual);
@@ -252,7 +253,7 @@ public class LyricsDownloaderTests
     {
         _lrclib.GetAsync(Arg.Any<LrclibQuery>(), Arg.Any<CancellationToken>())
             .Returns(LrclibResponse.Found([_synced]));
-        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Exists);
 
         LyricsDownloadResult result = await _downloader.DownloadAsync(_trackId, LyricsDownloadMode.Manual);
@@ -366,7 +367,7 @@ public class LyricsDownloaderTests
         result.Outcome.Should().Be(LyricsDownloadOutcome.SavedToFile);
         result.OtherVersion.Should().BeTrue();
         await _files.Received(1)
-            .CreateAsync(MediaSource.DefaultId, "Band/Song.lrc", "Plain", Arg.Any<CancellationToken>());
+            .CreateAsync(MediaSource.DefaultId, "Band/Song.lrc", Utf8Arg.Is("Plain"), Arg.Any<CancellationToken>());
         await _repository.Received(1).SaveDownloadAsync(
             Arg.Is<LyricsDownload>(download => download.Status == LyricsDownloadStatus.SavedToFile
                 && download.OtherVersion
@@ -423,7 +424,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "[00:01.00]Synced",
+            Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
     }
 
@@ -480,7 +481,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).ReplaceAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "[00:01.00]Synced",
+            Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
         await _files.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default!, default);
     }
@@ -495,7 +496,7 @@ public class LyricsDownloaderTests
 
         result.OtherVersion.Should().BeTrue();
         await _files.Received(1)
-            .CreateAsync(MediaSource.DefaultId, "Band/Song.lrc", "Plain", Arg.Any<CancellationToken>());
+            .CreateAsync(MediaSource.DefaultId, "Band/Song.lrc", Utf8Arg.Is("Plain"), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -503,13 +504,46 @@ public class LyricsDownloaderTests
     {
         _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(lyricsFile: "Band/Song.lrc"));
         _lrclib.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(LrclibResponse.Found([_synced]));
-        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.NotWritable);
 
         LyricsDownloadResult result = await _downloader.DownloadMatchAsync(_trackId, 1);
 
         result.Outcome.Should().Be(LyricsDownloadOutcome.FileNotWritable);
         await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+    }
+
+    [Test]
+    public async Task DownloadMatchAsync_OldFileCannotBeKept_ReturnsBackupFailedAndSavesNothing()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(lyricsFile: "Band/Song.lrc"));
+        _lrclib.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(LrclibResponse.Found([_synced]));
+        _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
+            .Returns(LyricsFileWriteStatus.BackupFailed);
+
+        LyricsDownloadResult result = await _downloader.DownloadMatchAsync(_trackId, 1);
+
+        result.Outcome.Should().Be(LyricsDownloadOutcome.BackupFailed);
+        result.IsSaved.Should().BeFalse();
+        await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+        await _scanner.DidNotReceiveWithAnyArgs().RefreshFolderAsync(default, default!, default!, default);
+    }
+
+    [TestCase(LyricsDownloadMode.Automatic)]
+    [TestCase(LyricsDownloadMode.Manual)]
+    public async Task DownloadAsync_LyricsFileAppearedSinceTheScan_NeverReplacesIt(LyricsDownloadMode mode)
+    {
+        // The library does not know the file yet, but it is in the folder: creating it fails, and the download never
+        // falls back to replacing it.
+        _lrclib.GetAsync(Arg.Any<LrclibQuery>(), Arg.Any<CancellationToken>())
+            .Returns(LrclibResponse.Found([_synced]));
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
+            .Returns(LyricsFileWriteStatus.Exists);
+
+        LyricsDownloadResult result = await _downloader.DownloadAsync(_trackId, mode);
+
+        result.Outcome.Should().Be(LyricsDownloadOutcome.LyricsFileExists);
+        await _files.DidNotReceiveWithAnyArgs().ReplaceAsync(default, default!, default!, default);
     }
 
     [Test]
@@ -579,7 +613,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "[00:01.00]Synced",
+            Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
     }
 
@@ -592,7 +626,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "Plain",
+            Utf8Arg.Is("Plain"),
             Arg.Any<CancellationToken>());
     }
 
@@ -644,7 +678,7 @@ public class LyricsDownloaderTests
         await _files.Received(1).CreateAsync(
             MediaSource.DefaultId,
             "Band/Song.lrc",
-            "[00:01.00]Synced",
+            Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
         await _files.DidNotReceiveWithAnyArgs().ReplaceAsync(default, default!, default!, default);
     }

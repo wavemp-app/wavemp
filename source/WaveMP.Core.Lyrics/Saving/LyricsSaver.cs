@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.Logging;
 using WaveMP.Core.Lyrics.Downloads;
 using WaveMP.Core.Lyrics.Files;
@@ -13,7 +14,8 @@ namespace WaveMP.Core.Lyrics.Saving;
 /// Keeps lyrics of a track: as file <c>Song.lrc</c> next to the track, which the folder is read again for at once, so
 /// the library knows the file; if the folder is not writable, in the database. The result is stored with the track
 /// (see <see cref="LyricsDownload"/>), so the download job does not look the track up again. An existing lyrics file is
-/// only replaced when an admin chose or uploaded the lyrics.
+/// only replaced when an admin chose, uploaded or restored the lyrics, and only after a checked copy of it is kept in
+/// the data folder (see <see cref="ILyricsFileArchive"/>).
 /// </summary>
 internal sealed class LyricsSaver(
     ILyricsRepository repository,
@@ -22,6 +24,8 @@ internal sealed class LyricsSaver(
     TimeProvider timeProvider,
     ILogger<LyricsSaver> logger)
 {
+    private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
     /// <summary>
     /// The path of the lyrics file of a track relative to the media folder.
     /// </summary>
@@ -35,14 +39,38 @@ internal sealed class LyricsSaver(
     /// Saves the lyrics of a track.
     /// </summary>
     /// <param name="track">The track.</param>
-    /// <param name="text">The lyrics, in the LRC format or as plain lines.</param>
+    /// <param name="text">The lyrics, in the LRC format or as plain lines; a file gets them as UTF-8.</param>
     /// <param name="origin">Where the lyrics come from; uploaded lyrics are stored as
     /// <see cref="LyricsDownloadStatus.Uploaded"/>.</param>
     /// <param name="otherVersion">Whether the lyrics belong to another version of the song.</param>
-    /// <param name="replace">Whether an existing lyrics file is replaced (lyrics an admin chose or uploaded).</param>
+    /// <param name="replace">Whether an existing lyrics file is replaced (lyrics an admin chose or uploaded); it is
+    /// kept as a checked copy in the data folder first.</param>
+    /// <param name="cancellationToken">Aborts saving.</param>
+    public Task<LyricsSaveOutcome> SaveAsync(
+        LyricsTrackRow track,
+        string text,
+        LyricsOrigin origin,
+        bool otherVersion,
+        bool replace,
+        CancellationToken cancellationToken)
+    {
+        return SaveAsync(track, _utf8.GetBytes(text), text, origin, otherVersion, replace, cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves the lyrics of a track as they are, byte for byte, e.g. an earlier lyrics file that is restored.
+    /// </summary>
+    /// <param name="track">The track.</param>
+    /// <param name="content">The file.</param>
+    /// <param name="text">The lyrics of the file, for the database if the folder is not writable.</param>
+    /// <param name="origin">Where the lyrics come from.</param>
+    /// <param name="otherVersion">Whether the lyrics belong to another version of the song.</param>
+    /// <param name="replace">Whether an existing lyrics file is replaced; it is kept as a checked copy in the data
+    /// folder first.</param>
     /// <param name="cancellationToken">Aborts saving.</param>
     public async Task<LyricsSaveOutcome> SaveAsync(
         LyricsTrackRow track,
+        ReadOnlyMemory<byte> content,
         string text,
         LyricsOrigin origin,
         bool otherVersion,
@@ -51,10 +79,11 @@ internal sealed class LyricsSaver(
     {
         string path = track.LyricsFilePath ?? LyricsFilePathOf(track);
         LyricsFileWriteStatus written = track.LyricsFilePath is null
-            ? await files.CreateAsync(track.SourceId, path, text, cancellationToken)
+            ? await files.CreateAsync(track.SourceId, path, content, cancellationToken)
             : LyricsFileWriteStatus.Exists;
         if (written == LyricsFileWriteStatus.Exists)
         {
+            // Automatic processes never replace a lyrics file.
             if (!replace)
             {
                 return LyricsSaveOutcome.FileExists;
@@ -62,26 +91,29 @@ internal sealed class LyricsSaver(
 
             // A lyrics file that is there is replaced; its folder is writable or the lyrics cannot be saved, since the
             // file would hide lyrics in the database.
-            written = await files.ReplaceAsync(track.SourceId, path, text, cancellationToken);
-            if (written != LyricsFileWriteStatus.Created)
+            written = await files.ReplaceAsync(track.SourceId, path, content, cancellationToken);
+            switch (written)
             {
-                return LyricsSaveOutcome.FileNotWritable;
+                case LyricsFileWriteStatus.BackupFailed:
+                    return LyricsSaveOutcome.BackupFailed;
+                case not LyricsFileWriteStatus.Created:
+                    return LyricsSaveOutcome.FileNotWritable;
             }
         }
 
         if (written == LyricsFileWriteStatus.NotWritable)
         {
-            LyricsDownloadStatus inDatabase = origin == LyricsOrigin.Upload
-                ? LyricsDownloadStatus.Uploaded
-                : LyricsDownloadStatus.SavedToDatabase;
+            LyricsDownloadStatus inDatabase = origin == LyricsOrigin.Download
+                ? LyricsDownloadStatus.SavedToDatabase
+                : LyricsDownloadStatus.Uploaded;
             return await SaveResultAsync(track, inDatabase, text, otherVersion, cancellationToken)
                 ? LyricsSaveOutcome.SavedToDatabase
                 : LyricsSaveOutcome.TrackNotFound;
         }
 
-        LyricsDownloadStatus asFile = origin == LyricsOrigin.Upload
-            ? LyricsDownloadStatus.Uploaded
-            : LyricsDownloadStatus.SavedToFile;
+        LyricsDownloadStatus asFile = origin == LyricsOrigin.Download
+            ? LyricsDownloadStatus.SavedToFile
+            : LyricsDownloadStatus.Uploaded;
         bool saved = await SaveResultAsync(track, asFile, null, otherVersion, cancellationToken);
         await RefreshFolderAsync(track, path);
         logger.LogInformation("Lyrics of track {TrackId} saved as {File}", track.TrackId, path);

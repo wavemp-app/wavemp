@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOnlineMetadataRepository, OnlineMetadataRepository>();
         services.AddScoped<ILibraryImageRepository, LibraryImageRepository>();
         services.AddScoped<IReplacedPictureRepository, ReplacedPictureRepository>();
+        services.AddScoped<IReplacedLyricsFileRepository, ReplacedLyricsFileRepository>();
         services.AddSingleton(RandomSeeds.Shared);
         services.AddScoped<ITrackRepository, TrackRepository>();
         services.AddScoped<ICoverRepository, CoverRepository>();
