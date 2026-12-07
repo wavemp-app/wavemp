@@ -3,8 +3,10 @@ import {
     livePositionMilliseconds,
     mirrorKey,
     mirrorQueue,
+    mirrorWaiting,
     optimisticLive,
     positionOfKey,
+    positionOfWaitingKey,
     remoteTransportState,
     restoredFromLive,
     transportPlayback,
@@ -43,6 +45,30 @@ describe('mirrorQueue', () => {
 
     it('is empty without a queue', () => {
         expect(mirrorQueue(null)).toEqual({ items: [], index: -1, shuffle: false, original: null })
+    })
+})
+
+describe('mirrorWaiting', () => {
+    it('keys every waiting song by queue version and position and keeps songs that left', () => {
+        const waiting = mirrorWaiting(
+            deviceQueue(abc, {
+                queueVersion: 12,
+                waiting: [
+                    { position: 0, trackId: 'x', track: track('x') },
+                    { position: 1, trackId: 'gone', track: null },
+                ],
+            }),
+        )
+
+        expect(waiting.map((entry) => entry.key)).toEqual(['w12-0', 'w12-1'])
+        expect(waiting.map((entry) => entry.track.id)).toEqual(['x', 'gone'])
+        expect(positionOfWaitingKey(waiting, 'w12-1')).toBe(1)
+        expect(positionOfWaitingKey(waiting, 'r12-1')).toBeNull()
+    })
+
+    it('is empty without a queue or without waiting songs', () => {
+        expect(mirrorWaiting(null)).toEqual([])
+        expect(mirrorWaiting(deviceQueue(abc))).toEqual([])
     })
 })
 
@@ -260,14 +286,52 @@ describe('optimisticLive', () => {
             optimisticLive({ ...playing, radio }, { targetDeviceId: 'a', type: 'StopRadio' }, 0, 0),
         ).toMatchObject({ radio: null, status: 'Playing' })
         expect(optimisticLive(playing, { targetDeviceId: 'a', type: 'StopRadio' }, 0, 0)).toBeNull()
+    })
+
+    it('shows a radio that starts at once, picking its first songs unless songs play first', () => {
         expect(
             optimisticLive(
-                { ...playing, radio },
+                playing,
                 { targetDeviceId: 'a', type: 'StartRadio', radio: { kind: 'Personal' } },
                 0,
                 0,
             ),
+        ).toMatchObject({
+            radio: { station: { kind: 'Personal' }, name: null },
+            radioStarting: true,
+        })
+        expect(
+            optimisticLive(
+                playing,
+                {
+                    targetDeviceId: 'a',
+                    type: 'StartRadio',
+                    radio: { kind: 'Track', seedId: 's' },
+                    trackIds: ['s'],
+                },
+                0,
+                0,
+                { station: { kind: 'Track', seedId: 's' }, name: 'Song' },
+            ),
+        ).toMatchObject({
+            radio: { station: { kind: 'Track', seedId: 's' }, name: 'Song' },
+            radioStarting: false,
+        })
+        expect(
+            optimisticLive(playing, { targetDeviceId: 'a', type: 'StartRadio' }, 0, 0),
         ).toBeNull()
+    })
+
+    it('stops a starting radio at once', () => {
+        const radio = { station: { kind: 'Personal' as const }, name: null }
+        expect(
+            optimisticLive(
+                { ...playing, radio, radioStarting: true },
+                { targetDeviceId: 'a', type: 'StopRadio' },
+                0,
+                0,
+            ),
+        ).toMatchObject({ radio: null, radioStarting: false })
     })
 })
 

@@ -462,6 +462,7 @@ describe('devices store', () => {
             expect(player.execute).toHaveBeenCalledWith(
                 expect.objectContaining({ type: 'Pause' }),
                 0,
+                [],
             )
 
             hub().emit('PlaybackChanged', live({ version: 101, activeDeviceId: 'tv' }))

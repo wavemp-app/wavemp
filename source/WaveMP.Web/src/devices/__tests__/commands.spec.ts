@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commandFor, runCommand, trackIdsOf, type CommandTarget } from '../commands'
-import { mirrorQueue } from '../remote'
+import { mirrorQueue, mirrorWaiting } from '../remote'
 import { deviceQueue, live, received, track } from './fakes'
 
 const abcd = [track('a'), track('b'), track('c'), track('d')]
@@ -199,6 +199,34 @@ describe('commandFor', () => {
         })
     })
 
+    it('plays or removes a waiting song of the radio by its position', () => {
+        const waiting = mirrorWaiting(
+            deviceQueue([], {
+                waiting: [
+                    { position: 0, trackId: 'x', track: track('x') },
+                    { position: 1, trackId: 'y', track: null },
+                ],
+            }),
+        )
+        const ctx = { ...context(), waiting }
+
+        expect(commandFor({ kind: 'playWaiting', key: waiting[1]!.key }, ctx)).toEqual({
+            targetDeviceId: 'tv',
+            type: 'PlayWaitingEntry',
+            index: 1,
+            expectedQueueVersion: 90,
+        })
+        expect(commandFor({ kind: 'removeWaiting', key: waiting[0]!.key }, ctx)).toEqual({
+            targetDeviceId: 'tv',
+            type: 'RemoveWaitingEntry',
+            index: 0,
+            expectedQueueVersion: 90,
+        })
+        // A key of the queue or of an older list of waiting songs names nothing.
+        expect(commandFor({ kind: 'playWaiting', key: ctx.mirror.items[0]!.key }, ctx)).toBeNull()
+        expect(commandFor({ kind: 'removeWaiting', key: 'w1-0' }, context())).toBeNull()
+    })
+
     it('moves an entry after the current one like the player does', () => {
         const ctx = context(2)
         const key = (at: number) => ctx.mirror.items[at]!.key
@@ -236,6 +264,8 @@ function target(): CommandTarget {
         clearQueue: vi.fn(),
         startRadio: vi.fn(),
         stopRadio: vi.fn(),
+        playWaiting: vi.fn(),
+        removeWaiting: vi.fn(),
     }
 }
 
@@ -343,6 +373,23 @@ describe('runCommand', () => {
         expect(player.stopRadio).toHaveBeenCalledOnce()
     })
 
+    it('plays or removes a waiting song by the song the device published at its position', () => {
+        const player = target()
+        const published = ['x', 'y', 'z']
+
+        expect(
+            runCommand(received({ type: 'PlayWaitingEntry', index: 2 }), player, 100, published),
+        ).toBe(true)
+        expect(
+            runCommand(received({ type: 'RemoveWaitingEntry', index: 0 }), player, 100, published),
+        ).toBe(true)
+
+        expect(player.playWaiting).toHaveBeenCalledWith('z')
+        expect(player.removeWaiting).toHaveBeenCalledWith('x')
+        expect(player.playAt).not.toHaveBeenCalled()
+        expect(player.removeAt).not.toHaveBeenCalled()
+    })
+
     it('ignores commands without what their type needs', () => {
         const player = target()
         expect(runCommand(received({ type: 'Seek' }), player)).toBe(false)
@@ -354,6 +401,10 @@ describe('runCommand', () => {
         expect(runCommand(received({ type: 'PlayQueueEntry' }), player)).toBe(false)
         expect(runCommand(received({ type: 'MoveQueueEntry', index: 1 }), player)).toBe(false)
         expect(runCommand(received({ type: 'StartRadio' }), player)).toBe(false)
+        expect(runCommand(received({ type: 'PlayWaitingEntry' }), player, 0, ['x'])).toBe(false)
+        expect(
+            runCommand(received({ type: 'RemoveWaitingEntry', index: 1 }), player, 0, ['x']),
+        ).toBe(false)
         expect(
             runCommand(
                 received({ type: 'StartRadio', radio: { station: { kind: 'Genre' }, name: 'X' } }),

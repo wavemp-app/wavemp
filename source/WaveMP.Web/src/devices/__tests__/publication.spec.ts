@@ -4,6 +4,7 @@ import {
     liveAfterPublication,
     liveStatus,
     maxLiveMilliseconds,
+    maxLiveWaiting,
     toLiveQueue,
     toPublication,
     type PlayerLiveSnapshot,
@@ -116,6 +117,64 @@ describe('toPublication', () => {
 
         expect(input).toMatchObject({ status: 'Idle', currentIndex: -1, positionMilliseconds: 0 })
         expect(input.queue?.items).toEqual([])
+    })
+})
+
+describe('waiting songs of a radio', () => {
+    const waiting = [track('x'), track('y'), { title: 'no id' }].map((value, at) => ({
+        key: `a${at}`,
+        track: value,
+    }))
+    const radio = { station: { kind: 'Personal' as const } }
+
+    it('publishes the waiting songs of a radio with the queue and only those', () => {
+        const queue = playTracks(abc, 0, false)
+        const withRadio = toPublication(snapshot(queue, { radio, waiting }), null)
+        const autoplay = toPublication(snapshot(queue, { waiting }), null)
+
+        expect(withRadio.input.queue?.waitingTrackIds).toEqual(['x', 'y'])
+        expect(autoplay.input.queue?.waitingTrackIds).toEqual([])
+    })
+
+    it('publishes the queue again when only the waiting songs changed', () => {
+        const queue = playTracks(abc, 0, false)
+        const first = toPublication(snapshot(queue, { radio, waiting }), null)
+        const same = toPublication(snapshot(queue, { radio, waiting }), first.queueSignature)
+        const fewer = toPublication(
+            snapshot(queue, { radio, waiting: waiting.slice(1) }),
+            first.queueSignature,
+        )
+
+        expect(same.input.queue).toBeNull()
+        expect(fewer.input.queue?.waitingTrackIds).toEqual(['y'])
+    })
+
+    it('publishes at most 100 waiting songs', () => {
+        const many = Array.from({ length: 120 }, (_, at) => ({
+            key: `a${at}`,
+            track: track(`t${at}`),
+        }))
+        const [queue] = toLiveQueue(playTracks(abc, 0, false), null, many)
+
+        expect(queue.waitingTrackIds).toHaveLength(maxLiveWaiting)
+        expect(queue.waitingTrackIds?.[0]).toBe('t0')
+    })
+
+    it('says while a radio picks its first songs, never without a radio', () => {
+        const starting = toPublication(
+            snapshot(playTracks([], 0, false), { radio, radioStarting: true }),
+            null,
+        )
+        const without = toPublication(
+            snapshot(playTracks([], 0, false), { radioStarting: true }),
+            null,
+        )
+
+        expect(starting.input.radioStarting).toBe(true)
+        expect(without.input.radioStarting).toBe(false)
+        expect(
+            liveAfterPublication(starting.input, starting.input.queue!, 'me', 7, 5, radio),
+        ).toMatchObject({ radioStarting: true, radio: { station: { kind: 'Personal' } } })
     })
 })
 

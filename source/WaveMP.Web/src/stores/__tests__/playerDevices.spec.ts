@@ -349,7 +349,9 @@ describe('player with devices', () => {
                 }),
             ])
             expect(getRadioTracks).not.toHaveBeenCalled()
-            expect(player.radio).toBeNull()
+            // Shown at once; the song plays first, so no songs are being picked.
+            expect(player.radio).toEqual({ station: { kind: 'Track', seedId: idB }, name: 'B' })
+            expect(player.radioStarting).toBe(false)
             expect(player.radioFailure).toBeNull()
 
             // The active device plays the radio and publishes it.
@@ -367,6 +369,93 @@ describe('player with devices', () => {
             player.stopRadio()
             await flushPromises()
             expect(commands().at(-1)).toMatchObject({ type: 'StopRadio', targetDeviceId: 'tv' })
+        })
+
+        it('shows while the active device picks the first songs of a radio', async () => {
+            const { player } = await remote()
+
+            player.startRadio({ station: { kind: 'Personal' } })
+            await flushPromises()
+            expect(commands().at(-1)).toMatchObject({ type: 'StartRadio', trackIds: null })
+            expect(player.radioStarting).toBe(true)
+            expect(getRadioTracks).not.toHaveBeenCalled()
+
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({
+                    version: 101,
+                    radio: { station: { kind: 'Personal' }, name: null },
+                    radioStarting: true,
+                }),
+            )
+            await flushPromises()
+            expect(player.radioStarting).toBe(true)
+
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({
+                    version: 102,
+                    radio: { station: { kind: 'Personal' }, name: null },
+                    radioStarting: false,
+                }),
+            )
+            await flushPromises()
+            expect(player.radio).toEqual({ station: { kind: 'Personal' } })
+            expect(player.radioStarting).toBe(false)
+
+            // A device that publishes no radio starts none, whatever it says.
+            hub.emit('PlaybackChanged', tvPlaying({ version: 103, radioStarting: true }))
+            await flushPromises()
+            expect(player.radioStarting).toBe(false)
+        })
+
+        it('lists the waiting songs of the radio of the active device and plays or removes one there', async () => {
+            const { player } = await remote()
+            hub.answers.set('GetQueue', () => ({
+                status: 'Accepted',
+                queue: deviceQueue(abc, {
+                    currentIndex: 1,
+                    queueVersion: 95,
+                    waiting: [
+                        { position: 0, trackId: idC, track: track(idC) },
+                        { position: 1, trackId: idA, track: track(idA) },
+                    ],
+                }),
+            }))
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({
+                    version: 101,
+                    queueVersion: 95,
+                    radio: { station: { kind: 'Personal' }, name: null },
+                }),
+            )
+            await flushPromises()
+
+            expect(player.waiting.map((entry) => entry.track.id)).toEqual([idC, idA])
+            expect(player.autoplay).toEqual([])
+            expect(player.autoplayActive).toBe(false)
+
+            player.playAutoplayEntry(player.waiting[1]!.key)
+            player.removeAutoplayEntry(player.waiting[0]!.key)
+            await flushPromises()
+
+            expect(commands().slice(-2)).toEqual([
+                expect.objectContaining({
+                    type: 'PlayWaitingEntry',
+                    targetDeviceId: 'tv',
+                    index: 1,
+                    expectedQueueVersion: 95,
+                }),
+                expect.objectContaining({
+                    type: 'RemoveWaitingEntry',
+                    targetDeviceId: 'tv',
+                    index: 0,
+                    expectedQueueVersion: 95,
+                }),
+            ])
+            expect(getPlayback).not.toHaveBeenCalled()
+            expect(getRadioTracks).not.toHaveBeenCalled()
         })
 
         it('shows a radio the active device did not start', async () => {
@@ -590,6 +679,68 @@ describe('player with devices', () => {
                 playback: { radio: unknown }
             }
             expect(stopped.playback.radio).toBeNull()
+        })
+
+        it('publishes the waiting songs of its radio and plays or removes one for a remote', async () => {
+            const { player } = await active()
+            const [idD, idE] = [id('d'), id('e')]
+            vi.mocked(getRadioTracks).mockResolvedValue({
+                items: [idB, idC, idA, idD, idE].map((trackId) => ({
+                    track: track(trackId),
+                    playback: direct(trackId),
+                })),
+            })
+
+            hub.emit(
+                'CommandReceived',
+                received({
+                    type: 'StartRadio',
+                    radio: { station: { kind: 'Personal' }, name: null },
+                    tracks: [],
+                }),
+            )
+            await flushPromises()
+            timers.runTimeouts()
+            await flushPromises()
+
+            // The first song plays; the others wait and are published with the queue.
+            expect(player.current?.track.id).toBe(idB)
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idC, idA, idD, idE])
+            const withQueue = (
+                hub.callsOf('PublishPlayback') as {
+                    playback: {
+                        radioStarting?: boolean
+                        queue?: { waitingTrackIds?: string[] } | null
+                    }
+                }[]
+            ).filter((call) => call.playback.queue)
+            expect(withQueue.at(-1)!.playback.queue!.waitingTrackIds).toEqual([idC, idA, idD, idE])
+            expect(withQueue.at(-1)!.playback.radioStarting).toBe(false)
+            const started = (
+                hub.callsOf('PublishPlayback') as {
+                    playback: { radioStarting?: boolean }
+                }[]
+            ).some((call) => call.playback.radioStarting === true)
+            expect(started).toBe(true)
+
+            // Positions name the published songs.
+            hub.emit('CommandReceived', received({ type: 'PlayWaitingEntry', index: 1 }))
+            await flushPromises()
+            expect(player.current?.track.id).toBe(idA)
+
+            timers.runTimeouts()
+            await flushPromises()
+            const published = (
+                hub.callsOf('PublishPlayback') as {
+                    playback: { queue?: { waitingTrackIds?: string[] } | null }
+                }[]
+            ).filter((call) => call.playback.queue)
+            expect(published.at(-1)!.playback.queue!.waitingTrackIds).toEqual([idD, idE])
+
+            hub.emit('CommandReceived', received({ type: 'RemoveWaitingEntry', index: 0 }))
+            await flushPromises()
+            expect(player.current?.track.id).toBe(idA)
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idE])
         })
 
         it('pauses and becomes a remote when another device takes over, only with permission', async () => {

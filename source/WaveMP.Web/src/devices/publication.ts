@@ -1,8 +1,10 @@
 // The active device publishes the state of its player to the hub (PublishPlayback). Pure functions
 // for the message: the queue as a window of at most 2000 entries around the current one (the same
-// window the saved playback state uses), the status, position, volume, the switches and the radio.
+// window the saved playback state uses) with the songs its radio keeps waiting below it, the status,
+// position, volume, the switches and the radio with whether it still picks its first songs.
 
 import type { PlaybackState, RepeatMode } from '@/components/shell/transport'
+import type { AutoplayEntry } from '@/player/autoplay'
 import type { Queue } from '@/player/queue'
 import { plainStation, playingRadioOf, type RadioChoice } from '@/player/radio'
 import { apiSourceOf, repeatToApi, savedWindow, type PlayerSource } from '@/player/resume'
@@ -16,6 +18,8 @@ import {
 
 /** Longest position or duration the hub accepts: 24 hours. */
 export const maxLiveMilliseconds = 86_400_000
+/** Most waiting songs of a radio the hub accepts. */
+export const maxLiveWaiting = 100
 
 /** The state of the player of this device as it is published. */
 export interface PlayerLiveSnapshot {
@@ -33,6 +37,10 @@ export interface PlayerLiveSnapshot {
     readonly source: PlayerSource | null
     /** The radio that plays; null while none plays. */
     readonly radio: RadioChoice | null
+    /** Whether the radio still chooses its first songs; false if missing. */
+    readonly radioStarting?: boolean
+    /** The songs waiting below the queue, in their order; published while a radio plays. */
+    readonly waiting?: readonly AutoplayEntry[]
 }
 
 /** A publication: the message, the signature of its queue and where its window starts. */
@@ -65,8 +73,15 @@ function unit(value: number): number {
     return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0
 }
 
-/** The queue of the player as it is published, and where its window starts. */
-export function toLiveQueue(queue: Queue, source: PlayerSource | null): [LiveQueueInput, number] {
+/**
+ * The queue of the player as it is published, with the songs waiting below it (the first 100),
+ * and where its window starts.
+ */
+export function toLiveQueue(
+    queue: Queue,
+    source: PlayerSource | null,
+    waiting: readonly AutoplayEntry[] = [],
+): [LiveQueueInput, number] {
     const [start, end] = savedWindow(queue.items.length, queue.index)
     const items = queue.items.slice(start, end)
     const positions = new Map(items.map((item, at) => [item.key, at]))
@@ -86,6 +101,10 @@ export function toLiveQueue(queue: Queue, source: PlayerSource | null): [LiveQue
             shuffle: queue.shuffle,
             originalOrder: order.length === items.length ? order : [],
             source: source ? apiSourceOf(source) : null,
+            waitingTrackIds: waiting
+                .map((entry) => entry.track.id)
+                .filter((id): id is string => !!id)
+                .slice(0, maxLiveWaiting),
         },
         start,
     ]
@@ -100,7 +119,12 @@ export function toPublication(
     publishedSignature: string | null,
     includeQueue = false,
 ): Publication {
-    const [queue, windowStart] = toLiveQueue(snapshot.queue, snapshot.source)
+    // Only the songs of a radio are published; those of autoplay stay on the device.
+    const [queue, windowStart] = toLiveQueue(
+        snapshot.queue,
+        snapshot.source,
+        snapshot.radio ? (snapshot.waiting ?? []) : [],
+    )
     const queueSignature = JSON.stringify(queue)
     const index = snapshot.queue.index - windowStart
     const currentIndex = index >= 0 && index < queue.items.length ? index : -1
@@ -119,6 +143,7 @@ export function toPublication(
         crossfade: snapshot.crossfade,
         autoplay: snapshot.autoplay,
         radio: snapshot.radio ? plainStation(snapshot.radio.station) : null,
+        radioStarting: !!snapshot.radio && snapshot.radioStarting === true,
     }
     return { input, queueSignature, windowStart }
 }
@@ -154,5 +179,6 @@ export function liveAfterPublication(
         autoplay: input.autoplay,
         handover: null,
         radio: radio ? playingRadioOf(radio) : null,
+        radioStarting: !!radio && input.radioStarting === true,
     }
 }

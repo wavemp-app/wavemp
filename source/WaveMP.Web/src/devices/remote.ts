@@ -1,8 +1,14 @@
 // A remote shows the playback of the active device: the live state of the hub (PlaybackChanged) and
-// its queue (GetQueue). Pure functions, so the store and its tests share the rules.
+// its queue (GetQueue) with the songs its radio keeps waiting below it. Pure functions, so the store
+// and its tests share the rules.
 
-import type { PlaybackState as SavedPlaybackState, Track } from '@/api/generated/models'
+import type {
+    PlayingRadio,
+    PlaybackState as SavedPlaybackState,
+    Track,
+} from '@/api/generated/models'
 import type { PlaybackState, TransportState } from '@/components/shell/transport'
+import type { AutoplayEntry } from '@/player/autoplay'
 import type { Queue, QueueItem } from '@/player/queue'
 import { fromSavedState, playerSourceOf, repeatFromApi, type RestoredState } from '@/player/resume'
 import {
@@ -17,6 +23,14 @@ import {
 /** Key of an entry of the mirrored queue: the queue version and its position, unique per version. */
 export function mirrorKey(queueVersion: number, position: number): string {
     return `r${queueVersion}-${position}`
+}
+
+/**
+ * Key of a waiting song of the radio of the active device: the queue version and its position
+ * among the waiting songs, unique per version.
+ */
+export function waitingKey(queueVersion: number, position: number): string {
+    return `w${queueVersion}-${position}`
 }
 
 /** A placeholder for a song that left the library; the queue shows an unknown entry. */
@@ -45,6 +59,26 @@ export function mirrorQueue(queue: DeviceQueue | null, currentIndex?: number): Q
         shuffle: queue.shuffle,
         original: null,
     }
+}
+
+/**
+ * The songs the radio of the active device keeps waiting below the live queue, as the player lists
+ * them (keys of waitingKey); empty without a queue or radio.
+ */
+export function mirrorWaiting(queue: DeviceQueue | null): AutoplayEntry[] {
+    return (queue?.waiting ?? []).map((entry) => ({
+        key: waitingKey(queue!.queueVersion, entry.position),
+        track: entry.track ?? missingTrack(entry.trackId),
+    }))
+}
+
+/** Position of a waiting song of the mirror; null for an unknown key. */
+export function positionOfWaitingKey(
+    waiting: readonly AutoplayEntry[],
+    key: string,
+): number | null {
+    const at = waiting.findIndex((entry) => entry.key === key)
+    return at < 0 ? null : at
 }
 
 /** Position of an entry of the mirrored queue in the live queue; null for an unknown key. */
@@ -144,15 +178,17 @@ export function remoteTransportState(
 
 /**
  * The live playback as a remote shows it right after it sent a command, until the active device
- * publishes the result (which has a higher version and replaces it): play, pause, seek, volume and
- * the switches show at once. The position is measured at now. Null for commands that change
- * nothing the remote can tell beforehand.
+ * publishes the result (which has a higher version and replaces it): play, pause, seek, volume,
+ * the switches and a radio that starts (with the name the remote knows, `started`) show at once.
+ * The position is measured at now. Null for commands that change nothing the remote can tell
+ * beforehand.
  */
 export function optimisticLive(
     live: LivePlayback,
     command: DeviceCommand,
     receivedAt: number,
     now: number,
+    started: PlayingRadio | null = null,
 ): LivePlayback | null {
     const position = livePositionMilliseconds(live, receivedAt, now)
     switch (command.type) {
@@ -209,7 +245,19 @@ export function optimisticLive(
                 autoplay: command.enabled ?? live.autoplay,
             }
         case DeviceCommandTypeObject.StopRadio:
-            return live.radio ? { ...live, positionMilliseconds: position, radio: null } : null
+            return live.radio
+                ? { ...live, positionMilliseconds: position, radio: null, radioStarting: false }
+                : null
+        case DeviceCommandTypeObject.StartRadio:
+            // Without songs that play first, the device picks the first songs of the radio.
+            return command.radio
+                ? {
+                      ...live,
+                      positionMilliseconds: position,
+                      radio: started ?? { station: command.radio, name: null },
+                      radioStarting: !command.trackIds?.length,
+                  }
+                : null
         default:
             return null
     }

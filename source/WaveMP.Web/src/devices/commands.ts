@@ -4,6 +4,7 @@
 
 import type { RepeatMode as ApiRepeatMode, Track } from '@/api/generated/models'
 import { nextRepeatMode, type RepeatMode } from '@/components/shell/transport'
+import type { AutoplayEntry } from '@/player/autoplay'
 import type { Queue } from '@/player/queue'
 import { plainStation, radioChoiceOf, type RadioChoice } from '@/player/radio'
 import {
@@ -16,7 +17,7 @@ import {
     type PlayerSource,
 } from '@/player/resume'
 import { maxLiveMilliseconds } from './publication'
-import { positionOfKey } from './remote'
+import { positionOfKey, positionOfWaitingKey } from './remote'
 import {
     DeviceCommandTypeObject,
     LivePlaybackStatusObject,
@@ -61,6 +62,9 @@ export type RemoteAction =
           readonly first: readonly Track[]
       }
     | { readonly kind: 'stopRadio' }
+    /** A waiting song of the radio of the active device, by its key in the mirror. */
+    | { readonly kind: 'playWaiting'; readonly key: string }
+    | { readonly kind: 'removeWaiting'; readonly key: string }
 
 /** What a remote knows when it builds a command. */
 export interface CommandContext {
@@ -71,6 +75,8 @@ export interface CommandContext {
     readonly mirror: Queue
     /** The queue version of the mirrored queue; commands on its entries name it. */
     readonly queueVersion: number
+    /** The waiting songs of the radio of the active device, as the remote lists them. */
+    readonly waiting?: readonly AutoplayEntry[]
 }
 
 /** The ids of the songs a list command sends: playable songs, at most 2000, and the new start. */
@@ -231,6 +237,18 @@ export function commandFor(action: RemoteAction, context: CommandContext): Devic
         }
         case 'stopRadio':
             return command(DeviceCommandTypeObject.StopRadio)
+        case 'playWaiting':
+        case 'removeWaiting': {
+            const index = positionOfWaitingKey(context.waiting ?? [], action.key)
+            return index === null
+                ? null
+                : command(
+                      action.kind === 'playWaiting'
+                          ? DeviceCommandTypeObject.PlayWaitingEntry
+                          : DeviceCommandTypeObject.RemoveWaitingEntry,
+                      { index, expectedQueueVersion: queueVersion },
+                  )
+        }
     }
 }
 
@@ -264,6 +282,9 @@ export interface CommandTarget {
     /** Starts the radio in place of the queue; the songs play first. */
     startRadio(choice: RadioChoice, first: readonly Track[]): void
     stopRadio(): void
+    /** A waiting song of the radio, by its song: it plays now, or it is removed. */
+    playWaiting(trackId: string): void
+    removeWaiting(trackId: string): void
 }
 
 function repeatOf(value: ApiRepeatMode | null): RepeatMode | null {
@@ -272,13 +293,16 @@ function repeatOf(value: ApiRepeatMode | null): RepeatMode | null {
 
 /**
  * Runs a received command on the player. Positions of the live queue start at windowStart in the
- * queue of the player (a longer queue is published as a window). Returns false for a command that
- * lacks what its type needs (the server checks it, so this only guards against bugs).
+ * queue of the player (a longer queue is published as a window). Positions of waiting songs name
+ * the songs the device published last (`waiting`), so a song that moved since is still found by
+ * its id. Returns false for a command that lacks what its type needs (the server checks it, so
+ * this only guards against bugs) or names no published waiting song.
  */
 export function runCommand(
     command: ReceivedCommand,
     target: CommandTarget,
     windowStart = 0,
+    waiting: readonly string[] = [],
 ): boolean {
     const at = (index: number | null) => (index === null ? null : index + windowStart)
     switch (command.type) {
@@ -407,6 +431,21 @@ export function runCommand(
         case DeviceCommandTypeObject.StopRadio:
             target.stopRadio()
             return true
+        case DeviceCommandTypeObject.PlayWaitingEntry:
+        case DeviceCommandTypeObject.RemoveWaitingEntry: {
+            const trackId = command.index === null ? undefined : waiting[command.index]
+            if (!trackId) {
+                return false
+            }
+
+            if (command.type === DeviceCommandTypeObject.PlayWaitingEntry) {
+                target.playWaiting(trackId)
+            } else {
+                target.removeWaiting(trackId)
+            }
+
+            return true
+        }
         default:
             return false
     }

@@ -13,7 +13,7 @@ import {
     RegisterStatusObject,
 } from '../protocol'
 import { toPublication } from '../publication'
-import { mirrorQueue } from '../remote'
+import { mirrorQueue, mirrorWaiting } from '../remote'
 import { deviceQueue, live, track } from './fakes'
 
 // The contract of the real-time connection is asyncapi.yaml in the root of the repository; the
@@ -123,12 +123,17 @@ describe('device hub protocol', () => {
     })
 
     it('sends every command with the members of DeviceCommand', () => {
-        const mirror = mirrorQueue(deviceQueue([track('a'), track('b'), track('c')]))
+        const queue = deviceQueue([track('a'), track('b'), track('c')], {
+            waiting: [{ position: 0, trackId: 'w', track: track('w') }],
+        })
+        const mirror = mirrorQueue(queue)
+        const waiting = mirrorWaiting(queue)
         const context = {
             target: 'living-room',
             live: live({ activeDeviceId: 'living-room', status: 'Playing', currentIndex: 0 }),
             mirror,
             queueVersion: 90,
+            waiting,
         }
         const tracks = [track('x')]
         const actions: RemoteAction[] = [
@@ -165,6 +170,8 @@ describe('device hub protocol', () => {
                 first: tracks,
             },
             { kind: 'stopRadio' },
+            { kind: 'playWaiting', key: waiting[0]!.key },
+            { kind: 'removeWaiting', key: waiting[0]!.key },
         ]
 
         const types = actions.map((action) => {

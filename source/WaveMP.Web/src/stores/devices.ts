@@ -30,6 +30,7 @@ import {
 import { liveAfterPublication, toPublication, type PlayerLiveSnapshot } from '@/devices/publication'
 import {
     mirrorQueue,
+    mirrorWaiting,
     optimisticLive,
     remoteTransportState,
     restoredFromLive,
@@ -38,8 +39,10 @@ import {
 } from '@/devices/remote'
 import { activeDeviceOf, roleOf, type DeviceRole } from '@/devices/roles'
 import { decodeQueueResult, decodeRegisterResult } from '@/devices/wire'
+import type { AutoplayEntry } from '@/player/autoplay'
 import { deviceId, deviceName } from '@/player/device'
 import type { Queue } from '@/player/queue'
+import { playingRadioOf } from '@/player/radio'
 import type { RestoredState } from '@/player/resume'
 import { useSessionStore } from './session'
 
@@ -52,8 +55,11 @@ export interface DevicePlayer {
     snapshot(): PlayerLiveSnapshot
     /** Whether the player plays right now (reactive). */
     playing(): boolean
-    /** Runs a command of a remote; positions of the queue start at windowStart. */
-    execute(command: ReceivedCommand, windowStart: number): void
+    /**
+     * Runs a command of a remote; positions of the queue start at windowStart, positions of waiting
+     * songs name the published ones (waiting, their ids).
+     */
+    execute(command: ReceivedCommand, windowStart: number, waiting: readonly string[]): void
     /** Playback was handed over to this device: load the saved state and play if asked. */
     handover(play: boolean): Promise<void>
     /** Another device took playback over: this one pauses. */
@@ -191,6 +197,12 @@ export const useDevicesStore = defineStore('devices', () => {
         return value
     })
 
+    /**
+     * The songs the radio of the active device keeps waiting below the live queue, as a remote
+     * lists them; empty while none wait.
+     */
+    const waiting = computed<readonly AutoplayEntry[]>(() => mirrorWaiting(queue.value))
+
     /** What the transport bar of a remote shows; null unless this device is a remote. */
     const transport = computed<RemoteTransportState | null>(() =>
         remote.value && live.value
@@ -227,7 +239,11 @@ export const useDevicesStore = defineStore('devices', () => {
                 playbackChanged: (playback) => applyPlayback(playback, false),
                 commandReceived: (command) => {
                     if (isActive.value) {
-                        player.value?.execute(command, windowStart)
+                        player.value?.execute(
+                            command,
+                            windowStart,
+                            publishedQueue?.waitingTrackIds ?? [],
+                        )
                     }
                 },
                 deviceReplaced: () => {
@@ -424,11 +440,18 @@ export const useDevicesStore = defineStore('devices', () => {
         }
     }
 
-    /** Sends a command to the active device; a conflict reads the queue again. */
-    async function send(command: DeviceCommand): Promise<CommandStatus | null> {
+    /**
+     * Sends a command to the active device; a conflict reads the queue again. A radio it starts
+     * shows at once with its name (started).
+     */
+    async function send(
+        command: DeviceCommand,
+        started: RemoteAction | null = null,
+    ): Promise<CommandStatus | null> {
         const current = live.value
+        const radio = started?.kind === 'startRadio' ? playingRadioOf(started.choice) : null
         const optimistic = current
-            ? optimisticLive(current, command, receivedAt.value, now())
+            ? optimisticLive(current, command, receivedAt.value, now(), radio)
             : null
         let result: CommandResult
         try {
@@ -463,8 +486,9 @@ export const useDevicesStore = defineStore('devices', () => {
             live: current,
             mirror: mirror.value,
             queueVersion: queue.value?.queueVersion ?? current.queueVersion,
+            waiting: waiting.value,
         })
-        return command ? send(command) : null
+        return command ? send(command, action) : null
     }
 
     /**
@@ -661,6 +685,7 @@ export const useDevicesStore = defineStore('devices', () => {
         activeDevice,
         isActive,
         mirror,
+        waiting,
         transport,
         start,
         attachPlayer,

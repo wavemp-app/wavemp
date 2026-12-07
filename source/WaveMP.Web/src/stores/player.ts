@@ -418,8 +418,8 @@ export const usePlayerStore = defineStore('player', () => {
     const listSource = shallowRef<PlayerSource | null>(null)
     /** The radio this device plays; null while none plays here. */
     const ownRadio = shallowRef<RadioChoice | null>(null)
-    /** Whether the radio waits for its first songs to start. */
-    const radioStarting = ref(false)
+    /** Whether the radio of this device waits for its first songs to start. */
+    const ownRadioStarting = ref(false)
     /** Why the last radio could not start: it had no songs or its request failed; null otherwise. */
     const radioFailure = ref<'empty' | 'error' | null>(null)
 
@@ -429,6 +429,15 @@ export const usePlayerStore = defineStore('player', () => {
      */
     const radio = computed<RadioChoice | null>(() =>
         remote.value ? radioChoiceOf(devices.live?.radio) : ownRadio.value,
+    )
+    /**
+     * Whether the running radio waits for its first songs to start: the one of this device, or as a
+     * remote the one the active device starts.
+     */
+    const radioStarting = computed(() =>
+        remote.value
+            ? radio.value !== null && devices.live?.radioStarting === true
+            : ownRadioStarting.value,
     )
     const current = computed<QueueItem | undefined>(() => currentItem(queue.value))
     const shuffle = computed(() => queue.value.shuffle)
@@ -470,6 +479,13 @@ export const usePlayerStore = defineStore('player', () => {
             (pageVisible.value || videoInOtherWindow.value || videoOwnControls.value) &&
             !casting.value &&
             !remote.value,
+    )
+    /**
+     * The songs waiting below the queue as Now Playing lists them: those of autoplay or of the radio
+     * of this device, or as a remote those the radio of the active device keeps waiting.
+     */
+    const waiting = computed<readonly AutoplayEntry[]>(() =>
+        remote.value ? devices.waiting : autoplay.value,
     )
     /** The songs of the list autoplay goes on from. */
     const autoplayList = computed(() => autoplayContext(queue.value))
@@ -1545,7 +1561,7 @@ export const usePlayerStore = defineStore('player', () => {
 
             autoplayLoading.value = false
             if (!items) {
-                if (radioStarting.value) {
+                if (ownRadioStarting.value) {
                     failRadioStart('error')
                 }
 
@@ -1560,7 +1576,7 @@ export const usePlayerStore = defineStore('player', () => {
             ])
             autoplayExhausted = added.length === 0
             autoplay.value = [...base, ...added]
-            if (radioStarting.value) {
+            if (ownRadioStarting.value) {
                 beginRadio()
             }
         })()
@@ -1621,7 +1637,7 @@ export const usePlayerStore = defineStore('player', () => {
         restoredKey = null
         autoplayPlaybacks.clear()
         if (first.length > 0) {
-            radioStarting.value = false
+            ownRadioStarting.value = false
             queue.value = playTracks(first, 0, false, playerDependencies.random)
             void startCurrent(true)
             return
@@ -1629,7 +1645,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         stopPlayback()
         queue.value = emptyQueue
-        radioStarting.value = true
+        ownRadioStarting.value = true
         loading.value = true
     }
 
@@ -1653,7 +1669,7 @@ export const usePlayerStore = defineStore('player', () => {
 
     /** The first songs of a starting radio arrived: the first one plays. */
     function beginRadio(): void {
-        radioStarting.value = false
+        ownRadioStarting.value = false
         const index = promoteAutoplay()
         if (index === null) {
             failRadioStart('empty')
@@ -1684,11 +1700,11 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
-        if (ownRadio.value === null && !radioStarting.value) {
+        if (ownRadio.value === null && !ownRadioStarting.value) {
             return
         }
 
-        const waitedForFirst = radioStarting.value
+        const waitedForFirst = ownRadioStarting.value
         endRadio()
         if (waitedForFirst && !current.value) {
             loading.value = false
@@ -1698,7 +1714,7 @@ export const usePlayerStore = defineStore('player', () => {
     /** Forgets the radio, e.g. when another list plays. */
     function endRadio(): void {
         ownRadio.value = null
-        radioStarting.value = false
+        ownRadioStarting.value = false
         radioSkippedIds = []
     }
 
@@ -1765,8 +1781,15 @@ export const usePlayerStore = defineStore('player', () => {
         }
     }
 
-    /** Removes a waiting song of autoplay; more load when few are left. */
+    /**
+     * Removes a waiting song of autoplay; more load when few are left. On a remote, the active
+     * device removes the waiting song of its radio.
+     */
     function removeAutoplayEntry(key: string): void {
+        if (delegated({ kind: 'removeWaiting', key })) {
+            return
+        }
+
         dismissAutoplay(autoplay.value.filter((entry) => entry.key === key))
         autoplay.value = autoplay.value.filter((entry) => entry.key !== key)
         refillAutoplay()
@@ -1774,9 +1797,14 @@ export const usePlayerStore = defineStore('player', () => {
 
     /**
      * Plays a waiting song of autoplay now: the songs before it are skipped, the song follows the
-     * current entry in the queue and plays.
+     * current entry in the queue and plays. On a remote, the active device plays the waiting song of
+     * its radio.
      */
     function playAutoplayEntry(key: string): void {
+        if (delegated({ kind: 'playWaiting', key })) {
+            return
+        }
+
         const at = autoplay.value.findIndex((entry) => entry.key === key)
         if (at < 0) {
             return
@@ -2593,6 +2621,18 @@ export const usePlayerStore = defineStore('player', () => {
         clearQueue,
         startRadio,
         stopRadio,
+        playWaiting: (trackId) => {
+            const entry = autoplay.value.find((waitingEntry) => waitingEntry.track.id === trackId)
+            if (entry) {
+                playAutoplayEntry(entry.key)
+            }
+        },
+        removeWaiting: (trackId) => {
+            const entry = autoplay.value.find((waitingEntry) => waitingEntry.track.id === trackId)
+            if (entry) {
+                removeAutoplayEntry(entry.key)
+            }
+        },
     }
 
     /**
@@ -2670,10 +2710,12 @@ export const usePlayerStore = defineStore('player', () => {
             autoplay: session.autoplay.enabled,
             source: listSource.value,
             radio: ownRadio.value,
+            radioStarting: ownRadioStarting.value,
+            waiting: autoplay.value,
         }),
         playing: () => playback.value === 'playing',
-        execute: (command, windowStart) => {
-            runCommand(command, commandTarget, windowStart)
+        execute: (command, windowStart, waitingIds) => {
+            runCommand(command, commandTarget, windowStart, waitingIds)
         },
         handover: takeOverPlayback,
         yieldPlayback: pauseHere,
@@ -2719,12 +2761,22 @@ export const usePlayerStore = defineStore('player', () => {
         }
     })
 
-    // A radio that starts or stops publishes at once, so the remotes show it.
-    watch(ownRadio, () => {
+    // A radio that starts, gets its first songs or stops publishes at once, so the remotes show it.
+    watch([ownRadio, ownRadioStarting], () => {
         if (publishing()) {
             publisher.now()
         }
     })
+
+    // The songs a radio keeps waiting publish shortly after they change, so remotes list them.
+    watch(
+        () => (ownRadio.value ? autoplay.value : null),
+        () => {
+            if (publishing()) {
+                publisher.soon()
+            }
+        },
+    )
 
     // The queue, shuffle, repeat and the source publish shortly after their change.
     watch([queue, repeat, listSource], () => {
@@ -2863,6 +2915,7 @@ export const usePlayerStore = defineStore('player', () => {
         sleepTimer,
         sleepRemaining,
         autoplay,
+        waiting,
         autoplayLoading,
         autoplayActive,
         radio,

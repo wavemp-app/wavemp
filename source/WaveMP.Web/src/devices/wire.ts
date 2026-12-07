@@ -89,6 +89,10 @@ export function decodeQueueResult(value: DeviceQueueResult): DeviceQueueResult {
                       ...entry,
                       track: decodeTrack(entry.track),
                   })),
+                  waiting: (queue.waiting ?? []).map((entry) => ({
+                      ...entry,
+                      track: decodeTrack(entry.track),
+                  })),
               }
             : null,
     }
