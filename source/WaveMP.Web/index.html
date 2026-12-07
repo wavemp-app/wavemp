@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="midnight" data-theme-api="14">
+<html lang="en" data-theme="midnight" data-theme-api="15">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,8 +9,12 @@
         />
         <!-- First paint with the theme color of the default theme; syncThemeColor() follows the theme. -->
         <meta name="theme-color" content="#43484f" />
-        <!-- Installed on iOS: the app reaches under the status bar and pads the safe area itself. -->
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <!-- Installed on iOS: an opaque status bar in the theme color, like any other app. With a
+             translucent status bar (black-translucent), iOS 26 sizes the web view of the installed
+             app short by the status bar (an empty band below the bottom navigation that no element
+             can reach) and blurs whatever lies under the status bar; a page cannot switch off
+             either. iOS reads this tag when the app is added to the home screen. -->
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="WaveMP" />
         <!-- The icon links (favicon, logo, Apple touch icon) are added by the app-icons plugin of
              vite.config.ts, which generates the icons from the logo. -->

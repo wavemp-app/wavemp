@@ -146,7 +146,7 @@ docker compose up -d
 
 Open `http://<your-server>:8080` and select the **Admin** profile to set up your library. WaveMP scans your media folders one minute after the start and then every six hours; changes are also picked up within seconds by watching the folders.
 
-WaveMP can be installed as an app (PWA). Browsers require HTTPS for that, except on `localhost`, for example behind a reverse proxy with TLS (see [Reverse proxy](#reverse-proxy)). Casting to Chromecast devices needs HTTPS as well; AirPlay works without it. On iPhone and iPad, iOS keeps the settings of the app from the moment it was added to the Home Screen: if the app shows a band behind the status bar or a gap below the bottom navigation, remove it from the Home Screen and add it again.
+WaveMP can be installed as an app (PWA). Browsers require HTTPS for that, except on `localhost`, for example behind a reverse proxy with TLS (see [Reverse proxy](#reverse-proxy)). Casting to Chromecast devices needs HTTPS as well; AirPlay works without it. On iPhone and iPad, the installed app has an opaque status bar in the color of the theme, like any other app, and its bottom navigation reaches the bottom edge of the screen. iOS keeps the settings of the app from the moment it was added to the Home Screen: if the app still shows a blurred band behind the status bar or an empty area below the bottom navigation, remove it from the Home Screen and add it again.
 
 ### Image tags
 

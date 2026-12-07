@@ -169,11 +169,43 @@ export const themeColorMetaName = 'theme-color'
 export const themeColorVariable = '--wmp-theme-color'
 
 /**
- * Hands the theme color of the active theme (--wmp-theme-color) to the browser: <meta
- * name="theme-color"> colors the status bar and the bars of the browser, so they blend into the
- * header. Keeps the current value while the theme sets none.
+ * Key in localStorage of the theme color the app showed last. It belongs to the device: the next
+ * start colors the status bar with it before the stylesheet of the theme is loaded.
  */
-export function syncThemeColor(doc: Document = document): void {
+export const lastThemeColorStorageKey = 'wavemp.themeColor.v1'
+
+function defaultStorage(): Storage | null {
+    try {
+        return window.localStorage
+    } catch {
+        return null
+    }
+}
+
+/** Sets <meta name="theme-color">, creating it if it is missing. */
+function setThemeColorMeta(doc: Document, color: string): void {
+    let meta = doc.head.querySelector<HTMLMetaElement>(`meta[name="${themeColorMetaName}"]`)
+    if (!meta) {
+        meta = doc.createElement('meta')
+        meta.name = themeColorMetaName
+        doc.head.append(meta)
+    }
+
+    if (meta.content !== color) {
+        meta.content = color
+    }
+}
+
+/**
+ * Hands the theme color of the active theme (--wmp-theme-color) to the browser: <meta
+ * name="theme-color"> colors the status bar of the installed app and the bars of the browser, so
+ * they blend into the header. Keeps the current value while the theme sets none. The color is
+ * remembered for the next start (restoreThemeColor).
+ */
+export function syncThemeColor(
+    doc: Document = document,
+    storage: Storage | null = defaultStorage(),
+): void {
     const view = doc.defaultView
     if (!view) {
         return
@@ -187,14 +219,35 @@ export function syncThemeColor(doc: Document = document): void {
         return
     }
 
-    let meta = doc.head.querySelector<HTMLMetaElement>(`meta[name="${themeColorMetaName}"]`)
-    if (!meta) {
-        meta = doc.createElement('meta')
-        meta.name = themeColorMetaName
-        doc.head.append(meta)
+    setThemeColorMeta(doc, color)
+    try {
+        storage?.setItem(lastThemeColorStorageKey, color)
+    } catch {
+        // Storage may be full or blocked; the next start then begins with the color of index.html.
+    }
+}
+
+/**
+ * Colors the status bar and the bars of the browser with the theme color the app showed last, at
+ * the start of the app, before the stylesheet of its theme is loaded: the installed app on iOS
+ * draws its status bar in the theme color from its launch on. Takes only a valid color; otherwise
+ * the color of index.html stays.
+ */
+export function restoreThemeColor(
+    doc: Document = document,
+    storage: Storage | null = defaultStorage(),
+): void {
+    let color: string | null = null
+    try {
+        color = storage?.getItem(lastThemeColorStorageKey)?.trim() ?? null
+    } catch {
+        return
     }
 
-    if (meta.content !== color) {
-        meta.content = color
+    const css = doc.defaultView?.CSS
+    if (!color || color.length > 64 || !css?.supports('color', color)) {
+        return
     }
+
+    setThemeColorMeta(doc, color)
 }

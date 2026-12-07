@@ -5,6 +5,8 @@ import {
     applyTheme,
     defaultThemeId,
     hasVariants,
+    lastThemeColorStorageKey,
+    restoreThemeColor,
     resolveThemeId,
     resolveThemeVariant,
     themeById,
@@ -159,6 +161,7 @@ describe('syncThemeColor', () => {
     afterEach(() => {
         document.documentElement.style.removeProperty(themeColorVariable)
         document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove())
+        localStorage.removeItem(lastThemeColorStorageKey)
     })
 
     function themeColorMeta(): HTMLMetaElement | null {
@@ -192,6 +195,88 @@ describe('syncThemeColor', () => {
         document.head.append(meta)
 
         syncThemeColor(document)
+
+        expect(themeColorMeta()?.content).toBe('#43484f')
+        expect(localStorage.getItem(lastThemeColorStorageKey)).toBeNull()
+    })
+
+    it('remembers the theme color for the next start', () => {
+        document.documentElement.style.setProperty(themeColorVariable, '#2a6fe6')
+
+        syncThemeColor(document)
+
+        expect(localStorage.getItem(lastThemeColorStorageKey)).toBe('#2a6fe6')
+    })
+
+    it('still colors the bars when the storage is blocked', () => {
+        document.documentElement.style.setProperty(themeColorVariable, '#2a6fe6')
+        const blocked = {
+            setItem: () => {
+                throw new DOMException('blocked', 'SecurityError')
+            },
+        } as unknown as Storage
+
+        syncThemeColor(document, blocked)
+
+        expect(themeColorMeta()?.content).toBe('#2a6fe6')
+    })
+})
+
+describe('restoreThemeColor', () => {
+    const originalSupports = window.CSS?.supports
+
+    function themeColorMeta(): HTMLMetaElement | null {
+        return document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    }
+
+    beforeEach(() => {
+        const meta = document.createElement('meta')
+        meta.name = 'theme-color'
+        meta.content = '#43484f'
+        document.head.append(meta)
+        // The browser checks the remembered color with CSS.supports; here only hex colors count.
+        window.CSS.supports = ((property: string, value: string) =>
+            property === 'color' && /^#[0-9a-f]{6}$/i.test(value)) as typeof CSS.supports
+    })
+
+    afterEach(() => {
+        document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove())
+        localStorage.removeItem(lastThemeColorStorageKey)
+        if (originalSupports) {
+            window.CSS.supports = originalSupports
+        }
+    })
+
+    it('starts with the theme color the app showed last', () => {
+        localStorage.setItem(lastThemeColorStorageKey, '#2a6fe6')
+
+        restoreThemeColor(document)
+
+        expect(themeColorMeta()?.content).toBe('#2a6fe6')
+    })
+
+    it('keeps the color of index.html without a remembered color', () => {
+        restoreThemeColor(document)
+
+        expect(themeColorMeta()?.content).toBe('#43484f')
+    })
+
+    it('ignores a remembered value that is no color', () => {
+        localStorage.setItem(lastThemeColorStorageKey, 'url(/x.png)')
+
+        restoreThemeColor(document)
+
+        expect(themeColorMeta()?.content).toBe('#43484f')
+    })
+
+    it('keeps the color of index.html when the storage is blocked', () => {
+        const blocked = {
+            getItem: () => {
+                throw new DOMException('blocked', 'SecurityError')
+            },
+        } as unknown as Storage
+
+        restoreThemeColor(document, blocked)
 
         expect(themeColorMeta()?.content).toBe('#43484f')
     })
