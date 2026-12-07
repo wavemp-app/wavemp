@@ -11,7 +11,7 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface OnlineMatchRequestBuilder extends BaseRequestBuilder<OnlineMatchRequestBuilder> {
     /**
-     * Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`.
+     * Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions).
      * @param body The track of the online lyrics service (LRCLIB) whose lyrics a track gets.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<Lyrics>}
@@ -24,7 +24,7 @@ export interface OnlineMatchRequestBuilder extends BaseRequestBuilder<OnlineMatc
      */
      put(body: ChooseLyricsOnlineMatch, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<Lyrics | undefined>;
     /**
-     * Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`.
+     * Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions).
      * @param body The track of the online lyrics service (LRCLIB) whose lyrics a track gets.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}

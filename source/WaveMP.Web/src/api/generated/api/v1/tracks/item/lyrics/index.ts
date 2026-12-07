@@ -12,6 +12,8 @@ import { OnlineMatchRequestBuilderRequestsMetadata, type OnlineMatchRequestBuild
 // @ts-ignore
 import { OnlineMatchesRequestBuilderRequestsMetadata, type OnlineMatchesRequestBuilder } from './onlineMatches/index.js';
 // @ts-ignore
+import { type VersionsRequestBuilder, VersionsRequestBuilderNavigationMetadata, VersionsRequestBuilderRequestsMetadata } from './versions/index.js';
+// @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
@@ -35,6 +37,10 @@ export interface LyricsRequestBuilder extends BaseRequestBuilder<LyricsRequestBu
      */
     get onlineMatches(): OnlineMatchesRequestBuilder;
     /**
+     * The versions property
+     */
+    get versions(): VersionsRequestBuilder;
+    /**
      * Returns the lyrics of a track from the source of the highest priority that has lyrics: the lyrics file, then downloaded lyrics stored in the database, then the tags. Synchronized lyrics carry the start of every line (and of every word for word-synchronized lyrics) in milliseconds; static lyrics have no times.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<Lyrics>}
@@ -43,7 +49,7 @@ export interface LyricsRequestBuilder extends BaseRequestBuilder<LyricsRequestBu
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<Lyrics | undefined>;
     /**
-     * Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.
+     * Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions). With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.
      * @param body Lyrics an admin uploads for a track.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<LyricsUpload>}
@@ -52,6 +58,7 @@ export interface LyricsRequestBuilder extends BaseRequestBuilder<LyricsRequestBu
      * @throws {ProblemDetails} error when the service returns a 403 status code
      * @throws {ProblemDetails} error when the service returns a 404 status code
      * @throws {ProblemDetails} error when the service returns a 409 status code
+     * @throws {ProblemDetails} error when the service returns a 503 status code
      */
      put(body: UploadLyrics, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<LyricsUpload | undefined>;
     /**
@@ -61,7 +68,7 @@ export interface LyricsRequestBuilder extends BaseRequestBuilder<LyricsRequestBu
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
     /**
-     * Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.
+     * Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions). With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.
      * @param body Lyrics an admin uploads for a track.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
@@ -88,6 +95,10 @@ export const LyricsRequestBuilderNavigationMetadata: Record<Exclude<keyof Lyrics
     onlineMatches: {
         requestsMetadata: OnlineMatchesRequestBuilderRequestsMetadata,
     },
+    versions: {
+        requestsMetadata: VersionsRequestBuilderRequestsMetadata,
+        navigationMetadata: VersionsRequestBuilderNavigationMetadata,
+    },
 };
 /**
  * Metadata for all the requests in the request builder.
@@ -112,6 +123,7 @@ export const LyricsRequestBuilderRequestsMetadata: RequestsMetadata = {
             403: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             404: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
             409: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            503: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
         adapterMethodName: "send",
         responseBodyFactory:  createLyricsUploadFromDiscriminatorValue,

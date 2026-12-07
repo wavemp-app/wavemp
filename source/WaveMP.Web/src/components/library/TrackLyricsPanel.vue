@@ -19,6 +19,7 @@ import {
 import type { TrackLyrics } from '@/lyrics/timing'
 import LyricsSearchDialog from './LyricsSearchDialog.vue'
 import LyricsUploadDialog from './LyricsUploadDialog.vue'
+import LyricsVersionList from './LyricsVersionList.vue'
 
 /**
  * The lyrics of a song for admins: which lyrics it has (how they follow the music and where they
@@ -26,7 +27,8 @@ import LyricsUploadDialog from './LyricsUploadDialog.vue'
  * from the online lyrics service, while the download is switched on in the library settings, and,
  * if the last lookup found no lyrics, when that was and a button that forgets the result, so the
  * next lyrics download looks the song up again at once. The download never replaces a lyrics file
- * next to the song; choosing lyrics in the search of the service or uploading own lyrics does.
+ * next to the song; choosing lyrics in the search of the service or uploading own lyrics does,
+ * after the server kept the old file. Below, the replaced lyrics files can be restored.
  */
 const props = defineProps<{
     trackId: string
@@ -50,6 +52,8 @@ const forgetting = ref(false)
 const forgotten = ref(false)
 const searchOpen = ref(false)
 const uploadOpen = ref(false)
+// Changed after every replacement of the lyrics, so the list of replaced lyrics files loads again.
+const versionsKey = ref(0)
 // The message of a failed request; retryAfter is the wait of LRCLIB in seconds, when the server names it.
 const failure = ref<{ labelKey: string; tone: 'info' | 'error'; retryAfter?: number } | null>(null)
 let generation = 0
@@ -147,8 +151,17 @@ async function download(): Promise<void> {
     }
 }
 
-/** Lyrics chosen in the search or uploaded: the song shows them, the lookup is stored anew. */
+/**
+ * Lyrics chosen in the search or uploaded: the song shows them, the lookup is stored anew and a
+ * replaced lyrics file shows up in the list of replaced files.
+ */
 async function onSaved(result: TrackLyrics | null): Promise<void> {
+    versionsKey.value++
+    await onRestored(result)
+}
+
+/** Lyrics restored from the list, which loads itself again. */
+async function onRestored(result: TrackLyrics | null): Promise<void> {
     const current = generation
     resetMessages()
     lyrics.value = result
@@ -256,6 +269,12 @@ onMounted(load)
                 @click="forget"
             />
         </div>
+        <LyricsVersionList
+            :track-id="trackId"
+            :reload-key="versionsKey"
+            :disabled="status !== 'ready' || busy"
+            @restored="onRestored"
+        />
         <!-- The dialogs exist only while they are open, so the page holds no hidden second form. -->
         <LyricsSearchDialog
             v-if="searchOpen"

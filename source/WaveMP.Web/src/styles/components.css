@@ -7245,6 +7245,127 @@
         justify-self: start;
     }
 
+    /* The lyrics files the admin replaced: when and what, the first lines as a quoted excerpt and
+       the restore button. On phones the button moves below the excerpt; from a width of 30rem it
+       sits at the end of the row. */
+    [data-part='lyrics-versions'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        container: wavemp-lyrics-versions / inline-size;
+    }
+
+    [data-part='lyrics-versions-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-m);
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='lyrics-version-list'] {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+        list-style: none;
+    }
+
+    [data-part='lyrics-version'] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'info'
+            'preview'
+            'action';
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-m);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s);
+    }
+
+    [data-part='lyrics-version'] + [data-part='lyrics-version'] {
+        border-block-start: 1px solid var(--wmp-color-border);
+    }
+
+    @container wavemp-lyrics-versions (width >= 30rem) {
+        [data-part='lyrics-version'] {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                'info action'
+                'preview action';
+        }
+    }
+
+    [data-part='lyrics-version'] > :is([data-part='button'], [data-part='lyrics-version-state']) {
+        grid-area: action;
+        justify-self: start;
+    }
+
+    @container wavemp-lyrics-versions (width >= 30rem) {
+        [data-part='lyrics-version']
+            > :is([data-part='button'], [data-part='lyrics-version-state']) {
+            justify-self: end;
+        }
+    }
+
+    [data-part='lyrics-version-info'] {
+        display: grid;
+        grid-area: info;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='lyrics-version-date'] {
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    /* The details wrap: the kind of the lyrics at their end tells the versions apart. */
+    :is([data-part='lyrics-version-details'], [data-part='lyrics-version-state']) {
+        min-inline-size: 0;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='lyrics-version-state'] {
+        white-space: nowrap;
+    }
+
+    /* The first lines of the file, set off like a quote: they are what tells the versions apart. */
+    [data-part='lyrics-version-preview'] {
+        display: grid;
+        grid-area: preview;
+        min-inline-size: 0;
+        margin: 0;
+        padding-inline-start: var(--wmp-space-s);
+        border-inline-start: 2px solid var(--wmp-color-border);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='lyrics-version-line'] {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-part='lyrics-version'][data-state='current'] {
+        box-shadow: inset 3px 0 0 var(--wmp-color-accent);
+    }
+
+    [data-part='lyrics-version'][data-state='current'] > [data-part='lyrics-version-preview'] {
+        border-inline-start-color: var(--wmp-color-accent);
+    }
+
+    [data-part='lyrics-version'][data-state='restoring'] {
+        opacity: 0.6;
+    }
+
+    [data-part='lyrics-versions'] > [data-part='button'] {
+        justify-self: start;
+    }
+
     [data-part='own-album-tracks'] {
         display: grid;
         margin: 0;

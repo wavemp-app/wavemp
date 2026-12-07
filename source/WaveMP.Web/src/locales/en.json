@@ -2400,6 +2400,24 @@
       "failed": "The picture could not be restored."
     }
   },
+  "lyricsVersions": {
+    "title": "Replaced lyrics",
+    "hint": "WaveMP keeps every lyrics file you replaced here in its data folder. Restoring one keeps the lyrics file of now as well.",
+    "details": "{name}, {size}, {type}",
+    "current": "In use now",
+    "restore": "Restore",
+    "restored": "The lyrics file was restored.",
+    "more": "Show more",
+    "errors": {
+      "loadFailed": "The replaced lyrics could not be loaded.",
+      "notFound": "This lyrics file is no longer kept. Reload the page to see the current list.",
+      "damaged": "The kept copy of this lyrics file is damaged and was not restored.",
+      "backupFailed": "Nothing was restored: the lyrics file of now could not be copied to the data folder.",
+      "notWritable": "The lyrics file of the song cannot be replaced. Check the permissions of the media folder.",
+      "trackNotFound": "The song no longer exists.",
+      "failed": "The lyrics file could not be restored."
+    }
+  },
   "coverRule": {
     "title": "Cover",
     "label": "Cover of this song",
@@ -2864,7 +2882,7 @@
     "loading": "Loading the lyrics",
     "none": "This song has no lyrics.",
     "summary": "{type}, {source}.",
-    "hint": "Lyrics come from a .lrc file with the name of the song, from the tags of the file or from LRCLIB. A download never replaces a .lrc file.",
+    "hint": "Lyrics come from a .lrc file with the name of the song, from the tags of the file or from LRCLIB. A download never replaces a .lrc file. When you choose or upload lyrics, the .lrc file they replace is kept and can be restored.",
     "download": "Download lyrics",
     "downloading": "Downloading lyrics",
     "downloaded": "The lyrics are downloaded.",
@@ -2892,7 +2910,8 @@
       "failed": "The lyrics could not be downloaded.",
       "fileNotWritable": "The lyrics file of the song cannot be replaced. Check the permissions of the media folder.",
       "matchNotFound": "LRCLIB no longer has lyrics for this entry. Search again.",
-      "trackNotFound": "The song no longer exists."
+      "trackNotFound": "The song no longer exists.",
+      "backupFailed": "Nothing was saved: the lyrics file of the song could not be copied to the data folder first. Check the free space and permissions of the data folder."
     },
     "lookup": {
       "notFound": "LRCLIB had no lyrics for this song on {date}.",

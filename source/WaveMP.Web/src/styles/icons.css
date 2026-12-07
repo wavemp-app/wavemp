@@ -767,6 +767,10 @@
         --_icon: var(--wmp-icon-restore-picture);
     }
 
+    [data-icon='restore-lyrics'] {
+        --_icon: var(--wmp-icon-restore-lyrics);
+    }
+
     [data-icon='organize-stop'] {
         --_icon: var(--wmp-icon-organize-stop);
     }

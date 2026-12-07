@@ -21,6 +21,25 @@ const lookupApi = vi.hoisted(() => ({
 
 vi.mock('@/lyrics/lookupApi', () => lookupApi)
 
+const versionApi = vi.hoisted(() => ({
+    listLyricsVersions: vi.fn(),
+    restoreLyricsVersion: vi.fn(),
+    lyricsVersionPageSize: 12,
+}))
+
+vi.mock('@/lyrics/versionApi', () => versionApi)
+
+const handWritten = {
+    id: 'hand',
+    fileName: 'Song.lrc',
+    replacedAt: new Date('2026-12-06T20:00:00Z'),
+    size: 900,
+    isCurrent: false,
+    type: 'LineSynchronized',
+    lineCount: 12,
+    preview: ['Written by hand', 'Second line'],
+}
+
 const found: TrackLyrics = {
     trackId: 'a',
     type: 'WordSynchronized',
@@ -50,6 +69,8 @@ describe('TrackLyricsPanel', () => {
         api.downloadLyrics.mockReset()
         lookupApi.getLyricsLookup.mockReset().mockResolvedValue(null)
         lookupApi.forgetLyricsLookup.mockReset()
+        versionApi.listLyricsVersions.mockReset().mockResolvedValue({ items: [], total: 0 })
+        versionApi.restoreLyricsVersion.mockReset()
     })
 
     it('says which lyrics the song has', async () => {
@@ -270,6 +291,28 @@ describe('TrackLyricsPanel', () => {
         expect(api.chooseLyrics).toHaveBeenCalledWith('a', 7)
         expect(status(wrapper).attributes('data-state')).toBe('found')
         expect(wrapper.emitted('downloaded')?.[0]).toEqual([{ ...found, source: 'File' }])
+        // The lyrics file the chosen lyrics replaced shows up in the list of replaced files.
+        expect(versionApi.listLyricsVersions).toHaveBeenCalledTimes(2)
+        wrapper.unmount()
+    })
+
+    it('lists the replaced lyrics files and hands on restored lyrics', async () => {
+        api.getLyrics.mockResolvedValue({ ...found, type: 'Static', source: 'File' })
+        versionApi.listLyricsVersions.mockResolvedValue({ items: [handWritten], total: 1 })
+        const restored: TrackLyrics = { ...found, type: 'LineSynchronized' }
+        versionApi.restoreLyricsVersion.mockResolvedValue(restored)
+        const wrapper = await mountPanel()
+
+        expect(versionApi.listLyricsVersions).toHaveBeenCalledWith('a', 0, 12)
+        expect(wrapper.get('[data-part="lyrics-versions-title"]').text()).toBe('Replaced lyrics')
+        await wrapper
+            .get('[data-part="lyrics-version"] [data-item="restore-lyrics"]')
+            .trigger('click')
+        await flushPromises()
+
+        expect(versionApi.restoreLyricsVersion).toHaveBeenCalledWith('a', 'hand')
+        expect(wrapper.emitted('downloaded')?.[0]).toEqual([restored])
+        expect(status(wrapper).text()).toBe('Synchronized line by line, from the lyrics file.')
         wrapper.unmount()
     })
 

@@ -275,6 +275,124 @@ test("admins upload own lyrics and publish them", async ({ page, request }) => {
     );
 });
 
+test("the API lists the replaced lyrics files of a song to admins only", async ({
+    request,
+}) => {
+    const headers = await adminHeaders(request);
+    const id = await findTrackId(request, "Loose Song");
+
+    // Nothing in the test media was replaced, so the list is empty.
+    const versions = await request.get(
+        `/api/v1/tracks/${id}/lyrics/versions?offset=0&limit=12`,
+        { headers },
+    );
+    expect(versions.status()).toBe(200);
+    expect(await versions.json()).toMatchObject({ items: [], total: 0 });
+
+    // An unknown version is refused before anything in the media folder is touched.
+    const restore = await request.post(
+        `/api/v1/tracks/${id}/lyrics/versions/00000000-0000-0000-0000-000000000001/restorations`,
+        { headers },
+    );
+    expect(restore.status()).toBe(404);
+    expect((await restore.json()).code).toBe("lyrics.version_not_found");
+
+    const anonymous = await request.get(`/api/v1/tracks/${id}/lyrics/versions`);
+    expect(anonymous.status()).toBe(401);
+});
+
+test("admins see the replaced lyrics files of a song and restore one", async ({
+    page,
+    request,
+}) => {
+    const id = await findTrackId(request, "Loose Song");
+    // The server is simulated, so the lyrics file of the test media stays as it is.
+    let restored = false;
+    const kept = {
+        id: "00000000-0000-0000-0000-00000000a001",
+        fileName: "Loose Artist - Loose Song.lrc",
+        replacedAt: "2026-12-06T21:40:00Z",
+        size: 2314,
+        type: "Static",
+        lineCount: 4,
+        preview: ["Written by hand", "Second line of my own"],
+    };
+    const inUse = {
+        id: "00000000-0000-0000-0000-00000000a002",
+        fileName: "Loose Artist - Loose Song.lrc",
+        replacedAt: "2026-12-07T08:15:00Z",
+        size: 412,
+        type: "WordSynchronized",
+        lineCount: 4,
+        preview: ["One", "Two"],
+    };
+    await page.route(
+        `**/api/v1/tracks/${id}/lyrics/versions?**`,
+        async (route) => {
+            const items = restored
+                ? [
+                      { ...inUse, isCurrent: false },
+                      { ...kept, isCurrent: true },
+                  ]
+                : [{ ...kept, isCurrent: false }];
+            await route.fulfill({ json: { items, total: items.length } });
+        },
+    );
+    await page.route(
+        `**/api/v1/tracks/${id}/lyrics/versions/${kept.id}/restorations`,
+        async (route) => {
+            restored = true;
+            await route.fulfill({
+                json: {
+                    type: "Static",
+                    source: "File",
+                    fromOtherVersion: false,
+                    lines: [
+                        {
+                            startMilliseconds: null,
+                            endMilliseconds: null,
+                            text: "Written by hand",
+                            words: [],
+                        },
+                    ],
+                },
+            });
+        },
+    );
+    await page.goto(`/library/tracks/${id}`);
+
+    const versions = page.locator(
+        "[data-part='app'] [data-part='section'][data-item='lyrics'] [data-part='lyrics-versions']",
+    );
+    await expect(
+        versions.locator("[data-part='lyrics-versions-title']"),
+    ).toHaveText("Replaced lyrics");
+    const entry = versions.locator("[data-part='lyrics-version']");
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toHaveAttribute("data-state", "kept");
+    await expect(
+        entry.locator("[data-part='lyrics-version-details']"),
+    ).toHaveText("Loose Artist - Loose Song.lrc, 2.3 kB, Not synchronized");
+    await expect(entry.locator("[data-part='lyrics-version-line']")).toHaveText(
+        ["Written by hand", "Second line of my own"],
+    );
+
+    await entry.locator("[data-item='restore-lyrics']").click();
+
+    await expect(versions.locator("[data-part='alert']")).toHaveText(
+        "The lyrics file was restored.",
+    );
+    await expect(versions.locator("[data-part='lyrics-version']")).toHaveCount(2);
+    await expect(
+        versions.locator("[data-part='lyrics-version'][aria-current='true']"),
+    ).toContainText("In use now");
+    await expect(
+        page.locator(
+            "[data-part='app'] [data-part='section'][data-item='lyrics'] [data-item='lyrics-status']",
+        ),
+    ).toHaveText("Not synchronized, from the lyrics file.");
+});
+
 test("admins see the lyrics lookup on the library page of the administration", async ({
     page,
 }) => {

@@ -56,6 +56,7 @@ const downloadFailures: Record<string, DownloadFailure> = {
     },
     [ProblemCodeObject.LyricsRate_limited]: { labelKey: 'trackLyrics.errors.rateLimited' },
     [ProblemCodeObject.LyricsFile_not_writable]: { labelKey: 'trackLyrics.errors.fileNotWritable' },
+    [ProblemCodeObject.LyricsBackup_failed]: { labelKey: 'trackLyrics.errors.backupFailed' },
     [ProblemCodeObject.LyricsMatch_not_found]: { labelKey: 'trackLyrics.errors.matchNotFound' },
     [ProblemCodeObject.TrackNot_found]: { labelKey: 'trackLyrics.errors.trackNotFound' },
 }

@@ -2400,6 +2400,24 @@
       "failed": "Das Bild konnte nicht wiederhergestellt werden."
     }
   },
+  "lyricsVersions": {
+    "title": "Ersetzte Songtexte",
+    "hint": "WaveMP bewahrt jede Songtext-Datei, die du hier ersetzt hast, in seinem Datenordner auf. Beim Wiederherstellen bleibt auch die jetzige Songtext-Datei erhalten.",
+    "details": "{name}, {size}, {type}",
+    "current": "Wird verwendet",
+    "restore": "Wiederherstellen",
+    "restored": "Die Songtext-Datei wurde wiederhergestellt.",
+    "more": "Mehr anzeigen",
+    "errors": {
+      "loadFailed": "Die ersetzten Songtexte konnten nicht geladen werden.",
+      "notFound": "Diese Songtext-Datei wird nicht mehr aufbewahrt. Lade die Seite neu, um die aktuelle Liste zu sehen.",
+      "damaged": "Die aufbewahrte Kopie dieser Songtext-Datei ist beschädigt und wurde nicht wiederhergestellt.",
+      "backupFailed": "Nichts wurde wiederhergestellt: Die jetzige Songtext-Datei konnte nicht in den Datenordner kopiert werden.",
+      "notWritable": "Die Songtext-Datei des Titels kann nicht ersetzt werden. Prüfe die Berechtigungen des Medienordners.",
+      "trackNotFound": "Den Titel gibt es nicht mehr.",
+      "failed": "Die Songtext-Datei konnte nicht wiederhergestellt werden."
+    }
+  },
   "coverRule": {
     "title": "Cover",
     "label": "Cover dieses Titels",
@@ -2864,7 +2882,7 @@
     "loading": "Songtext wird geladen",
     "none": "Dieser Titel hat keinen Songtext.",
     "summary": "{type}, {source}.",
-    "hint": "Songtexte stammen aus einer .lrc-Datei mit dem Namen des Titels, aus den Tags der Datei oder von LRCLIB. Ein Download ersetzt nie eine .lrc-Datei.",
+    "hint": "Songtexte stammen aus einer .lrc-Datei mit dem Namen des Titels, aus den Tags der Datei oder von LRCLIB. Ein Download ersetzt nie eine .lrc-Datei. Wählst du einen Songtext aus oder lädst einen hoch, bleibt die ersetzte .lrc-Datei erhalten und lässt sich wiederherstellen.",
     "download": "Songtext herunterladen",
     "downloading": "Songtext wird heruntergeladen",
     "downloaded": "Der Songtext ist heruntergeladen.",
@@ -2892,7 +2910,8 @@
       "failed": "Der Songtext konnte nicht heruntergeladen werden.",
       "fileNotWritable": "Die Songtext-Datei des Titels kann nicht ersetzt werden. Prüfe die Berechtigungen des Medienordners.",
       "matchNotFound": "LRCLIB hat für diesen Eintrag keinen Songtext mehr. Suche erneut.",
-      "trackNotFound": "Den Titel gibt es nicht mehr."
+      "trackNotFound": "Den Titel gibt es nicht mehr.",
+      "backupFailed": "Nichts wurde gespeichert: Die Songtext-Datei des Titels konnte nicht zuerst in den Datenordner kopiert werden. Prüfe den freien Platz und die Berechtigungen des Datenordners."
     },
     "lookup": {
       "notFound": "LRCLIB hatte am {date} keinen Songtext für diesen Titel.",

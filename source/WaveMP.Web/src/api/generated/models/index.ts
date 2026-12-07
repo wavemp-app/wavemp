@@ -1680,6 +1680,24 @@ export function createLyricsUploadFromDiscriminatorValue(parseNode: ParseNode | 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {LyricsVersion}
+ */
+// @ts-ignore
+export function createLyricsVersionFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoLyricsVersion;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {LyricsVersionPage}
+ */
+// @ts-ignore
+export function createLyricsVersionPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoLyricsVersionPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {LyricsWord}
  */
 // @ts-ignore
@@ -4776,6 +4794,38 @@ export function deserializeIntoLyricsUpload(lyricsUpload: Partial<LyricsUpload> 
     return {
         "lyrics": n => { lyricsUpload.lyrics = n.getObjectValue<Lyrics>(createLyricsFromDiscriminatorValue); },
         "publication": n => { lyricsUpload.publication = n.getEnumValue<LyricsPublication>(LyricsPublicationObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param LyricsVersion The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoLyricsVersion(lyricsVersion: Partial<LyricsVersion> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "fileName": n => { lyricsVersion.fileName = n.getStringValue(); },
+        "id": n => { lyricsVersion.id = n.getGuidValue(); },
+        "isCurrent": n => { lyricsVersion.isCurrent = n.getBooleanValue(); },
+        "lineCount": n => { lyricsVersion.lineCount = n.getNumberValue(); },
+        "preview": n => { lyricsVersion.preview = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "replacedAt": n => { lyricsVersion.replacedAt = n.getDateValue(); },
+        "size": n => { lyricsVersion.size = n.getNumberValue(); },
+        "type": n => { lyricsVersion.type = n.getEnumValue<LyricsType>(LyricsTypeObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param LyricsVersionPage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoLyricsVersionPage(lyricsVersionPage: Partial<LyricsVersionPage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { lyricsVersionPage.items = n.getCollectionOfObjectValues<LyricsVersion>(createLyricsVersionFromDiscriminatorValue); },
+        "limit": n => { lyricsVersionPage.limit = n.getNumberValue(); },
+        "offset": n => { lyricsVersionPage.offset = n.getNumberValue(); },
+        "total": n => { lyricsVersionPage.total = n.getNumberValue(); },
     }
 }
 /**
@@ -8566,6 +8616,64 @@ export interface LyricsUpload extends AdditionalDataHolder, Parsable {
     publication?: LyricsPublication | null;
 }
 /**
+ * An earlier lyrics file of a song that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the file was replaced.
+ */
+export interface LyricsVersion extends AdditionalDataHolder, Parsable {
+    /**
+     * The name the file had in the media folder, e.g. `Song.lrc`.
+     */
+    fileName?: string | null;
+    /**
+     * Id of the earlier lyrics file; RestoreTrackLyricsVersion puts it back.
+     */
+    id?: Guid | null;
+    /**
+     * Whether the lyrics file of the song has the same content right now, e.g. after this one was restored.
+     */
+    isCurrent?: boolean | null;
+    /**
+     * Number of its lines with text; 0 if the copy is damaged.
+     */
+    lineCount?: number | null;
+    /**
+     * Its first lines with text (at most 3), without times, as they are in the file.
+     */
+    preview?: string[] | null;
+    /**
+     * When the file was replaced.
+     */
+    replacedAt?: Date | null;
+    /**
+     * Size of the file in bytes.
+     */
+    size?: number | null;
+    /**
+     * How its lyrics follow the music.
+     */
+    type?: LyricsType | null;
+}
+/**
+ * One page of a collection.
+ */
+export interface LyricsVersionPage extends AdditionalDataHolder, Parsable {
+    /**
+     * Items of the page, at most limit.
+     */
+    items?: LyricsVersion[] | null;
+    /**
+     * Maximum number of items of the page, as requested.
+     */
+    limit?: number | null;
+    /**
+     * Number of items skipped before this page.
+     */
+    offset?: number | null;
+    /**
+     * Number of items of the whole collection.
+     */
+    total?: number | null;
+}
+/**
  * A word or syllable of a word-synchronized line. Its text keeps the spaces around it, so the words of a line put together give the text of the line.
  */
 export interface LyricsWord extends AdditionalDataHolder, Parsable {
@@ -12068,6 +12176,40 @@ export function serializeLyricsUpload(writer: SerializationWriter, lyricsUpload:
     writer.writeObjectValue<Lyrics>("lyrics", lyricsUpload.lyrics, serializeLyrics);
     writer.writeEnumValue<LyricsPublication>("publication", lyricsUpload.publication);
     writer.writeAdditionalData(lyricsUpload.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param LyricsVersion The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeLyricsVersion(writer: SerializationWriter, lyricsVersion: Partial<LyricsVersion> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!lyricsVersion || isSerializingDerivedType) { return; }
+    writer.writeStringValue("fileName", lyricsVersion.fileName);
+    writer.writeGuidValue("id", lyricsVersion.id);
+    writer.writeBooleanValue("isCurrent", lyricsVersion.isCurrent);
+    writer.writeNumberValue("lineCount", lyricsVersion.lineCount);
+    writer.writeCollectionOfPrimitiveValues<string>("preview", lyricsVersion.preview);
+    writer.writeDateValue("replacedAt", lyricsVersion.replacedAt);
+    writer.writeNumberValue("size", lyricsVersion.size);
+    writer.writeEnumValue<LyricsType>("type", lyricsVersion.type);
+    writer.writeAdditionalData(lyricsVersion.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param LyricsVersionPage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeLyricsVersionPage(writer: SerializationWriter, lyricsVersionPage: Partial<LyricsVersionPage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!lyricsVersionPage || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<LyricsVersion>("items", lyricsVersionPage.items, serializeLyricsVersion);
+    writer.writeNumberValue("limit", lyricsVersionPage.limit);
+    writer.writeNumberValue("offset", lyricsVersionPage.offset);
+    writer.writeNumberValue("total", lyricsVersionPage.total);
+    writer.writeAdditionalData(lyricsVersionPage.additionalData);
 }
 /**
  * Serializes information the current object
@@ -17154,7 +17296,7 @@ export interface YearPage extends AdditionalDataHolder, Parsable {
     total?: number | null;
 }
 /**
- * What albums without a cover of their own show: the picture of their album artist (ArtistPicture, the default) or nothing (None). Albums with an exception (GetAlbumCoverFallback) override it.
+ * The global rule of the library settings.
  */
 export const AlbumCoverFallbackObject = {
     ArtistPicture: "ArtistPicture",
@@ -17282,7 +17424,7 @@ export const EqualizerFilterTypeObject = {
     HighShelf: "HighShelf",
 } as const;
 /**
- * The preset.
+ * The selected curve; Flat by default.
  */
 export const EqualizerPresetObject = {
     Flat: "Flat",
@@ -17868,6 +18010,9 @@ export const ProblemCodeObject = {
     LyricsLookup_not_found: "lyrics.lookup_not_found",
     LyricsLookup_found_lyrics: "lyrics.lookup_found_lyrics",
     LyricsFile_not_writable: "lyrics.file_not_writable",
+    LyricsBackup_failed: "lyrics.backup_failed",
+    LyricsVersion_not_found: "lyrics.version_not_found",
+    LyricsVersion_damaged: "lyrics.version_damaged",
     LyricsMatch_not_found: "lyrics.match_not_found",
     ScrobblingNot_configured: "scrobbling.not_configured",
     ScrobblingToken_invalid: "scrobbling.token_invalid",
@@ -17970,6 +18115,9 @@ export const RoleObject = {
     Admin: "Admin",
     User: "User",
 } as const;
+/**
+ * What cannot be read of the file, for UnreadableFile only; the codes of the scan issues.
+ */
 export const ScanIssueCodeObject = {
     FileUnreadable: "file.unreadable",
     FileTags_unreadable: "file.tags_unreadable",

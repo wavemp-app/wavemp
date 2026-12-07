@@ -6,6 +6,7 @@ import '@/styles/dev.css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate, formatFileSize } from '@/i18n/format'
+import { lyricsTypeKey } from '@/lyrics/presentation'
 import type {
     Backup,
     CacheUsage,
@@ -234,6 +235,39 @@ const pictureVersionSamples = computed(() =>
         details: t('pictureVersions.details', {
             name: sample.name,
             size: formatFileSize(sample.size, i18n.locale.value),
+        }),
+    })),
+)
+
+// Replaced lyrics files of a song: one kept with times, one plain file in use now again.
+const lyricsVersionSamples = computed(() =>
+    [
+        {
+            id: 'kept',
+            name: 'Morning Light.lrc',
+            size: 2_314,
+            type: 'LineSynchronized',
+            at: Date.UTC(2026, 11, 6, 21, 40),
+            preview: ['Morning light on the window', 'Coffee on the stove', 'Another day begins'],
+        },
+        {
+            id: 'current',
+            name: 'Morning Light.lrc',
+            size: 1_087,
+            type: 'Static',
+            at: Date.UTC(2026, 11, 2, 8, 15),
+            preview: ['Written by hand on the train', 'Second line of my own'],
+        },
+    ].map((sample) => ({
+        id: sample.id,
+        current: sample.id === 'current',
+        type: sample.type,
+        preview: sample.preview,
+        date: formatDate(sample.at, i18n.locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+        details: t('lyricsVersions.details', {
+            name: sample.name,
+            size: formatFileSize(sample.size, i18n.locale.value),
+            type: t(lyricsTypeKey(sample.type)),
         }),
     })),
 )
@@ -2343,6 +2377,55 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                             data-item="more-picture-versions"
                             :label="t('pictureVersions.more')"
                         />
+                    </section>
+                </section>
+                <section data-part="section" data-item="lyrics-versions">
+                    <h2 data-part="section-title">{{ t('trackLyrics.title') }}</h2>
+                    <section
+                        data-part="lyrics-versions"
+                        data-state="ready"
+                        aria-labelledby="dev-lyrics-versions"
+                    >
+                        <h3 id="dev-lyrics-versions" data-part="lyrics-versions-title">
+                            {{ t('lyricsVersions.title') }}
+                        </h3>
+                        <p data-part="form-note" data-item="lyrics-versions-hint">
+                            {{ t('lyricsVersions.hint') }}
+                        </p>
+                        <ul data-part="lyrics-version-list">
+                            <li
+                                v-for="version in lyricsVersionSamples"
+                                :key="version.id"
+                                data-part="lyrics-version"
+                                :data-state="version.current ? 'current' : 'kept'"
+                                :data-type="version.type"
+                                :aria-current="version.current ? 'true' : undefined"
+                            >
+                                <span data-part="lyrics-version-info">
+                                    <span data-part="lyrics-version-date">{{ version.date }}</span>
+                                    <span data-part="lyrics-version-details">
+                                        {{ version.details }}
+                                    </span>
+                                </span>
+                                <blockquote data-part="lyrics-version-preview">
+                                    <span
+                                        v-for="(line, index) in version.preview"
+                                        :key="index"
+                                        data-part="lyrics-version-line"
+                                        >{{ line }}</span
+                                    >
+                                </blockquote>
+                                <span v-if="version.current" data-part="lyrics-version-state">
+                                    {{ t('lyricsVersions.current') }}
+                                </span>
+                                <BaseButton
+                                    v-else
+                                    data-item="restore-lyrics"
+                                    icon="restore-lyrics"
+                                    :label="t('lyricsVersions.restore')"
+                                />
+                            </li>
+                        </ul>
                     </section>
                 </section>
                 <section data-part="section" data-item="own-album-tracks">
