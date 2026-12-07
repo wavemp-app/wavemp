@@ -8,9 +8,11 @@ services:
   wavemp:
     build: .
     image: wavemp:dev
-    # Set WAVEMP_PORT in .env if 8080 is already in use on your machine.
+    # Published on localhost only, like the database: a development build is not meant for the
+    # network. To open it from a phone in the local network, see "Building from Source" in the
+    # README (an override file of your own). Set WAVEMP_PORT in .env if 8080 is already in use.
     ports:
-      - "${WAVEMP_PORT:-8080}:8080"
+      - "127.0.0.1:${WAVEMP_PORT:-8080}:8080"
     environment:
       DB_HOST: wavemp-db
       DB_PASSWORD: ${DB_PASSWORD:?Please set DB_PASSWORD in .env}

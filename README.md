@@ -805,6 +805,17 @@ docker compose -f docker-compose.dev.yml up --build
 
 This builds the image from source and starts WaveMP on `http://localhost:8080`. Media files go into `./media`. If port 8080 or 5432 is already in use on your machine, set `WAVEMP_PORT` or `DB_PORT` in `.env`.
 
+The development setup publishes WaveMP and PostgreSQL on `127.0.0.1` only, so a development build with its test media and unfinished features cannot be reached from the network. The `docker-compose.yml` for users and the templates in `deploy/` stay reachable in the network. To open the development build from a phone in your local network, create a file `docker-compose.dev.lan.yml` of your own next to it (Git ignores it):
+
+```yaml
+services:
+  wavemp:
+    ports: !override
+      - "${WAVEMP_PORT:-8080}:8080"
+```
+
+and add it when you start the development setup: `docker compose -f docker-compose.dev.yml -f docker-compose.dev.lan.yml up --build`. The phone then opens `http://<address of your computer>:8080`; your firewall may have to allow the port. Start without the file again to close it. Installing the web app as a PWA from there needs HTTPS (see [Reverse proxy](#reverse-proxy)).
+
 ### Project layout
 
 | Path | Content |
