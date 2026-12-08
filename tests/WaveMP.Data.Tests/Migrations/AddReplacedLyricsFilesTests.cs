@@ -131,8 +131,8 @@ public class AddReplacedLyricsFilesTests
 
     /// <summary>
     /// A small library with lyrics as the previous version stores it: a downloaded and an uploaded result (the upload
-    /// kept in the database), a replaced picture, favorites, a playlist and plays. Written with all migrations, then the
-    /// database goes back to the migration before the replaced lyrics files.
+    /// kept in the database), a replaced picture, favorites, a playlist and plays. Written with all migrations, then
+    /// the database goes back to the migration before the replaced lyrics files.
     /// </summary>
     private static async Task SeedAsync(TestDatabase database)
     {
