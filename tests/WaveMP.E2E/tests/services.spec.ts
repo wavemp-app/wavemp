@@ -90,9 +90,14 @@ test('lists the services with their state, an explanation and a guide', async ({
         page.locator("[data-part='admin-nav-item'][data-item='admin-library']"),
     ).toHaveAttribute('aria-current', 'page')
     const items = view.locator("[data-part='service-item']")
-    await expect(items).toHaveCount(2)
+    await expect(items).toHaveCount(3)
     await expect(items.nth(0)).toHaveAttribute('data-item', 'fanart-tv')
     await expect(items.nth(1)).toHaveAttribute('data-item', 'last-fm')
+    // Apple Music is not listed by the simulated server and shows as not set.
+    await expect(items.nth(2)).toHaveAttribute('data-item', 'apple-music')
+    await expect(items.nth(2)).toHaveAttribute('data-state', 'not-set')
+    await expect(items.nth(2).locator("[data-part='service-limit']")).toHaveCount(2)
+    await expect(items.nth(2).locator("[data-field='private-key'] textarea")).toBeVisible()
     await expect(items.nth(0).locator("[data-part='badge']")).toHaveText('Not set')
     await expect(items.nth(0).locator("[data-field='without']")).toContainText(
         'only Wikimedia Commons',
@@ -149,7 +154,11 @@ test('never returns a value and refuses a test without a key', async ({ request 
     const list = await request.get('/api/v1/service-keys', { headers })
     expect(list.status()).toBe(200)
     const { services }: { services: ServiceKeyEntry[] } = await list.json()
-    expect(services.map((service) => service.service).sort()).toEqual(['FanartTv', 'LastFm'])
+    expect(services.map((service) => service.service).sort()).toEqual([
+        'AppleMusic',
+        'FanartTv',
+        'LastFm',
+    ])
     for (const service of services) {
         // Only what a field is and whether it is set, never its value.
         for (const field of service.fields) {

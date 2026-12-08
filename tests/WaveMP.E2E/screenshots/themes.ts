@@ -555,7 +555,12 @@ async function openServices(page: Page): Promise<void> {
             failure: 'Rejected',
             source: 'Settings',
             fields: [
-                { field: 'ApiKey', isSet: true, maxLength: 64, environmentVariable: 'LASTFM_API_KEY' },
+                {
+                    field: 'ApiKey',
+                    isSet: true,
+                    maxLength: 64,
+                    environmentVariable: 'LASTFM_API_KEY',
+                },
                 {
                     field: 'SharedSecret',
                     isSet: true,
@@ -576,6 +581,106 @@ async function openServices(page: Page): Promise<void> {
     await expect(item).toHaveAttribute('data-state', 'working')
     await item.locator("[data-item='guide'] > [data-part='disclosure-summary']").click()
     await expect(item.locator("[data-part='guide-step']").first()).toBeVisible()
+}
+
+/**
+ * Opens the Spotify page of a connected profile, answered in the browser: the remote control with
+ * a paused song on the kitchen speaker, the devices and the playlists of the account, without
+ * pictures of Spotify. Playing the playlist puts Spotify into the transport bar; Spotify answers
+ * that the song waits paused, so the position does not move.
+ */
+async function openStreaming(page: Page): Promise<void> {
+    const device = {
+        id: 'kitchen',
+        name: 'Kitchen speaker',
+        type: 'Speaker',
+        isActive: true,
+        isRestricted: false,
+        volumePercent: 60,
+        supportsVolume: true,
+    }
+    const player = {
+        isActive: true,
+        isPlaying: false,
+        positionMilliseconds: 74_000,
+        contextUri: 'spotify:playlist:p1',
+        device,
+        track: {
+            id: 't1',
+            uri: 'spotify:track:t1',
+            name: 'Glass Harbour',
+            artists: ['Lumen Field', 'Ana Ray'],
+            album: 'Tidewater',
+            durationMilliseconds: 213_000,
+            image: null,
+            isPlayable: true,
+            externalUrl: 'https://open.spotify.com/track/t1',
+        },
+    }
+    const playlists = [
+        ['p1', 'Sunday Morning', 42],
+        ['p2', 'Night Drive', 18],
+        ['p3', 'Focus', 64],
+    ].map(([id, name, trackCount]) => ({
+        id,
+        uri: `spotify:playlist:${id}`,
+        name,
+        owner: 'Ana',
+        trackCount,
+        image: null,
+        externalUrl: null,
+    }))
+    const json = (body: unknown) => ({ contentType: 'application/json', json: body })
+    await page.route(
+        (url) => url.pathname === '/api/v1/me/streaming-services',
+        (route) =>
+            route.fulfill(
+                json({
+                    spotify: {
+                        status: 'Connected',
+                        accountName: 'Ana',
+                        premium: true,
+                        connectedAt: '2026-01-01T10:00:00Z',
+                    },
+                    appleMusic: { available: true },
+                }),
+            ),
+    )
+    await page.route(
+        (url) => url.pathname === '/api/v1/me/spotify/player',
+        (route) => route.fulfill(json(player)),
+    )
+    await page.route(
+        (url) => url.pathname === '/api/v1/me/spotify/devices',
+        (route) =>
+            route.fulfill(
+                json({
+                    devices: [device, { ...device, id: 'phone', name: 'Phone', isActive: false }],
+                }),
+            ),
+    )
+    await page.route(
+        (url) => url.pathname === '/api/v1/me/spotify/player/commands',
+        (route) => route.fulfill({ status: 204 }),
+    )
+    await page.route(
+        (url) => url.pathname === '/api/v1/me/spotify/playlists',
+        (route) => route.fulfill(json({ items: playlists, offset: 0, limit: 50, total: 3 })),
+    )
+    await page.goto('/streaming/spotify')
+    const remote = page.locator("[data-part='streaming-remote']")
+    await expect(remote).toHaveAttribute('data-state', 'paused')
+    await expect(page.locator("[data-part='streaming-item']")).toHaveCount(3)
+    await page.locator("[data-part='streaming-item'] button[data-item='play']").first().click()
+    await expect(page.locator("[data-part='transport'][data-source='spotify']")).toHaveAttribute(
+        'data-state',
+        'paused streaming',
+    )
+    // The click scrolled the list into view; the screenshot starts at the top of the page.
+    await page.evaluate(() => {
+        document.querySelector("[data-part='content']")?.scrollTo(0, 0)
+        window.scrollTo(0, 0)
+    })
 }
 
 export const themeViews: readonly ThemeView[] = [
@@ -683,6 +788,12 @@ export const themeViews: readonly ThemeView[] = [
         open: openShortcuts,
     },
     {
+        name: 'streaming',
+        device: 'desktop',
+        stable: true,
+        open: openStreaming,
+    },
+    {
         // The overview of the groups of a long list of songs (quick jump), opened from the heading
         // of the first group: the letter bar with the letters of the groups as the server gives
         // them (a digit, A to Z without Q, # last) and the current one, the current album tile
@@ -771,6 +882,12 @@ export const themeViews: readonly ThemeView[] = [
         device: 'phone',
         stable: true,
         open: openServices,
+    },
+    {
+        name: 'phone-streaming',
+        device: 'phone',
+        stable: true,
+        open: openStreaming,
     },
     {
         name: 'phone-shortcuts',
@@ -872,7 +989,8 @@ export async function settle(page: Page): Promise<void> {
  * listening from" for another device; or an empty player.
  */
 async function expectPlayer(page: Page, player: ThemePlayer): Promise<void> {
-    const transport = page.locator("[data-part='app'] [data-part='transport']")
+    // The bar of the own player; a streaming service shows a bar of its own (data-source).
+    const transport = page.locator("[data-part='app'] [data-part='transport']:not([data-source])")
     const notice = transport.locator("[data-part='resume-notice']")
     if (player === 'none') {
         // Pages without the app shell (the profile selection) show no player.
