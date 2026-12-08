@@ -833,12 +833,18 @@ test.describe('installed app on the home screen', () => {
             Object.defineProperty(screen, 'width', { get: () => 466 })
             Object.defineProperty(screen, 'height', { get: () => 678 })
             const matchMedia = window.matchMedia.bind(window)
+            // A whole MediaQueryList: the app also listens to changes of the display mode.
             window.matchMedia = (query: string) =>
                 /display-mode:\s*standalone/.test(query)
                     ? ({
-                          ...matchMedia('(min-width: 0px)'),
                           matches: true,
                           media: query,
+                          onchange: null,
+                          addEventListener: () => {},
+                          removeEventListener: () => {},
+                          addListener: () => {},
+                          removeListener: () => {},
+                          dispatchEvent: () => false,
                       } as MediaQueryList)
                     : matchMedia(query)
         })
@@ -898,6 +904,246 @@ test.describe('installed app on the home screen', () => {
         await expect(page.locator(':root')).not.toHaveAttribute('data-status-bar-side', /.*/)
         await expect(page.locator("[data-part='status-bar-side']")).toBeHidden()
     })
+})
+
+// The status bar and the bar at the top of the app are one surface (THEMING.md, "Status bar and
+// header"): iOS paints the opaque status bar of the installed app in the plain color of the strip
+// status-bar-backdrop, directly on top of the area at the top of the app (the header, or the area
+// a desktop layout puts there). The test compares the pixels a screenshot shows: the strip with
+// the top row of that area and with its top 0.5rem (no edge, highlight line or gloss right under
+// the status bar), and the background of its upper half without its content and its pseudo
+// elements (no band of another color under the status bar, as the light top of a glossy black
+// header made it). It changes the theme and the variant the way a profile does, on the settings
+// page without a reload, and checks each shipped theme and variant right after the change.
+
+/** Largest difference per channel between the strip and the top row of the area at the top. */
+const seamTolerance = 2
+/** Largest difference per channel between the strip and the top 0.5rem of that area. */
+const edgeTolerance = 6
+/** Largest difference per channel between the strip and the background of its upper half. */
+const bandTolerance = 24
+
+/** What a screenshot shows of the strip and of the area right below it, in device pixels. */
+interface Seam {
+    /** The part of the area at the top. */
+    readonly area: string | null
+    /** Color of the strip, as #rrggbb. */
+    readonly strip: string
+    /** Color of the top row of the area. */
+    readonly top: string
+    readonly topDifference: number
+    readonly edgeDifference: number
+    readonly bandDifference: number
+}
+
+/** Hex of red, green and blue. */
+function hex(color: readonly number[]): string {
+    return `#${color
+        .slice(0, 3)
+        .map((channel) => channel.toString(16).padStart(2, '0'))
+        .join('')}`
+}
+
+/**
+ * Measures the strip and the area at the top in two screenshots: without the content of the area
+ * (its decorations stay) and without its pseudo elements as well (its background only), at five
+ * points across the width.
+ */
+async function seamOf(page: Page): Promise<Seam> {
+    const probe = await page.evaluate(() => {
+        const strip = document.querySelector("[data-part='status-bar-backdrop']")!
+        const app = document.querySelector("[data-part='app']")!
+        const bottom = strip.getBoundingClientRect().bottom
+        let area = document.elementFromPoint(window.innerWidth / 2, bottom + 0.5)
+        while (area && area.parentElement !== app) {
+            area = area.parentElement
+        }
+        area?.setAttribute('data-seam-probe', '')
+        const rect = area?.getBoundingClientRect()
+        return {
+            area: area?.getAttribute('data-part') ?? null,
+            stripBottom: bottom,
+            top: rect?.top ?? bottom,
+            bottom: rect?.bottom ?? bottom,
+            width: window.innerWidth,
+        }
+    })
+    const hide = (css: string) => page.addStyleTag({ content: css })
+    try {
+        await hide('[data-seam-probe] * { visibility: hidden !important; }')
+        const decorated = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+        await hide(
+            '[data-seam-probe]::before, [data-seam-probe]::after { visibility: hidden !important; }',
+        )
+        const bare = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+        const pixels = await page.evaluate(
+            async ({ images, probe }) => {
+                const read = async (base64: string) => {
+                    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+                    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+                    const canvas = document.createElement('canvas')
+                    canvas.width = bitmap.width
+                    canvas.height = bitmap.height
+                    const context = canvas.getContext('2d', { willReadFrequently: true })!
+                    context.drawImage(bitmap, 0, 0)
+                    const data = context.getImageData(0, 0, bitmap.width, bitmap.height)
+                    return {
+                        scale: bitmap.width / probe.width,
+                        at: (x: number, y: number) => {
+                            const index = (y * data.width + x) * 4
+                            return [data.data[index]!, data.data[index + 1]!, data.data[index + 2]!]
+                        },
+                    }
+                }
+                const decorated = await read(images[0]!)
+                const bare = await read(images[1]!)
+                const scale = decorated.scale
+                const top = Math.round(probe.top * scale)
+                const middle = Math.round(((probe.top + probe.bottom) / 2) * scale)
+                const edge = top + Math.round(8 * scale)
+                const difference = (a: number[], b: number[]) =>
+                    Math.max(...a.map((channel, index) => Math.abs(channel - b[index]!)))
+                let topDifference = 0
+                let edgeDifference = 0
+                let bandDifference = 0
+                let strip = [0, 0, 0]
+                let topColor = [0, 0, 0]
+                for (const share of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+                    const x = Math.round(probe.width * share * scale)
+                    // The middle row of the strip, where nothing of the area can reach.
+                    const stripColor = decorated.at(x, Math.floor((probe.stripBottom * scale) / 2))
+                    topDifference = Math.max(
+                        topDifference,
+                        difference(stripColor, decorated.at(x, top)),
+                    )
+                    for (let y = top; y < edge; y++) {
+                        edgeDifference = Math.max(
+                            edgeDifference,
+                            difference(stripColor, decorated.at(x, y)),
+                        )
+                    }
+                    for (let y = top; y <= middle; y++) {
+                        bandDifference = Math.max(
+                            bandDifference,
+                            difference(stripColor, bare.at(x, y)),
+                        )
+                    }
+                    if (share === 0.5) {
+                        strip = stripColor
+                        topColor = decorated.at(x, top)
+                    }
+                }
+                return { strip, topColor, topDifference, edgeDifference, bandDifference }
+            },
+            { images: [decorated.toString('base64'), bare.toString('base64')], probe },
+        )
+        return {
+            area: probe.area,
+            strip: hex(pixels.strip),
+            top: hex(pixels.topColor),
+            topDifference: pixels.topDifference,
+            edgeDifference: pixels.edgeDifference,
+            bandDifference: pixels.bandDifference,
+        }
+    } finally {
+        await page.evaluate(() => {
+            for (const style of document.querySelectorAll('style')) {
+                if (style.textContent?.includes('[data-seam-probe]')) {
+                    style.remove()
+                }
+            }
+            document.querySelector('[data-seam-probe]')?.removeAttribute('data-seam-probe')
+        })
+    }
+}
+
+/** The strip and the area at the top look like one surface. */
+function expectSeamless(seam: Seam, context: string): void {
+    const described = `${context}: strip ${seam.strip}, top of ${seam.area} ${seam.top}`
+    expect(seam.area, described).not.toBeNull()
+    expect(seam.topDifference, `${described}, top row`).toBeLessThanOrEqual(seamTolerance)
+    expect(seam.edgeDifference, `${described}, top 0.5rem`).toBeLessThanOrEqual(edgeTolerance)
+    expect(seam.bandDifference, `${described}, upper half`).toBeLessThanOrEqual(bandTolerance)
+}
+
+/**
+ * Shows a shipped theme and variant the way a profile chooses them on the settings page: the theme
+ * tile, then the light or dark appearance for a theme with both variants. The page is not reloaded.
+ */
+async function chooseOnSettingsPage(page: Page, target: ThemeTarget): Promise<void> {
+    await page.locator(`[data-part='theme-option'][data-item='${target.theme}']`).click()
+    await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+    const appearance = page.locator(
+        "[data-part='segmented-control'][data-item='theme-appearance'] " +
+            `[data-part='segment'][data-item='${target.variant}']`,
+    )
+    if ((await appearance.getAttribute('aria-disabled')) !== 'true') {
+        await appearance.click()
+    }
+    await expect(page.locator(':root')).toHaveAttribute('data-theme-variant', target.variant)
+}
+
+test.describe('status bar and header of the installed app', () => {
+    test.use({ serviceWorkers: 'block', storageState: emptyStorageState })
+
+    test.beforeEach(({}, testInfo) => {
+        test.skip(screensOf(testInfo).length === 0, 'WebKit with an iPhone or iPad')
+    })
+
+    for (const name of ['upright opaque', 'sideways opaque']) {
+        test(`are one surface ${name} in every shipped theme right after a change`, async ({
+            page,
+            request,
+        }, testInfo) => {
+            const screen = screensOf(testInfo).find((item) => item.name === name)!
+            test.setTimeout(240_000)
+            // A profile of its own: the test changes its theme, and selecting it ends no session
+            // of the other tests.
+            const user = await createUser(request, `Status Bar Seam ${uniqueSuffix()}`)
+            try {
+                const token = (
+                    await (
+                        await request.post('/api/v1/sessions', { data: { profileId: user.id } })
+                    ).json()
+                ).token as string
+                const settings = await request.patch('/api/v1/me/settings', {
+                    data: { theme: { id: 'encore', appearance: 'Light' }, language: 'en' },
+                    headers: { Authorization: `Bearer ${token}` },
+                })
+                expect(settings.ok(), await settings.text()).toBe(true)
+
+                await page.setViewportSize(screen.viewport)
+                await emulate(page, { insets: screen.insets, standalone: true })
+                await page.goto('/profiles')
+                await profileTile(page, user.name).click()
+                await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
+                await page.goto('/settings')
+                await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
+                await expect(page.locator(':root')).toHaveAttribute('data-theme', 'encore')
+
+                for (const target of shippedThemeTargets()) {
+                    const context = `${screen.name}, ${target.theme} ${target.variant}`
+                    await chooseOnSettingsPage(page, target)
+                    // The stylesheet of the theme arrives, its fonts load and its transitions run;
+                    // the measurement counts once it shows the new theme.
+                    await expect(async () => {
+                        expect(
+                            await page.evaluate(() =>
+                                document.querySelector('link#wavemp-theme')!.getAttribute('href'),
+                            ),
+                        ).toBe(`/themes/${target.theme}/theme.css`)
+                        expectSeamless(await seamOf(page), context)
+                    }).toPass({ timeout: 30_000 })
+                    const shot = `${testInfo.project.name}-${screen.name}-seam-${target.theme}-${target.variant}`
+                    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
+                    await page.screenshot({ path, animations: 'disabled' })
+                    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+                }
+            } finally {
+                await deleteUser(request, user.id)
+            }
+        })
+    }
 })
 
 /** Red, green, blue and alpha (0 to 255) of a computed color, rgb() or color(srgb). */
