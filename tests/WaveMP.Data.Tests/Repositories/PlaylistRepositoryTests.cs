@@ -608,7 +608,7 @@ public class PlaylistRepositoryTests : LibraryDatabaseTests
 
     private async Task<IReadOnlyList<Guid>> TrackIdsAsync(User user, Playlist playlist)
     {
-        return [.. (await EntriesAsync(user, playlist)).Select(entry => entry.TrackId)];
+        return [.. (await EntriesAsync(user, playlist)).Select(entry => entry.TrackId!.Value)];
     }
 
     private async Task<User> AddUserAsync()

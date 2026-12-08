@@ -22,6 +22,22 @@ public sealed class PlaylistOptions
     public int MaxEntries { get; set; } = 10_000;
 
     /// <summary>
+    /// Largest playlist file an import reads, in bytes (an export of a large library of the Apple music app has some
+    /// tens of megabytes).
+    /// </summary>
+    public long MaxImportFileBytes { get; set; } = 64 * 1024 * 1024;
+
+    /// <summary>
+    /// Largest number of playlists of one import.
+    /// </summary>
+    public int MaxImportPlaylists { get; set; } = 500;
+
+    /// <summary>
+    /// Largest number of songs of all playlists of one import.
+    /// </summary>
+    public int MaxImportSongs { get; set; } = 100_000;
+
+    /// <summary>
     /// Largest uploaded cover in bytes.
     /// </summary>
     public long MaxCoverBytes { get; set; } = 10 * 1024 * 1024;

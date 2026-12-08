@@ -28,6 +28,20 @@ public interface IPlaylistRepository
         IReadOnlyList<Guid> trackIds,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Creates imported playlists with their entries in the given order: tracks of the library and wanted songs without
+    /// file, of which <paramref name="newWantedTracks"/> are created with them. Holds the lock of the wanted songs
+    /// (see <see cref="IWantedTrackRepository"/>) and locks the tracks, so neither a wanted song nor a track it
+    /// refers to is removed meanwhile. All or nothing.
+    /// </summary>
+    /// <returns><see cref="PlaylistEntryChangeStatus.Done"/>; <see cref="PlaylistEntryChangeStatus.TrackNotFound"/>
+    /// if a track or an existing wanted song does not exist any more (nothing is created).</returns>
+    /// <exception cref="UserNotFoundException">The user of a playlist does not exist.</exception>
+    Task<PlaylistEntryChange> CreateImportedAsync(
+        IReadOnlyList<PlaylistImport> playlists,
+        IReadOnlyList<WantedTrack> newWantedTracks,
+        CancellationToken cancellationToken = default);
+
     Task<bool> RenameAsync(
         Guid userId,
         Guid id,

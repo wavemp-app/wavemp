@@ -42,6 +42,7 @@ public class PlaylistServiceTests
         _service = new PlaylistService(
             _playlists,
             _tracks,
+            Substitute.For<IWantedTrackRepository>(),
             _coverStore,
             timeProvider,
             Microsoft.Extensions.Options.Options.Create(_options));

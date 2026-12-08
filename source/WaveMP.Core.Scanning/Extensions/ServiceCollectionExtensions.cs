@@ -9,6 +9,7 @@ using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Scanning.Selections;
 using WaveMP.Core.Scanning.Sources;
 using WaveMP.Core.Scanning.Upgrades;
+using WaveMP.Core.Scanning.WantedTracks;
 using WaveMP.Core.Scanning.Watchers;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Core.Settings.Groups;
@@ -32,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IScanProgressTracker, ScanProgressTracker>();
         services.AddSingleton<LibraryWriteLock>();
         services.AddSingleton<LibraryMaintenanceLock>();
+        services.AddScoped<WantedTrackLinker>();
         services.AddScoped<LibraryWriter>();
         services.AddScoped<ILibraryScanner, LibraryScanner>();
         services.AddScoped<IScanService, ScanService>();

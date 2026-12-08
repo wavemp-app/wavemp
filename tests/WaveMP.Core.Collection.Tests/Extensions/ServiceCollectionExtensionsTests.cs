@@ -31,6 +31,7 @@ public class ServiceCollectionExtensionsTests
         services.AddScoped(_ => Substitute.For<IArtistRepository>());
         services.AddScoped(_ => Substitute.For<IPlaylistRepository>());
         services.AddScoped(_ => Substitute.For<IPlayHistoryRepository>());
+        services.AddScoped(_ => Substitute.For<IWantedTrackRepository>());
         services.AddWaveMpCaching();
         services.AddWaveMpLibrary();
         services.AddWaveMpPlaylists();

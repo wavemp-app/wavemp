@@ -1955,9 +1955,13 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
-                    b.Property<Guid>("TrackId")
+                    b.Property<Guid?>("TrackId")
                         .HasColumnType("uuid")
                         .HasColumnName("track_id");
+
+                    b.Property<Guid?>("WantedTrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wanted_track_id");
 
                     b.HasKey("Id")
                         .HasName("pk_playlist_entries");
@@ -1965,10 +1969,16 @@ namespace WaveMP.Data.Migrations
                     b.HasIndex("TrackId")
                         .HasDatabaseName("ix_playlist_entries_track_id");
 
+                    b.HasIndex("WantedTrackId")
+                        .HasDatabaseName("ix_playlist_entries_wanted_track_id");
+
                     b.HasIndex("PlaylistId", "Position", "Id")
                         .HasDatabaseName("ix_playlist_entries_playlist_id_position_id");
 
-                    b.ToTable("playlist_entries", (string)null);
+                    b.ToTable("playlist_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_playlist_entries_track_or_wanted_track", "(track_id IS NULL) <> (wanted_track_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.RecapShare", b =>
@@ -3109,6 +3119,101 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("user_settings", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.WantedTrack", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Album")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("album");
+
+                    b.Property<string>("Artist")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("artist");
+
+                    b.Property<string>("ArtistKey")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("artist_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("declined_at");
+
+                    b.Property<Guid?>("DeclinedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("declined_by_user_id");
+
+                    b.Property<TimeSpan?>("Duration")
+                        .HasColumnType("interval")
+                        .HasColumnName("duration");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("TitleKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("title_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_wanted_tracks");
+
+                    b.HasIndex("DeclinedByUserId")
+                        .HasDatabaseName("ix_wanted_tracks_declined_by_user_id");
+
+                    b.HasIndex("TitleKey")
+                        .HasDatabaseName("ix_wanted_tracks_title_key");
+
+                    b.HasIndex("CreatedAt", "Id")
+                        .HasDatabaseName("ix_wanted_tracks_created_at_id");
+
+                    b.ToTable("wanted_tracks", (string)null);
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.WantedTrackMatch", b =>
+                {
+                    b.Property<Guid>("WantedTrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wanted_track_id");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("track_id");
+
+                    b.Property<DateTimeOffset?>("DismissedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dismissed_at");
+
+                    b.Property<DateTimeOffset>("FoundAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("found_at");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.HasKey("WantedTrackId", "TrackId")
+                        .HasName("pk_wanted_track_matches");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("ix_wanted_track_matches_track_id");
+
+                    b.ToTable("wanted_track_matches", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.Album", b =>
                 {
                     b.HasOne("WaveMP.Data.Entities.Artist", "AlbumArtist")
@@ -3575,12 +3680,19 @@ namespace WaveMP.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_playlist_entries_tracks_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.WantedTrack", "WantedTrack")
+                        .WithMany()
+                        .HasForeignKey("WantedTrackId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_playlist_entries_wanted_tracks_wanted_track_id");
 
                     b.Navigation("Playlist");
 
                     b.Navigation("Track");
+
+                    b.Navigation("WantedTrack");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.RecapShare", b =>
@@ -3837,6 +3949,38 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.WantedTrack", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.User", "DeclinedBy")
+                        .WithMany()
+                        .HasForeignKey("DeclinedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_wanted_tracks_users_declined_by_user_id");
+
+                    b.Navigation("DeclinedBy");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.WantedTrackMatch", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Track", "Track")
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_wanted_track_matches_tracks_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.WantedTrack", "WantedTrack")
+                        .WithMany("Matches")
+                        .HasForeignKey("WantedTrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_wanted_track_matches_wanted_tracks_wanted_track_id");
+
+                    b.Navigation("Track");
+
+                    b.Navigation("WantedTrack");
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.Album", b =>
                 {
                     b.Navigation("ArtistCredits");
@@ -3894,6 +4038,11 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Sessions");
 
                     b.Navigation("Settings");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.WantedTrack", b =>
+                {
+                    b.Navigation("Matches");
                 });
 #pragma warning restore 612, 618
         }

@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using WaveMP.Core.Playlists.Covers;
 using WaveMP.Core.Playlists.Histories;
+using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.Playlists.Options;
 using WaveMP.Core.Playlists.Playlists;
 using WaveMP.Core.Playlists.SmartPlaylists;
+using WaveMP.Core.Playlists.WantedTracks;
 using WaveMP.Core.Settings.Paths;
 
 namespace WaveMP.Core.Playlists.Extensions;
@@ -33,6 +35,8 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IPlaylistCoverStore, PlaylistCoverStore>();
         services.AddScoped<IPlaylistService, PlaylistService>();
+        services.AddScoped<IPlaylistImportService, PlaylistImportService>();
+        services.AddScoped<IWantedTrackService, WantedTrackService>();
         services.AddScoped<ISmartPlaylistService, SmartPlaylistService>();
         services.AddScoped<IPlaylistCoverService, PlaylistCoverService>();
         services.AddScoped<IRecentlyPlayedService, RecentlyPlayedService>();

@@ -67,11 +67,11 @@ public class AddReplacedLyricsFilesTests
         IReadOnlyDictionary<string, string> migrated = await SnapshotAsync(database);
 
         await database.MigrateAsync(Migration);
-        await database.MigrateAsync();
 
+        // Later migrations change other tables; this one is applied once and runs no statement again.
         (await SnapshotAsync(database)).Should().BeEquivalentTo(migrated);
         await using WaveMpDbContext context = database.CreateDbContext();
-        (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+        (await context.Database.GetAppliedMigrationsAsync()).Should().Contain(Migration).And.OnlyHaveUniqueItems();
     }
 
     [Test]

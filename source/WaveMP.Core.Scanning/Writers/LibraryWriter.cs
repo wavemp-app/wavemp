@@ -1,4 +1,5 @@
 using WaveMP.Core.Metadata.Artists;
+using WaveMP.Core.Metadata.Matches;
 using WaveMP.Core.Metadata.Readers;
 using WaveMP.Core.Metadata.Resolutions;
 using WaveMP.Core.Metadata.Tags;
@@ -9,6 +10,7 @@ using WaveMP.Core.Scanning.Moves;
 using WaveMP.Core.Scanning.Plans;
 using WaveMP.Core.Scanning.Processors;
 using WaveMP.Core.Scanning.Selections;
+using WaveMP.Core.Scanning.WantedTracks;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data.Entities;
@@ -34,7 +36,8 @@ namespace WaveMP.Core.Scanning.Writers;
 /// </summary>
 public sealed class LibraryWriter(
     ILibraryScanRepository library,
-    ISettingsSnapshot<OrganizingSettings> organizing)
+    ISettingsSnapshot<OrganizingSettings> organizing,
+    WantedTrackLinker wantedTracks)
 {
     private const int GenreMaxLength = 128;
     private const int MoodMaxLength = 128;
@@ -403,6 +406,7 @@ public sealed class LibraryWriter(
         EntityCache cache = new();
         Dictionary<(Guid FromAlbumId, Guid ToAlbumId), int> moves = [];
         List<WrittenSong> written = [];
+        List<Guid> changed = [];
         int added = 0;
         int updated = 0;
 
@@ -419,9 +423,17 @@ public sealed class LibraryWriter(
 
             if (!tracks.Remove(processed.Group.NormalizedBaseName, out Track? track))
             {
+                // A new song that a playlist wanted without file takes over the id of the wanted song.
+                Guid? wantedId = await wantedTracks.ClaimAsync(
+                    new SongValues(
+                        processed.Metadata.Title,
+                        [.. processed.Metadata.Artists.Select(artist => artist.Name)],
+                        processed.Album?.Title ?? processed.Metadata.Album,
+                        processed.Duration),
+                    cancellationToken);
                 track = new Track
                 {
-                    Id = Guid.CreateVersion7(now),
+                    Id = wantedId ?? Guid.CreateVersion7(now),
                     SourceId = sourceId,
                     DirectoryPath = directoryPath,
                     BaseName = processed.Group.BaseName,
@@ -435,6 +447,7 @@ public sealed class LibraryWriter(
                 };
                 library.Add(track);
                 added++;
+                changed.Add(track.Id);
                 Update(track, processed, artists, albumId, genreId, moodId);
             }
             else
@@ -449,6 +462,7 @@ public sealed class LibraryWriter(
                 {
                     track.UpdatedAt = now;
                     updated++;
+                    changed.Add(track.Id);
                 }
 
                 // A song that leaves one album for another one is recorded, so the data of the old album can follow
@@ -502,6 +516,7 @@ public sealed class LibraryWriter(
         return new FolderWriteResult(added, updated, removedTracks)
         {
             AdoptedTrackIds = [.. adopted.Order()],
+            ChangedTrackIds = changed,
         };
     }
 

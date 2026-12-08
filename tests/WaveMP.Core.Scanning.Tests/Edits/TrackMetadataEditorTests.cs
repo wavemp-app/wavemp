@@ -6,6 +6,7 @@ using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Metadata.Tags;
 using WaveMP.Core.Scanning.Edits;
 using WaveMP.Core.Scanning.Scans;
+using WaveMP.Core.Scanning.WantedTracks;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
@@ -44,6 +45,7 @@ public class TrackMetadataEditorTests
     private IFileWriteAccess _writeAccess = null!;
     private IMediaFileLocator _locator = null!;
     private ILibraryScanner _scanner = null!;
+    private IWantedTrackRepository _wantedTracks = null!;
     private LibraryWriteLock _writeLock = null!;
     private TrackMetadataEditor _editor = null!;
 
@@ -94,6 +96,8 @@ public class TrackMetadataEditorTests
         TimeProvider timeProvider = Substitute.For<TimeProvider>();
         timeProvider.GetUtcNow().Returns(_now);
 
+        _wantedTracks = Substitute.For<IWantedTrackRepository>();
+        _wantedTracks.ListOpenAsync(Arg.Any<CancellationToken>()).Returns([]);
         _editor = new TrackMetadataEditor(
             _tracks,
             _repository,
@@ -101,6 +105,7 @@ public class TrackMetadataEditorTests
             _writeAccess,
             _locator,
             _scanner,
+            new WantedTrackLinker(_wantedTracks, timeProvider, NullLogger<WantedTrackLinker>.Instance),
             _writeLock,
             timeProvider,
             NullLogger<TrackMetadataEditor>.Instance);
@@ -275,6 +280,33 @@ public class TrackMetadataEditorTests
                 Arg.Is<IReadOnlyCollection<string>>(files => files.SequenceEqual(new[] { AudioPath })),
                 CancellationToken.None);
         });
+    }
+
+    [Test]
+    public async Task UpdateAsync_Changes_ComparesTheEditedSongWithTheWantedSongsAfterTheFolderIsReadAgain()
+    {
+        _wantedTracks.ListLibrarySongsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+
+        await _editor.UpdateAsync(_trackId, TitleChange("New"));
+
+        Received.InOrder(() =>
+        {
+            _scanner.RefreshFolderAsync(
+                MediaSource.DefaultId,
+                Directory,
+                Arg.Any<IReadOnlyCollection<string>>(),
+                CancellationToken.None);
+            _wantedTracks.AttachTracksWithTheirIdsAsync(_now, CancellationToken.None);
+        });
+    }
+
+    [Test]
+    public async Task UpdateAsync_NoChanges_DoesNotCompareWithTheWantedSongs()
+    {
+        await _editor.UpdateAsync(_trackId, TagChanges.None);
+
+        await _wantedTracks.DidNotReceiveWithAnyArgs().AttachTracksWithTheirIdsAsync(default, default);
     }
 
     [Test]

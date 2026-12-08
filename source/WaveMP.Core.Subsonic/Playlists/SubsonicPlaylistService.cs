@@ -180,7 +180,8 @@ internal sealed class SubsonicPlaylistService(
                 0,
                 SubsonicLimits.Unlimited,
                 cancellationToken);
-            IReadOnlyList<PlaylistEntryItem> items = entries?.Items ?? [];
+            // Subsonic clients only see the songs with a file (see the playlist), so their indexes count only those.
+            IReadOnlyList<PlaylistEntryItem> items = [.. (entries?.Items ?? []).Where(item => item.Track is not null)];
             HashSet<int> indexes = [];
             foreach (string value in removals)
             {
@@ -256,7 +257,7 @@ internal sealed class SubsonicPlaylistService(
             "entry",
             await loader.SongsAsync(
                 user.Id,
-                [.. entries.Items.Select(entry => entry.Track)],
+                [.. entries.Items.Select(entry => entry.Track).OfType<TrackRow>()],
                 "entry",
                 cancellationToken));
         return SubsonicResponse.Ok(element);

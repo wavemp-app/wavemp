@@ -62,6 +62,63 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
             cancellationToken);
     }
 
+    public Task<PlaylistEntryChange> CreateImportedAsync(
+        IReadOnlyList<PlaylistImport> playlists,
+        IReadOnlyList<WantedTrack> newWantedTracks,
+        CancellationToken cancellationToken = default)
+    {
+        return InTransactionAsync(
+            async token =>
+            {
+                await dbContext.LockWantedTracksAsync(token);
+                foreach (Guid userId in playlists.Select(item => item.Playlist.UserId).Distinct())
+                {
+                    await dbContext.LockUserAsync(userId, token);
+                }
+
+                PlaylistImportEntry[] entries = [.. playlists.SelectMany(item => item.Entries)];
+                Guid[] trackIds = [.. entries
+                    .Where(entry => entry.TrackId is not null)
+                    .Select(entry => entry.TrackId!.Value)];
+                if (!await dbContext.LockTracksAsync(trackIds, token))
+                {
+                    return PlaylistEntryChange.Of(PlaylistEntryChangeStatus.TrackNotFound);
+                }
+
+                HashSet<Guid> created = [.. newWantedTracks.Select(track => track.Id)];
+                Guid[] existing = [.. entries
+                    .Where(entry => entry.WantedTrackId is { } id && !created.Contains(id))
+                    .Select(entry => entry.WantedTrackId!.Value)
+                    .Distinct()];
+                int found = await dbContext.WantedTracks.CountAsync(track => existing.Contains(track.Id), token);
+                if (found != existing.Length)
+                {
+                    return PlaylistEntryChange.Of(PlaylistEntryChangeStatus.TrackNotFound);
+                }
+
+                dbContext.WantedTracks.AddRange(newWantedTracks);
+                List<PlaylistEntry> rows = [];
+                foreach ((Playlist playlist, IReadOnlyList<PlaylistImportEntry> items) in playlists)
+                {
+                    dbContext.Playlists.Add(playlist);
+                    rows.AddRange(items.Select((entry, index) => new PlaylistEntry
+                    {
+                        Id = Guid.CreateVersion7(playlist.CreatedAt),
+                        PlaylistId = playlist.Id,
+                        TrackId = entry.TrackId,
+                        WantedTrackId = entry.WantedTrackId,
+                        Position = index,
+                        AddedAt = playlist.CreatedAt,
+                    }));
+                }
+
+                dbContext.PlaylistEntries.AddRange(rows);
+                await dbContext.SaveChangesAsync(token);
+                return Done(rows);
+            },
+            cancellationToken);
+    }
+
     public async Task<bool> RenameAsync(
         Guid userId,
         Guid id,
@@ -118,7 +175,7 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
         Page<PlaylistEntry> page = await Ordered(query.PlaylistId)
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
         List<PlaylistEntryRow> rows = [.. page.Items.Select((entry, index) =>
-            new PlaylistEntryRow(entry.Id, entry.TrackId, query.Offset + index, entry.AddedAt))];
+            RowOf(entry, query.Offset + index))];
         return new Page<PlaylistEntryRow>(rows, page.Offset, page.Limit, page.Total);
     }
 
@@ -139,7 +196,7 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
         }
 
         int index = await IndexOfAsync(entry, cancellationToken);
-        return new PlaylistEntryRow(entry.Id, entry.TrackId, index, entry.AddedAt);
+        return RowOf(entry, index);
     }
 
     public Task<PlaylistEntryChange> AddEntriesAsync(
@@ -252,7 +309,7 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
                         token);
                 return new PlaylistEntryChange(
                     PlaylistEntryChangeStatus.Done,
-                    [new PlaylistEntryRow(entry.Id, entry.TrackId, position, entry.AddedAt)]);
+                    [RowOf(entry, position)]);
             },
             cancellationToken);
     }
@@ -288,7 +345,7 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
                         token);
                 return new PlaylistEntryChange(
                     PlaylistEntryChangeStatus.Done,
-                    [new PlaylistEntryRow(entry.Id, entry.TrackId, entry.Position, entry.AddedAt)]);
+                    [RowOf(entry, entry.Position)]);
             },
             cancellationToken);
     }
@@ -307,13 +364,14 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
         return await dbContext.Playlists.AsNoTracking()
             .Where(playlist => ids.Contains(playlist.Id))
             .SelectMany(playlist => playlist.Entries
+                .Where(entry => entry.TrackId != null)
                 .OrderBy(entry => entry.Position)
                 .ThenBy(entry => entry.Id)
                 .Take(entriesPerPlaylist))
             .Select(entry => new PlaylistCoverCandidateRow(
                 entry.PlaylistId,
                 entry.Position,
-                entry.TrackId,
+                entry.TrackId!.Value,
                 entry.Track!.AlbumId,
                 entry.Track.Covers.Any()
                     || (entry.Track.AlbumId != null
@@ -351,13 +409,16 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
         return playlists.Select(playlist => new PlaylistRow(
             playlist.Id,
             playlist.Name,
-            playlist.Entries.Count,
-            playlist.Entries.Sum(entry => entry.Track!.Duration.HasValue
-                ? entry.Track.Duration.Value.TotalMilliseconds
-                : 0),
+            playlist.Entries.Count(entry => entry.TrackId != null),
+            playlist.Entries
+                .Where(entry => entry.TrackId != null)
+                .Sum(entry => entry.Track!.Duration.HasValue
+                    ? entry.Track.Duration.Value.TotalMilliseconds
+                    : 0),
             playlist.CoverUpdatedAt,
             playlist.CreatedAt,
-            playlist.UpdatedAt));
+            playlist.UpdatedAt,
+            playlist.Entries.Count(entry => entry.WantedTrackId != null)));
     }
 
     private IQueryable<PlaylistEntry> Ordered(Guid playlistId)
@@ -415,10 +476,15 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
         })];
     }
 
+    private static PlaylistEntryRow RowOf(PlaylistEntry entry, int position)
+    {
+        return new PlaylistEntryRow(entry.Id, entry.TrackId, position, entry.AddedAt, entry.WantedTrackId);
+    }
+
     private PlaylistEntryChange Done(IEnumerable<PlaylistEntry> entries)
     {
         List<PlaylistEntryRow> rows = [.. entries.Select(entry =>
-            new PlaylistEntryRow(entry.Id, entry.TrackId, entry.Position, entry.AddedAt))];
+            RowOf(entry, entry.Position))];
         dbContext.ChangeTracker.Clear();
         return new PlaylistEntryChange(PlaylistEntryChangeStatus.Done, rows);
     }

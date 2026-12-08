@@ -112,6 +112,10 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<ServiceKey> ServiceKeys => Set<ServiceKey>();
 
+    public DbSet<WantedTrack> WantedTracks => Set<WantedTrack>();
+
+    public DbSet<WantedTrackMatch> WantedTrackMatches => Set<WantedTrackMatch>();
+
     /// <summary>
     /// PostgreSQL extension of the fault-tolerant library search (trigrams). It is part of the official image and
     /// trusted since PostgreSQL 13, so the owner of the database can create it.
@@ -176,6 +180,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new ServiceKeyConfiguration());
         modelBuilder.ApplyConfiguration(new ReplacedPictureConfiguration());
         modelBuilder.ApplyConfiguration(new ReplacedLyricsFileConfiguration());
+        modelBuilder.ApplyConfiguration(new WantedTrackConfiguration());
+        modelBuilder.ApplyConfiguration(new WantedTrackMatchConfiguration());
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

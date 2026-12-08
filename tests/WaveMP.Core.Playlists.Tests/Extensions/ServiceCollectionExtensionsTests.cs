@@ -7,9 +7,11 @@ using WaveMP.Core.Caching.Extensions;
 using WaveMP.Core.Playlists.Covers;
 using WaveMP.Core.Playlists.Extensions;
 using WaveMP.Core.Playlists.Histories;
+using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.Playlists.Options;
 using WaveMP.Core.Playlists.Playlists;
 using WaveMP.Core.Playlists.SmartPlaylists;
+using WaveMP.Core.Playlists.WantedTracks;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Files;
 
@@ -32,6 +34,8 @@ public class ServiceCollectionExtensionsTests
         scope.ServiceProvider.GetRequiredService<IPlaylistCoverService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IRecentlyPlayedService>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IPlaylistCoverStore>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<IPlaylistImportService>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<IWantedTrackService>().Should().NotBeNull();
     }
 
     [Test]
@@ -86,6 +90,7 @@ public class ServiceCollectionExtensionsTests
         services.AddScoped(_ => Substitute.For<ISmartPlaylistRepository>());
         services.AddScoped(_ => Substitute.For<IPlayHistoryRepository>());
         services.AddScoped(_ => Substitute.For<ITrackRepository>());
+        services.AddScoped(_ => Substitute.For<IWantedTrackRepository>());
         services.AddWaveMpCaching();
         services.AddWaveMpPlaylists();
         return services;

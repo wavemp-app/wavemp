@@ -12,6 +12,7 @@ namespace WaveMP.Core.Playlists.Playlists;
 internal sealed class PlaylistService(
     IPlaylistRepository playlists,
     ITrackRepository tracks,
+    IWantedTrackRepository wantedTracks,
     IPlaylistCoverStore coverStore,
     TimeProvider timeProvider,
     IOptions<PlaylistOptions> options) : IPlaylistService
@@ -234,8 +235,9 @@ internal sealed class PlaylistService(
     }
 
     /// <summary>
-    /// The entries with their tracks; a track removed by a scan in the meantime takes its entries with it (cascade),
-    /// they are left out.
+    /// The entries with their tracks or wanted songs; a track removed by a scan in the meantime takes its entries with
+    /// it (cascade), and an entry whose wanted song got its track in the meantime refers to the track now: both are
+    /// left out.
     /// </summary>
     private async Task<IReadOnlyList<PlaylistEntryItem>> WithTracksAsync(
         Guid userId,
@@ -243,13 +245,31 @@ internal sealed class PlaylistService(
         CancellationToken cancellationToken)
     {
         IReadOnlyList<TrackRow> rows = await tracks.ListByIdsAsync(
-            [.. entries.Select(entry => entry.TrackId)],
+            [.. entries.Where(entry => entry.TrackId is not null).Select(entry => entry.TrackId!.Value)],
             userId,
             cancellationToken);
+        Guid[] wantedIds = [.. entries
+            .Where(entry => entry.WantedTrackId is not null)
+            .Select(entry => entry.WantedTrackId!.Value)];
+        IReadOnlyList<WantedTrackRow> wanted = wantedIds.Length == 0
+            ? []
+            : await wantedTracks.ListByIdsAsync(wantedIds, cancellationToken);
         var byId = rows.ToDictionary(row => row.Id);
-        return [.. entries
-            .Where(entry => byId.ContainsKey(entry.TrackId))
-            .Select(entry => new PlaylistEntryItem(entry, byId[entry.TrackId]))];
+        var wantedById = wanted.ToDictionary(row => row.Id);
+        List<PlaylistEntryItem> items = [];
+        foreach (PlaylistEntryRow entry in entries)
+        {
+            if (entry.TrackId is { } trackId && byId.TryGetValue(trackId, out TrackRow? track))
+            {
+                items.Add(new PlaylistEntryItem(entry, track));
+            }
+            else if (entry.WantedTrackId is { } wantedId && wantedById.TryGetValue(wantedId, out WantedTrackRow? song))
+            {
+                items.Add(new PlaylistEntryItem(entry, null, song));
+            }
+        }
+
+        return items;
     }
 
     private async Task<PlaylistResult> ResultOfAsync(Guid userId, Guid id, CancellationToken cancellationToken)

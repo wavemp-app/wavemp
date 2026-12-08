@@ -88,6 +88,20 @@ internal static class WaveMpDbContextExtensions
     }
 
     /// <summary>
+    /// Takes the lock of the wanted songs without file until the end of the current transaction: imports that create
+    /// or reuse wanted songs, attachments to tracks and the removal of wanted songs without entries wait for each
+    /// other, so an import never refers to a wanted song that is removed at the same time.
+    /// </summary>
+    public static async Task LockWantedTracksAsync(this WaveMpDbContext dbContext, CancellationToken cancellationToken)
+    {
+        const string Key = "wavemp.wanted-tracks";
+        await dbContext.Database
+            .SqlQuery<int>(
+                $"""SELECT 1 AS "Value" FROM (SELECT pg_advisory_xact_lock(hashtextextended({Key}, 0))) AS locked""")
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Locks the rows of the tracks with one query until the end of the current transaction. Returns <c>false</c> if
     /// one of the tracks does not exist; an id may occur more than once. Without ids, nothing is locked.
     /// </summary>

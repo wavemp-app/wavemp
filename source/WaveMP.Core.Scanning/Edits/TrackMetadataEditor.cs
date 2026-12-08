@@ -4,6 +4,7 @@ using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Metadata.Tags;
 using WaveMP.Core.Metadata.Texts;
 using WaveMP.Core.Scanning.Scans;
+using WaveMP.Core.Scanning.WantedTracks;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
@@ -25,6 +26,7 @@ internal sealed class TrackMetadataEditor(
     IFileWriteAccess writeAccess,
     IMediaFileLocator locator,
     ILibraryScanner scanner,
+    WantedTrackLinker wantedTracks,
     LibraryWriteLock writeLock,
     TimeProvider timeProvider,
     ILogger<TrackMetadataEditor> logger) : ITrackMetadataEditor
@@ -130,6 +132,9 @@ internal sealed class TrackMetadataEditor(
             {
                 await repository.RenameMoodAsync(moodKey, mood, CancellationToken.None);
             }
+
+            // The edited song is compared with the wanted songs again, also if the scan saw no change of it.
+            await wantedTracks.LinkAsync([trackId], cancellationToken: CancellationToken.None);
         }
 
         TrackMetadata? metadata = await GetAsync(trackId, CancellationToken.None);

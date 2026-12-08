@@ -219,12 +219,16 @@ internal sealed class RadioRepository(WaveMpDbContext dbContext) : IRadioReposit
 
         Guid[] seeds = [.. seedTrackIds.Distinct()];
         IQueryable<Guid> playlistIds = dbContext.PlaylistEntries.AsNoTracking()
-            .Where(entry => seeds.Contains(entry.TrackId) && entry.Playlist!.UserId == userId)
+            .Where(entry => entry.TrackId != null
+                && seeds.Contains(entry.TrackId.Value)
+                && entry.Playlist!.UserId == userId)
             .Select(entry => entry.PlaylistId)
             .Distinct();
         return await dbContext.PlaylistEntries.AsNoTracking()
-            .Where(entry => playlistIds.Contains(entry.PlaylistId) && !seeds.Contains(entry.TrackId))
-            .GroupBy(entry => entry.TrackId)
+            .Where(entry => entry.TrackId != null
+                && playlistIds.Contains(entry.PlaylistId)
+                && !seeds.Contains(entry.TrackId.Value))
+            .GroupBy(entry => entry.TrackId!.Value)
             .Select(group => new
             {
                 TrackId = group.Key,

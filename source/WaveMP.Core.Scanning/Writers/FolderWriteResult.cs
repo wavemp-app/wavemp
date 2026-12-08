@@ -10,4 +10,9 @@ public sealed record FolderWriteResult(int TracksAdded, int TracksUpdated, int T
     /// The ids of the tracks the folder kept from another place, ordered.
     /// </summary>
     public IReadOnlyList<Guid> AdoptedTrackIds { get; init; } = [];
+
+    /// <summary>
+    /// The ids of the tracks the folder added or changed, which are compared with the wanted songs without file.
+    /// </summary>
+    public IReadOnlyList<Guid> ChangedTrackIds { get; init; } = [];
 }

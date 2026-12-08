@@ -9,6 +9,7 @@ using WaveMP.Core.Scanning.Discoveries;
 using WaveMP.Core.Scanning.Moves;
 using WaveMP.Core.Scanning.Options;
 using WaveMP.Core.Scanning.Plans;
+using WaveMP.Core.Scanning.WantedTracks;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
@@ -41,6 +42,7 @@ internal sealed class LibraryScanner(
     IMediaProber prober,
     ISettingsSnapshot<LibrarySettings> settings,
     ISettingsSnapshot<OrganizingSettings> organizing,
+    WantedTrackLinker wantedTracks,
     IScanProgressTracker progress,
     IMediaSourceCatalog sources,
     IOptions<ScanOptions> options,
@@ -146,6 +148,7 @@ internal sealed class LibraryScanner(
         await writer.UpdateAlbumCoversAsync(librarySettings.AlbumCoverNames, cancellationToken);
         await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
         await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
+        await wantedTracks.LinkAsync(written.ChangedTrackIds, cancellationToken: cancellationToken);
 
         foreach (ScanIssue issue in issues.Listed)
         {
@@ -174,6 +177,7 @@ internal sealed class LibraryScanner(
         ScanOptions scanOptions = options.Value;
         LibrarySettings librarySettings = settings.Current;
         IssueCollector issues = new(scanOptions.MaxIssuesPerScan);
+        HashSet<Guid> changedTracks = [];
         int refreshed = 0;
         foreach (FolderRefresh folder in folders)
         {
@@ -231,12 +235,18 @@ internal sealed class LibraryScanner(
                     await library.DeleteVanishedTracksAsync(
                         [.. moves.Deferred.Where(track => !written.AdoptedTrackIds.Contains(track.TrackId))],
                         cancellationToken);
+                    changedTracks.UnionWith(written.ChangedTrackIds);
                 }
                 else if (stored.Count > 0)
                 {
                     // Nothing new on disk, but the songs are at a new place: albums known by their folder and metadata
                     // taken from the path follow it.
-                    await writer.RewriteFolderAsync(source.Id, directory, timeProvider.GetUtcNow(), cancellationToken);
+                    FolderWriteResult rewritten = await writer.RewriteFolderAsync(
+                        source.Id,
+                        directory,
+                        timeProvider.GetUtcNow(),
+                        cancellationToken);
+                    changedTracks.UnionWith(rewritten.ChangedTrackIds);
                 }
 
                 refreshed++;
@@ -249,6 +259,7 @@ internal sealed class LibraryScanner(
             await writer.UpdateAlbumCoversAsync(librarySettings.AlbumCoverNames, cancellationToken);
             await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
             await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
+            await wantedTracks.LinkAsync(changedTracks, cancellationToken: cancellationToken);
         }
 
         foreach (ScanIssue issue in issues.Listed)
@@ -265,7 +276,8 @@ internal sealed class LibraryScanner(
         ScanOptions scanOptions = options.Value;
         LibrarySettings librarySettings = settings.Current;
         IssueCollector issues = new(scanOptions.MaxIssuesPerScan);
-        int tracksRegrouped = await RegroupAsync(librarySettings, cancellationToken);
+        HashSet<Guid> changedTracks = [];
+        int tracksRegrouped = await RegroupAsync(librarySettings, changedTracks, cancellationToken);
 
         MediaSourceInfo[] targets = [.. sources.Sources
             .Where(source => source.IsActive && scope.DirectoriesOf(source.Id) is not null)];
@@ -400,6 +412,7 @@ internal sealed class LibraryScanner(
                 tracksUpdated += written.TracksUpdated;
                 tracksRemoved += written.TracksRemoved;
                 adopted.UnionWith(written.AdoptedTrackIds);
+                changedTracks.UnionWith(written.ChangedTrackIds);
                 progress.DirectoryProcessed();
             }
         }
@@ -443,6 +456,9 @@ internal sealed class LibraryScanner(
                 await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
                 await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
             }
+
+            // Last, so the songs that left the library are gone and their wanted songs stay wanted.
+            await wantedTracks.LinkAsync(changedTracks, scope.IsFull, cancellationToken);
         }
 
         LibraryTotals totals = await library.CountLibraryAsync(cancellationToken);
@@ -491,7 +507,10 @@ internal sealed class LibraryScanner(
     /// the template during the run leaves the old mode stored, so the next scan forms the folders again. Returns the
     /// number of tracks that changed.
     /// </summary>
-    private async Task<int> RegroupAsync(LibrarySettings librarySettings, CancellationToken cancellationToken)
+    private async Task<int> RegroupAsync(
+        LibrarySettings librarySettings,
+        HashSet<Guid> changedTracks,
+        CancellationToken cancellationToken)
     {
         TitleCleaningMode titleCleaning = TitleCleaningModes.Of(organizing.Current);
         IReadOnlyList<Guid> sourceIds = await library.GetSourcesToRegroupAsync(
@@ -517,6 +536,7 @@ internal sealed class LibraryScanner(
                         timeProvider.GetUtcNow(),
                         cancellationToken);
                     changed += written.TracksUpdated;
+                    changedTracks.UnionWith(written.ChangedTrackIds);
                 }
             }
 

@@ -1,0 +1,15 @@
+using WaveMP.Data.Projections;
+
+namespace WaveMP.Core.Playlists.WantedTracks;
+
+/// <summary>
+/// A wanted song in the list of the admin.
+/// </summary>
+/// <param name="Track">The wanted song.</param>
+/// <param name="Wishes">The playlists that want it, by profile.</param>
+/// <param name="Matches">Its possible matches in the library the admin has not decided on, the most similar
+/// first.</param>
+public sealed record WantedTrackItem(
+    WantedTrackRow Track,
+    IReadOnlyList<WantedTrackWish> Wishes,
+    IReadOnlyList<WantedTrackPossibleMatch> Matches);
