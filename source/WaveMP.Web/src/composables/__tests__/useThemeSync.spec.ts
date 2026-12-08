@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { mobileMediaQuery } from '@/themes/breakpoints'
+import { themeColorMediaQueries } from '@/themes/themes'
 import { shownTheme, useThemeSync } from '../useThemeSync'
 
 describe('shownTheme', () => {
@@ -43,9 +44,9 @@ describe('useThemeSync', () => {
         document.head.querySelector('meta[name="theme-color"]')?.remove()
     })
 
-    it('hands the theme color to the browser again when the layout switches', async () => {
+    /** Mounts useThemeSync with matchMedia of the given conditions; returns how to change one. */
+    function mountWithMedia(matches: Map<string, boolean>) {
         const listeners = new Map<string, () => void>()
-        const matches = new Map<string, boolean>([[mobileMediaQuery, false]])
         vi.stubGlobal('matchMedia', (query: string) => ({
             get matches() {
                 return matches.get(query) ?? false
@@ -62,17 +63,53 @@ describe('useThemeSync', () => {
                 },
             }),
         )
+        const change = async (query: string, value: boolean) => {
+            matches.set(query, value)
+            listeners.get(query)?.()
+            await nextTick()
+        }
+        return { wrapper, change }
+    }
+
+    function themeColorMeta(): string | undefined {
+        return document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content
+    }
+
+    it('hands the theme color to the browser again when the layout switches', async () => {
+        const { wrapper, change } = mountWithMedia(new Map([[mobileMediaQuery, false]]))
 
         // The theme sets another color for phones, e.g. the top of their header.
         document.documentElement.style.setProperty('--wmp-theme-color', '#dfe2e6')
-        matches.set(mobileMediaQuery, true)
-        listeners.get(mobileMediaQuery)?.()
-        await nextTick()
+        await change(mobileMediaQuery, true)
 
-        expect(document.head.querySelector('meta[name="theme-color"]')).toHaveProperty(
-            'content',
-            '#dfe2e6',
-        )
+        expect(themeColorMeta()).toBe('#dfe2e6')
         wrapper.unmount()
+    })
+
+    it.each(themeColorMediaQueries.filter((query) => query !== mobileMediaQuery))(
+        'hands the theme color to the browser again when %s changes',
+        async (query) => {
+            const { wrapper, change } = mountWithMedia(new Map([[query, false]]))
+
+            // E.g. the installed app, where the status bar lies on the header in another color.
+            document.documentElement.style.setProperty('--wmp-theme-color', '#0e1013')
+            await change(query, true)
+            expect(themeColorMeta()).toBe('#0e1013')
+
+            document.documentElement.style.setProperty('--wmp-theme-color', '#43484f')
+            await change(query, false)
+            expect(themeColorMeta()).toBe('#43484f')
+            wrapper.unmount()
+        },
+    )
+
+    it('watches the installed app and the settings that change the header of a theme', () => {
+        expect(themeColorMediaQueries).toEqual(
+            expect.arrayContaining([
+                mobileMediaQuery,
+                '(display-mode: standalone)',
+                '(prefers-reduced-transparency: reduce)',
+            ]),
+        )
     })
 })

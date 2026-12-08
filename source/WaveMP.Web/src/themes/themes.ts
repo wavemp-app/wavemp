@@ -8,6 +8,7 @@
 // string the API accepts, and an unknown id (e.g. of a deleted theme) shows the default theme.
 
 import { shallowRef } from 'vue'
+import { mobileMediaQuery } from './breakpoints'
 import { syncLayoutOptions } from './layoutOptions'
 import { themeApiVersion } from './parts'
 
@@ -167,6 +168,21 @@ export const themeColorMetaName = 'theme-color'
 
 /** Variable of the theme API with the theme color (THEMING.md, section "Areas"). */
 export const themeColorVariable = '--wmp-theme-color'
+
+/**
+ * Media conditions under which a theme may set another theme color (THEMING.md, "Status bar and
+ * header"): the layout (phones have another bar at the top than the desktop), the installed app,
+ * where the status bar of iOS lies directly on top of the header, and the accessibility settings
+ * that make a theme paint its header plainer. When one of them changes while the app is open, the
+ * theme color is handed to the browser again (useThemeSync).
+ */
+export const themeColorMediaQueries: readonly string[] = [
+    mobileMediaQuery,
+    '(display-mode: standalone)',
+    '(prefers-reduced-transparency: reduce)',
+    '(prefers-contrast: more)',
+    '(forced-colors: active)',
+]
 
 /**
  * Key in localStorage of the theme color the app showed last. It belongs to the device: the next

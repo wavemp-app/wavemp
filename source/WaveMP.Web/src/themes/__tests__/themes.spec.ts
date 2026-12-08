@@ -313,3 +313,63 @@ describe('applyTheme and the layout options', () => {
         expect(layoutOptions.value).toEqual(defaultLayoutOptions)
     })
 })
+
+// A theme change without a reload: the strip under the status bar follows --wmp-theme-color by
+// itself (CSS); the app hands the new color to the browser and remembers it once the stylesheet of
+// the new theme applies, also after a quick change back and for a change of the variant.
+describe('applyTheme and the theme color', () => {
+    afterEach(() => {
+        document.documentElement.style.removeProperty(themeColorVariable)
+        document.head.querySelectorAll(`link#${themeLinkId}`).forEach((link) => link.remove())
+        document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove())
+        localStorage.removeItem(lastThemeColorStorageKey)
+    })
+
+    const link = () => document.head.querySelector<HTMLLinkElement>(`link#${themeLinkId}`)!
+    const meta = () =>
+        document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content
+
+    /** The stylesheet of the shown theme arrives and sets its theme color. */
+    function loaded(color: string): void {
+        document.documentElement.style.setProperty(themeColorVariable, color)
+        link().dispatchEvent(new Event('load'))
+    }
+
+    it('hands the color of the new theme to the browser once its stylesheet is loaded', () => {
+        applyTheme('daylight', 'light', document)
+        loaded('#f4f8fd')
+        expect(meta()).toBe('#f4f8fd')
+
+        applyTheme('midnight', 'dark', document)
+        // Until the stylesheet of the new theme applies, the color of the shown theme stays.
+        expect(meta()).toBe('#f4f8fd')
+        loaded('#0e1013')
+
+        expect(meta()).toBe('#0e1013')
+        expect(localStorage.getItem(lastThemeColorStorageKey)).toBe('#0e1013')
+    })
+
+    it('ends with the color of the last theme after a quick change back', () => {
+        applyTheme('daylight', 'light', document)
+        loaded('#f4f8fd')
+
+        applyTheme('midnight', 'dark', document)
+        applyTheme('daylight', 'light', document)
+        loaded('#f4f8fd')
+
+        expect(meta()).toBe('#f4f8fd')
+        expect(localStorage.getItem(lastThemeColorStorageKey)).toBe('#f4f8fd')
+    })
+
+    it('hands the color of the other variant of the same stylesheet to the browser', () => {
+        applyTheme('accent', 'light', document)
+        loaded('#ebf0f5')
+
+        applyTheme('accent', 'dark', document)
+        loaded('#161f2a')
+
+        expect(document.documentElement.dataset.themeVariant).toBe('dark')
+        expect(meta()).toBe('#161f2a')
+        expect(localStorage.getItem(lastThemeColorStorageKey)).toBe('#161f2a')
+    })
+})
