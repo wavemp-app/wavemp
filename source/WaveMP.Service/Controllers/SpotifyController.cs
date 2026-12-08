@@ -8,6 +8,7 @@ using WaveMP.Core.StreamingServices.Spotify.Models;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
 
 namespace WaveMP.Service.Controllers;
 
@@ -27,6 +28,12 @@ public sealed partial class SpotifyController(
     ISpotifyRemote remote) : ControllerBase
 {
     private const string SpotifyIdPattern = "^[A-Za-z0-9]{1,64}$";
+
+    /// <summary>
+    /// The description of the Retry-After header of the 503 answers in the OpenAPI document.
+    /// </summary>
+    private const string SpotifyRetryAfter = "Only with code `streaming.rate_limited`: whole seconds (rounded up) "
+        + "until Spotify may be asked again. Missing if Spotify names no wait.";
 
     /// <summary>
     /// Returns the address at Spotify on which the user allows WaveMP to control the account. Spotify sends the
@@ -142,6 +149,7 @@ public sealed partial class SpotifyController(
     /// <response code="503">Spotify cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpPost("connection/tests", Name = "TestSpotifyConnection")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<SpotifyConnectionDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
@@ -162,8 +170,10 @@ public sealed partial class SpotifyController(
     /// <response code="409">Not configured, not connected or the connection failed (codes
     /// <c>streaming.not_configured</c>, <c>streaming.not_connected</c>,
     /// <c>streaming.authorization_failed</c>).</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("player", Name = "GetSpotifyPlayer")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<SpotifyPlayerDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
@@ -179,8 +189,10 @@ public sealed partial class SpotifyController(
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The devices.</response>
     /// <response code="409">Not configured, not connected or the connection failed.</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("devices", Name = "GetSpotifyDevices")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<SpotifyDevicesDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
@@ -209,8 +221,10 @@ public sealed partial class SpotifyController(
     /// allowed (codes <c>streaming.not_configured</c>, <c>streaming.not_connected</c>,
     /// <c>streaming.authorization_failed</c>, <c>streaming.premium_required</c>, <c>streaming.no_active_device</c>,
     /// <c>streaming.restricted</c>).</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpPost("player/commands", Name = "SendSpotifyCommand")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [Consumes("application/json")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -244,8 +258,10 @@ public sealed partial class SpotifyController(
     /// <response code="200">One page of playlists.</response>
     /// <response code="400">Invalid paging (code <c>request.invalid</c>).</response>
     /// <response code="409">Not configured, not connected or the connection failed.</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("playlists", Name = "ListSpotifyPlaylists")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<PageDto<SpotifyPlaylistDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -282,8 +298,10 @@ public sealed partial class SpotifyController(
     /// <response code="404">The playlist does not exist (code <c>streaming.item_not_found</c>).</response>
     /// <response code="409">Not configured, not connected, the connection failed, or the songs are not listed for
     /// this account (code <c>streaming.restricted</c>).</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("playlists/{id}/tracks", Name = "ListSpotifyPlaylistTracks")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<PageDto<SpotifyTrackDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -318,8 +336,10 @@ public sealed partial class SpotifyController(
     /// <response code="200">One page of songs.</response>
     /// <response code="400">Invalid paging (code <c>request.invalid</c>).</response>
     /// <response code="409">Not configured, not connected or the connection failed.</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("tracks", Name = "ListSpotifySavedTracks")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<PageDto<SpotifyTrackDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -351,8 +371,10 @@ public sealed partial class SpotifyController(
     /// <response code="200">One page of albums.</response>
     /// <response code="400">Invalid paging (code <c>request.invalid</c>).</response>
     /// <response code="409">Not configured, not connected or the connection failed.</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("albums", Name = "ListSpotifySavedAlbums")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<PageDto<SpotifyAlbumDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -386,8 +408,10 @@ public sealed partial class SpotifyController(
     /// <response code="400">Invalid ID or paging (code <c>request.invalid</c>).</response>
     /// <response code="404">The album does not exist (code <c>streaming.item_not_found</c>).</response>
     /// <response code="409">Not configured, not connected or the connection failed.</response>
-    /// <response code="503">Spotify cannot be reached or limits the requests.</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("albums/{id}/tracks", Name = "ListSpotifyAlbumTracks")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [ProducesResponseType<PageDto<SpotifyTrackDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

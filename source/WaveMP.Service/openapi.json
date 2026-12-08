@@ -16877,6 +16877,16 @@
           },
           "503": {
             "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16932,7 +16942,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16988,7 +17008,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17073,7 +17103,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17165,7 +17205,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17277,7 +17327,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17369,7 +17429,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17461,7 +17531,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17573,7 +17653,17 @@
             }
           },
           "503": {
-            "description": "Spotify cannot be reached or limits the requests.",
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until Spotify may be asked again. Missing if Spotify names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
