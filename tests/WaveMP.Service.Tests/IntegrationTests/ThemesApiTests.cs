@@ -480,15 +480,23 @@ public class ThemesApiTests
     }
 
     [Test]
-    public void ContentSecurityPolicy_OfTheWebApp_LoadsNothingFromOtherServersButTheCastSdk()
+    public void ContentSecurityPolicy_OfTheWebApp_LoadsNothingFromOtherServersButTheCastSdkAndTheStreamingServices()
     {
         string[] sources = [.. ContentSecurityPolicies.WebApp.Split(' ', ';')
             .Where(source => source.Contains("://", StringComparison.Ordinal))
             .Distinct()];
 
-        sources.Should().Equal("https://www.gstatic.com");
+        sources.Should().BeEquivalentTo(
+            "https://www.gstatic.com",
+            "https://js-cdn.music.apple.com",
+            "https://*.scdn.co",
+            "https://*.spotifycdn.com",
+            "https://*.mzstatic.com",
+            "https://*.apple.com");
         ContentSecurityPolicies.WebApp.Should().Contain("style-src 'self' 'unsafe-inline';")
-            .And.Contain("img-src 'self' data: blob:;")
+            .And.Contain(
+                "img-src 'self' data: blob: https://*.scdn.co https://*.spotifycdn.com https://*.mzstatic.com;")
+            .And.Contain("script-src 'self' 'unsafe-eval' https://www.gstatic.com https://js-cdn.music.apple.com;")
             .And.Contain("font-src 'self';")
             .And.Contain("object-src 'none';");
     }
