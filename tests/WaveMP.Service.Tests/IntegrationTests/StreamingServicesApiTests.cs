@@ -162,7 +162,8 @@ public class StreamingServicesApiTests
         await SaveAppAsync();
         SpotifyAuthorizationDto authorization = await _user.GetJsonAsync<SpotifyAuthorizationDto>(
             "/api/v1/me/spotify/authorization?redirectUri=" + Uri.EscapeDataString(RedirectUri));
-        System.Collections.Specialized.NameValueCollection query = HttpUtility.ParseQueryString(authorization.Url.Query);
+        System.Collections.Specialized.NameValueCollection query =
+            HttpUtility.ParseQueryString(authorization.Url.Query);
         query["client_id"].Should().Be(ClientId);
         query["redirect_uri"].Should().Be(RedirectUri);
         AnswerTokens();

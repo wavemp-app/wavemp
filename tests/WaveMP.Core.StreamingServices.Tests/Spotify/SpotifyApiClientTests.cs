@@ -17,7 +17,10 @@ public class SpotifyApiClientTests
     [TestCase(HttpStatusCode.TooManyRequests, null, SpotifyApiOutcome.RateLimited)]
     [TestCase(HttpStatusCode.BadRequest, null, SpotifyApiOutcome.Unavailable)]
     [TestCase(HttpStatusCode.BadGateway, null, SpotifyApiOutcome.Unavailable)]
-    public void OutcomeOf_StatusAndReason_IsTheOutcome(HttpStatusCode status, string? reason, SpotifyApiOutcome expected)
+    public void OutcomeOf_StatusAndReason_IsTheOutcome(
+        HttpStatusCode status,
+        string? reason,
+        SpotifyApiOutcome expected)
     {
         SpotifyApiClient.OutcomeOf(status, reason).Should().Be(expected);
     }
