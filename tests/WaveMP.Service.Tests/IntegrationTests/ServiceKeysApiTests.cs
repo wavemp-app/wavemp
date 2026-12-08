@@ -74,7 +74,10 @@ public class ServiceKeysApiTests
         ServiceKeysDto keys = await _admin.GetJsonAsync<ServiceKeysDto>(Path);
 
         keys.Services.Select(service => service.Service)
-            .Should().Equal(ExternalServiceDto.LastFm, ExternalServiceDto.FanartTv);
+            .Should().Equal(
+                ExternalServiceDto.LastFm,
+                ExternalServiceDto.FanartTv,
+                ExternalServiceDto.AppleMusic);
         keys.Services.Should().AllSatisfy(service =>
         {
             service.Status.Should().Be(ServiceKeyStatusDto.NotSet);

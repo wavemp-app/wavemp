@@ -141,30 +141,6 @@ public sealed class ServiceKeysController(IServiceKeyService serviceKeys) : Cont
 
     private ActionResult ToResponse(ServiceKeyResult result)
     {
-        switch (result.Status)
-        {
-            case ServiceKeyOperationStatus.Done when result.IsDone:
-                return Ok(result.State.ToDto());
-            case ServiceKeyOperationStatus.SetByEnvironment:
-                return this.Problem(ProblemCodeDto.KeySetByEnvironment, StatusCodes.Status409Conflict);
-            case ServiceKeyOperationStatus.NotSet:
-                return this.Problem(ProblemCodeDto.KeyNotSet, StatusCodes.Status409Conflict);
-            case ServiceKeyOperationStatus.Invalid:
-                foreach (ServiceKeyValidationError error in result.Errors)
-                {
-                    ModelState.AddValidationError(
-                        error.Field.ToJsonName(),
-                        error.Reason.ToCode(),
-                        max: error.MaxLength);
-                }
-
-                return ValidationProblem();
-            case ServiceKeyOperationStatus.UnknownService:
-                // Every service of the API is a service of the server today; a service of profiles is no service here.
-                ModelState.AddValidationError("service", ValidationErrorCodeDto.InvalidValue);
-                return ValidationProblem();
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result.Status, "Unknown status.");
-        }
+        return this.ServiceKeyResponse(result);
     }
 }

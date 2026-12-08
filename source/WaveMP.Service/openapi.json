@@ -9075,6 +9075,250 @@
         ]
       }
     },
+    "/api/v1/me/service-keys": {
+      "get": {
+        "tags": [
+          "MyServiceKeys"
+        ],
+        "summary": "Returns every external service of profiles with the state of the keys of the current profile.",
+        "operationId": "GetMyServiceKeys",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The services, in the order clients show them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceKeys"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/service-keys/{service}": {
+      "put": {
+        "tags": [
+          "MyServiceKeys"
+        ],
+        "summary": "Saves the keys of a service of the current profile. A missing or empty value keeps the stored one. The keys are not tested on saving; their state is `NotTested` until TestMyServiceKey. A connected Spotify account only keeps working with the app it was connected with; after another client ID it has to be connected again.",
+        "operationId": "SaveMyServiceKey",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service; only services of profiles (`Spotify`).",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExternalService"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The keys.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveServiceKey"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveServiceKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The saved keys, without the values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`, errors by field: `required`, `invalid_format`, `max_length` with `max`, `invalid_value` for a value the service does not have; `invalid_value` for `service` if it is a service of the server).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "MyServiceKeys"
+        ],
+        "summary": "Removes the keys of a service of the current profile. Removing the Spotify app also disconnects the Spotify account, since its connection only works with that app.",
+        "operationId": "DeleteMyServiceKey",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExternalService"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The keys are removed."
+          },
+          "400": {
+            "description": "An unknown service or a service of the server (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No keys are stored (code `key.not_set`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/service-keys/{service}/tests": {
+      "post": {
+        "tags": [
+          "MyServiceKeys"
+        ],
+        "summary": "Tests the keys of a service of the current profile with the service, with a request that changes nothing there (Spotify: a token of the app itself), and records the result as the state.",
+        "operationId": "TestMyServiceKey",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExternalService"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The keys with the result of the test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown service or a service of the server (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No keys are set (code `key.not_set`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/tracks/{id}/online-matches": {
       "get": {
         "tags": [
@@ -16385,6 +16629,967 @@
         ]
       }
     },
+    "/api/v1/me/spotify/authorization": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns the address at Spotify on which the user allows WaveMP to control the account. Spotify sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectSpotify. The redirect address must be registered in the developer app exactly like this; Spotify only accepts HTTPS addresses and http://127.0.0.1 addresses.",
+        "operationId": "GetSpotifyAuthorization",
+        "parameters": [
+          {
+            "name": "redirectUri",
+            "in": "query",
+            "description": "The address Spotify sends the browser back to.",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyAuthorization"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The redirect address is missing or no absolute HTTP or HTTPS address (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The profile has no developer app (code `streaming.not_configured`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/connection": {
+      "put": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Connects the Spotify account of the current profile with the answer of Spotify to GetSpotifyAuthorization and replaces an earlier connection. The server trades the code for tokens and keeps only the refresh token, encrypted.",
+        "operationId": "ConnectSpotify",
+        "requestBody": {
+          "description": "The answer of Spotify.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectSpotify"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectSpotify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connected account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The profile has no developer app (code `streaming.not_configured`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The state is not one of this profile, was changed or expired (code `streaming.authorization_invalid`), or Spotify did not accept the code (code `streaming.authorization_rejected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached (code `streaming.service_unavailable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Disconnects the Spotify account of the current profile and deletes its credentials. The access of the app can additionally be removed in the account settings of Spotify.",
+        "operationId": "DisconnectSpotify",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The account is disconnected."
+          },
+          "404": {
+            "description": "No account is connected (code `streaming.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/connection/tests": {
+      "post": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Tests the connection with Spotify without changing anything there: asks for the account, records its name and whether it has Premium. A connection Spotify refuses becomes `AuthorizationFailed`.",
+        "operationId": "TestSpotifyConnection",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connection after the test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyConnection"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No account is connected (code `streaming.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/player": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns what plays at Spotify for the account. Without an active device `isActive` is false.",
+        "operationId": "GetSpotifyPlayer",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyPlayer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed (codes `streaming.not_configured`, `streaming.not_connected`, `streaming.authorization_failed`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/devices": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns the devices of the account that are open now (Spotify Connect).",
+        "operationId": "GetSpotifyDevices",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The devices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyDevices"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/player/commands": {
+      "post": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Sends a command to the playback at Spotify: play (a playlist, album, artist or songs, or continue), pause, next, previous, seek, volume, or move the playback to another device.",
+        "operationId": "SendSpotifyCommand",
+        "requestBody": {
+          "description": "The command.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotifyCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotifyCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Spotify took the command."
+          },
+          "400": {
+            "description": "The command is invalid (code `request.invalid`; `required` for a value the command needs: `positionMilliseconds` for Seek, `volumePercent` for Volume, `deviceId` for Transfer; `invalid_format` for an item of `trackUris` that is no song URI).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The device or item does not exist (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected, the connection failed, no Premium, no active device or not allowed (codes `streaming.not_configured`, `streaming.not_connected`, `streaming.authorization_failed`, `streaming.premium_required`, `streaming.no_active_device`, `streaming.restricted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/playlists": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns a page of the playlists of the account (own and followed).",
+        "operationId": "ListSpotifyPlaylists",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of playlists to skip.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of playlists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyPlaylistPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/playlists/{id}/tracks": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns a page of the songs of a playlist. Spotify only lists the songs of playlists the account owns or collaborates on; for others the answer is 409 with `streaming.restricted`, while the playlist itself can still be played.",
+        "operationId": "ListSpotifyPlaylistTracks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The Spotify ID of the playlist.",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of songs to skip.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyTrackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The playlist does not exist (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected, the connection failed, or the songs are not listed for this account (code `streaming.restricted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/tracks": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns a page of the saved songs of the account (\"Liked Songs\").",
+        "operationId": "ListSpotifySavedTracks",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of songs to skip.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyTrackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/albums": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns a page of the saved albums of the account.",
+        "operationId": "ListSpotifySavedAlbums",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of albums to skip.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of albums.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyAlbumPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/albums/{id}/tracks": {
+      "get": {
+        "tags": [
+          "Spotify"
+        ],
+        "summary": "Returns a page of the songs of an album; each carries the artwork of the album.",
+        "operationId": "ListSpotifyAlbumTracks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The Spotify ID of the album.",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of songs to skip.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotifyTrackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/stats": {
       "get": {
         "tags": [
@@ -16461,6 +17666,88 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/streaming-services": {
+      "get": {
+        "tags": [
+          "StreamingServices"
+        ],
+        "summary": "Returns the streaming services with their state for the current profile: the Spotify connection and whether Apple Music is available on the web.",
+        "operationId": "GetMyStreamingServices",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The services.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamingServices"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/apple-music/developer-token": {
+      "get": {
+        "tags": [
+          "StreamingServices"
+        ],
+        "summary": "Returns a developer token of Apple Music for MusicKit on the web, signed with the MusicKit key of the server. The user signs in to Apple Music in the browser through MusicKit; WaveMP stores nothing of the account. The response is not cached.",
+        "operationId": "GetAppleMusicDeveloperToken",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleMusicDeveloperToken"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The server has no usable MusicKit key (code `streaming.not_configured`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -22172,6 +23459,37 @@
         ],
         "type": "string"
       },
+      "AppleMusicDeveloperToken": {
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When it expires; ask for a new one before.",
+            "format": "date-time"
+          }
+        },
+        "description": "A developer token of Apple Music for MusicKit on the web (`MusicKit.configure`). It identifies the developer account of the server, not a user; the user signs in to Apple Music in the browser."
+      },
+      "AppleMusicState": {
+        "required": [
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "True if the server has a MusicKit key, so clients on the web can get a developer token (GetAppleMusicDeveloperToken). The account of the user is connected in the browser through MusicKit, not on the server."
+          }
+        },
+        "description": "Whether Apple Music can be used on the web."
+      },
       "ApplyAlbumOnlineMetadata": {
         "type": "object",
         "properties": {
@@ -23199,6 +24517,28 @@
         },
         "description": "Connects a scrobbling service to the current profile."
       },
+      "ConnectSpotify": {
+        "required": [
+          "code",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string",
+            "description": "The value of `code`."
+          },
+          "state": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string",
+            "description": "The value of `state`, unchanged."
+          }
+        },
+        "description": "The answer of Spotify to an authorization, as it arrived at the redirect address."
+      },
       "CoverPriority": {
         "enum": [
           "AlbumFirst",
@@ -23871,7 +25211,9 @@
       "ExternalService": {
         "enum": [
           "LastFm",
-          "FanartTv"
+          "FanartTv",
+          "Spotify",
+          "AppleMusic"
         ],
         "type": "string",
         "description": "An external service whose keys are kept in the settings of services."
@@ -28752,7 +30094,18 @@
           "playlist.import_empty",
           "playlist.import_too_large",
           "wanted.not_found",
-          "wanted.match_not_found"
+          "wanted.match_not_found",
+          "streaming.not_configured",
+          "streaming.not_connected",
+          "streaming.authorization_failed",
+          "streaming.authorization_invalid",
+          "streaming.authorization_rejected",
+          "streaming.premium_required",
+          "streaming.no_active_device",
+          "streaming.item_not_found",
+          "streaming.restricted",
+          "streaming.rate_limited",
+          "streaming.service_unavailable"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -29352,7 +30705,7 @@
               "null",
               "string"
             ],
-            "description": "The API key (all services): letters (A to Z) and digits, at most `maxLength` of the field."
+            "description": "The API key (Last.fm, fanart.tv): letters (A to Z) and digits, at most `maxLength` of the field."
           },
           "sharedSecret": {
             "maxLength": 256,
@@ -29361,7 +30714,52 @@
               "null",
               "string"
             ],
-            "description": "The shared secret (Last.fm only): letters (A to Z) and digits, at most `maxLength` of the field."
+            "description": "The shared secret (Last.fm): letters (A to Z) and digits, at most `maxLength` of the field."
+          },
+          "clientId": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The client ID of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field."
+          },
+          "clientSecret": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The client secret of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field."
+          },
+          "teamId": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The team ID of the developer account (Apple Music): letters (A to Z) and digits."
+          },
+          "keyId": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ID of the MusicKit key (Apple Music): letters (A to Z) and digits."
+          },
+          "privateKey": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The private key of the MusicKit key (Apple Music): the whole content of the .p8 file, from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`; whether Apple accepts it shows the test."
           }
         },
         "description": "The keys of an external service. Surrounding white space is removed. A missing, null or empty value keeps the stored one, since stored values are never returned; to remove the keys, use DeleteServiceKey. Write-only: responses only say which values are set."
@@ -30008,10 +31406,15 @@
       "ServiceKeyField": {
         "enum": [
           "ApiKey",
-          "SharedSecret"
+          "SharedSecret",
+          "ClientId",
+          "ClientSecret",
+          "TeamId",
+          "KeyId",
+          "PrivateKey"
         ],
         "type": "string",
-        "description": "A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`)."
+        "description": "A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`, `clientId`, `clientSecret`, `teamId`, `keyId`, `privateKey`)."
       },
       "ServiceKeyFieldState": {
         "required": [
@@ -30622,6 +32025,570 @@
         "type": "string",
         "description": "Whether the files of a media source can be organized: Available, ReadOnly (the folder cannot be written, e.g. a read-only mount), Missing (the folder does not exist) or Inactive (the source is switched off)."
       },
+      "SpotifyAlbum": {
+        "required": [
+          "id",
+          "uri",
+          "name",
+          "artists",
+          "trackCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string",
+            "description": "The Spotify URI that plays it (SendSpotifyCommand, `contextUri`)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trackCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpotifyImage"
+              }
+            ]
+          },
+          "externalUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          }
+        },
+        "description": "An album at Spotify."
+      },
+      "SpotifyAlbumPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyAlbum"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "SpotifyAuthorization": {
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The address to open in the browser. Spotify sends the browser back to the redirect address with `code` and `state` (or `error`) in the query.",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Until when the answer of Spotify is accepted (ConnectSpotify).",
+            "format": "date-time"
+          }
+        },
+        "description": "The page at Spotify on which the user allows WaveMP to control the account."
+      },
+      "SpotifyCommand": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpotifyCommandType"
+              }
+            ]
+          },
+          "deviceId": {
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The device the command is for; without it the active device. Required with `Transfer`."
+          },
+          "positionMilliseconds": {
+            "maximum": 86400000,
+            "minimum": 0,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "With `Seek` (required): the position to jump to.",
+            "format": "int64"
+          },
+          "volumePercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "With `Volume` (required): the volume from 0 to 100.",
+            "format": "int32"
+          },
+          "contextUri": {
+            "pattern": "^spotify:(playlist|album|artist|show):[A-Za-z0-9]{1,64}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "With `Play`: the playlist, album or artist to play."
+          },
+          "trackUris": {
+            "maxItems": 100,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "With `Play` and without `contextUri`: the songs to play, at most 100."
+          },
+          "offsetUri": {
+            "pattern": "^spotify:(track|episode):[A-Za-z0-9]{1,64}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "With `Play`: the song of the context or of `trackUris` to start with."
+          },
+          "play": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "With `Transfer`: whether the device starts to play; otherwise it keeps the state."
+          }
+        },
+        "description": "A command for the playback at Spotify, with the values its type needs."
+      },
+      "SpotifyCommandType": {
+        "enum": [
+          "Play",
+          "Pause",
+          "Next",
+          "Previous",
+          "Seek",
+          "Volume",
+          "Transfer"
+        ],
+        "type": "string"
+      },
+      "SpotifyConnection": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SpotifyConnectionStatus"
+          },
+          "accountName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the connected account; null without a connection."
+          },
+          "premium": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the account has Spotify Premium, which Spotify requires to control the playback; null without a connection."
+          },
+          "connectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account was connected; null without a connection.",
+            "format": "date-time"
+          }
+        },
+        "description": "The Spotify connection of the profile, without credentials."
+      },
+      "SpotifyConnectionStatus": {
+        "enum": [
+          "NotConfigured",
+          "NotConnected",
+          "Connected",
+          "AuthorizationFailed"
+        ],
+        "type": "string",
+        "description": "The state of the Spotify connection of the profile."
+      },
+      "SpotifyDevice": {
+        "required": [
+          "name",
+          "type",
+          "isActive",
+          "isRestricted",
+          "supportsVolume"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ID of the device for SendSpotifyCommand; null for devices Spotify does not let others control."
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "The kind of device as Spotify names it, e.g. `Computer`, `Smartphone`, `Speaker`."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether it is the device that plays or played last."
+          },
+          "isRestricted": {
+            "type": "boolean",
+            "description": "Whether it does not accept commands."
+          },
+          "volumePercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The volume from 0 to 100, if the device reports it.",
+            "format": "int32"
+          },
+          "supportsVolume": {
+            "type": "boolean"
+          }
+        },
+        "description": "A device of the Spotify account (Spotify Connect)."
+      },
+      "SpotifyDevices": {
+        "required": [
+          "devices"
+        ],
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyDevice"
+            }
+          }
+        },
+        "description": "The devices of the Spotify account that are open now."
+      },
+      "SpotifyImage": {
+        "required": [
+          "url",
+          "thumbnailUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The largest picture, for the player.",
+            "format": "uri"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "description": "A small picture that still fills a list row.",
+            "format": "uri"
+          }
+        },
+        "description": "The artwork of an item at Spotify: HTTPS addresses at Spotify that clients load directly. WaveMP does not store or cache them."
+      },
+      "SpotifyPlayer": {
+        "required": [
+          "isActive",
+          "isPlaying",
+          "positionMilliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether a device plays or is paused; false when nothing plays on any device, and then the rest is empty."
+          },
+          "isPlaying": {
+            "type": "boolean"
+          },
+          "positionMilliseconds": {
+            "type": "integer",
+            "description": "The position in the current song.",
+            "format": "int64"
+          },
+          "track": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The current song; null e.g. during an advertisement.",
+                "$ref": "#/components/schemas/SpotifyTrack"
+              }
+            ]
+          },
+          "device": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The device that plays.",
+                "$ref": "#/components/schemas/SpotifyDevice"
+              }
+            ]
+          },
+          "contextUri": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The Spotify URI of the playlist, album or artist the song plays from, if any."
+          }
+        },
+        "description": "What plays at Spotify for the account. Clients ask again every few seconds while they show it; between two answers they may move the position on themselves while it plays."
+      },
+      "SpotifyPlaylist": {
+        "required": [
+          "id",
+          "uri",
+          "name",
+          "trackCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string",
+            "description": "The Spotify URI that plays it (SendSpotifyCommand, `contextUri`)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of its owner."
+          },
+          "trackCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpotifyImage"
+              }
+            ]
+          },
+          "externalUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          }
+        },
+        "description": "A playlist in the library of the Spotify account."
+      },
+      "SpotifyPlaylistPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyPlaylist"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "SpotifyTrack": {
+        "required": [
+          "id",
+          "uri",
+          "name",
+          "artists",
+          "durationMilliseconds",
+          "isPlayable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Spotify ID."
+          },
+          "uri": {
+            "type": "string",
+            "description": "The Spotify URI that plays it, e.g. `spotify:track:...` (SendSpotifyCommand, `trackUris` and `offsetUri`)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of its artists; of an episode the show."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of its album; of an episode the show."
+          },
+          "durationMilliseconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpotifyImage"
+              }
+            ]
+          },
+          "isPlayable": {
+            "type": "boolean",
+            "description": "False if Spotify cannot play it for the account, e.g. in its country."
+          },
+          "externalUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The page of the song at Spotify.",
+            "format": "uri"
+          }
+        },
+        "description": "A song (or podcast episode) at Spotify. It is not part of the library of WaveMP."
+      },
+      "SpotifyTrackPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpotifyTrack"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
       "StatisticsTotals": {
         "required": [
           "plays",
@@ -30677,6 +32644,22 @@
           }
         },
         "description": "Numbers of a whole period of the statistics."
+      },
+      "StreamingServices": {
+        "required": [
+          "spotify",
+          "appleMusic"
+        ],
+        "type": "object",
+        "properties": {
+          "spotify": {
+            "$ref": "#/components/schemas/SpotifyConnection"
+          },
+          "appleMusic": {
+            "$ref": "#/components/schemas/AppleMusicState"
+          }
+        },
+        "description": "The streaming services the profile can control from WaveMP, with their state."
       },
       "StreamProtocol": {
         "enum": [
@@ -34587,6 +36570,9 @@
       "name": "MyDevices"
     },
     {
+      "name": "MyServiceKeys"
+    },
+    {
       "name": "OnlineMetadata"
     },
     {
@@ -34656,7 +36642,13 @@
       "name": "SmartPlaylistTemplates"
     },
     {
+      "name": "Spotify"
+    },
+    {
       "name": "Statistics"
+    },
+    {
+      "name": "StreamingServices"
     },
     {
       "name": "SubsonicAccess"

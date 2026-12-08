@@ -824,4 +824,76 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("wanted.match_not_found")]
     WantedTrackMatchNotFound,
+
+    /// <summary>
+    /// The streaming service needs keys that are not set: Spotify the developer app of the profile (SaveMyServiceKey),
+    /// Apple Music the MusicKit key of the server (SaveServiceKey) (409).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.not_configured")]
+    StreamingNotConfigured,
+
+    /// <summary>
+    /// The profile has not connected its account of the streaming service (409; 404 when disconnecting).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.not_connected")]
+    StreamingNotConnected,
+
+    /// <summary>
+    /// The streaming service no longer accepts the connection, e.g. the access was removed in the account or the
+    /// developer app of the profile changed; connect again (409).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.authorization_failed")]
+    StreamingAuthorizationFailed,
+
+    /// <summary>
+    /// The answer of an authorization is not one of this profile, was changed or expired; start the connection again
+    /// (422).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.authorization_invalid")]
+    StreamingAuthorizationInvalid,
+
+    /// <summary>
+    /// The streaming service did not accept the code of the authorization, e.g. because the redirect address in the
+    /// developer app differs (422).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.authorization_rejected")]
+    StreamingAuthorizationRejected,
+
+    /// <summary>
+    /// The account needs a subscription to be controlled (Spotify: Premium) (409).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.premium_required")]
+    StreamingPremiumRequired,
+
+    /// <summary>
+    /// No device of the account is active; choose a device (command Transfer) or open the app of the service first
+    /// (409).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.no_active_device")]
+    StreamingNoActiveDevice,
+
+    /// <summary>
+    /// The playlist, album or device does not exist (any more) at the streaming service (404).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.item_not_found")]
+    StreamingItemNotFound,
+
+    /// <summary>
+    /// The streaming service does not allow it for this account or item, e.g. the songs of a playlist of another user
+    /// or a command the device does not support (409).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.restricted")]
+    StreamingRestricted,
+
+    /// <summary>
+    /// The streaming service limits the requests for now; <c>Retry-After</c> says how long, if known (503).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.rate_limited")]
+    StreamingRateLimited,
+
+    /// <summary>
+    /// The streaming service cannot be reached or gave no usable answer; try again later (503).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.service_unavailable")]
+    StreamingServiceUnavailable,
 }

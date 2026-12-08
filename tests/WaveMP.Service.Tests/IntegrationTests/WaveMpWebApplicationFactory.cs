@@ -20,6 +20,7 @@ using WaveMP.Testing.Http;
 using WaveMP.Testing.Logs;
 using ImageExtensions = WaveMP.Core.Images.Extensions.ServiceCollectionExtensions;
 using OnlineMetadataExtensions = WaveMP.Core.OnlineMetadata.Extensions.ServiceCollectionExtensions;
+using StreamingServicesExtensions = WaveMP.Core.StreamingServices.Extensions.ServiceCollectionExtensions;
 
 namespace WaveMP.Service.Tests.IntegrationTests;
 
@@ -138,6 +139,13 @@ public sealed class WaveMpWebApplicationFactory(
     public SimulatedWebHandler ImageDownloads { get; } = new();
 
     /// <summary>
+    /// The simulated streaming services (the accounts service and Web API of Spotify, the API of Apple Music): it
+    /// replaces the HTTP handler of the streaming services, so no test reaches them. Answers 404 until a test registers
+    /// answers.
+    /// </summary>
+    public SimulatedWebHandler StreamingServices { get; } = new();
+
+    /// <summary>
     /// Every entry the service logged: of WaveMP itself of every level, of the frameworks from the configured level.
     /// </summary>
     public LogMessageCollector Log { get; } = new();
@@ -216,6 +224,10 @@ public sealed class WaveMpWebApplicationFactory(
                 ArtistLookups);
             services.RemoveAllKeyed<HttpMessageHandler>(ImageExtensions.ImageDownloadHandlerKey);
             services.AddKeyedSingleton<HttpMessageHandler>(ImageExtensions.ImageDownloadHandlerKey, ImageDownloads);
+            services.RemoveAllKeyed<HttpMessageHandler>(StreamingServicesExtensions.StreamingServicesHandlerKey);
+            services.AddKeyedSingleton<HttpMessageHandler>(
+                StreamingServicesExtensions.StreamingServicesHandlerKey,
+                StreamingServices);
         });
     }
 

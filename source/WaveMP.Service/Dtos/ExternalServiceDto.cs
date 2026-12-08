@@ -21,4 +21,17 @@ public enum ExternalServiceDto
     /// ask fanart.tv.
     /// </summary>
     FanartTv,
+
+    /// <summary>
+    /// The developer app of a profile at Spotify (client ID and client secret), a key of each profile
+    /// (SaveMyServiceKey). With it the profile connects its own Spotify account (ConnectSpotify) and controls its
+    /// playback from WaveMP.
+    /// </summary>
+    Spotify,
+
+    /// <summary>
+    /// The MusicKit key of the server at Apple (team ID, key ID and the private key of the .p8 file), a key of the
+    /// server. Only with it can clients on the web use Apple Music (GetAppleMusicDeveloperToken).
+    /// </summary>
+    AppleMusic,
 }

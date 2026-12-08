@@ -21,6 +21,7 @@ using WaveMP.Core.Scrobbling.Extensions;
 using WaveMP.Core.ServiceKeys.Extensions;
 using WaveMP.Core.Settings.Extensions;
 using WaveMP.Core.Streaming.Extensions;
+using WaveMP.Core.StreamingServices.Extensions;
 using WaveMP.Core.Themes.Extensions;
 using WaveMP.Core.Transcoding.Extensions;
 using WaveMP.Core.Users.Extensions;
@@ -80,6 +81,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpAutoplay();
         builder.Services.AddWaveMpRadio();
         builder.Services.AddWaveMpStreaming();
+        builder.Services.AddWaveMpStreamingServices();
         builder.Services.AddWaveMpDevices();
         builder.Services.AddWaveMpDeviceHub();
         builder.Services.AddWaveMpScrobbling();

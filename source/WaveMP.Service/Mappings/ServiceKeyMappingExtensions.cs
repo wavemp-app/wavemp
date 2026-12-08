@@ -63,6 +63,8 @@ public static class ServiceKeyMappingExtensions
         {
             ExternalService.LastFm => ExternalServiceDto.LastFm,
             ExternalService.FanartTv => ExternalServiceDto.FanartTv,
+            ExternalService.Spotify => ExternalServiceDto.Spotify,
+            ExternalService.AppleMusic => ExternalServiceDto.AppleMusic,
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Unknown service."),
         };
     }
@@ -73,6 +75,8 @@ public static class ServiceKeyMappingExtensions
         {
             ExternalServiceDto.LastFm => ExternalService.LastFm,
             ExternalServiceDto.FanartTv => ExternalService.FanartTv,
+            ExternalServiceDto.Spotify => ExternalService.Spotify,
+            ExternalServiceDto.AppleMusic => ExternalService.AppleMusic,
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Unknown service."),
         };
     }
@@ -83,6 +87,11 @@ public static class ServiceKeyMappingExtensions
         {
             ServiceKeyField.ApiKey => ServiceKeyFieldDto.ApiKey,
             ServiceKeyField.SharedSecret => ServiceKeyFieldDto.SharedSecret,
+            ServiceKeyField.ClientId => ServiceKeyFieldDto.ClientId,
+            ServiceKeyField.ClientSecret => ServiceKeyFieldDto.ClientSecret,
+            ServiceKeyField.TeamId => ServiceKeyFieldDto.TeamId,
+            ServiceKeyField.KeyId => ServiceKeyFieldDto.KeyId,
+            ServiceKeyField.PrivateKey => ServiceKeyFieldDto.PrivateKey,
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }
@@ -96,6 +105,11 @@ public static class ServiceKeyMappingExtensions
         {
             ServiceKeyField.ApiKey => "apiKey",
             ServiceKeyField.SharedSecret => "sharedSecret",
+            ServiceKeyField.ClientId => "clientId",
+            ServiceKeyField.ClientSecret => "clientSecret",
+            ServiceKeyField.TeamId => "teamId",
+            ServiceKeyField.KeyId => "keyId",
+            ServiceKeyField.PrivateKey => "privateKey",
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }
@@ -118,16 +132,21 @@ public static class ServiceKeyMappingExtensions
     public static IReadOnlyDictionary<ServiceKeyField, string?> ToValues(this SaveServiceKeyDto request)
     {
         Dictionary<ServiceKeyField, string?> values = [];
-        if (request.ApiKey is not null)
-        {
-            values[ServiceKeyField.ApiKey] = request.ApiKey;
-        }
-
-        if (request.SharedSecret is not null)
-        {
-            values[ServiceKeyField.SharedSecret] = request.SharedSecret;
-        }
-
+        Add(values, ServiceKeyField.ApiKey, request.ApiKey);
+        Add(values, ServiceKeyField.SharedSecret, request.SharedSecret);
+        Add(values, ServiceKeyField.ClientId, request.ClientId);
+        Add(values, ServiceKeyField.ClientSecret, request.ClientSecret);
+        Add(values, ServiceKeyField.TeamId, request.TeamId);
+        Add(values, ServiceKeyField.KeyId, request.KeyId);
+        Add(values, ServiceKeyField.PrivateKey, request.PrivateKey);
         return values;
+    }
+
+    private static void Add(Dictionary<ServiceKeyField, string?> values, ServiceKeyField field, string? value)
+    {
+        if (value is not null)
+        {
+            values[field] = value;
+        }
     }
 }
