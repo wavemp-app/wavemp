@@ -5,7 +5,7 @@ The ninth milestone of WaveMP is about a library that knows who is who and a pla
 ## Upgrading
 
 - **What an update keeps.** Updating from an earlier release, for example the release of M8, keeps your library and everything attached to it: favorites, ratings, plays, playlists, cover rules and the corrected start of videos.
-- **Names that belong together are joined.** The first start after the update joins artists, albums and genres whose names differ only in letter case, accents, spaces or punctuation, before the library is shown (see [Names that belong together](#names-that-belong-together)). The entry found first keeps its name and gets the songs of the others, and their favorites, cover rules, online covers, pictures and the lists in the player go with them. The database export WaveMP makes before every update keeps the state before (see [Backup & Restore](../../README.md#backup--restore)).
+- **Names that belong together are joined.** The first start after the update joins artists, albums and genres whose names differ only in letter case, accents, spaces or punctuation, before the library is shown (see [Names that belong together](#names-that-belong-together)). The entry found first keeps its name and gets the songs of the others, and their favorites, cover rules, online covers, pictures and the lists in the player go with them. The database export WaveMP makes before every update keeps the state before (see [Backup & Restore](https://github.com/wavemp-app/wavemp/blob/v1.0.174/README.md#backup--restore)).
 - **The first scan reads your files once more.** It reads all audio files again to find their MusicBrainz ids and the separate values of several artists. Until then, every song keeps the one artist it had.
 - **The library is analyzed once.** After the first full scan, the new job **Analyze songs** looks at every audio file and video of the library in the background, newest songs first, to find where the song lies in it (see [Music and music videos together](#music-and-music-videos-together)). With a large library this takes a while; it runs at a low priority and waits while someone plays a transcoded song or video. Until a song is analyzed, it plays its files as before.
 - **The start of a video moves.** The offset of a video set under **Video sync** on the page of a song becomes the start of the song in the video, in the new section **Song start and end** of the metadata editor.
@@ -98,17 +98,17 @@ A dark room for songs and their videos: one flat near-black surface, large thumb
 
 | Backstage | Petal |
 |---|---|
-| ![Home in the theme Backstage, with the genres as chips below the title](../../assets/screenshots/themes/backstage-dark-home.png) | ![Home in the light variant of the theme Petal](../../assets/screenshots/themes/petal-light-home.png) |
+| ![Home in the theme Backstage, with the genres as chips below the title](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.174/assets/screenshots/themes/backstage-dark-home.png) | ![Home in the light variant of the theme Petal](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.174/assets/screenshots/themes/petal-light-home.png) |
 
 | Encore | Petal (dark) |
 |---|---|
-| ![Now Playing in the theme Encore](../../assets/screenshots/themes/encore-dark-now-playing.png) | ![Now Playing in the dark variant of the theme Petal, on the blurred artwork](../../assets/screenshots/themes/petal-dark-now-playing.png) |
+| ![Now Playing in the theme Encore](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.174/assets/screenshots/themes/encore-dark-now-playing.png) | ![Now Playing in the dark variant of the theme Petal, on the blurred artwork](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.174/assets/screenshots/themes/petal-dark-now-playing.png) |
 
 ### Classic 9x
 
 Classic 9x now uses the pixel font W95FA (SIL Open Font License 1.1) at its native size, so every letter is sharp. Since the font has a single weight, headings, current entries and chosen options stand out the classic way, with navy headings, bevels, selections and bullets.
 
-![Home in the theme Classic 9x with the font W95FA](../../assets/screenshots/themes/classic-9x-light-home.png)
+![Home in the theme Classic 9x with the font W95FA](https://raw.githubusercontent.com/wavemp-app/wavemp/v1.0.174/assets/screenshots/themes/classic-9x-light-home.png)
 
 ### Scrollbars
 
@@ -116,7 +116,7 @@ Every shipped theme now draws scrollbars of its own when you use a mouse or a to
 
 ### Theme API
 
-The theme API goes from version 8 to version 10: version 9 moves the cover rules into the editors of albums and songs, and version 10 replaces the video sync of a song with the section **Song start and end**. It also gains parts for several artists and the token input, aliases, the lyrics search and upload, the video diagnostics, the artist below the title in phone song lists, room for the resume notice, genre chips and a blurred backdrop of the artwork, rules for scrollbars, and a minimum text size of form fields on touch screens. All shipped themes are styled for the new parts. Uploaded themes written for version 5 to 9 are still accepted; [THEMING.md](../../THEMING.md) describes what changed in each version.
+The theme API goes from version 8 to version 10: version 9 moves the cover rules into the editors of albums and songs, and version 10 replaces the video sync of a song with the section **Song start and end**. It also gains parts for several artists and the token input, aliases, the lyrics search and upload, the video diagnostics, the artist below the title in phone song lists, room for the resume notice, genre chips and a blurred backdrop of the artwork, rules for scrollbars, and a minimum text size of form fields on touch screens. All shipped themes are styled for the new parts. Uploaded themes written for version 5 to 9 are still accepted; [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.174/THEMING.md) describes what changed in each version.
 
 ## Fixes
 
@@ -141,7 +141,7 @@ The theme API goes from version 8 to version 10: version 9 moves the cover rules
 - **Song segments.** `GET /api/v1/tracks/{id}/playback` takes `sound=Video` for the sound of the music video and names the `sound`, its `songSegment` and `loudnessMatchDb`; the video playback names its `songSegment`, `loudnessLufs` and `loudnessMatchDb`. `GET /api/v1/tracks/{id}/song-segments` reads the segments of a track, `PUT` and `DELETE .../song-segments/{Audio|Video}` correct them, and `POST /api/v1/tracks/{id}/song-analyses` and `POST /api/v1/song-analyses` analyze one track or all files again, as the job `song-analysis`. Reviews name a `songSegmentNotice` (`LowConfidence` or `Mismatch`), and the video settings of a profile take `skipIntroAndOutro`. The video offset (`offsetMilliseconds`, `/api/v1/tracks/{id}/video/offset`) still works for older clients.
 - **Remux.** The video playback can answer with the method `Remux`, whose `streamUrl` (`/api/v1/tracks/{id}/video/remux`) delivers the picture copied into an MP4 file. Transcode jobs name their `speed` and `slowerThanRealTime`.
 - **New error codes:** `artist.alias_not_found`, `artist.alias_exists`, `artist.musicbrainz_artist_missing`, `lyrics.file_not_writable` and `lyrics.match_not_found`.
-- **New settings:** `Analysis__MaxDuration`, `Analysis__ReadTimeout`, `Analysis__MaxTranscodeWait`, `Transcoding__RemuxTimeout`, `Transcoding__MaxParallelRemuxes` and `Lyrics__PublishChallengeTimeout`; the [README](../../README.md#settings) describes them.
+- **New settings:** `Analysis__MaxDuration`, `Analysis__ReadTimeout`, `Analysis__MaxTranscodeWait`, `Transcoding__RemuxTimeout`, `Transcoding__MaxParallelRemuxes` and `Lyrics__PublishChallengeTimeout`; the [README](https://github.com/wavemp-app/wavemp/blob/v1.0.174/README.md#settings) describes them.
 
 All new endpoints and codes are described in the OpenAPI document.
 
