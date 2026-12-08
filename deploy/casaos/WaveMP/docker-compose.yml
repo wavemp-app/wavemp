@@ -2,7 +2,7 @@ name: wavemp
 services:
   wavemp:
     container_name: wavemp
-    image: wavemp/wavemp:1.0.174
+    image: wavemp/wavemp:1.0.211
     # CasaOS creates the folders of the bind mounts as root. WaveMP starts as root, hands its data
     # folder to the user PUID and the group PGID (set by CasaOS and ZimaOS) and runs as them.
     restart: unless-stopped
@@ -159,11 +159,11 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "1.0.174"
-  update_at: "2026-11-28"
+  version: "1.0.211"
+  update_at: "2026-12-08"
   release_notes:
-    en_US: "Several artists per song, names that belong together, tolerant search and aliases, better lyrics and covers, music and music videos switching at the same moment of the song, smoother videos and the new themes Backstage, Petal and Encore. All changes: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.174"
-    de_DE: "Mehrere Künstler pro Titel, zusammengehörige Namen, tolerante Suche und Aliase, bessere Songtexte und Cover, Wechsel zwischen Musik und Musikvideo an derselben Stelle des Titels, flüssigere Videos und die neuen Themes Backstage, Petal und Encore. Alle Änderungen: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.174"
+    en_US: "An endless radio, thumbs down and Shuffle all, moods, playlist import, Spotify and Apple Music, scrobbling, pictures stored next to your media files and a better app on the Home Screen. All changes: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.211"
+    de_DE: "Ein endloses Radio, Daumen runter und Alles mischen, Stimmungen, Playlist-Import, Spotify und Apple Music, Scrobbling, Bilder neben den Mediendateien und eine bessere App auf dem Home-Bildschirm. Alle Änderungen: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.211"
   website: https://wavemp-app.github.io
   repo: https://github.com/wavemp-app/wavemp
   support: https://github.com/wavemp-app/wavemp/issues

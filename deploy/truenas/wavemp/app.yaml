@@ -1,4 +1,4 @@
-app_version: 1.0.174
+app_version: 1.0.211
 capabilities: []
 categories:
 - media
@@ -42,4 +42,4 @@ sources:
 - https://hub.docker.com/r/wavemp/wavemp
 title: WaveMP
 train: community
-version: 1.0.6
+version: 1.0.7
