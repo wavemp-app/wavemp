@@ -15,6 +15,7 @@ public static class PlaylistMappingExtensions
             Id = item.Playlist.Id,
             Name = item.Playlist.Name,
             TrackCount = item.Playlist.TrackCount,
+            WantedCount = item.Playlist.WantedCount,
             DurationMilliseconds = (long)Math.Round(item.Playlist.DurationMilliseconds),
             Cover = item.Cover.ToDto(),
             CreatedAt = item.Playlist.CreatedAt,
@@ -50,7 +51,8 @@ public static class PlaylistMappingExtensions
             Id = item.Entry.Id,
             Position = item.Entry.Position,
             AddedAt = item.Entry.AddedAt,
-            Track = item.Track.ToDto(),
+            Track = item.Track?.ToDto(),
+            WantedTrack = item.WantedTrack?.ToSummaryDto(),
         };
     }
 

@@ -288,10 +288,10 @@ public class PlaylistsApiTests
         AddedPlaylistEntriesDto added =
             (await response.Content.ReadFromJsonAsync<AddedPlaylistEntriesDto>(HttpClientExtensions.JsonOptions))!;
         response.Headers.Location!.AbsolutePath.Should().Be($"{path}/{added.Entries[0].Id}");
-        added.Entries.Select(entry => (entry.Position, entry.Track.Title)).Should().Equal((1, "Third"), (2, "First"));
+        added.Entries.Select(entry => (entry.Position, entry.Track!.Title)).Should().Equal((1, "Third"), (2, "First"));
         added.Playlist.TrackCount.Should().Be(4);
         PageDto<PlaylistEntryDto> entries = await client.GetJsonAsync<PageDto<PlaylistEntryDto>>(path);
-        entries.Items.Select(entry => entry.Track.Title).Should().Equal("First", "Third", "First", "Second");
+        entries.Items.Select(entry => entry.Track!.Title).Should().Equal("First", "Third", "First", "Second");
         entries.Items.Select(entry => entry.Position).Should().Equal(0, 1, 2, 3);
         entries.Items.Select(entry => entry.Id).Should().OnlyHaveUniqueItems();
         (await client.GetJsonAsync<PlaylistEntryDto>($"{path}/{added.Entries[1].Id}")).Position.Should().Be(2);
@@ -318,7 +318,7 @@ public class PlaylistsApiTests
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
         _factory.ErrorLog.Errors.Should().BeEmpty();
         PageDto<PlaylistEntryDto> entries = await client.GetJsonAsync<PageDto<PlaylistEntryDto>>(path);
-        entries.Items.Select(entry => entry.Track.Title).Should().Equal("First");
+        entries.Items.Select(entry => entry.Track!.Title).Should().Equal("First");
     }
 
     [Test]
@@ -371,7 +371,7 @@ public class PlaylistsApiTests
             (await response.Content.ReadFromJsonAsync<PlaylistEntryDto>(HttpClientExtensions.JsonOptions))!;
         moved.Id.Should().Be(before[0].Id);
         moved.Position.Should().Be(2);
-        (await client.GetJsonAsync<PageDto<PlaylistEntryDto>>(path)).Items.Select(entry => entry.Track.Title)
+        (await client.GetJsonAsync<PageDto<PlaylistEntryDto>>(path)).Items.Select(entry => entry.Track!.Title)
             .Should().Equal("Second", "Third", "First");
         (await outside.ShouldBeValidationProblemAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { Field = "position", Code = ValidationErrorCodeDto.OutOfRange, Min = 0, Max = 2 });

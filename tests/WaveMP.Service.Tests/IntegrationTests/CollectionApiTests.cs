@@ -237,7 +237,7 @@ public class CollectionApiTests
                 .Single(track => track.Id == first.Id),
             (await client.GetJsonAsync<SearchResultDto>("/api/v1/search?q=First")).Tracks.Items.Single(),
             (await client.GetJsonAsync<PageDto<PlaylistEntryDto>>($"/api/v1/me/playlists/{playlist.Id}/tracks"))
-                .Items.Single().Track,
+                .Items.Single().Track!,
             (await client.GetJsonAsync<PageDto<RecentlyPlayedTrackDto>>("/api/v1/me/recently-played")).Items
                 .Single().Track,
             (await client.GetJsonAsync<PageDto<PlayHistoryEntryDto>>("/api/v1/me/history")).Items.Single().Track,

@@ -66,4 +66,10 @@ public sealed class TrackReviewDto
     /// The profile that marked the track as reviewed; null while unreviewed or after the profile was deleted.
     /// </summary>
     public ProfileReferenceDto? ReviewedBy { get; init; }
+
+    /// <summary>
+    /// Number of wanted songs (songs of imported playlists without file) the track is similar to but not certainly
+    /// the same as; an admin decides on them in the list of wanted songs. 0 without any.
+    /// </summary>
+    public int PossibleMatchCount { get; init; }
 }

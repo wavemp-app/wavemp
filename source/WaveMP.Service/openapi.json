@@ -12364,6 +12364,197 @@
         ]
       }
     },
+    "/api/v1/me/playlist-import-previews": {
+      "post": {
+        "tags": [
+          "PlaylistImports"
+        ],
+        "summary": "Reads the playlists of a file as raw bytes (M3U, M3U8, CSV with a header line, e.g. the export of a playlist export tool, or the XML export of the library of the Apple music app; 64 MiB at most by default) and tells for each song whether the library has it. Nothing is stored; the client imports the playlists the user picked.",
+        "operationId": "PreviewMyPlaylistImport",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "query",
+            "description": "Name of the file; the name of a playlist the file does not name, and a hint to the format.",
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playlists of the file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid file name (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is too large or has more playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file is no playlist an import reads (code `playlist.import_unrecognized`) or has no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-imports": {
+      "post": {
+        "tags": [
+          "PlaylistImports"
+        ],
+        "summary": "Creates the playlists for the current profile, all or none. The songs are found in the library again (the library may have changed since a preview); a song without file becomes a wanted song, or the wanted song of an earlier import of any profile. Also the way for clients that read playlists themselves, e.g. from a service the device is connected to.",
+        "operationId": "ImportMyPlaylists",
+        "requestBody": {
+          "description": "The playlists.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPlaylists"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPlaylists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The new playlists; Location points to the first.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, e.g. a playlist without songs or a song without title (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A playlist has more songs than a playlist may have (code `playlist.full`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/playlists": {
       "get": {
         "tags": [
@@ -21153,6 +21344,451 @@
         ]
       }
     },
+    "/api/v1/wanted-tracks": {
+      "get": {
+        "tags": [
+          "WantedTracks"
+        ],
+        "summary": "Lists the wanted songs of a state (still wanted by default) with the playlists that want them and their possible matches, sorted and optionally searched.",
+        "operationId": "ListWantedTracks",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of songs to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of songs of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Which songs; Wanted by default.",
+            "schema": {
+              "default": "Wanted",
+              "$ref": "#/components/schemas/WantedTrackState"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; CreatedAt by default.",
+            "schema": {
+              "default": "CreatedAt",
+              "$ref": "#/components/schemas/WantedTrackSort"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Sort direction; descending (the newest first) by default for CreatedAt and Wishes, otherwise ascending.",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Only songs whose title, artist or album contains the text, without regard to case.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "trackId",
+            "in": "query",
+            "description": "Only songs with a possible match of this track of the library, e.g. for a song of the review inbox.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of wanted songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WantedTrackPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/wanted-tracks/{id}": {
+      "get": {
+        "tags": [
+          "WantedTracks"
+        ],
+        "summary": "Returns a wanted song.",
+        "operationId": "GetWantedTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the wanted song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The wanted song.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WantedTrack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The wanted song does not exist (any more) (code `wanted.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "WantedTracks"
+        ],
+        "summary": "Marks a wanted song as \"will not be added\" or as wanted again. The song leaves the list of wanted songs but stays in its playlists, where clients show it greyed out with a mark; a file found later is still attached.",
+        "operationId": "UpdateWantedTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the wanted song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWantedTrack"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWantedTrack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The wanted song.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WantedTrack"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The wanted song does not exist (any more) (code `wanted.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/wanted-tracks/{id}/track": {
+      "put": {
+        "tags": [
+          "WantedTracks"
+        ],
+        "summary": "Confirms that a song of the library is the wanted song, e.g. a possible match: every entry of the wanted song in the playlists of all profiles refers to the song from now on and keeps its position. The wanted song is removed.",
+        "operationId": "AttachWantedTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the wanted song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The song of the library.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachWantedTrack"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachWantedTrack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The playlists refer to the song of the library."
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The wanted song does not exist (any more) (code `wanted.not_found`) or the track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/wanted-tracks/{id}/possible-matches/{trackId}": {
+      "delete": {
+        "tags": [
+          "WantedTracks"
+        ],
+        "summary": "Dismisses a possible match of a wanted song: the song of the library is not the wanted song and is not offered again.",
+        "operationId": "DismissWantedTrackMatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the wanted song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "trackId",
+            "in": "path",
+            "description": "Id of the track of the possible match.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The match is dismissed."
+          },
+          "404": {
+            "description": "The wanted song or the match does not exist (code `wanted.match_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/years": {
       "get": {
         "tags": [
@@ -22143,6 +22779,20 @@
           "Relevance"
         ],
         "type": "string"
+      },
+      "AttachWantedTrack": {
+        "required": [
+          "trackId"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the track of the library.",
+            "format": "uuid"
+          }
+        },
+        "description": "Confirms the song of the library that a wanted song is."
       },
       "AudioCodec": {
         "enum": [
@@ -23784,6 +24434,135 @@
         },
         "description": "Asks the server to load a picture from an address once, e.g. one dragged from another browser tab, so it can be set as a picture afterwards and is never linked."
       },
+      "ImportedPlaylist": {
+        "required": [
+          "playlist",
+          "inLibraryCount",
+          "wantedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "playlist": {
+            "$ref": "#/components/schemas/Playlist"
+          },
+          "inLibraryCount": {
+            "type": "integer",
+            "description": "Number of its songs the library has.",
+            "format": "int32"
+          },
+          "wantedCount": {
+            "type": "integer",
+            "description": "Number of its songs without file, which wait for their file as wanted songs.",
+            "format": "int32"
+          }
+        },
+        "description": "A playlist an import created."
+      },
+      "ImportPlaylist": {
+        "required": [
+          "name",
+          "songs"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "Name of the new playlist, 1 to 100 characters."
+          },
+          "songs": {
+            "maxItems": 10000,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportSong"
+            },
+            "description": "Its songs, at least one; a song may appear more than once."
+          }
+        },
+        "description": "A playlist to import with its songs in their order."
+      },
+      "ImportPlaylists": {
+        "required": [
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "playlists": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportPlaylist"
+            }
+          }
+        },
+        "description": "Playlists to import into the playlists of the current profile, e.g. those of a preview of a file the user chose."
+      },
+      "ImportSong": {
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string",
+            "description": "The title."
+          },
+          "artists": {
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The artists, one by one or as one text; empty or missing if unknown."
+          },
+          "album": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album; null if unknown."
+          },
+          "durationMilliseconds": {
+            "maximum": 9223372036854776000,
+            "minimum": 0,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The duration in milliseconds; null if unknown.",
+            "format": "int64"
+          },
+          "path": {
+            "maxLength": 4096,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Path or address of the file the playlist names; a song of the library whose file has the same folder and name is found by it. Null without one."
+          }
+        },
+        "description": "A song of an imported playlist, as the file or the source names it."
+      },
+      "ImportSongStatus": {
+        "enum": [
+          "InLibrary",
+          "Wanted",
+          "Missing"
+        ],
+        "type": "string",
+        "description": "What an import does with a song."
+      },
       "Job": {
         "required": [
           "id",
@@ -24686,6 +25465,51 @@
           }
         },
         "description": "Settings of the media library."
+      },
+      "LibrarySong": {
+        "required": [
+          "id",
+          "title",
+          "artists",
+          "hasAudio"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the track.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the artists in their order."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Title of the album; null without album."
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "hasAudio": {
+            "type": "boolean",
+            "description": "Whether the track has an audio file, so its metadata can be edited."
+          }
+        },
+        "description": "A song of the library with the values it is compared by with a wanted song."
       },
       "ListeningStatistics": {
         "required": [
@@ -27429,6 +28253,7 @@
           "id",
           "name",
           "trackCount",
+          "wantedCount",
           "durationMilliseconds",
           "cover",
           "createdAt",
@@ -27445,12 +28270,17 @@
           },
           "trackCount": {
             "type": "integer",
-            "description": "Number of entries; a track can be in the playlist more than once.",
+            "description": "Number of entries with a track; a track can be in the playlist more than once.",
+            "format": "int32"
+          },
+          "wantedCount": {
+            "type": "integer",
+            "description": "Number of entries with a wanted song without file, which are not played.",
             "format": "int32"
           },
           "durationMilliseconds": {
             "type": "integer",
-            "description": "Total duration of all entries in milliseconds.",
+            "description": "Total duration of all entries with a track in milliseconds.",
             "format": "int64"
           },
           "cover": {
@@ -27510,8 +28340,7 @@
         "required": [
           "id",
           "position",
-          "addedAt",
-          "track"
+          "addedAt"
         ],
         "type": "object",
         "properties": {
@@ -27530,10 +28359,29 @@
             "format": "date-time"
           },
           "track": {
-            "$ref": "#/components/schemas/Track"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The track of the entry; null for a wanted song without file.",
+                "$ref": "#/components/schemas/Track"
+              }
+            ]
+          },
+          "wantedTrack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The wanted song of the entry, which the library has no file of; null for a track. Clients show it greyed out, do not play it and skip it during playback.",
+                "$ref": "#/components/schemas/WantedTrackSummary"
+              }
+            ]
           }
         },
-        "description": "An entry of a playlist: a track at a position. The same track can have several entries."
+        "description": "An entry of a playlist: a track at a position, or a wanted song without file (e.g. a song of an imported playlist the library did not have). Exactly one of track and wanted song is set. The same track can have several entries."
       },
       "PlaylistEntryPage": {
         "required": [
@@ -27568,6 +28416,50 @@
           }
         },
         "description": "One page of a collection."
+      },
+      "PlaylistFileFormat": {
+        "enum": [
+          "M3u",
+          "Csv",
+          "AppleMusicLibrary"
+        ],
+        "type": "string",
+        "description": "Kind of an imported playlist file."
+      },
+      "PlaylistImport": {
+        "required": [
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportedPlaylist"
+            },
+            "description": "The new playlists in the order of the import."
+          }
+        },
+        "description": "The result of an import of playlists."
+      },
+      "PlaylistImportPreview": {
+        "required": [
+          "format",
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/PlaylistFileFormat"
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewedPlaylist"
+            }
+          }
+        },
+        "description": "The playlists of a file and what an import would do with their songs. Nothing is stored; the client sends the playlists the user picked to the import."
       },
       "PlaylistPage": {
         "required": [
@@ -27611,6 +28503,84 @@
         ],
         "type": "string",
         "description": "Sort key of the playlist list; ties are sorted by id."
+      },
+      "PreviewedPlaylist": {
+        "required": [
+          "name",
+          "songs"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the playlist as the file names it, or the file name without extension."
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewedSong"
+            }
+          }
+        },
+        "description": "A playlist of a previewed file."
+      },
+      "PreviewedSong": {
+        "required": [
+          "title",
+          "artists",
+          "status",
+          "possibleMatchCount"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The artists as the file names them; empty if unknown."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Path or address of the file the playlist names; null without one."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImportSongStatus"
+          },
+          "trackId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The track of the library, if the library has the song.",
+            "format": "uuid"
+          },
+          "possibleMatchCount": {
+            "type": "integer",
+            "description": "Number of similar songs of the library an admin decides on, for a song the library does not have.",
+            "format": "int32"
+          }
+        },
+        "description": "A song of a previewed playlist file and what an import would do with it."
       },
       "PreviewLayoutTemplate": {
         "required": [
@@ -27777,7 +28747,12 @@
           "organize.not_cancelable",
           "device.not_found",
           "device.online",
-          "radio.seed_not_found"
+          "radio.seed_not_found",
+          "playlist.import_unrecognized",
+          "playlist.import_empty",
+          "playlist.import_too_large",
+          "wanted.not_found",
+          "wanted.match_not_found"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -30941,6 +31916,11 @@
                 "$ref": "#/components/schemas/ProfileReference"
               }
             ]
+          },
+          "possibleMatchCount": {
+            "type": "integer",
+            "description": "Number of wanted songs (songs of imported playlists without file) the track is similar to but not certainly the same as; an admin decides on them in the list of wanted songs. 0 without any.",
+            "format": "int32"
           }
         },
         "description": "A track in the review inbox: what identifies it, the fields its tags lack and its review status."
@@ -32802,6 +33782,19 @@
         },
         "description": "Changes the visualization of the current profile. Missing or null values stay unchanged."
       },
+      "UpdateWantedTrack": {
+        "type": "object",
+        "properties": {
+          "declined": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True marks the song as \"will not be added\", false as wanted again. Unchanged if missing."
+          }
+        },
+        "description": "Changes a wanted song."
+      },
       "UploadLyrics": {
         "required": [
           "text"
@@ -33204,6 +34197,227 @@
         },
         "description": "Visualization of the Now Playing view of the current profile."
       },
+      "WantedTrack": {
+        "required": [
+          "id",
+          "title",
+          "createdAt",
+          "wishes",
+          "possibleMatches"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The artists as imported, as one text; null if unknown."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the song was wanted for the first time.",
+            "format": "date-time"
+          },
+          "declinedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When an admin marked the song as \"will not be added\"; null while it is wanted.",
+            "format": "date-time"
+          },
+          "wishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WantedTrackWish"
+            },
+            "description": "The playlists that want the song."
+          },
+          "possibleMatches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WantedTrackPossibleMatch"
+            },
+            "description": "Its possible matches in the library, the most similar first."
+          }
+        },
+        "description": "A wanted song in the list of the admin: what it is, which profiles want it in which playlists, since when, and its possible matches in the library."
+      },
+      "WantedTrackPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WantedTrack"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "WantedTrackPossibleMatch": {
+        "required": [
+          "track",
+          "score",
+          "foundAt"
+        ],
+        "type": "object",
+        "properties": {
+          "track": {
+            "$ref": "#/components/schemas/LibrarySong"
+          },
+          "score": {
+            "type": "integer",
+            "description": "How similar the two are, from 0 to 100.",
+            "format": "int32"
+          },
+          "foundAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A song of the library that is similar to a wanted song, but not certainly the same; an admin confirms or dismisses it."
+      },
+      "WantedTrackSort": {
+        "enum": [
+          "CreatedAt",
+          "Title",
+          "Artist",
+          "Wishes"
+        ],
+        "type": "string",
+        "description": "Sort key of the list of wanted songs."
+      },
+      "WantedTrackState": {
+        "enum": [
+          "Wanted",
+          "Declined",
+          "PossibleMatches"
+        ],
+        "type": "string",
+        "description": "Which wanted songs a list shows."
+      },
+      "WantedTrackSummary": {
+        "required": [
+          "id",
+          "title",
+          "declined"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the wanted song; the track a scan creates for its file gets the same id.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The artists as imported, as one text; null if unknown."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album as imported; null if unknown."
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Duration as imported in milliseconds; null if unknown.",
+            "format": "int64"
+          },
+          "declined": {
+            "type": "boolean",
+            "description": "Whether an admin marked the song as \"will not be added\". It stays in the playlist; clients show a mark."
+          }
+        },
+        "description": "A song a playlist wants although the library has no file of it (a song of an imported playlist the library did not have). It keeps its place in the playlist, is shown greyed out and is not played; when a scan finds its file, the entry refers to the track of the file."
+      },
+      "WantedTrackWish": {
+        "required": [
+          "userId",
+          "userName",
+          "playlistId",
+          "playlistName",
+          "addedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string",
+            "description": "Name of the profile."
+          },
+          "playlistId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playlistName": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When the song came into the playlist (the first time, if it is in it more than once).",
+            "format": "date-time"
+          }
+        },
+        "description": "A playlist of a profile that wants a song."
+      },
       "Year": {
         "required": [
           "year",
@@ -33391,6 +34605,9 @@
       "name": "PlaylistEntries"
     },
     {
+      "name": "PlaylistImports"
+    },
+    {
       "name": "Playlists"
     },
     {
@@ -33479,6 +34696,9 @@
     },
     {
       "name": "Users"
+    },
+    {
+      "name": "WantedTracks"
     },
     {
       "name": "Years"

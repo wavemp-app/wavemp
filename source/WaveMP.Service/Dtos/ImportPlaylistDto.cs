@@ -1,0 +1,24 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace WaveMP.Service.Dtos;
+
+/// <summary>
+/// A playlist to import with its songs in their order.
+/// </summary>
+public sealed class ImportPlaylistDto
+{
+    /// <summary>
+    /// Name of the new playlist, 1 to 100 characters.
+    /// </summary>
+    [Required]
+    [StringLength(100)]
+    public required string Name { get; init; }
+
+    /// <summary>
+    /// Its songs, at least one; a song may appear more than once.
+    /// </summary>
+    [Required]
+    [MinLength(1)]
+    [MaxLength(10_000)]
+    public required IReadOnlyList<ImportSongDto> Songs { get; init; }
+}

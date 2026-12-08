@@ -6,7 +6,10 @@ namespace WaveMP.Service.Mappings;
 
 public static class TrackReviewMappingExtensions
 {
-    public static TrackReviewDto ToDto(this TrackReviewRow row, SongSegmentNotice? notice = null)
+    public static TrackReviewDto ToDto(
+        this TrackReviewRow row,
+        SongSegmentNotice? notice = null,
+        int possibleMatchCount = 0)
     {
         return new TrackReviewDto
         {
@@ -34,6 +37,7 @@ public static class TrackReviewMappingExtensions
             Status = StatusOf(row.Review),
             ReviewedAt = row.Review.ReviewedAt,
             ReviewedBy = ReviewerOf(row.Review),
+            PossibleMatchCount = possibleMatchCount,
         };
     }
 

@@ -793,4 +793,35 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("radio.seed_not_found")]
     RadioSeedNotFound,
+
+    /// <summary>
+    /// The file is no playlist an import reads (M3U, M3U8, CSV with a title column or the XML export of the Apple
+    /// music app), or it is damaged (422).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.import_unrecognized")]
+    PlaylistImportUnrecognized,
+
+    /// <summary>
+    /// The file has no playlist with a song (422).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.import_empty")]
+    PlaylistImportEmpty,
+
+    /// <summary>
+    /// The file or the import is larger, or has more playlists or songs, than an import takes (413).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.import_too_large")]
+    PlaylistImportTooLarge,
+
+    /// <summary>
+    /// The wanted song does not exist (any more), e.g. because its file was found in the meantime (404).
+    /// </summary>
+    [JsonStringEnumMemberName("wanted.not_found")]
+    WantedTrackNotFound,
+
+    /// <summary>
+    /// The track is no possible match of the wanted song (404).
+    /// </summary>
+    [JsonStringEnumMemberName("wanted.match_not_found")]
+    WantedTrackMatchNotFound,
 }

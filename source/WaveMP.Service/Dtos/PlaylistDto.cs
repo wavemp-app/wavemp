@@ -10,12 +10,17 @@ public sealed class PlaylistDto
     public required string Name { get; init; }
 
     /// <summary>
-    /// Number of entries; a track can be in the playlist more than once.
+    /// Number of entries with a track; a track can be in the playlist more than once.
     /// </summary>
     public required int TrackCount { get; init; }
 
     /// <summary>
-    /// Total duration of all entries in milliseconds.
+    /// Number of entries with a wanted song without file, which are not played.
+    /// </summary>
+    public required int WantedCount { get; init; }
+
+    /// <summary>
+    /// Total duration of all entries with a track in milliseconds.
     /// </summary>
     public required long DurationMilliseconds { get; init; }
 

@@ -382,7 +382,7 @@ public class SmartPlaylistsApiTests
         playlist.TrackCount.Should().Be(2);
         PageDto<PlaylistEntryDto> entries =
             await client.GetJsonAsync<PageDto<PlaylistEntryDto>>($"/api/v1/me/playlists/{playlist.Id}/tracks");
-        entries.Items.Select(entry => entry.Track.Title).Should().Equal("Fourth", "Third");
+        entries.Items.Select(entry => entry.Track!.Title).Should().Equal("Fourth", "Third");
         await (await client.GetAsync($"{Path}/{smart.Id}"))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "playlist.smart_not_found");
     }

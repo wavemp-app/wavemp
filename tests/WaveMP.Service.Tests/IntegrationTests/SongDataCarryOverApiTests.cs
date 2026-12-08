@@ -117,7 +117,7 @@ public class SongDataCarryOverApiTests
 
         PageDto<PlaylistEntryDto> entries = await _listener.GetJsonAsync<PageDto<PlaylistEntryDto>>(
             $"/api/v1/me/playlists/{playlist.Id}/tracks?limit=100");
-        entries.Items.Select(entry => entry.Track.Id).Should().Equal(closing.Id, stays, middle.Id, opening.Id);
+        entries.Items.Select(entry => entry.Track!.Id).Should().Equal(closing.Id, stays, middle.Id, opening.Id);
         PlaybackStateDto queue = await _listener.GetJsonAsync<PlaybackStateDto>("/api/v1/me/playback-state");
         queue.Items.Select(item => item.Track.Id).Should().Equal(middle.Id, opening.Id, stays);
 
