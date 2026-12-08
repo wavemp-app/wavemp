@@ -1785,11 +1785,13 @@ a[data-part="breadcrumb-link"]:hover {
 }
 
 /* Where a new picture comes from: framed like the zone of an own album cover. */
-[data-part="image-source"] {
+[data-part="image-source"],
+[data-part="import-source"] {
     border-color: #a9b2bd;
 }
 
-[data-part="image-source"][data-state="dragging"] {
+[data-part="image-source"][data-state="dragging"],
+[data-part="import-source"][data-state="dragging"] {
     border-color: #3b9bff;
     background: #e9f4fe;
     box-shadow: 0 0 0.75rem rgb(59 155 255 / 45%);

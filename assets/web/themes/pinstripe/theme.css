@@ -1388,6 +1388,8 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='file-selection-item'],
 [data-part='library-issue-item'],
 [data-part='review-item'],
+[data-part='wanted-item'],
+[data-part='import-playlist'],
 [data-part='file-choice'],
 [data-part='disclosure'] {
     border: 1px solid #b4bac1;
@@ -1888,11 +1890,13 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /* Where a new picture comes from: framed like the zone of an own album cover. */
-[data-part='image-source'] {
+[data-part='image-source'],
+[data-part='import-source'] {
     border-color: #a3a9b0;
 }
 
-[data-part='image-source'][data-state='dragging'] {
+[data-part='image-source'][data-state='dragging'],
+[data-part='import-source'][data-state='dragging'] {
     border-color: #0b6b75;
     background: #dfeff0;
 }

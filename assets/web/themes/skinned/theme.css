@@ -889,6 +889,14 @@ a[data-part='breadcrumb-link']:hover {
     color: #ffcf5c;
 }
 
+/* A wanted song without file stays dim green, so it never reads like a song that plays. */
+[data-part='list-row'][data-state~='wanted'] {
+    --wmp-color-text-muted: #4d6b56;
+    --wmp-icon-fill: #4d6b56;
+
+    color: #5c8569;
+}
+
 /* The song that plays is white and bold. */
 [data-part='list-row'][data-state~='playing'] [data-part='list-cell'] {
     color: #ffffff;
@@ -1639,6 +1647,8 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='file-selection-item'],
 [data-part='library-issue-item'],
 [data-part='review-item'],
+[data-part='wanted-item'],
+[data-part='import-playlist'],
 [data-part='theme-item'],
 [data-part='recap-share-item'],
 [data-part='disclosure'],
@@ -2322,12 +2332,14 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /* Where a new picture comes from: framed like the zone of an own album cover. */
-[data-part='image-source'] {
+[data-part='image-source'],
+[data-part='import-source'] {
     border-radius: var(--wmp-radius-s);
     border-color: #4a4e58;
 }
 
-[data-part='image-source'][data-state='dragging'] {
+[data-part='image-source'][data-state='dragging'],
+[data-part='import-source'][data-state='dragging'] {
     border-color: #ffcf5c;
     background: #1a1c21;
 }
