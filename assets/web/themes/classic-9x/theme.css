@@ -1172,6 +1172,7 @@ a[data-part='breadcrumb-link']:hover {
     color: #000000;
 }
 
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'] {
     color: #3b3b3b;
     opacity: 1;

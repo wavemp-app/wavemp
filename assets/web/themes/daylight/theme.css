@@ -1151,6 +1151,7 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /* Full strength: the glass of the band leaves no room for the dimming of the base. */
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'] {
     color: #2c4763;
     opacity: 1;

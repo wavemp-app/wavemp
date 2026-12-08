@@ -1038,6 +1038,7 @@ a[data-part="breadcrumb-link"]:hover {
     color: #f1f4f8;
 }
 
+[data-part="now-playing-meta"] > [data-part="streaming-source"],
 [data-part="now-playing-artist"] {
     color: #a7b0bb;
 }
@@ -1651,15 +1652,16 @@ a[data-part="breadcrumb-link"]:hover {
 /* --- Organization of the media files ------------------------------------------------------------ */
 
 /*
- * The organize pages and the settings of services lie on the white content and in white dialogs, so
- * the light warning and danger colors of the dark chrome get darker shades here. Own albums, runs
- * of the log and the items of a preview are white cards with the soft gloss of the profile cards; a
- * conflict or a warning paints the start edge of its item.
+ * The organize pages, the settings of services and of streaming services lie on the white content
+ * and in white dialogs, so the light warning and danger colors of the dark chrome get darker shades
+ * here. Own albums, runs of the log and the items of a preview are white cards with the soft gloss
+ * of the profile cards; a conflict or a warning paints the start edge of its item.
  */
 :is(
         [data-view="admin-organize"],
         [data-view="admin-own-album"],
         [data-view="admin-services"],
+        [data-part="section"][data-item="streaming"],
         [data-part="dialog"]:is([data-item="organize-preview"], [data-item="track-picker"]),
         [data-part="section"][data-item="file-layout"]
     ) {

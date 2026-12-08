@@ -52,6 +52,7 @@ function tokens(row: StreamingRow): string | undefined {
             :data-kind="row.kind"
             :data-state="tokens(row)"
             :aria-current="row.uri === current ? 'true' : undefined"
+            :aria-disabled="row.playable ? undefined : 'true'"
         >
             <BaseCover :src="row.thumbnailUrl ?? null" lazy />
             <component

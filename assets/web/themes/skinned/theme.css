@@ -1145,6 +1145,7 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Title, artist and time of the song are written in the bitmap face of the display. */
 [data-part='now-playing-title'],
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'],
 [data-part='transport-time'] {
     font-family: var(--skinned-lcd-font);
@@ -1155,6 +1156,7 @@ a[data-part='breadcrumb-link']:hover {
     font-weight: var(--wmp-font-weight-bold);
 }
 
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'] {
     color: #7fd99a;
     opacity: 1;
@@ -2840,6 +2842,7 @@ a[data-part='breadcrumb-link']:hover {
         font-size: 1rem;
     }
 
+    [data-part='transport'] [data-part='now-playing-meta'] > [data-part='streaming-source'],
     [data-part='transport'] [data-part='now-playing-artist'] {
         font-size: 1rem;
     }

@@ -1045,6 +1045,7 @@ a[data-part='breadcrumb-link']:hover {
     text-shadow: 0 1px 1px rgb(0 20 80 / 55%);
 }
 
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'] {
     color: #d8e5ff;
     opacity: 1;

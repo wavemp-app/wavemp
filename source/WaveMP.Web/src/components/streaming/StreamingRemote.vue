@@ -86,7 +86,7 @@ const positionText = computed(
             />
             <BaseButton
                 data-item="play"
-                variant="round"
+                variant="primary"
                 :icon="playing ? 'pause' : 'play'"
                 :label="playing ? t('player.pause') : t('player.play')"
                 :state="now.playback"

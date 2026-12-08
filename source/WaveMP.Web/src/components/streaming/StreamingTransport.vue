@@ -144,6 +144,7 @@ function openService(): void {
         <div data-part="mode-switch" role="group" :aria-label="t('player.modes')">
             <BaseButton
                 part="btn-own-music"
+                variant="icon"
                 icon="own-music"
                 :label="t('streaming.transport.ownMusic')"
                 @click="streaming.deactivate()"

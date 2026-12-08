@@ -1308,6 +1308,7 @@ a[data-part='breadcrumb-link']:hover {
     font-weight: 600;
 }
 
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'] {
     color: var(--enc-muted);
     font-size: var(--wmp-font-size-s);
@@ -1425,6 +1426,7 @@ a[data-part='breadcrumb-link']:hover {
     color: #ffffff;
 }
 
+[data-part='transport']:not([data-state~='expanded']) [data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='transport']:not([data-state~='expanded']) [data-part='now-playing-artist'] {
     color: #ececec;
 }
@@ -1475,6 +1477,7 @@ a[data-part='breadcrumb-link']:hover {
     letter-spacing: -0.01em;
 }
 
+[data-part='transport'][data-state~='expanded'] [data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='transport'][data-state~='expanded'] [data-part='now-playing-artist'] {
     color: #e0e0e0;
     font-size: var(--wmp-font-size-m);
@@ -2369,6 +2372,7 @@ a[data-part='breadcrumb-link']:hover {
         background: rgb(255 255 255 / 10%);
     }
 
+    [data-part='transport'][data-source] [data-part='now-playing-meta'] > [data-part='streaming-source'],
     [data-part='transport']:not([data-state~='expanded']) [data-part='now-playing-artist'] {
         color: var(--enc-muted);
     }

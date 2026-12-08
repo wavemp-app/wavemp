@@ -1454,6 +1454,7 @@ a[data-part='breadcrumb-link']:hover {
     font-weight: 600;
 }
 
+[data-part='now-playing-meta'] > [data-part='streaming-source'],
 [data-part='now-playing-artist'] {
     color: var(--wmp-color-text-muted);
     opacity: 1;

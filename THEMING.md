@@ -610,7 +610,7 @@ The color changes with the song; a theme can let it fade with `transition` on th
 | `streaming-volume` | `div` | `streaming-remote` | A `slider` for the volume of the device |
 | `streaming-detail` | `div` | `section` `streaming-library` | Head of an opened playlist or album: the `button`s `back` and `play-all` and its name as `section-title` |
 | `streaming-list` | `ul` (`aria-label`, `aria-busy` while a page loads) | `section` `streaming-library` | Playlists, albums or songs of the account at the service, one `streaming-item` each; after it an `empty-state` when there are none and `load-more` while the service has more |
-| `streaming-item` | `li` (`data-kind`, `aria-current`) | `streaming-list` | One entry: a `cover` with the picture of the service, `streaming-item-info`, `streaming-item-duration` (songs) and the `button` `play` |
+| `streaming-item` | `li` (`data-kind`, `aria-current`, `aria-disabled`) | `streaming-list` | One entry: a `cover` with the picture of the service, `streaming-item-info`, `streaming-item-duration` (songs) and the `button` `play` |
 | `streaming-item-info` | `button` (playlists and albums, opens their songs) or `div` (songs) | `streaming-item` | `streaming-item-title` and `streaming-item-meta` |
 | `streaming-item-title` | `span` | `streaming-item-info` | Name of the playlist, album or song |
 | `streaming-item-meta` | `span` | `streaming-item-info` | Owner, artists, year, album or number of songs as one text |
@@ -975,7 +975,7 @@ The internal component overview (`/dev/components`) uses its own parts starting 
 | `streaming-connection` | `spotify`: `not-configured` (no Spotify app), `not-connected`, `connected` or `authorization-failed` (Spotify no longer accepts the connection), additionally `busy` while it is connected, tested or disconnected; `apple-music`: `available` or `unavailable` (no MusicKit key on the server). The `badge` carries the same tokens without `busy` |
 | `streaming-panel` | `spotify`: like `streaming-connection`; `apple-music`: `loading`, `unavailable` (MusicKit could not be loaded), `signed-out` or `signed-in` |
 | `streaming-remote` | The playback at the service: `playing`, `paused` or `idle` (nothing plays) |
-| `streaming-item` | `current` for the song that plays at the service, `unavailable` for a song the service cannot play |
+| `streaming-item` | `current` for the song that plays at the service, `unavailable` for a song the service cannot play (also `aria-disabled="true"`) |
 | `view` with `data-view="streaming"` | `idle`, `loading`, `ready` or `error` (the streaming services of the profile could not be loaded) |
 | `view` with `data-view="settings-streaming-spotify"` | `connecting` while the answer of Spotify is handed to the server, `failed` if that did not work |
 | `guide-value` | `copied` after the value was copied, `failed` when the browser did not allow copying |

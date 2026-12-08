@@ -165,6 +165,8 @@ describe('streaming components', () => {
         expect(items[1]!.attributes('aria-current')).toBe('true')
         expect(items[1]!.get('[data-part="streaming-item-duration"]').text()).toBe('1:01')
         expect(items[2]!.attributes('data-state')).toBe('unavailable')
+        expect(items[2]!.attributes('aria-disabled')).toBe('true')
+        expect(items[0]!.attributes('aria-disabled')).toBeUndefined()
         expect(items[2]!.get('button[data-item="play"]').attributes('disabled')).toBeDefined()
 
         await items[0]!.get('button[data-part="streaming-item-info"]').trigger('click')
