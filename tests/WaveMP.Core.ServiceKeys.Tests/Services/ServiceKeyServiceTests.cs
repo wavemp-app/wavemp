@@ -70,7 +70,7 @@ public class ServiceKeyServiceTests
         IReadOnlyList<ServiceKeyState> states = await CreateService().ListAsync(null);
 
         states.Select(state => state.Definition.Service)
-            .Should().Equal(ExternalService.LastFm, ExternalService.FanartTv);
+            .Should().Equal(ExternalService.LastFm, ExternalService.FanartTv, ExternalService.AppleMusic);
         states.Should().AllSatisfy(state =>
         {
             state.Status.Should().Be(ServiceKeyStatus.NotSet);
@@ -80,9 +80,12 @@ public class ServiceKeyServiceTests
     }
 
     [Test]
-    public async Task ListAsync_Profile_HasNoServicesOfTheServer()
+    public async Task ListAsync_Profile_ListsOnlyTheServicesOfProfiles()
     {
-        (await CreateService().ListAsync(_profile)).Should().BeEmpty();
+        IReadOnlyList<ServiceKeyState> states = await CreateService().ListAsync(_profile);
+
+        states.Should().ContainSingle().Which.Definition.Service.Should().Be(ExternalService.Spotify);
+        states.Single().Status.Should().Be(ServiceKeyStatus.NotSet);
     }
 
     [Test]

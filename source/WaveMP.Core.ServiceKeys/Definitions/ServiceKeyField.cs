@@ -14,4 +14,29 @@ public enum ServiceKeyField
     /// The shared secret that signs the requests (Last.fm).
     /// </summary>
     SharedSecret,
+
+    /// <summary>
+    /// The client ID of a developer app (Spotify).
+    /// </summary>
+    ClientId,
+
+    /// <summary>
+    /// The client secret of a developer app (Spotify).
+    /// </summary>
+    ClientSecret,
+
+    /// <summary>
+    /// The team ID of the developer account (Apple Music).
+    /// </summary>
+    TeamId,
+
+    /// <summary>
+    /// The ID of the MusicKit key (Apple Music).
+    /// </summary>
+    KeyId,
+
+    /// <summary>
+    /// The private key of the MusicKit key, the content of its .p8 file in PEM format (Apple Music).
+    /// </summary>
+    PrivateKey,
 }

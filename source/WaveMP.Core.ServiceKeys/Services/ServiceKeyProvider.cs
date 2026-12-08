@@ -40,7 +40,7 @@ internal sealed class ServiceKeyProvider(
             return cached.Values;
         }
 
-        ServiceKeyValues? values = await LoadAsync(definition, cancellationToken);
+        ServiceKeyValues? values = await LoadAsync(null, definition, cancellationToken);
         // Only kept if nothing changed while the keys were read, so a change is never covered by older keys.
         if (Interlocked.Read(ref _version) == version)
         {
@@ -50,6 +50,16 @@ internal sealed class ServiceKeyProvider(
         return values;
     }
 
+    public async Task<ServiceKeyValues?> GetForProfileAsync(
+        Guid userId,
+        ExternalService service,
+        CancellationToken cancellationToken = default)
+    {
+        return catalog.Find(service) is { Scope: ServiceKeyScope.Profile } definition
+            ? await LoadAsync(userId, definition, cancellationToken)
+            : null;
+    }
+
     public void Invalidate(ExternalService service)
     {
         Interlocked.Increment(ref _version);
@@ -57,12 +67,13 @@ internal sealed class ServiceKeyProvider(
     }
 
     private async Task<ServiceKeyValues?> LoadAsync(
+        Guid? userId,
         ServiceKeyDefinition definition,
         CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
         ServiceKey? stored = await scope.ServiceProvider.GetRequiredService<IServiceKeyRepository>()
-            .FindAsync(null, definition.Service, cancellationToken);
+            .FindAsync(userId, definition.Service, cancellationToken);
         if (stored is null)
         {
             return null;

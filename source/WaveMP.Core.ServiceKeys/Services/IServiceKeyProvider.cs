@@ -17,6 +17,15 @@ public interface IServiceKeyProvider
     Task<ServiceKeyValues?> GetAsync(ExternalService service, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The complete keys of the profile for a service of profiles (e.g. its developer app at Spotify), or <c>null</c>
+    /// if none are set or the stored ones cannot be read. Not kept in memory: features ask for them rarely.
+    /// </summary>
+    Task<ServiceKeyValues?> GetForProfileAsync(
+        Guid userId,
+        ExternalService service,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Forgets the keys kept in memory, after they were changed.
     /// </summary>
     void Invalidate(ExternalService service);
