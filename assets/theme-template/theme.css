@@ -59,8 +59,11 @@
     --wmp-favorite-color: #c8245f;
     --wmp-rating-color: #5b3dc4;
 
-    /* The color of the status bar and the bars of the browser: the top of the header. */
-    --wmp-theme-color: #ece7fa;
+    /*
+     * The color of the status bar and the bars of the browser: exactly the top of the header, which
+     * continues the status bar as one surface (THEMING.md, "Status bar and header").
+     */
+    --wmp-theme-color: #f3effc;
 
     /* Text color and background of each area: a color, a gradient or pictures. */
     --wmp-header-color: #24203a;
@@ -119,7 +122,7 @@
     --wmp-favorite-color: #ff7aa8;
     --wmp-rating-color: #b8a8f0;
 
-    --wmp-theme-color: #221d33;
+    --wmp-theme-color: #262038;
 
     --wmp-header-color: #ece8f8;
     --wmp-header-background: linear-gradient(#262038, #1e1a2d);

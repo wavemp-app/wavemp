@@ -3113,3 +3113,39 @@ a[data-part='breadcrumb-link']:hover {
         animation: none;
     }
 }
+
+/* --- Installed app: the status bar on the body of the player ------------------------------------ */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the bar at
+ * the top (THEMING.md, "Status bar and header"): the header on phones, the body of the player on
+ * the desktop. The ribs and the light edge along their top would show as a step under it, so in
+ * the installed app that bar is smooth gunmetal that starts in the color of the status bar, and
+ * on the desktop the display sits a little lower in the body.
+ */
+@media (display-mode: standalone) {
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: linear-gradient(#2e3138, #23252b);
+
+        box-shadow: none;
+    }
+}
+
+@media (display-mode: standalone) and (width >= 64rem) {
+    :root {
+        --wmp-theme-color: #2e3138;
+    }
+
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: var(--skinned-ribbed);
+
+        box-shadow: inset 0 1px #4a4e58;
+    }
+
+    [data-part='app'] > [data-part='transport'] {
+        --wmp-transport-background: linear-gradient(#2e3138, #23252b);
+
+        padding-block-start: 0.75rem;
+        box-shadow: none;
+    }
+}

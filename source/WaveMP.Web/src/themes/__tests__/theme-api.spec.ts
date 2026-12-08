@@ -441,6 +441,8 @@ const themeMediaFeatures = [
     '(hover: hover)',
     '(pointer: coarse)',
     '(pointer: fine)',
+    // The installed app, where the status bar lies on the header (THEMING.md, "Status bar and header").
+    '(display-mode: standalone)',
 ]
 
 describe('shipped themes', () => {

@@ -2971,3 +2971,17 @@ a[data-part='breadcrumb-link']:hover {
         padding: 1rem 0.75rem 0.75rem;
     }
 }
+
+/* --- Installed app: the status bar on the title bar --------------------------------------------- */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the title
+ * bar (THEMING.md, "Status bar and header"). A plain color cannot run from left to right like the
+ * title bar, so in the installed app the title bar is the plain navy of its start, the color of the
+ * status bar.
+ */
+@media (display-mode: standalone) {
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: var(--wmp-theme-color);
+    }
+}

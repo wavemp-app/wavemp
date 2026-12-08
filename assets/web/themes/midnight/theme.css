@@ -2424,3 +2424,21 @@ a[data-part="breadcrumb-link"]:hover {
         transition: none;
     }
 }
+
+/* --- Installed app: the status bar on the header ------------------------------------------------ */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the header
+ * (THEMING.md, "Status bar and header"). The light upper half of the glossy header would turn the
+ * status bar into a grey band above a black bar, so here the header is the black of its lower half
+ * from its top edge on, and the status bar takes that black.
+ */
+@media (display-mode: standalone) {
+    :root {
+        --wmp-theme-color: #0e1013;
+    }
+
+    [data-part="app"] > [data-part="header"] {
+        --wmp-header-background: linear-gradient(#0e1013, #0b0c0f 60%, #08090b);
+    }
+}

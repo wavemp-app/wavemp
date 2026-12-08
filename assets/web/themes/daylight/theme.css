@@ -2846,3 +2846,29 @@ a[data-part='breadcrumb-link']:hover {
         background: var(--daylight-mist);
     }
 }
+
+/* --- Installed app: the status bar on the header ------------------------------------------------ */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the header
+ * (THEMING.md, "Status bar and header"). The frosted header starts in that color without the light
+ * line along its top edge, which would show as a step under the status bar.
+ */
+@media (display-mode: standalone) {
+    :root {
+        --wmp-theme-color: #f4f8fd;
+    }
+
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: linear-gradient(#f4f8fd, #edf4fb 60%, #e2edf8);
+
+        box-shadow: none;
+    }
+}
+
+/* Without transparency the header is plain, and so is the status bar on top of it. */
+@media (display-mode: standalone) and (prefers-reduced-transparency: reduce) {
+    :root {
+        --wmp-theme-color: #eef5fc;
+    }
+}

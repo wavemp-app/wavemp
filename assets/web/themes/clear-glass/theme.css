@@ -3487,3 +3487,32 @@ a[data-part='breadcrumb-link']:hover {
         outline-offset: -2px;
     }
 }
+
+/* --- Installed app: the status bar on the header ------------------------------------------------ */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the header
+ * (THEMING.md, "Status bar and header"). The bright rim of the glass and the caustics behind it
+ * would show as an edge under it, so in the installed app the header is a pane of the theme color
+ * without its upper rim. On the desktop it lies flat across the top instead of floating as a
+ * capsule below a strip of the field.
+ */
+@media (display-mode: standalone) {
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: var(--wmp-theme-color);
+
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: var(--cg-hairline);
+    }
+}
+
+@media (display-mode: standalone) and (width >= 64rem) {
+    [data-part='app'] > [data-part='header'] {
+        margin-inline: calc(-1 * max(0.75rem, env(safe-area-inset-left)))
+            calc(-1 * max(0.75rem, var(--wmp-safe-area-right)));
+        padding-inline: max(1rem, env(safe-area-inset-left)) max(0.5rem, var(--wmp-safe-area-right));
+        border-radius: 0;
+        box-shadow: none;
+    }
+}

@@ -2379,3 +2379,17 @@ a[data-part='breadcrumb-link']:hover {
         background: var(--pet-glass);
     }
 }
+
+/* --- Installed app: the status bar on the header ------------------------------------------------ */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the header
+ * (THEMING.md, "Status bar and header"). On the desktop the header lies on the wash, whose rose and
+ * lilac change across the width, so in the installed app the header is a plain band of the theme
+ * color there; on phones it already is.
+ */
+@media (display-mode: standalone) and (width >= 64rem) {
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: var(--wmp-theme-color);
+    }
+}

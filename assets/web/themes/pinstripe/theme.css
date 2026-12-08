@@ -2687,3 +2687,40 @@ a[data-part='breadcrumb-link']:hover {
         border-inline-start: 1px solid #a9b0b8;
     }
 }
+
+/* --- Installed app: the status bar on the metal plate ------------------------------------------- */
+
+/*
+ * iOS paints the status bar of the installed app in one plain color directly on top of the metal
+ * plate at the top (THEMING.md, "Status bar and header"): the header on phones, the transport bar
+ * on the desktop. The brushed grain and the light edge along the top of the plate would show as a
+ * step under it, so in the installed app that plate is smooth metal that starts in the color of the
+ * status bar, and on the desktop the display sits a little lower in the plate.
+ */
+@media (display-mode: standalone) {
+    :root {
+        --wmp-theme-color: #dfe2e6;
+    }
+
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: linear-gradient(#dfe2e6, #ced2d7);
+    }
+}
+
+/* On the desktop the transport bar is the plate at the top; the header below it keeps its grain. */
+@media (display-mode: standalone) and (width >= 64rem) {
+    :root {
+        --wmp-theme-color: #f2f3f5;
+    }
+
+    [data-part='app'] > [data-part='header'] {
+        --wmp-header-background: inherit;
+    }
+
+    [data-part='app'] > [data-part='transport'] {
+        --wmp-transport-background: linear-gradient(#f2f3f5, #dfe2e6);
+
+        padding-block-start: 0.75rem;
+        box-shadow: none;
+    }
+}
