@@ -22,6 +22,7 @@
     <Project Path="source/WaveMP.Core.ServiceKeys/WaveMP.Core.ServiceKeys.csproj" />
     <Project Path="source/WaveMP.Core.Settings/WaveMP.Core.Settings.csproj" />
     <Project Path="source/WaveMP.Core.Streaming/WaveMP.Core.Streaming.csproj" />
+    <Project Path="source/WaveMP.Core.StreamingServices/WaveMP.Core.StreamingServices.csproj" />
     <Project Path="source/WaveMP.Core.Subsonic/WaveMP.Core.Subsonic.csproj" />
     <Project Path="source/WaveMP.Core.Themes/WaveMP.Core.Themes.csproj" />
     <Project Path="source/WaveMP.Core.Transcoding/WaveMP.Core.Transcoding.csproj" />
@@ -52,6 +53,7 @@
     <Project Path="tests/WaveMP.Core.ServiceKeys.Tests/WaveMP.Core.ServiceKeys.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Settings.Tests/WaveMP.Core.Settings.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Streaming.Tests/WaveMP.Core.Streaming.Tests.csproj" />
+    <Project Path="tests/WaveMP.Core.StreamingServices.Tests/WaveMP.Core.StreamingServices.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Subsonic.Tests/WaveMP.Core.Subsonic.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Themes.Tests/WaveMP.Core.Themes.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Transcoding.Tests/WaveMP.Core.Transcoding.Tests.csproj" />
