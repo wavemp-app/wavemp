@@ -111,6 +111,21 @@ describe('review inbox pages', () => {
             wrapper.unmount()
         })
 
+        it('leads to the wanted songs, which belong to the review inbox', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [], total: 0 })
+
+            const { wrapper, router } = await mountList()
+
+            const link = wrapper.get('[data-item="wanted-songs"] [data-item="open-wanted"]')
+            expect(link.text()).toBe('Wanted songs')
+            expect(link.attributes('href')).toBe('/admin/wanted')
+            await router.push('/admin/wanted')
+            await flushPromises()
+            const entry = wrapper.get('[data-part="admin-nav-item"][data-item="admin-review"]')
+            expect(entry.attributes('aria-current')).toBe('page')
+            wrapper.unmount()
+        })
+
         it('filters by missing tags and sorts', async () => {
             review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
             const { wrapper } = await mountList()

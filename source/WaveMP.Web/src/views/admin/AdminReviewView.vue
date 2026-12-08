@@ -10,6 +10,8 @@ import type { PageLike } from '@/api/paging'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseIcon from '@/components/base/BaseIcon.vue'
+import BaseLink from '@/components/base/BaseLink.vue'
 import LoadMore from '@/components/library/LoadMore.vue'
 import ReviewBulkBar from '@/components/review/ReviewBulkBar.vue'
 import ReviewFilters from '@/components/review/ReviewFilters.vue'
@@ -145,6 +147,13 @@ async function markSelected(): Promise<void> {
         <AdminNav />
         <section data-part="section" data-item="review" :aria-labelledby="titleId">
             <h2 :id="titleId" data-part="section-title">{{ t('reviewInbox.listTitle') }}</h2>
+            <p data-part="form-note" data-item="wanted-songs">
+                {{ t('reviewInbox.wantedHint') }}
+                <BaseLink :to="{ name: 'admin-wanted' }" data-item="open-wanted">
+                    <BaseIcon name="admin-wanted" />
+                    <span data-part="label">{{ t('reviewInbox.openWanted') }}</span>
+                </BaseLink>
+            </p>
             <ReviewFilters v-model:search="search" v-model:filter="filter" v-model:sort="sort" />
             <BaseAlert v-if="error" tone="error" :message="error" />
             <div v-if="list.status.value === 'error'" data-part="empty-state">

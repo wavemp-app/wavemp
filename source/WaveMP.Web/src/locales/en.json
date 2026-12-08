@@ -1365,7 +1365,6 @@
       "backups": "Backups",
       "profiles": "Profiles",
       "review": "Review",
-      "wanted": "Wanted",
       "themes": "Themes",
       "checks": "Check"
     }
@@ -1994,6 +1993,8 @@
     "button": "Review",
     "buttonWithCount": "Review, {count} unreviewed songs",
     "listTitle": "Unreviewed songs",
+    "wantedHint": "Songs of imported playlists that the library does not have yet wait in the wanted songs.",
+    "openWanted": "Wanted songs",
     "listLabel": "Unreviewed songs",
     "search": "Search songs",
     "searchPlaceholder": "Title, artist, album or file name",

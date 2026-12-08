@@ -25,7 +25,6 @@ const items: readonly AdminNavItem[] = [
     { id: 'admin-files', labelKey: 'admin.nav.files', icon: 'admin-files' },
     { id: 'admin-organize', labelKey: 'admin.nav.organize', icon: 'admin-organize' },
     { id: 'admin-review', labelKey: 'admin.nav.review', icon: 'admin-review' },
-    { id: 'admin-wanted', labelKey: 'admin.nav.wanted', icon: 'admin-wanted' },
     { id: 'admin-checks', labelKey: 'admin.nav.checks', icon: 'admin-checks' },
     { id: 'admin-jobs', labelKey: 'admin.nav.jobs', icon: 'admin-jobs' },
     { id: 'admin-cache', labelKey: 'admin.nav.cache', icon: 'admin-cache' },
@@ -35,11 +34,13 @@ const items: readonly AdminNavItem[] = [
     { id: 'admin-users', labelKey: 'admin.nav.profiles', icon: 'manage-profiles' },
 ]
 
-// The page of a song belongs to the file selection or to the review inbox, the editor of an own
+// The page of a song belongs to the file selection or to the review inbox, the wanted songs to the
+// review inbox as well (both look after songs that come into the library), the editor of an own
 // album to the organization, the settings of services to the library (its online services).
 const parentPages: Readonly<Record<string, string>> = {
     'admin-track-files': 'admin-files',
     'admin-review-track': 'admin-review',
+    'admin-wanted': 'admin-review',
     'admin-own-album': 'admin-organize',
     'admin-own-album-new': 'admin-organize',
     'admin-services': 'admin-library',

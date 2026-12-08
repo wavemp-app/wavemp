@@ -1365,7 +1365,6 @@
       "backups": "Backups",
       "profiles": "Profile",
       "review": "Prüfen",
-      "wanted": "Gesucht",
       "themes": "Designs",
       "checks": "Kontrolle"
     }
@@ -1994,6 +1993,8 @@
     "button": "Prüfen",
     "buttonWithCount": "Prüfen, {count} ungeprüfte Titel",
     "listTitle": "Ungeprüfte Titel",
+    "wantedHint": "Titel importierter Playlists, die noch nicht in der Bibliothek sind, warten bei den gesuchten Titeln.",
+    "openWanted": "Gesuchte Titel",
     "listLabel": "Ungeprüfte Titel",
     "search": "Titel suchen",
     "searchPlaceholder": "Titel, Interpret, Album oder Dateiname",
