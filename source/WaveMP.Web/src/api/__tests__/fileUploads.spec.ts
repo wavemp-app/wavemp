@@ -18,6 +18,7 @@ vi.mock('@/api/client', async () => {
 const { setLibraryCover } = await import('@/library/api')
 const { uploadOwnAlbumCover } = await import('@/admin/ownAlbumApi')
 const { uploadPlaylistCover } = await import('@/playlists/api')
+const { previewPlaylistImport } = await import('@/playlists/importApi')
 const { convertRecapVideo } = await import('@/recaps/api')
 const { uploadArtistPicture } = await import('@/library/artistPictureApi')
 const { uploadAvatar } = await import('@/profiles/avatarApi')
@@ -126,6 +127,13 @@ const uploads: Record<string, UploadCase> = {
         path: `/api/v1/me/playlists/${id}/cover`,
         type: 'image/png',
         send: () => uploadPlaylistCover(id, png.slice().buffer, 'image/png'),
+    },
+    // The server reads the file itself (M3U, CSV or XML), so the body is a stream of bytes.
+    PreviewMyPlaylistImport: {
+        method: 'POST',
+        path: '/api/v1/me/playlist-import-previews',
+        type: 'application/octet-stream',
+        send: () => previewPlaylistImport(png.slice().buffer, 'mix.m3u'),
     },
     ConvertMyRecapVideo: {
         method: 'POST',

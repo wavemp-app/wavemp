@@ -27,6 +27,8 @@ export interface PlaylistEntryContext {
     readonly canRemove: boolean
     /** A change of the playlist is running; the entries wait for it. */
     readonly busy: boolean
+    /** Number of chosen entries, also those of wanted songs without file (which have no track). */
+    readonly count: number
     moveUp(): void
     moveDown(): void
     /** Removes all chosen entries from the playlist. */

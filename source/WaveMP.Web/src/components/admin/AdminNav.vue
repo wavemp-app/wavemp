@@ -25,6 +25,7 @@ const items: readonly AdminNavItem[] = [
     { id: 'admin-files', labelKey: 'admin.nav.files', icon: 'admin-files' },
     { id: 'admin-organize', labelKey: 'admin.nav.organize', icon: 'admin-organize' },
     { id: 'admin-review', labelKey: 'admin.nav.review', icon: 'admin-review' },
+    { id: 'admin-wanted', labelKey: 'admin.nav.wanted', icon: 'admin-wanted' },
     { id: 'admin-checks', labelKey: 'admin.nav.checks', icon: 'admin-checks' },
     { id: 'admin-jobs', labelKey: 'admin.nav.jobs', icon: 'admin-jobs' },
     { id: 'admin-cache', labelKey: 'admin.nav.cache', icon: 'admin-cache' },

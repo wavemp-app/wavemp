@@ -156,6 +156,7 @@
         --wmp-icon-admin-files: url('/icons/phosphor/regular/files.svg');
         --wmp-icon-admin-review: url('/icons/phosphor/regular/tray.svg');
         --wmp-icon-admin-checks: url('/icons/phosphor/regular/stethoscope.svg');
+        --wmp-icon-admin-wanted: url('/icons/phosphor/regular/list-magnifying-glass.svg');
         --wmp-icon-admin-organize: url('/icons/phosphor/regular/tree-structure.svg');
         --wmp-icon-own-album: url('/icons/phosphor/regular/vinyl-record.svg');
         --wmp-icon-path-arrow: url('/icons/phosphor/regular/arrow-right.svg');
@@ -164,6 +165,9 @@
         --wmp-icon-organize-warning: url('/icons/phosphor/regular/warning-circle.svg');
         --wmp-icon-tags-missing: url('/icons/phosphor/regular/warning.svg');
         --wmp-icon-rule-unlinked: url('/icons/phosphor/regular/link-break.svg');
+        --wmp-icon-wanted-song: url('/icons/phosphor/regular/file-dashed.svg');
+        --wmp-icon-wanted-declined: url('/icons/phosphor/regular/warning-circle.svg');
+        --wmp-icon-possible-match: url('/icons/phosphor/regular/arrows-left-right.svg');
         --wmp-icon-album: url('/icons/phosphor/fill/vinyl-record-fill.svg');
         --wmp-icon-artist: url('/icons/phosphor/fill/microphone-stage-fill.svg');
         --wmp-icon-genre: url('/icons/phosphor/fill/guitar-fill.svg');
@@ -237,6 +241,11 @@
         --wmp-icon-forget-lyrics-lookup: url('/icons/phosphor/regular/arrow-counter-clockwise.svg');
         --wmp-icon-search-online: url('/icons/phosphor/regular/globe-simple.svg');
         --wmp-icon-upload: url('/icons/phosphor/regular/upload-simple.svg');
+        --wmp-icon-import-playlist: url('/icons/phosphor/regular/file-arrow-up.svg');
+        --wmp-icon-confirm-match: url('/icons/phosphor/regular/link.svg');
+        --wmp-icon-dismiss-match: url('/icons/phosphor/regular/x.svg');
+        --wmp-icon-decline-wanted: url('/icons/phosphor/regular/prohibit.svg');
+        --wmp-icon-restore-wanted: url('/icons/phosphor/regular/arrow-counter-clockwise.svg');
         --wmp-icon-image-drop: url('/icons/phosphor/regular/image-square.svg');
         --wmp-icon-load-image: url('/icons/phosphor/regular/link-simple.svg');
         --wmp-icon-copy: url('/icons/phosphor/regular/copy.svg');

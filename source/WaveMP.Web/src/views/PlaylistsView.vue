@@ -2,10 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { Playlist } from '@/api/generated/models'
+import type { ImportedPlaylist, Playlist } from '@/api/generated/models'
 import BaseButton from '@/components/base/BaseButton.vue'
 import TileList, { type Tile } from '@/components/library/TileList.vue'
 import PlaylistEditDialog from '@/components/playlists/PlaylistEditDialog.vue'
+import PlaylistImportDialog from '@/components/playlists/PlaylistImportDialog.vue'
 import { useLibraryTiles } from '@/composables/useLibraryTiles'
 import { usePlaylistsStore } from '@/stores/playlists'
 import { useSmartPlaylistsStore } from '@/stores/smartPlaylists'
@@ -13,7 +14,8 @@ import { useSmartPlaylistsStore } from '@/stores/smartPlaylists'
 /**
  * The playlists and smart playlists of the current profile as tiles, together sorted by name and
  * led by the automatic list "Recently played". Creates new playlists (the route /playlists/new
- * opens the dialog at once, sidebar) and leads to the editor of a new smart playlist.
+ * opens the dialog at once, sidebar), leads to the editor of a new smart playlist and imports
+ * playlists from files.
  */
 const props = withDefaults(
     defineProps<{
@@ -29,6 +31,7 @@ const playlists = usePlaylistsStore()
 const smartPlaylists = useSmartPlaylistsStore()
 
 const creating = ref(false)
+const importing = ref(false)
 /** Set once a new playlist opens, so closing the dialog does not lead back to the overview. */
 let opening = false
 
@@ -64,6 +67,13 @@ function created(playlist: Playlist): void {
         opening = true
         const target = { name: 'playlist', params: { id: playlist.id } }
         void (props.create ? router.replace(target) : router.push(target))
+    }
+}
+
+/** The new playlists join the overview and the sidebar. */
+function imported(items: readonly ImportedPlaylist[]): void {
+    for (const item of items) {
+        playlists.apply(item.playlist ?? undefined)
     }
 }
 
@@ -111,6 +121,12 @@ onMounted(load)
                 :label="t('smartPlaylists.new')"
                 @click="router.push({ name: 'smart-playlists-new' })"
             />
+            <BaseButton
+                data-item="import-playlists"
+                icon="import-playlist"
+                :label="t('playlistImport.open')"
+                @click="importing = true"
+            />
         </div>
         <div v-if="failed" data-part="empty-state">
             <p data-part="empty-state-title">{{ t('playlists.errors.loadFailed') }}</p>
@@ -122,5 +138,6 @@ onMounted(load)
             <p data-part="empty-state-text">{{ t('playlists.emptyText') }}</p>
         </div>
         <PlaylistEditDialog v-model:open="creating" @saved="created" />
+        <PlaylistImportDialog v-model:open="importing" @imported="imported" />
     </div>
 </template>

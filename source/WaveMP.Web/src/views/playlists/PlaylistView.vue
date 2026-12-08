@@ -77,12 +77,17 @@ const choosingCover = ref(false)
 const coverError = ref<string | null>(null)
 let generation = 0
 
+// Every entry keeps its place, also a wanted song without file; play and shuffle skip those.
 const rows = computed<PlaylistTrackRow[]>(() =>
     entries.value
-        .filter((entry) => entry.id && entry.track)
-        .map((entry) => ({ id: entry.id!, track: entry.track! })),
+        .filter((entry) => entry.id && (entry.track || entry.wantedTrack))
+        .map((entry) => ({
+            id: entry.id!,
+            track: entry.track ?? undefined,
+            wanted: entry.wantedTrack ?? undefined,
+        })),
 )
-const tracks = computed(() => rows.value.map((row) => row.track))
+const tracks = computed(() => rows.value.flatMap((row) => (row.track ? [row.track] : [])))
 const hasAudio = computed(() => tracks.value.some((track) => track.hasAudio))
 const duration = computed(() => durationSeconds(playlist.value?.durationMilliseconds))
 const hasOwnCover = computed(() => playlist.value?.cover?.kind === PlaylistCoverKindObject.Custom)
@@ -295,6 +300,13 @@ onActivated(() => {
                 </template>
                 <MetaItem field="tracks" :label="t('list.songs')">
                     {{ format.number(playlist.trackCount ?? 0) }}
+                </MetaItem>
+                <MetaItem
+                    v-if="(playlist.wantedCount ?? 0) > 0"
+                    field="wanted"
+                    :label="t('playlists.wanted.count')"
+                >
+                    {{ format.number(playlist.wantedCount ?? 0) }}
                 </MetaItem>
                 <MetaItem v-if="duration !== null" field="duration" :label="t('list.duration')">
                     {{ format.duration(duration) }}

@@ -1,10 +1,16 @@
 <script lang="ts">
-import type { Track } from '@/api/generated/models'
+import type { Track, WantedTrackSummary } from '@/api/generated/models'
 
 export interface PlaylistTrackRow {
     /** Id of the row: the entry of a playlist, or the track in lists without entries. */
     readonly id: string
-    readonly track: Track
+    /** The track of the row; missing for a wanted song without file. */
+    readonly track?: Track
+    /**
+     * A song the playlist wants although the library has no file of it (e.g. of an imported
+     * playlist): shown greyed out at its place, never played and skipped by play and shuffle.
+     */
+    readonly wanted?: WantedTrackSummary
     /** Text of the detail column, e.g. when the track was played last. */
     readonly detail?: string
 }
@@ -36,7 +42,10 @@ import { usePlayerStore } from '@/stores/player'
  * of a playlist: each row has a handle to drag it to another place (event move), and the context
  * menu also moves a row with the keyboard and removes the chosen rows (event remove). While the
  * state is "busy", rows are neither dragged nor moved or removed with the menu. The columns
- * rating and favorite show the stars and the heart of the profile; a click changes them.
+ * rating and favorite show the stars and the heart of the profile; a click changes them. A wanted
+ * song without file (row state "wanted", plus "declined" when an admin marked it as "will not be
+ * added") keeps its place with a wanted-mark part, is not played and is skipped when the list
+ * plays; it can still be moved and removed.
  */
 interface Row extends ListRowBase {
     readonly entry: PlaylistTrackRow
@@ -102,10 +111,12 @@ const groups = computed<ListGroup<Row>[]>(() => [
         title: props.label,
         rows: props.rows.map((entry, index) => ({
             id: entry.id,
-            state: [
-                ...trackRowState(entry.track),
-                ...(entry.track.id && entry.track.id === playingId.value ? ['playing'] : []),
-            ],
+            state: entry.track
+                ? [
+                      ...trackRowState(entry.track),
+                      ...(entry.track.id && entry.track.id === playingId.value ? ['playing'] : []),
+                  ]
+                : ['wanted', ...(entry.wanted?.declined ? ['declined'] : [])],
             entry,
             index,
         })),
@@ -113,7 +124,8 @@ const groups = computed<ListGroup<Row>[]>(() => [
 ])
 
 const rowsById = computed(() => new Map(groups.value[0]!.rows.map((row) => [row.id, row])))
-const tracks = computed(() => props.rows.map((row) => row.track))
+/** The tracks of the rows in their order; wanted songs without file are left out. */
+const tracks = computed(() => props.rows.flatMap((row) => (row.track ? [row.track] : [])))
 /** "has-video" keeps a column for the video badge before the titles of all rows. */
 const listState = computed(() => trackListState(tracks.value, props.state))
 
@@ -132,12 +144,18 @@ useSortableList(rowsElement, {
     onMove: (from, to) => emit('move', from, to),
 })
 
-/** Plays the list from the row on; video-only tracks are left out. */
+/** Plays the list from the row on; video-only tracks and wanted songs are left out. */
 function playFrom(index: number): void {
-    const track = tracks.value[index]
+    const track = props.rows[index]?.track
     if (track?.hasAudio) {
-        player.playTracks(tracks.value, index, { source: props.source })
+        const position = props.rows.slice(0, index).filter((row) => row.track).length
+        player.playTracks(tracks.value, position, { source: props.source })
     }
+}
+
+/** What the mark of a wanted song says, also as its tooltip. */
+function wantedLabel(wanted: WantedTrackSummary | undefined): string {
+    return wanted?.declined ? t('playlists.wanted.declined') : t('playlists.wanted.missing')
 }
 
 function activate(rowId: string): void {
@@ -167,6 +185,9 @@ function entryContext(ids: ReadonlySet<string>): PlaylistEntryContext {
     return {
         get busy() {
             return busy.value
+        },
+        get count() {
+            return currentRows(ids).length
         },
         get canMoveUp() {
             const row = currentRows(ids)[0]
@@ -201,10 +222,12 @@ function openMenu(rowId: string, x: number, y: number): void {
     contextMenu.open(
         {
             type: 'song',
-            tracks: rows.map((row) => row.entry.track),
+            tracks: rows.flatMap((row) => (row.entry.track ? [row.entry.track] : [])),
             // Once the row is gone there is nothing to play on from, and Play plays the song alone.
             get playFrom() {
-                return single && currentRows(chosen).length > 0 ? () => activate(rowId) : undefined
+                return single && currentRows(chosen).length > 0 && rows[0]!.entry.track
+                    ? () => activate(rowId)
+                    : undefined
             },
             playlistEntry: props.sortable ? entryContext(chosen) : undefined,
         },
@@ -249,23 +272,64 @@ function openRowMenu(rowId: string, x: number, y: number): void {
             <template v-else-if="column.id === 'number'">
                 {{ format.number(row.index + 1) }}
             </template>
+            <template v-else-if="!row.entry.track">
+                <template v-if="column.id === 'title'">
+                    <span
+                        data-part="wanted-mark"
+                        :data-state="row.entry.wanted?.declined ? 'declined' : 'wanted'"
+                        :title="wantedLabel(row.entry.wanted)"
+                    >
+                        <BaseIcon
+                            :name="row.entry.wanted?.declined ? 'wanted-declined' : 'wanted-song'"
+                        />
+                        <span data-part="label">{{ wantedLabel(row.entry.wanted) }}</span>
+                    </span>
+                    <span data-part="label">{{ row.entry.wanted?.title }}</span>
+                    <span data-part="list-subtitle" data-state="other-artist">
+                        <span data-part="label">
+                            {{ row.entry.wanted?.artist ?? t('library.unknownArtist') }}
+                        </span>
+                    </span>
+                </template>
+                <template v-else-if="column.id === 'duration'">
+                    {{
+                        durationSeconds(row.entry.wanted?.durationMilliseconds) === null
+                            ? ''
+                            : format.duration(
+                                  durationSeconds(row.entry.wanted?.durationMilliseconds)!,
+                              )
+                    }}
+                </template>
+                <template v-else-if="column.id === 'artist'">
+                    {{ row.entry.wanted?.artist ?? t('library.unknownArtist') }}
+                </template>
+                <template v-else-if="column.id === 'album'">
+                    {{ row.entry.wanted?.album ?? '' }}
+                </template>
+                <template v-else-if="column.id === 'detail'">{{ row.entry.detail ?? '' }}</template>
+                <ItemMenuButton
+                    v-else-if="column.id === 'favorite'"
+                    :focusable="false"
+                    @open="(x: number, y: number) => openRowMenu(row.id, x, y)"
+                />
+            </template>
             <template v-else-if="column.id === 'title'">
                 <span
-                    v-if="row.entry.track.hasVideo"
+                    v-if="row.entry.track!.hasVideo"
                     data-part="badge"
-                    :data-state="trackRowState(row.entry.track).join(' ')"
-                    :title="row.entry.track.hasAudio ? t('list.hasVideo') : t('list.videoOnly')"
+                    :data-state="trackRowState(row.entry.track!).join(' ')"
+                    :title="row.entry.track!.hasAudio ? t('list.hasVideo') : t('list.videoOnly')"
                 >
                     <BaseIcon name="has-video" />
                     <span data-part="label">{{
-                        row.entry.track.hasAudio ? t('list.hasVideo') : t('list.videoOnly')
+                        row.entry.track!.hasAudio ? t('list.hasVideo') : t('list.videoOnly')
                     }}</span>
                 </span>
-                <span data-part="label">{{ row.entry.track.title }}</span>
+                <span data-part="label">{{ row.entry.track!.title }}</span>
                 <span data-part="list-subtitle" data-state="other-artist">
                     <span data-part="label">
                         <ArtistNames
-                            :artists="artistsOf(row.entry.track)"
+                            :artists="artistsOf(row.entry.track!)"
                             :fallback="t('library.unknownArtist')"
                             part="artist-link"
                             in-row
@@ -275,39 +339,39 @@ function openRowMenu(rowId: string, x: number, y: number): void {
             </template>
             <template v-else-if="column.id === 'duration'">
                 {{
-                    durationSeconds(row.entry.track.durationMilliseconds) === null
+                    durationSeconds(row.entry.track!.durationMilliseconds) === null
                         ? ''
-                        : format.duration(durationSeconds(row.entry.track.durationMilliseconds)!)
+                        : format.duration(durationSeconds(row.entry.track!.durationMilliseconds)!)
                 }}
             </template>
             <template v-else-if="column.id === 'artist'">
                 <ArtistNames
-                    :artists="artistsOf(row.entry.track)"
+                    :artists="artistsOf(row.entry.track!)"
                     :fallback="t('library.unknownArtist')"
                     part="artist-link"
                     in-row
                 />
             </template>
             <template v-else-if="column.id === 'album'">
-                {{ row.entry.track.album?.title ?? '' }}
+                {{ row.entry.track!.album?.title ?? '' }}
             </template>
             <template v-else-if="column.id === 'detail'">{{ row.entry.detail ?? '' }}</template>
             <RatingStars
                 v-else-if="column.id === 'rating'"
-                :track-id="row.entry.track.id ?? ''"
-                :rating="row.entry.track.rating"
+                :track-id="row.entry.track!.id ?? ''"
+                :rating="row.entry.track!.rating"
                 :focusable="false"
             />
             <template v-else-if="column.id === 'favorite'">
                 <FavoriteButton
                     type="Track"
-                    :id="row.entry.track.id ?? ''"
-                    :favorite="row.entry.track.isFavorite"
+                    :id="row.entry.track!.id ?? ''"
+                    :favorite="row.entry.track!.isFavorite"
                     :focusable="false"
                 />
                 <DislikeButton
-                    :id="row.entry.track.id ?? ''"
-                    :disliked="row.entry.track.isDisliked"
+                    :id="row.entry.track!.id ?? ''"
+                    :disliked="row.entry.track!.isDisliked"
                     :focusable="false"
                 />
                 <ItemMenuButton

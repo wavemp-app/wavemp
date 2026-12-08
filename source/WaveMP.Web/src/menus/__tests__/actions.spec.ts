@@ -294,6 +294,7 @@ describe('menu of songs', () => {
     it('moves and removes entries on the page of a playlist', async () => {
         const services = fakeServices()
         const entry = {
+            count: 1,
             canMoveUp: false,
             canMoveDown: true,
             canRemove: true,
@@ -313,7 +314,11 @@ describe('menu of songs', () => {
         await runMenuAction(one, 'move-down', services)
         expect(entry.moveDown).toHaveBeenCalledOnce()
 
-        const several: SongTarget = { type: 'song', tracks: [song, plain], playlistEntry: entry }
+        const several: SongTarget = {
+            type: 'song',
+            tracks: [song, plain],
+            playlistEntry: { ...entry, count: 2 },
+        }
         expect(summary(resolveMenu(several, services)).slice(-3)).toEqual([
             '-move-up',
             '-move-down',

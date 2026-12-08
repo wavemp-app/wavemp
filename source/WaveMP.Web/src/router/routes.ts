@@ -23,6 +23,7 @@ import AdminReviewView from '@/views/admin/AdminReviewView.vue'
 import AdminTrackFilesView from '@/views/admin/AdminTrackFilesView.vue'
 import AdminTranscodingView from '@/views/admin/AdminTranscodingView.vue'
 import AdminUsersView from '@/views/admin/AdminUsersView.vue'
+import AdminWantedView from '@/views/admin/AdminWantedView.vue'
 import AlbumView from '@/views/library/AlbumView.vue'
 import ArtistView from '@/views/library/ArtistView.vue'
 import GenreView from '@/views/library/GenreView.vue'
@@ -284,6 +285,16 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             name: 'admin-review-track',
             component: AdminReviewTrackView,
             props: true,
+            meta: { admin: true },
+        },
+        {
+            // trackId: only the wanted songs this song of the library may be (review inbox).
+            path: '/admin/wanted',
+            name: 'admin-wanted',
+            component: AdminWantedView,
+            props: (route) => ({
+                trackId: typeof route.query.trackId === 'string' ? route.query.trackId : undefined,
+            }),
             meta: { admin: true },
         },
         {

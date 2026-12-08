@@ -37,7 +37,7 @@ const rows = computed<PlaylistTrackRow[]>(() =>
                 : '',
         })),
 )
-const tracks = computed(() => rows.value.map((row) => row.track))
+const tracks = computed(() => rows.value.flatMap((row) => (row.track ? [row.track] : [])))
 const hasAudio = computed(() => tracks.value.some((track) => track.hasAudio))
 
 async function load(): Promise<void> {

@@ -284,7 +284,7 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         enabled: (target) =>
             !!target.playlistEntry?.canMoveUp &&
             !target.playlistEntry.busy &&
-            target.tracks.length === 1,
+            target.playlistEntry.count === 1,
         run: (target) => target.playlistEntry?.moveUp(),
     },
     {
@@ -296,7 +296,7 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         enabled: (target) =>
             !!target.playlistEntry?.canMoveDown &&
             !target.playlistEntry.busy &&
-            target.tracks.length === 1,
+            target.playlistEntry.count === 1,
         run: (target) => target.playlistEntry?.moveDown(),
     },
     {

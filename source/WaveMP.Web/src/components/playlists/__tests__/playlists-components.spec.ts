@@ -482,6 +482,71 @@ describe('PlaylistTrackList', () => {
         ])
         wrapper.unmount()
     })
+
+    it('keeps wanted songs without file at their place, greyed out and marked', async () => {
+        const wrapper = await mountWith(PlaylistTrackList, {
+            rows: [
+                rows[0]!,
+                {
+                    id: 'entry-wanted',
+                    wanted: { id: 'w1', title: 'Nowhere', artist: 'Nobody', declined: false },
+                },
+                {
+                    id: 'entry-declined',
+                    wanted: {
+                        id: 'w2',
+                        title: 'Never',
+                        durationMilliseconds: 61_000,
+                        declined: true,
+                    },
+                },
+            ],
+            label: 'Road Trip',
+            sortable: true,
+        })
+
+        const list = wrapper.findAll('[data-part="list-row"]')
+        expect(list.map((row) => row.attributes('data-state') ?? '')).toEqual([
+            '',
+            'wanted',
+            'wanted declined',
+        ])
+        const marks = wrapper.findAll('[data-part="wanted-mark"]')
+        expect(marks.map((mark) => mark.attributes('data-state'))).toEqual(['wanted', 'declined'])
+        expect(marks[0]!.attributes('title')).toBe('Not in the library yet')
+        expect(marks[1]!.text()).toBe('Will not be added to the library')
+        expect(list[1]!.get('[data-column="artist"]').text()).toBe('Nobody')
+        expect(list[2]!.get('[data-column="artist"]').text()).toBe('Unknown artist')
+        expect(list[2]!.get('[data-column="duration"]').text()).toBe('1:01')
+        expect(list[1]!.findAll('[data-part="drag-handle"]')).toHaveLength(1)
+        expect(list[1]!.find('[data-part="btn-favorite"]').exists()).toBe(false)
+        expect(list[1]!.find('[data-part="rating"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('plays the list without the wanted songs and never a wanted song itself', async () => {
+        const playTracks = vi.spyOn(usePlayerStore(), 'playTracks').mockImplementation(vi.fn())
+        const opening = { id: 'entry-0', track: tracks[0]! }
+        const wanted = { id: 'entry-wanted', wanted: { id: 'w1', title: 'Nowhere' } }
+        const later = { id: 'entry-later', track: { ...tracks[0]!, id: 'later' } }
+        const wrapper = await mountWith(PlaylistTrackList, {
+            rows: [wanted, opening, wanted, later].map((row, index) => ({
+                ...row,
+                id: `${row.id}-${index}`,
+            })),
+            label: 'Road Trip',
+        })
+        const list = wrapper.findAll('[data-part="list-row"]')
+
+        await list[0]!.trigger('dblclick')
+        expect(playTracks).not.toHaveBeenCalled()
+
+        await list[3]!.trigger('dblclick')
+        expect(playTracks).toHaveBeenCalledExactlyOnceWith([opening.track, later.track], 1, {
+            source: undefined,
+        })
+        wrapper.unmount()
+    })
 })
 
 describe('the menu of a playlist entry', () => {
@@ -636,6 +701,28 @@ describe('the menu of a playlist entry', () => {
         await choose('play')
         expect(playTracks).toHaveBeenCalledOnce()
         expect(playTracks.mock.calls[0]!.slice(0, 2)).toEqual([[first.track], 0])
+        wrapper.unmount()
+    })
+
+    it('moves and removes a wanted song, which it never plays', async () => {
+        const playTracks = vi.spyOn(usePlayerStore(), 'playTracks').mockImplementation(vi.fn())
+        const wanted = { id: 'entry-wanted', wanted: { id: 'w1', title: 'Nowhere' } }
+        const { wrapper, move, remove } = await mountList({
+            rows: [first, wanted, third],
+            state: undefined,
+        })
+        await openMenu(wrapper, 1)
+
+        expect(item('play')!.disabled).toBe(true)
+        expect(item('add-to-playlist')!.disabled).toBe(true)
+        expect(enabled()).toEqual(['move-up', 'move-down', 'remove-from-playlist'])
+        await choose('move-down')
+        expect(move).toHaveBeenCalledExactlyOnceWith(1, 2)
+
+        await openMenu(wrapper, 1)
+        await choose('remove-from-playlist')
+        expect(remove).toHaveBeenCalledExactlyOnceWith([1])
+        expect(playTracks).not.toHaveBeenCalled()
         wrapper.unmount()
     })
 

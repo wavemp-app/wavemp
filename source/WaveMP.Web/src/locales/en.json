@@ -480,6 +480,58 @@
       "coverSize": "The picture is too large (at most 10 MB).",
       "coverUnreadable": "The picture is damaged and cannot be read.",
       "coverFailed": "The cover could not be changed."
+    },
+    "wanted": {
+      "count": "Wanted songs",
+      "missing": "Not in the library yet",
+      "declined": "Will not be added to the library"
+    }
+  },
+  "playlistImport": {
+    "open": "Import playlists",
+    "title": "Import playlists",
+    "hint": "Choose a playlist file: M3U or M3U8, a CSV file of an export tool, or the library XML file exported by a music app.",
+    "dropHint": "Drop a playlist file here",
+    "chooseFile": "Choose file",
+    "reading": "Reading the file...",
+    "fileSummary": "{name}: {format}, playlists: {count}",
+    "wantedHint": "Songs that are not in the library yet stay in the playlist at their place, greyed out. They are added as soon as a scan finds their file.",
+    "formats": {
+      "m3u": "M3U playlist",
+      "csv": "CSV file",
+      "musicLibrary": "music library"
+    },
+    "all": "All playlists",
+    "listLabel": "Playlists in the file",
+    "include": "Import \"{name}\"",
+    "name": "Name",
+    "counts": {
+      "inLibrary": "In the library: {count}",
+      "wanted": "Wanted: {count}",
+      "possibleMatches": "Possible matches: {count}"
+    },
+    "showSongs": "Show songs ({count})",
+    "hideSongs": "Hide songs",
+    "allSongs": "Show all songs ({count})",
+    "songsOf": "Songs of {name}",
+    "songStates": {
+      "inLibrary": "In the library",
+      "wanted": "Wanted",
+      "possibleMatch": "Wanted, possible match"
+    },
+    "import": "Import ({count})",
+    "importing": "Importing...",
+    "otherFile": "Other file",
+    "done": "Playlists imported: {count}",
+    "resultLabel": "Imported playlists",
+    "resultCounts": "In the library: {inLibrary}, wanted: {wanted}",
+    "errors": {
+      "unrecognized": "This file is not a playlist WaveMP can read. Choose an M3U, M3U8, CSV or music library XML file.",
+      "empty": "This file has no songs.",
+      "tooLarge": "The file is too large (at most 64 MB).",
+      "previewFailed": "The file could not be read. Try again.",
+      "full": "A playlist has more songs than a playlist can hold.",
+      "importFailed": "The playlists could not be imported. Try again."
     }
   },
   "smartPlaylists": {
@@ -1313,6 +1365,7 @@
       "backups": "Backups",
       "profiles": "Profiles",
       "review": "Review",
+      "wanted": "Wanted",
       "themes": "Themes",
       "checks": "Check"
     }
@@ -1968,6 +2021,7 @@
     "missingTags": "Missing tags:",
     "songSegmentLowConfidence": "Song start unsure",
     "songSegmentMismatch": "Video does not match the song",
+    "possibleMatch": "Possible wanted song",
     "select": "Select {title}",
     "selectAll": "Select all",
     "selectedCount": "{count} selected",
@@ -1997,6 +2051,59 @@
     "errors": {
       "markFailed": "The review could not be saved.",
       "loadNext": "The next songs could not be loaded."
+    }
+  },
+  "wantedTracks": {
+    "title": "Wanted songs",
+    "hint": "Songs of imported playlists that the library has no file of. A scan that finds the file adds it to the playlists.",
+    "search": "Search wanted songs",
+    "searchPlaceholder": "Title, artist or album",
+    "stateLabel": "Songs",
+    "sortLabel": "Sort by",
+    "states": {
+      "wanted": "Wanted",
+      "possibleMatches": "Possible matches",
+      "declined": "Will not be added"
+    },
+    "sorts": {
+      "createdAt": "Wanted since",
+      "wishes": "Wishes",
+      "artist": "Artist",
+      "title": "Title"
+    },
+    "listLabel": "Wanted songs",
+    "since": "Wanted since {date}",
+    "declined": "Will not be added",
+    "possibleMatchCount": "Possible matches: {count}",
+    "wishesLabel": "Wanted by",
+    "wishProfile": "{name}:",
+    "decline": "Will not be added",
+    "restore": "Wanted again",
+    "matchesLabel": "Possible matches for {title}",
+    "compare": {
+      "caption": "Possible match, similarity {score} %",
+      "field": "Field",
+      "wanted": "In the playlists",
+      "library": "In the library",
+      "same": "same",
+      "different": "different",
+      "unknown": "unknown",
+      "none": "none"
+    },
+    "confirm": "This is the song",
+    "dismiss": "Not this song",
+    "editMetadata": "Edit metadata",
+    "trackFilter": "Only the wanted songs that this song of the library may be.",
+    "showAll": "Show all wanted songs",
+    "loadError": "The wanted songs could not be loaded.",
+    "empty": "No wanted songs",
+    "emptyText": "Songs of imported playlists that are not in the library appear here.",
+    "noMatches": "No wanted songs match.",
+    "errors": {
+      "declineFailed": "The song could not be changed. Try again.",
+      "confirmFailed": "The song could not be confirmed. Try again.",
+      "dismissFailed": "The possible match could not be dismissed. Try again.",
+      "trackGone": "The song of the library no longer exists."
     }
   },
   "adminJobs": {

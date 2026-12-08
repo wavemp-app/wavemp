@@ -480,6 +480,58 @@
       "coverSize": "Das Bild ist zu groß (höchstens 10 MB).",
       "coverUnreadable": "Das Bild ist beschädigt und kann nicht gelesen werden.",
       "coverFailed": "Das Cover konnte nicht geändert werden."
+    },
+    "wanted": {
+      "count": "Gesuchte Titel",
+      "missing": "Noch nicht in der Bibliothek",
+      "declined": "Wird nicht in die Bibliothek aufgenommen"
+    }
+  },
+  "playlistImport": {
+    "open": "Playlists importieren",
+    "title": "Playlists importieren",
+    "hint": "Wähle eine Playlist-Datei: M3U oder M3U8, eine CSV-Datei eines Export-Tools oder die XML-Datei der Mediathek, die eine Musik-App exportiert.",
+    "dropHint": "Playlist-Datei hier ablegen",
+    "chooseFile": "Datei auswählen",
+    "reading": "Datei wird gelesen ...",
+    "fileSummary": "{name}: {format}, Playlists: {count}",
+    "wantedHint": "Titel, die noch nicht in der Bibliothek sind, bleiben ausgegraut an ihrer Stelle in der Playlist. Sie werden ergänzt, sobald ein Scan ihre Datei findet.",
+    "formats": {
+      "m3u": "M3U-Playlist",
+      "csv": "CSV-Datei",
+      "musicLibrary": "Mediathek"
+    },
+    "all": "Alle Playlists",
+    "listLabel": "Playlists in der Datei",
+    "include": "„{name}“ importieren",
+    "name": "Name",
+    "counts": {
+      "inLibrary": "In der Bibliothek: {count}",
+      "wanted": "Gesucht: {count}",
+      "possibleMatches": "Mögliche Treffer: {count}"
+    },
+    "showSongs": "Titel anzeigen ({count})",
+    "hideSongs": "Titel ausblenden",
+    "allSongs": "Alle Titel anzeigen ({count})",
+    "songsOf": "Titel von {name}",
+    "songStates": {
+      "inLibrary": "In der Bibliothek",
+      "wanted": "Gesucht",
+      "possibleMatch": "Gesucht, möglicher Treffer"
+    },
+    "import": "Importieren ({count})",
+    "importing": "Wird importiert ...",
+    "otherFile": "Andere Datei",
+    "done": "Importierte Playlists: {count}",
+    "resultLabel": "Importierte Playlists",
+    "resultCounts": "In der Bibliothek: {inLibrary}, gesucht: {wanted}",
+    "errors": {
+      "unrecognized": "Diese Datei ist keine Playlist, die WaveMP lesen kann. Wähle eine M3U-, M3U8-, CSV- oder Mediathek-XML-Datei.",
+      "empty": "Diese Datei enthält keine Titel.",
+      "tooLarge": "Die Datei ist zu groß (höchstens 64 MB).",
+      "previewFailed": "Die Datei konnte nicht gelesen werden. Versuche es erneut.",
+      "full": "Eine Playlist hat mehr Titel, als eine Playlist aufnehmen kann.",
+      "importFailed": "Die Playlists konnten nicht importiert werden. Versuche es erneut."
     }
   },
   "smartPlaylists": {
@@ -1313,6 +1365,7 @@
       "backups": "Backups",
       "profiles": "Profile",
       "review": "Prüfen",
+      "wanted": "Gesucht",
       "themes": "Designs",
       "checks": "Kontrolle"
     }
@@ -1968,6 +2021,7 @@
     "missingTags": "Fehlende Tags:",
     "songSegmentLowConfidence": "Songbeginn unsicher",
     "songSegmentMismatch": "Video passt nicht zum Titel",
+    "possibleMatch": "Möglicher gesuchter Titel",
     "select": "{title} auswählen",
     "selectAll": "Alle auswählen",
     "selectedCount": "{count} ausgewählt",
@@ -1997,6 +2051,59 @@
     "errors": {
       "markFailed": "Die Prüfung konnte nicht gespeichert werden.",
       "loadNext": "Die nächsten Titel konnten nicht geladen werden."
+    }
+  },
+  "wantedTracks": {
+    "title": "Gesuchte Titel",
+    "hint": "Titel importierter Playlists, von denen die Bibliothek keine Datei hat. Ein Scan, der die Datei findet, ergänzt sie in den Playlists.",
+    "search": "Gesuchte Titel durchsuchen",
+    "searchPlaceholder": "Titel, Interpret oder Album",
+    "stateLabel": "Titel",
+    "sortLabel": "Sortieren nach",
+    "states": {
+      "wanted": "Gesucht",
+      "possibleMatches": "Mögliche Treffer",
+      "declined": "Wird nicht aufgenommen"
+    },
+    "sorts": {
+      "createdAt": "Gesucht seit",
+      "wishes": "Wünsche",
+      "artist": "Interpret",
+      "title": "Titel"
+    },
+    "listLabel": "Gesuchte Titel",
+    "since": "Gesucht seit {date}",
+    "declined": "Wird nicht aufgenommen",
+    "possibleMatchCount": "Mögliche Treffer: {count}",
+    "wishesLabel": "Gewünscht von",
+    "wishProfile": "{name}:",
+    "decline": "Wird nicht aufgenommen",
+    "restore": "Wieder suchen",
+    "matchesLabel": "Mögliche Treffer für {title}",
+    "compare": {
+      "caption": "Möglicher Treffer, Ähnlichkeit {score} %",
+      "field": "Feld",
+      "wanted": "In den Playlists",
+      "library": "In der Bibliothek",
+      "same": "gleich",
+      "different": "anders",
+      "unknown": "unbekannt",
+      "none": "keine Angabe"
+    },
+    "confirm": "Das ist der Titel",
+    "dismiss": "Nicht dieser Titel",
+    "editMetadata": "Metadaten bearbeiten",
+    "trackFilter": "Nur die gesuchten Titel, die dieser Titel der Bibliothek sein könnte.",
+    "showAll": "Alle gesuchten Titel anzeigen",
+    "loadError": "Die gesuchten Titel konnten nicht geladen werden.",
+    "empty": "Keine gesuchten Titel",
+    "emptyText": "Titel importierter Playlists, die nicht in der Bibliothek sind, erscheinen hier.",
+    "noMatches": "Keine gesuchten Titel gefunden.",
+    "errors": {
+      "declineFailed": "Der Titel konnte nicht geändert werden. Versuche es erneut.",
+      "confirmFailed": "Der Titel konnte nicht bestätigt werden. Versuche es erneut.",
+      "dismissFailed": "Der mögliche Treffer konnte nicht verworfen werden. Versuche es erneut.",
+      "trackGone": "Der Titel der Bibliothek existiert nicht mehr."
     }
   },
   "adminJobs": {

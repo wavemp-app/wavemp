@@ -121,6 +121,7 @@ describe('createRoutes', () => {
             ['/admin/transcoding', 'admin-transcoding'],
             ['/admin/backups', 'admin-backups'],
             ['/admin/users', 'admin-users'],
+            ['/admin/wanted', 'admin-wanted'],
         ]) {
             const route = await resolve(path!)
             expect(route.name, path).toBe(name)

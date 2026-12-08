@@ -113,11 +113,11 @@ describe('groups with an active element', () => {
         const navigation = group(wrapper, 'admin-nav')
 
         expectIndicator(navigation)
-        expect(variables(navigation)).toEqual({ count: '11', index: '6', box: emptyBox })
+        expect(variables(navigation)).toEqual({ count: '12', index: '7', box: emptyBox })
 
         await router.push('/admin/users')
         await flushPromises()
-        expect(variables(navigation).index).toBe('10')
+        expect(variables(navigation).index).toBe('11')
 
         await router.push('/admin/files/track-1')
         await flushPromises()

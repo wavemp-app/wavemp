@@ -47,6 +47,7 @@ describe('AdminNav', () => {
             'Files',
             'Organize',
             'Review',
+            'Wanted',
             'Check',
             'Jobs',
             'Cache',
@@ -60,6 +61,7 @@ describe('AdminNav', () => {
             '/admin/files',
             '/admin/organize',
             '/admin/review',
+            '/admin/wanted',
             '/admin/checks',
             '/admin/jobs',
             '/admin/cache',
@@ -69,8 +71,8 @@ describe('AdminNav', () => {
             '/admin/users',
         ])
         expect(items.map((item) => item.attributes('data-item'))).toContain('admin-cache')
-        expect(items[5]!.attributes('aria-current')).toBe('page')
-        expect(items[5]!.attributes('data-state')).toBe('active')
+        expect(items[6]!.attributes('aria-current')).toBe('page')
+        expect(items[6]!.attributes('data-state')).toBe('active')
         expect(items[0]!.attributes('aria-current')).toBeUndefined()
     })
 })

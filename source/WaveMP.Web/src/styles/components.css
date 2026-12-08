@@ -7589,4 +7589,471 @@
         font-size: var(--wmp-font-size-s);
         font-variant-numeric: tabular-nums;
     }
+
+    /* --- Imported playlists and wanted songs --------------------------------------------- */
+
+    /* A wanted song of a playlist has no file yet: greyed out, with its mark before the title. */
+    [data-part='list-row'][data-state~='wanted'] {
+        color: var(--wmp-color-text-disabled);
+    }
+
+    [data-part='list-row'][data-state~='wanted'] [data-part='list-subtitle'] {
+        color: inherit;
+    }
+
+    [data-part='wanted-mark'] {
+        position: relative;
+        display: inline-grid;
+        margin-inline-end: var(--wmp-space-xs);
+        color: var(--wmp-color-text-muted);
+        vertical-align: middle;
+    }
+
+    [data-part='wanted-mark'] > [data-part='icon'] {
+        --wmp-icon-size: var(--wmp-icon-size-s);
+    }
+
+    /* The red mark of a song an admin will not add tells why it stays greyed out. */
+    [data-part='wanted-mark'][data-state='declined'] {
+        color: var(--wmp-color-danger);
+    }
+
+    [data-part='wanted-mark'] > [data-part='label'] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    [data-part='list'][data-state~='has-video']
+        [data-part='list-cell'][data-column='title']
+        > [data-part='wanted-mark'] {
+        grid-row: 1;
+        grid-column: 1;
+        justify-self: center;
+        margin-inline: 0;
+    }
+
+    [data-part='playlist-import'] {
+        display: grid;
+        gap: var(--wmp-space-m);
+        min-inline-size: 0;
+    }
+
+    /* Where the file comes from: a framed zone like that of a new picture. */
+    [data-part='import-source'] {
+        display: grid;
+        justify-items: center;
+        gap: var(--wmp-space-s);
+        padding: var(--wmp-space-m);
+        border: 2px dashed var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        text-align: center;
+    }
+
+    [data-part='import-source'][data-state='dragging'] {
+        border-color: var(--wmp-color-accent);
+        background: var(--wmp-color-hover);
+    }
+
+    [data-part='import-source'][data-state='reading'] {
+        border-style: solid;
+    }
+
+    [data-part='import-source'] > [data-part='icon'] {
+        --wmp-icon-fill: var(--wmp-color-text-muted);
+
+        inline-size: var(--wmp-icon-size-l);
+        block-size: var(--wmp-icon-size-l);
+    }
+
+    [data-part='import-source'] > [data-field='drop-hint'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='import-source'] > [data-part='view-actions'] {
+        justify-content: center;
+        margin: 0;
+    }
+
+    [data-part='import-source'] > [data-part='progress'] {
+        justify-self: stretch;
+    }
+
+    :is([data-part='import-playlist-list'], [data-part='import-result-list']) {
+        display: grid;
+        gap: var(--wmp-space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='import-playlist'] {
+        display: grid;
+        justify-items: start;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='import-playlist'] > [data-part='field']:not([data-variant='checkbox']) {
+        justify-self: stretch;
+    }
+
+    [data-part='import-playlist'][data-state='excluded'] > :not([data-part='field']) {
+        opacity: 0.6;
+    }
+
+    [data-part='import-counts'],
+    [data-part='wanted-meta'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
+        min-inline-size: 0;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    :is([data-part='import-counts'], [data-part='wanted-meta']) > [data-part='badge'] {
+        --_badge-color: var(--wmp-color-text-muted);
+
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+        margin-inline-start: 0;
+        padding: 0 var(--wmp-space-xs);
+        border: 1px solid var(--_badge-color);
+        border-radius: var(--wmp-radius-s);
+        color: var(--_badge-color);
+        font-size: var(--wmp-font-size-xs);
+    }
+
+    :is([data-part='import-counts'], [data-part='wanted-meta'], [data-part='review-meta'])
+        > [data-part='badge']
+        > [data-part='label'] {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+
+    [data-part='badge'][data-state~='in-library'] {
+        --_badge-color: var(--wmp-color-success);
+    }
+
+    [data-part='badge'][data-state~='possible-match'] {
+        --_badge-color: var(--wmp-color-warning);
+    }
+
+    [data-part='badge'][data-state~='declined'] {
+        --_badge-color: var(--wmp-color-danger);
+    }
+
+    /* The possible match of the review inbox is a link to the comparison. */
+    [data-part='review-meta'] > a[data-part='badge'] {
+        text-decoration: none;
+    }
+
+    [data-part='review-meta'] > a[data-part='badge']:hover {
+        text-decoration: underline;
+    }
+
+    /*
+     * The songs of a playlist of the file: icon, title and artist, duration and what happens to the
+     * song. Narrow dialogs put the duration and the state below the artist.
+     */
+    [data-part='import-song-list'] {
+        display: grid;
+        justify-self: stretch;
+        max-block-size: 22rem;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        list-style: none;
+        container: wavemp-import-songs / inline-size;
+    }
+
+    [data-part='import-song'] {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            'icon title duration'
+            'icon artist duration'
+            'icon state state';
+        align-items: center;
+        gap: 0 var(--wmp-space-s);
+        padding: var(--wmp-space-xs) var(--wmp-space-s);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    @container wavemp-import-songs (width >= 30rem) {
+        [data-part='import-song'] {
+            grid-template-columns: auto minmax(0, 1fr) auto 10rem;
+            grid-template-areas:
+                'icon title duration state'
+                'icon artist duration state';
+        }
+    }
+
+    [data-part='import-song'] + [data-part='import-song'] {
+        border-block-start: 1px solid var(--wmp-color-border);
+    }
+
+    [data-part='import-song'] > [data-part='icon'] {
+        --wmp-icon-size: var(--wmp-icon-size-s);
+
+        grid-area: icon;
+        color: var(--wmp-color-success);
+    }
+
+    [data-part='import-song'][data-state~='wanted'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='import-song'][data-state~='wanted'] > [data-part='icon'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='import-song'] > [data-field='title'] {
+        grid-area: title;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='import-song'] > [data-field='artist'] {
+        grid-area: artist;
+        min-inline-size: 0;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-xs);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='import-song'] > [data-field='duration'] {
+        grid-area: duration;
+        font-variant-numeric: tabular-nums;
+    }
+
+    [data-part='import-song'] > [data-field='state'] {
+        grid-area: state;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-xs);
+    }
+
+    [data-part='import-song'][data-state~='possible-match'] > [data-field='state'] {
+        color: var(--wmp-color-warning);
+    }
+
+    [data-part='import-result'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
+    }
+
+    [data-part='import-result'] > [data-part='label'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='wanted-filters'] {
+        display: grid;
+        justify-items: start;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    [data-part='wanted-filters'] > [data-part='search'] {
+        inline-size: min(100%, 24rem);
+    }
+
+    [data-part='wanted-filters'] > [data-part='segmented-control'] {
+        max-inline-size: 100%;
+        overflow-x: auto;
+    }
+
+    [data-part='wanted-list'],
+    [data-part='wanted-matches'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* A wanted song: what the playlists know of it, who wants it, its action and the matches. */
+    [data-part='wanted-item'] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'info'
+            'wishes'
+            'actions'
+            'matches';
+        gap: var(--wmp-space-s) var(--wmp-space-m);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='wanted-item'][data-state~='busy'] {
+        opacity: 0.7;
+    }
+
+    [data-part='wanted-info'] {
+        display: grid;
+        grid-area: info;
+        gap: 0.125rem;
+        min-inline-size: 0;
+    }
+
+    [data-part='wanted-title'] {
+        font-weight: var(--wmp-font-weight-bold);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='wanted-item'][data-state~='declined'] [data-part='wanted-title'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='wanted-info'] > [data-field='context'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='wanted-wishes'] {
+        display: flex;
+        flex-wrap: wrap;
+        grid-area: wishes;
+        gap: var(--wmp-space-xs) var(--wmp-space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='wanted-wish'] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='wanted-wish'] > [data-field='profile'] {
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='wanted-wish'] > [data-field='playlists'] {
+        color: var(--wmp-color-text-muted);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='wanted-actions'] {
+        display: flex;
+        flex-wrap: wrap;
+        grid-area: actions;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='wanted-matches'] {
+        grid-area: matches;
+    }
+
+    /* The possible match: the wanted song and the song of the library side by side. */
+    [data-part='wanted-match'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface-raised);
+    }
+
+    [data-part='wanted-compare'] {
+        inline-size: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='wanted-compare-caption'] {
+        padding-block-end: var(--wmp-space-xs);
+        color: var(--wmp-color-warning);
+        font-weight: var(--wmp-font-weight-bold);
+        text-align: start;
+    }
+
+    [data-part='wanted-compare'] :is(th, td) {
+        padding: var(--wmp-space-xs) var(--wmp-space-s);
+        overflow-wrap: anywhere;
+        text-align: start;
+        vertical-align: top;
+    }
+
+    [data-part='wanted-compare'] thead th {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-xs);
+        font-weight: var(--wmp-font-weight-normal);
+    }
+
+    [data-part='wanted-compare'] [data-side='field'] {
+        inline-size: 28%;
+    }
+
+    [data-part='wanted-compare-row'] {
+        border-block-start: 1px solid var(--wmp-color-border);
+    }
+
+    [data-part='wanted-compare-row'] > th {
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='wanted-compare-row'] > th > [data-part='label'] {
+        display: block;
+    }
+
+    [data-part='wanted-compare-row'] > th > [data-field='comparison'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-xs);
+        font-weight: var(--wmp-font-weight-normal);
+    }
+
+    /* Where the two differ is what the admin has to judge. */
+    [data-part='wanted-compare-row'][data-state='different'] > td {
+        background: color-mix(in srgb, var(--wmp-color-warning), transparent 85%);
+    }
+
+    [data-part='wanted-compare-row'][data-state='different'] > th > [data-field='comparison'] {
+        color: var(--wmp-color-warning);
+    }
+
+    [data-part='wanted-compare-row'][data-state='same'] > th > [data-field='comparison'] {
+        color: var(--wmp-color-success);
+    }
+
+    [data-part='wanted-match-actions'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='wanted-match-actions'] > [data-part='link'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+    }
 }

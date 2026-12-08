@@ -5,6 +5,7 @@
 import {
     ArtistRoleObject,
     ListGroupKindObject,
+    type ImportedPlaylist,
     type LayoutTemplatePath,
     type LibraryIssue,
     type LibraryIssueSummary,
@@ -12,10 +13,12 @@ import {
     type OrganizeItem,
     type OrganizeOperation,
     type OwnAlbum,
+    type PreviewedPlaylist,
     type Track,
     type TrackFileSelection,
     type TrackFileSummary,
     type TrackReview,
+    type WantedTrack,
 } from '@/api/generated/models'
 import type { Tile } from '@/components/library/TileList.vue'
 import type { OverviewGroup } from '@/library/groupOverview'
@@ -836,6 +839,118 @@ export function sampleTemplatePaths(t: Translate): LayoutTemplatePath[] {
             baseName: `02 ${t('placeholders.track', { number: 2 })}`,
             extension: 'mp3',
             isTooLong: true,
+        },
+    ]
+}
+
+/** Wanted songs: one with a possible match and two wishes, one marked as "will not be added". */
+export function sampleWantedTracks(t: Translate): WantedTrack[] {
+    const artist = t('placeholders.artist', { number: 2 })
+    const album = t('placeholders.album', { number: 2 })
+    const since = new Date(Date.UTC(2026, 11, 1, 19, 0))
+    return [
+        {
+            id: 'sample-wanted-match',
+            title: t('placeholders.track', { number: 7 }),
+            artist,
+            album,
+            durationMilliseconds: 215_000,
+            createdAt: since,
+            declinedAt: null,
+            wishes: [
+                {
+                    userId: 'user-1',
+                    userName: t('dev.samples.profileName'),
+                    playlistId: 'playlist-1',
+                    playlistName: t('placeholders.playlist', { number: 1 }),
+                    addedAt: since,
+                },
+                {
+                    userId: 'user-2',
+                    userName: t('dev.samples.secondProfileName'),
+                    playlistId: 'playlist-2',
+                    playlistName: t('placeholders.playlist', { number: 2 }),
+                    addedAt: since,
+                },
+            ],
+            possibleMatches: [
+                {
+                    score: 82,
+                    foundAt: since,
+                    track: {
+                        id: 'sample-track-match',
+                        title: t('placeholders.track', { number: 9 }),
+                        artists: [artist],
+                        album: t('placeholders.album', { number: 3 }),
+                        durationMilliseconds: 216_000,
+                        hasAudio: true,
+                    },
+                },
+            ],
+        },
+        {
+            id: 'sample-wanted-declined',
+            title: t('placeholders.track', { number: 8 }),
+            artist: null,
+            album: null,
+            durationMilliseconds: null,
+            createdAt: since,
+            declinedAt: new Date(Date.UTC(2026, 11, 2, 8, 0)),
+            wishes: [
+                {
+                    userId: 'user-1',
+                    userName: t('dev.samples.profileName'),
+                    playlistId: 'playlist-1',
+                    playlistName: t('placeholders.playlist', { number: 1 }),
+                    addedAt: since,
+                },
+            ],
+            possibleMatches: [],
+        },
+    ]
+}
+
+/** A playlist of a file to import: one song of the library and two wanted songs. */
+export function sampleImportPlaylists(t: Translate): PreviewedPlaylist[] {
+    const artist = t('placeholders.artist', { number: 1 })
+    return [
+        {
+            name: t('placeholders.playlist', { number: 1 }),
+            songs: [
+                {
+                    title: t('placeholders.track', { number: 1 }),
+                    artists: [artist],
+                    durationMilliseconds: 181_000,
+                    status: 'InLibrary',
+                    trackId: 'sample-track-1',
+                    possibleMatchCount: 0,
+                },
+                {
+                    title: t('placeholders.track', { number: 7 }),
+                    artists: [t('placeholders.artist', { number: 2 })],
+                    durationMilliseconds: 215_000,
+                    status: 'Missing',
+                    possibleMatchCount: 1,
+                },
+                {
+                    title: t('placeholders.track', { number: 8 }),
+                    artists: [],
+                    status: 'Wanted',
+                    possibleMatchCount: 0,
+                },
+            ],
+        },
+        { name: t('placeholders.playlist', { number: 2 }), songs: [] },
+    ]
+}
+
+/** Playlists an import created. */
+export function sampleImportedPlaylists(t: Translate): ImportedPlaylist[] {
+    return [
+        {
+            playlist: { id: 'sample-imported-1', name: t('placeholders.playlist', { number: 1 }) },
+            inLibraryCount: 1,
+            wantedCount: 2,
         },
     ]
 }

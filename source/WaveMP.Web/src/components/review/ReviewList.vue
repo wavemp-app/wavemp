@@ -12,7 +12,8 @@ import { isReviewed } from '@/review/inbox'
  * Songs of the review inbox: a checkbox for the bulk action, the cover, the title (opens the song
  * in the editor of the inbox), artist and album, the folder and base name of the files, when the
  * song was added, which tags its file lacks and whether the analysis is unsure where the song lies
- * in its files (or its video does not match the audio file). Songs reviewed since the list was
+ * in its files (or its video does not match the audio file), and whether it may be a wanted song of
+ * a playlist under other tags (a link to the comparison). Songs reviewed since the list was
  * loaded stay in the list, marked as reviewed, so the list keeps its position.
  */
 const props = defineProps<{
@@ -51,6 +52,7 @@ function stateOf(item: TrackReview): string {
         ...(props.selected.has(idOf(item)) ? ['selected'] : []),
         ...((item.missingTags?.length ?? 0) > 0 ? ['missing-tags'] : []),
         ...(item.songSegmentNotice ? ['song-segment'] : []),
+        ...((item.possibleMatchCount ?? 0) > 0 ? ['possible-match'] : []),
     ].join(' ')
 }
 
@@ -123,6 +125,15 @@ function onChange(item: TrackReview, event: Event): void {
                         <BaseIcon name="song-segment-notice" />
                         <span data-part="label">{{ t(songSegmentLabelKey(item)) }}</span>
                     </span>
+                    <BaseLink
+                        v-if="(item.possibleMatchCount ?? 0) > 0"
+                        part="badge"
+                        data-state="possible-match"
+                        :to="{ name: 'admin-wanted', query: { trackId: idOf(item) } }"
+                    >
+                        <BaseIcon name="possible-match" />
+                        <span data-part="label">{{ t('reviewInbox.possibleMatch') }}</span>
+                    </BaseLink>
                 </span>
             </div>
         </li>

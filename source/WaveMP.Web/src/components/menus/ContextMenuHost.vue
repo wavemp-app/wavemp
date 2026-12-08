@@ -180,7 +180,12 @@ function toItem(entry: ResolvedMenuEntry, count: number): MenuItem {
     }
 }
 
-const songCount = computed(() => (target.value?.type === 'song' ? target.value.tracks.length : 1))
+// The entries of a playlist count also wanted songs without file, which have no track.
+const songCount = computed(() =>
+    target.value?.type === 'song'
+        ? (target.value.playlistEntry?.count ?? target.value.tracks.length)
+        : 1,
+)
 
 const items = computed<MenuItem[]>(() =>
     target.value

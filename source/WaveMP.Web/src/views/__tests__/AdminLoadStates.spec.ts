@@ -50,6 +50,7 @@ async function mountPage(component: Component) {
                 'admin-files',
                 'admin-organize',
                 'admin-review',
+                'admin-wanted',
                 'admin-checks',
                 'admin-cache',
                 'admin-transcoding',

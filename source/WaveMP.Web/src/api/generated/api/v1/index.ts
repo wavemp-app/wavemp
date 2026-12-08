@@ -72,6 +72,8 @@ import { TranscodingRequestBuilderNavigationMetadata, type TranscodingRequestBui
 // @ts-ignore
 import { type UsersRequestBuilder, UsersRequestBuilderNavigationMetadata, UsersRequestBuilderRequestsMetadata } from './users/index.js';
 // @ts-ignore
+import { type WantedTracksRequestBuilder, WantedTracksRequestBuilderNavigationMetadata, WantedTracksRequestBuilderRequestsMetadata } from './wantedTracks/index.js';
+// @ts-ignore
 import { type YearsRequestBuilder, YearsRequestBuilderRequestsMetadata } from './years/index.js';
 // @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata } from '@microsoft/kiota-abstractions';
@@ -221,6 +223,10 @@ export interface V1RequestBuilder extends BaseRequestBuilder<V1RequestBuilder> {
      */
     get users(): UsersRequestBuilder;
     /**
+     * The wantedTracks property
+     */
+    get wantedTracks(): WantedTracksRequestBuilder;
+    /**
      * The years property
      */
     get years(): YearsRequestBuilder;
@@ -355,6 +361,10 @@ export const V1RequestBuilderNavigationMetadata: Record<Exclude<keyof V1RequestB
     users: {
         requestsMetadata: UsersRequestBuilderRequestsMetadata,
         navigationMetadata: UsersRequestBuilderNavigationMetadata,
+    },
+    wantedTracks: {
+        requestsMetadata: WantedTracksRequestBuilderRequestsMetadata,
+        navigationMetadata: WantedTracksRequestBuilderNavigationMetadata,
     },
     years: {
         requestsMetadata: YearsRequestBuilderRequestsMetadata,

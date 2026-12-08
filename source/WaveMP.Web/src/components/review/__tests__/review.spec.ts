@@ -148,6 +148,22 @@ describe('ReviewList', () => {
         wrapper.unmount()
     })
 
+    it('links a song that may be a wanted song to its comparison', async () => {
+        const { wrapper } = await mountWithRouter(ReviewList, {
+            items: [{ ...items[1]!, possibleMatchCount: 2 }],
+            reviewed: new Set(),
+            selected: new Set(),
+            label: 'Songs',
+        })
+
+        const row = wrapper.get('[data-part="review-item"]')
+        expect(row.attributes('data-state')).toBe('unreviewed possible-match')
+        const link = row.get('a[data-part="badge"][data-state="possible-match"]')
+        expect(link.text()).toBe('Possible wanted song')
+        expect(link.attributes('href')).toBe('/admin/wanted?trackId=b')
+        wrapper.unmount()
+    })
+
     it('marks songs whose song analysis is unsure or whose video does not match', async () => {
         const { wrapper } = await mountWithRouter(ReviewList, {
             items: [

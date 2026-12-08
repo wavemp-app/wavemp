@@ -27,6 +27,8 @@ import type {
     TranscodeJob,
     TranscodingStatus,
     TrackReviewSort,
+    WantedTrackSort,
+    WantedTrackState,
 } from '@/api/generated/models'
 import {
     ArtistRoleObject,
@@ -158,6 +160,11 @@ import ReviewBulkBar from '@/components/review/ReviewBulkBar.vue'
 import ReviewFilters from '@/components/review/ReviewFilters.vue'
 import ReviewInboxButton from '@/components/review/ReviewInboxButton.vue'
 import ReviewList from '@/components/review/ReviewList.vue'
+import WantedTrackFilters from '@/components/wanted/WantedTrackFilters.vue'
+import WantedTrackList from '@/components/wanted/WantedTrackList.vue'
+import PlaylistImportPlaylists from '@/components/playlists/PlaylistImportPlaylists.vue'
+import PlaylistImportResults from '@/components/playlists/PlaylistImportResults.vue'
+import PlaylistImportSource from '@/components/playlists/PlaylistImportSource.vue'
 import ReviewNav from '@/components/review/ReviewNav.vue'
 import type { ProfileTileData } from '@/components/profiles/ProfileTile.vue'
 import AppBottomNav from '@/components/shell/AppBottomNav.vue'
@@ -216,8 +223,11 @@ import {
     sampleLetterGroups,
     sampleTileGroups,
     sampleTiles,
+    sampleImportedPlaylists,
+    sampleImportPlaylists,
     sampleTrackReviews,
     sampleTracks,
+    sampleWantedTracks,
 } from './samples'
 
 const i18n = useI18n({ useScope: 'global' })
@@ -368,9 +378,39 @@ const tileGroups = computed(() => sampleTileGroups(t))
 function loadNothing(): Promise<void> {
     return Promise.resolve()
 }
-const playlistRows = computed<PlaylistTrackRow[]>(() =>
-    sampleTracks(t).map((track, index) => ({ id: `sample-entry-${index}`, track })),
+// The list of a playlist also holds two wanted songs without file, one of them declined.
+const playlistRows = computed<PlaylistTrackRow[]>(() => [
+    ...sampleTracks(t).map((track, index) => ({ id: `sample-entry-${index}`, track })),
+    ...sampleWantedTracks(t).map((wanted) => ({
+        id: `sample-entry-${wanted.id ?? ''}`,
+        wanted: {
+            id: wanted.id,
+            title: wanted.title,
+            artist: wanted.artist,
+            album: wanted.album,
+            durationMilliseconds: wanted.durationMilliseconds,
+            declined: !!wanted.declinedAt,
+        },
+    })),
+])
+const importPlaylists = computed(() => sampleImportPlaylists(t))
+const importChoices = ref(
+    sampleImportPlaylists(t).map((playlist, index) => ({
+        include: index === 0,
+        name: playlist.name ?? '',
+    })),
 )
+/** A file with a single playlist lists its songs at once. */
+const singleImportPlaylists = computed(() => importPlaylists.value.slice(0, 1))
+const singleImportChoices = ref([
+    { include: true, name: t('placeholders.playlist', { number: 1 }) },
+])
+const importedPlaylists = computed(() => sampleImportedPlaylists(t))
+const wantedSamples = computed(() => sampleWantedTracks(t))
+const wantedState = ref<WantedTrackState>('Wanted')
+const wantedSort = ref<WantedTrackSort>('CreatedAt')
+const wantedSearch = ref('')
+const wantedPending = new Set(['sample-wanted-declined'])
 const smartRules = [
     { ...newRule(SmartPlaylistFieldObject.Genre), text: 'Rock' },
     {
@@ -2435,6 +2475,35 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         :tracks="pickerTracks"
                         :chosen-ids="[pickerTracks[0]?.id ?? '']"
                         :exclude-ids="[pickerTracks[1]?.id ?? '']"
+                    />
+                </section>
+            </div>
+            <div data-part="view" data-view="playlists">
+                <div data-part="playlist-import" data-state="preview">
+                    <PlaylistImportSource />
+                    <PlaylistImportPlaylists
+                        v-model:choices="importChoices"
+                        :playlists="importPlaylists"
+                    />
+                    <PlaylistImportPlaylists
+                        v-model:choices="singleImportChoices"
+                        :playlists="singleImportPlaylists"
+                    />
+                    <PlaylistImportResults :items="importedPlaylists" />
+                </div>
+            </div>
+            <div data-part="view" data-view="admin-wanted">
+                <section data-part="section" data-item="wanted">
+                    <h2 data-part="section-title">{{ t('wantedTracks.title') }}</h2>
+                    <WantedTrackFilters
+                        v-model:search="wantedSearch"
+                        v-model:state="wantedState"
+                        v-model:sort="wantedSort"
+                    />
+                    <WantedTrackList
+                        :items="wantedSamples"
+                        :label="t('wantedTracks.listLabel')"
+                        :pending="wantedPending"
                     />
                 </section>
             </div>

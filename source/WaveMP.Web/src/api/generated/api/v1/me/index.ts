@@ -24,6 +24,10 @@ import { PinRequestBuilderRequestsMetadata, type PinRequestBuilder } from './pin
 // @ts-ignore
 import { PlaybackStateRequestBuilderRequestsMetadata, type PlaybackStateRequestBuilder } from './playbackState/index.js';
 // @ts-ignore
+import { PlaylistImportPreviewsRequestBuilderRequestsMetadata, type PlaylistImportPreviewsRequestBuilder } from './playlistImportPreviews/index.js';
+// @ts-ignore
+import { PlaylistImportsRequestBuilderRequestsMetadata, type PlaylistImportsRequestBuilder } from './playlistImports/index.js';
+// @ts-ignore
 import { PlaylistsRequestBuilderNavigationMetadata, PlaylistsRequestBuilderRequestsMetadata, type PlaylistsRequestBuilder } from './playlists/index.js';
 // @ts-ignore
 import { RadioRequestBuilderNavigationMetadata, type RadioRequestBuilder } from './radio/index.js';
@@ -96,6 +100,14 @@ export interface MeRequestBuilder extends BaseRequestBuilder<MeRequestBuilder> {
      * The playbackState property
      */
     get playbackState(): PlaybackStateRequestBuilder;
+    /**
+     * The playlistImportPreviews property
+     */
+    get playlistImportPreviews(): PlaylistImportPreviewsRequestBuilder;
+    /**
+     * The playlistImports property
+     */
+    get playlistImports(): PlaylistImportsRequestBuilder;
     /**
      * The playlists property
      */
@@ -184,6 +196,12 @@ export const MeRequestBuilderNavigationMetadata: Record<Exclude<keyof MeRequestB
     },
     playbackState: {
         requestsMetadata: PlaybackStateRequestBuilderRequestsMetadata,
+    },
+    playlistImportPreviews: {
+        requestsMetadata: PlaylistImportPreviewsRequestBuilderRequestsMetadata,
+    },
+    playlistImports: {
+        requestsMetadata: PlaylistImportsRequestBuilderRequestsMetadata,
     },
     playlists: {
         requestsMetadata: PlaylistsRequestBuilderRequestsMetadata,

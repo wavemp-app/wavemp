@@ -235,6 +235,10 @@
         --_icon: var(--wmp-icon-admin-checks);
     }
 
+    [data-icon='admin-wanted'] {
+        --_icon: var(--wmp-icon-admin-wanted);
+    }
+
     [data-icon='admin-organize'] {
         --_icon: var(--wmp-icon-admin-organize);
     }
@@ -265,6 +269,18 @@
 
     [data-icon='rule-unlinked'] {
         --_icon: var(--wmp-icon-rule-unlinked);
+    }
+
+    [data-icon='wanted-song'] {
+        --_icon: var(--wmp-icon-wanted-song);
+    }
+
+    [data-icon='wanted-declined'] {
+        --_icon: var(--wmp-icon-wanted-declined);
+    }
+
+    [data-icon='possible-match'] {
+        --_icon: var(--wmp-icon-possible-match);
     }
 
     [data-icon='album'] {
@@ -565,6 +581,26 @@
 
     [data-icon='upload'] {
         --_icon: var(--wmp-icon-upload);
+    }
+
+    [data-icon='import-playlist'] {
+        --_icon: var(--wmp-icon-import-playlist);
+    }
+
+    [data-icon='confirm-match'] {
+        --_icon: var(--wmp-icon-confirm-match);
+    }
+
+    [data-icon='dismiss-match'] {
+        --_icon: var(--wmp-icon-dismiss-match);
+    }
+
+    [data-icon='decline-wanted'] {
+        --_icon: var(--wmp-icon-decline-wanted);
+    }
+
+    [data-icon='restore-wanted'] {
+        --_icon: var(--wmp-icon-restore-wanted);
     }
 
     [data-icon='copy'] {
