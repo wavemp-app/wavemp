@@ -2438,6 +2438,57 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("smart_playlists", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.StreamingConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("account_name");
+
+                    b.Property<DateTimeOffset>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("connected_at");
+
+                    b.Property<bool>("Premium")
+                        .HasColumnType("boolean")
+                        .HasColumnName("premium");
+
+                    b.Property<string>("ProtectedCredential")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("protected_credential");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("service");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_streaming_connections");
+
+                    b.HasIndex("UserId", "Service")
+                        .IsUnique()
+                        .HasDatabaseName("ix_streaming_connections_user_id_service");
+
+                    b.ToTable("streaming_connections", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.SubsonicAccount", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -3762,6 +3813,18 @@ namespace WaveMP.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_smart_playlists_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.StreamingConnection", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_streaming_connections_users_user_id");
 
                     b.Navigation("User");
                 });

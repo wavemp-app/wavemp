@@ -14,4 +14,17 @@ public enum ExternalService
     /// The personal API key of fanart.tv for the online lookup of artist pictures.
     /// </summary>
     FanartTv,
+
+    /// <summary>
+    /// The developer app of a profile at Spotify (client ID and client secret). Every profile creates its own app,
+    /// since an app in the development mode of Spotify only allows a few users; with it the profile connects its own
+    /// Spotify account and controls its playback from WaveMP.
+    /// </summary>
+    Spotify,
+
+    /// <summary>
+    /// The MusicKit key of the server at Apple (team ID, key ID and private key), which signs the developer tokens
+    /// that Apple Music on the web needs. Optional: the key belongs to a paid Apple developer account.
+    /// </summary>
+    AppleMusic,
 }

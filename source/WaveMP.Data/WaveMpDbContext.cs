@@ -112,6 +112,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<ServiceKey> ServiceKeys => Set<ServiceKey>();
 
+    public DbSet<StreamingConnection> StreamingConnections => Set<StreamingConnection>();
+
     public DbSet<WantedTrack> WantedTracks => Set<WantedTrack>();
 
     public DbSet<WantedTrackMatch> WantedTrackMatches => Set<WantedTrackMatch>();
@@ -178,6 +180,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new OrganizeFileMoveConfiguration());
         modelBuilder.ApplyConfiguration(new DataUpgradeConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceKeyConfiguration());
+        modelBuilder.ApplyConfiguration(new StreamingConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new ReplacedPictureConfiguration());
         modelBuilder.ApplyConfiguration(new ReplacedLyricsFileConfiguration());
         modelBuilder.ApplyConfiguration(new WantedTrackConfiguration());

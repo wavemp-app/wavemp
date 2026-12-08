@@ -77,6 +77,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IArtistAliasRepository, ArtistAliasRepository>();
         services.AddScoped<IServiceKeyRepository, ServiceKeyRepository>();
         services.AddScoped<IServiceKeyImportRepository, ServiceKeyImportRepository>();
+        services.AddScoped<IStreamingConnectionRepository, StreamingConnectionRepository>();
 
         return services;
     }
