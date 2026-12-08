@@ -14,6 +14,8 @@ import {
 import { usePlaylistsStore } from '@/stores/playlists'
 import { useSmartPlaylistsStore } from '@/stores/smartPlaylists'
 import { useSessionStore } from '@/stores/session'
+import { useStreamingStore } from '@/stores/streaming'
+import type { StreamingServiceId } from '@/streaming/presentation'
 
 const props = withDefaults(
     defineProps<{
@@ -38,6 +40,7 @@ const route = useRoute()
 const playlists = usePlaylistsStore()
 const smartPlaylists = useSmartPlaylistsStore()
 const session = useSessionStore()
+const streaming = useStreamingStore()
 
 const expanded = ref<string[]>([...initiallyExpanded])
 
@@ -52,22 +55,33 @@ function toTreeNode(node: NavigationTreeNode): TreeNode {
     }
 }
 
+/** The streaming services the profile set up, below the own music. */
+const streamingEntries = computed<StreamingServiceId[]>(() => [
+    ...(streaming.spotifyState === 'not-configured' ? [] : (['spotify'] as const)),
+    ...(streaming.appleMusicAvailable ? (['apple-music'] as const) : []),
+])
+
 const nodes = computed(() =>
-    buildLibraryTree(playlists.playlists, smartPlaylists.smartPlaylists).map(toTreeNode),
+    buildLibraryTree(
+        playlists.playlists,
+        smartPlaylists.smartPlaylists,
+        streamingEntries.value,
+    ).map(toTreeNode),
 )
 const active = computed(() => activeTreeId(props.location ?? route))
 const state = computed(() =>
     [props.open ? 'open' : 'closed', props.collapsed ? 'collapsed' : 'expanded'].join(' '),
 )
 
-// The playlists and smart playlists of the profile below "Playlists", loaded again for every
-// session.
+// The playlists and smart playlists of the profile below "Playlists" and its streaming services,
+// loaded again for every session.
 watch(
     () => session.token,
     (token) => {
         if (token) {
             void playlists.ensureLoaded()
             void smartPlaylists.ensureLoaded()
+            void streaming.load()
         }
     },
     // After the store forgot the playlists of the previous session.

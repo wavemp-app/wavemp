@@ -58,6 +58,8 @@ export const iconSlots = {
     'tree-recap': { file: duotone('sparkle'), area: 'sidebar' },
     'tree-statistics': { file: duotone('chart-bar'), area: 'sidebar' },
     'tree-shared-recaps': { file: duotone('users-three'), area: 'sidebar' },
+    'tree-streaming': { file: duotone('broadcast'), area: 'sidebar' },
+    'tree-streaming-service': { file: duotone('waveform'), area: 'sidebar' },
     'tree-expand': { file: regular('plus-square'), area: 'sidebar' },
     'tree-collapse': { file: regular('minus-square'), area: 'sidebar' },
     'sidebar-collapse': { file: duotone('caret-double-left'), area: 'sidebar' },
@@ -232,6 +234,12 @@ export const iconSlots = {
     'device-watch': { file: regular('watch'), area: 'general' },
     'device-other': { file: regular('speaker-hifi'), area: 'general' },
     'remote-control': { file: regular('broadcast'), area: 'general' },
+
+    // Streaming services (WaveMP as the remote control of Spotify and Apple Music)
+    'own-music': { file: fill('music-notes'), area: 'transport' },
+    'open-external': { file: regular('arrow-square-out'), area: 'content' },
+    'sign-in': { file: regular('sign-in'), area: 'general' },
+    'sign-out': { file: regular('sign-out'), area: 'general' },
 
     // Profile selection and digit pad of the PIN
     'profile-lock': { file: fill('lock'), area: 'content' },

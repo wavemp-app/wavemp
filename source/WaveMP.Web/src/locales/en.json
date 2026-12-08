@@ -36,7 +36,8 @@
     "library": "Library",
     "playlist": "Playlist",
     "smartPlaylist": "Smart playlist",
-    "recap": "Recap"
+    "recap": "Recap",
+    "streaming": "Streaming services"
   },
   "library": {
     "back": "Back",
@@ -1165,7 +1166,12 @@
       "apiKey": "API key",
       "sharedSecret": "Shared secret",
       "saved": "Saved",
-      "keepHint": "Leave empty to keep the saved value."
+      "keepHint": "Leave empty to keep the saved value.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "teamId": "Team ID",
+      "keyId": "Key ID",
+      "privateKey": "Private key (.p8 file)"
     },
     "guide": {
       "title": "How to get the key",
@@ -1194,7 +1200,8 @@
       "notSet": "No key is saved.",
       "saveFailed": "The key could not be saved.",
       "removeFailed": "The key could not be removed.",
-      "testFailed": "The key could not be tested."
+      "testFailed": "The key could not be tested.",
+      "privateKeyFormat": "Paste the whole content of the .p8 file, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----."
     },
     "fanartTv": {
       "name": "fanart.tv",
@@ -1224,6 +1231,49 @@
       "links": {
         "create": "Create an API account at Last.fm",
         "accounts": "Your API accounts at Last.fm"
+      }
+    },
+    "appleMusic": {
+      "name": "Apple Music",
+      "enables": "Lets every profile with an Apple Music subscription sign in on the Apple Music page and play the playlists of its library in the browser.",
+      "without": "Without a MusicKit key, Apple Music is not offered. Your own music and Spotify work without it.",
+      "limits": {
+        "account": "A MusicKit key needs a paid membership in the Apple Developer Program. WaveMP does not ship a key of its own, so each server uses the key of its admin.",
+        "apps": "The key is used for the web app only. The native apps of WaveMP will use Apple Music on their own later."
+      },
+      "steps": {
+        "program": "Join the Apple Developer Program with your Apple ID, or sign in if you are a member already.",
+        "key": "Open Certificates, Identifiers & Profiles, select Keys and create a new key with the service Media Services (MusicKit).",
+        "download": "Download the key. Apple offers the .p8 file only once; keep it safe.",
+        "enter": "Enter your Team ID (shown in the membership details), the Key ID and the whole content of the .p8 file below and select Save.",
+        "test": "Select Test. WaveMP signs a token with the key and checks it with Apple Music."
+      },
+      "links": {
+        "program": "The Apple Developer Program",
+        "keys": "Your keys at Apple"
+      }
+    },
+    "spotify": {
+      "name": "Spotify",
+      "enables": "Lets you remote-control your Spotify account from WaveMP: browse your playlists, liked songs and albums, play them, choose the device and see what plays.",
+      "without": "Without your own Spotify app, Spotify is not offered for this profile.",
+      "redirect": "Redirect URI",
+      "limits": {
+        "premium": "Spotify allows the remote control of the playback only with Spotify Premium.",
+        "users": "A new Spotify app is in development mode: at most 5 Spotify accounts can use it, each added by name in the app. Spotify gives more only to registered businesses, so every profile creates its own app."
+      },
+      "steps": {
+        "create": "Sign in to the Spotify developer dashboard with your Spotify account and create an app. Name and description are up to you.",
+        "api": "Under \"Which API/SDKs are you planning to use?\" select Web API.",
+        "redirect": "Add this address as Redirect URI and save the app. Spotify sends you back to it after you allowed WaveMP.",
+        "address": "Spotify accepts HTTPS addresses, and HTTP only on 127.0.0.1. Open WaveMP at such an address before you connect.",
+        "users": "If another Spotify account than the owner of the app should use it, add that account under User Management of the app.",
+        "copy": "Open the settings of the app, copy the Client ID and the Client secret into the fields below and select Save.",
+        "connect": "Select Connect Spotify below and allow WaveMP at Spotify."
+      },
+      "links": {
+        "dashboard": "Spotify developer dashboard",
+        "quota": "About the limits of Spotify apps"
       }
     }
   },
@@ -3320,5 +3370,106 @@
     "copy": "Copy log",
     "copied": "Log copied",
     "copyFailed": "Could not copy the log"
+  },
+  "streaming": {
+    "title": "Streaming services",
+    "settingsTitle": "Streaming services",
+    "settingsHint": "Connect your own accounts at Spotify and Apple Music and remote-control them from WaveMP. They stay apart from your own music: nothing is added to your library, downloaded or kept by WaveMP.",
+    "settingsList": "Streaming services of this profile",
+    "notice": "This page remote-controls your {service} account. The music plays at {service} and is not part of your library.",
+    "terms": "The terms of the services apply: WaveMP only remote-controls your accounts. It does not download or keep their music, and it never mixes it with your own music. Starting one of them pauses the other player.",
+    "loadError": "The streaming services could not be loaded.",
+    "openSettings": "Open the streaming services in the settings",
+    "backToSettings": "Back to the settings",
+    "notSetUpTitle": "{service} is not set up",
+    "spotifyCallbackTitle": "Connect Spotify",
+    "services": {
+      "spotify": "Spotify",
+      "appleMusic": "Apple Music"
+    },
+    "states": {
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "authorizationFailed": "Connection lost",
+      "notConfigured": "No app set up"
+    },
+    "errors": {
+      "notConfigured": "Set up your Spotify app in the settings first.",
+      "notConnected": "Connect your Spotify account in the settings first.",
+      "authorizationFailed": "Spotify no longer accepts the connection. Connect your account again in the settings.",
+      "authorizationInvalid": "The answer of Spotify does not belong to this profile or is too old. Select Connect Spotify again.",
+      "authorizationRejected": "Spotify did not accept the app or the connection. Check the Client ID, the Client secret and the Redirect URI of your app.",
+      "premiumRequired": "Spotify allows the remote control only with Spotify Premium.",
+      "noActiveDevice": "No device is ready. Open Spotify on a phone, computer or speaker, then try again.",
+      "notFound": "Spotify no longer has this item.",
+      "restricted": "This device does not take commands from other apps.",
+      "rateLimited": "Spotify asked for a short break. WaveMP tries again in a moment.",
+      "unavailable": "The streaming service cannot be reached right now. Try again later.",
+      "musicKitUnavailable": "Apple Music could not be loaded. Check the connection or try again later.",
+      "appleMusicSignIn": "The sign-in to Apple Music did not finish.",
+      "spotifyCanceled": "Spotify did not connect: the access was refused or canceled."
+    },
+    "transport": {
+      "label": "Player of {service}",
+      "source": "Plays at {service}",
+      "sourceOnDevice": "Plays at {service} on {device}",
+      "nothingPlaying": "Nothing plays at {service}",
+      "open": "Open {service}",
+      "ownMusic": "Back to my music"
+    },
+    "remote": {
+      "nothingPlaying": "Nothing plays at {service} right now",
+      "openAt": "Open in {service}"
+    },
+    "list": {
+      "play": "Play {title}",
+      "empty": "Nothing here yet.",
+      "songsOne": "{count} song",
+      "songsOther": "{count} songs",
+      "owner": "by {name}",
+      "back": "Back to the list",
+      "playAll": "Play all"
+    },
+    "collections": {
+      "label": "Collection",
+      "playlists": "Playlists",
+      "tracks": "Liked songs",
+      "albums": "Albums"
+    },
+    "spotify": {
+      "connectTitle": "Connect your Spotify account",
+      "reconnectTitle": "Connect Spotify again",
+      "connectText": "WaveMP remote-controls your Spotify account once it is connected in the settings.",
+      "setUpText": "Each profile uses its own Spotify app. The settings show how to create one in a few minutes.",
+      "device": "Device",
+      "noDevice": "No device is ready. Open Spotify on a phone, computer or speaker to play there.",
+      "connecting": "Connecting Spotify…",
+      "account": "Account: {name}",
+      "connectedAt": "Connected {time}",
+      "premiumHint": "This account has no Spotify Premium. WaveMP can show your lists, but Spotify allows the remote control only with Premium.",
+      "authorizationFailedHint": "Spotify no longer accepts the connection, for example after the app or its secret changed. Connect again.",
+      "connect": "Connect Spotify",
+      "reconnect": "Connect Spotify again",
+      "test": "Test connection",
+      "testWorking": "Spotify accepted the connection.",
+      "disconnect": "Disconnect",
+      "disconnected": "Spotify was disconnected.",
+      "revokeHint": "Disconnecting removes the connection from WaveMP. Spotify lists the access of apps on the page of your account:",
+      "revokeLink": "Apps of your Spotify account",
+      "redirectWarning": "Spotify accepts this address only with HTTPS or on 127.0.0.1. Open WaveMP at such an address to connect Spotify."
+    },
+    "appleMusic": {
+      "setUpText": "The admin of this server sets up Apple Music with a MusicKit key in the services and keys of the administration.",
+      "signInTitle": "Sign in to Apple Music",
+      "signInText": "Sign in with the Apple ID of your Apple Music subscription. The music plays in this browser.",
+      "signIn": "Sign in to Apple Music",
+      "signOut": "Sign out of Apple Music",
+      "thisBrowser": "Apple Music plays in this browser.",
+      "available": "Offered",
+      "unavailable": "Not offered",
+      "availableHint": "Sign in with your Apple Music subscription on the Apple Music page. The sign-in stays in this browser.",
+      "unavailableHint": "The admin of this server has not set up a MusicKit key.",
+      "open": "Open Apple Music"
+    }
   }
 }

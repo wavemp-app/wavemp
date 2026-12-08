@@ -5,8 +5,10 @@ import {
     findLibrarySection,
     playlistNodeId,
     smartPlaylistNodeId,
+    streamingNodeId,
     type LibrarySection,
 } from './libraryTree'
+import { streamingServices } from '@/streaming/presentation'
 
 export interface Crumb {
     readonly id: string
@@ -156,6 +158,21 @@ export function buildBreadcrumb(route: RouteInfo, detailTitle?: string | null): 
             crumbs.push({ id: 'settings', labelKey: 'settings.title', to: { name: 'settings' } })
             crumbs.push({ id: 'settings-scrobbling-lastfm', labelKey: 'scrobbling.lastFmTitle' })
             break
+        case 'settings-streaming-spotify':
+            crumbs.push({ id: 'settings', labelKey: 'settings.title', to: { name: 'settings' } })
+            crumbs.push({
+                id: 'settings-streaming-spotify',
+                labelKey: 'streaming.spotifyCallbackTitle',
+            })
+            break
+        case 'streaming': {
+            crumbs.push({ id: 'streaming', labelKey: 'streaming.title' })
+            const service = streamingServices.find((entry) => entry.id === route.params.service)
+            if (service) {
+                crumbs.push({ id: streamingNodeId(service.id), labelKey: service.nameKey })
+            }
+            break
+        }
         case 'admin-track-files':
             crumbs.push({ id: 'admin', labelKey: 'admin.title', to: { name: 'admin' } })
             crumbs.push({
@@ -270,6 +287,10 @@ export function activeTreeId(route: RouteInfo): string | undefined {
     }
 
     switch (route.name) {
+        case 'streaming':
+            return typeof route.params.service === 'string'
+                ? streamingNodeId(route.params.service)
+                : undefined
         case 'playlists':
             return 'playlists'
         case 'playlists-new':

@@ -921,5 +921,24 @@
             clip-path: inset(50%);
             white-space: nowrap;
         }
+
+        /* The remote control of a streaming service: artwork above what plays and the controls. */
+        [data-part='streaming-remote'] {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        [data-part='streaming-remote'] > [data-part='cover'] {
+            grid-row: auto;
+            justify-self: center;
+            inline-size: min(var(--wmp-cover-size-l), 100%);
+        }
+
+        [data-part='streaming-remote'] > :not([data-part='cover']) {
+            grid-column: 1;
+        }
+
+        [data-part='streaming-controls'] {
+            justify-content: center;
+        }
     }
 }

@@ -16,7 +16,7 @@ import {
 import { problemCodeOf } from '@/api/problems'
 
 /** A value of this server that a guide asks to enter at a service, e.g. a callback address. */
-export type GuideValueName = 'last-fm-callback'
+export type GuideValueName = 'last-fm-callback' | 'spotify-redirect'
 
 /** A link of a guide to the official page of a service. */
 export interface GuideLink {
@@ -36,13 +36,37 @@ export interface GuideStep {
     readonly value?: { readonly name: GuideValueName; readonly labelKey: string }
 }
 
+/** A member of SaveServiceKey. */
+export type ServiceKeyMember =
+    'apiKey' | 'sharedSecret' | 'clientId' | 'clientSecret' | 'teamId' | 'keyId' | 'privateKey'
+
+/** Letters and digits, the format of the API keys, IDs and secrets of the services. */
+export const keyPattern = /^[A-Za-z0-9]+$/
+
+/** A private key in PEM format (PKCS #8), as Apple delivers it in the .p8 file. */
+export const privateKeyPattern =
+    /^-----BEGIN PRIVATE KEY-----\s+[A-Za-z0-9+/=\s]+-----END PRIVATE KEY-----$/
+
 export interface ServiceFieldPresentation {
     readonly field: ServiceKeyField
     /** data-field of the input, also the member of SaveServiceKey. */
-    readonly token: 'api-key' | 'shared-secret'
-    readonly member: 'apiKey' | 'sharedSecret'
+    readonly token:
+        | 'api-key'
+        | 'shared-secret'
+        | 'client-id'
+        | 'client-secret'
+        | 'team-id'
+        | 'key-id'
+        | 'private-key'
+    readonly member: ServiceKeyMember
     /** Key of the label of the input. */
     readonly labelKey: string
+    /** The format the API accepts (SaveServiceKey). */
+    readonly pattern: RegExp
+    /** A value over several lines (the private key of Apple), entered in a text area. */
+    readonly multiline?: boolean
+    /** Key of the message for a value in the wrong format; services.errors.format by default. */
+    readonly formatKey?: string
 }
 
 export interface ServiceKeyPresentation {
@@ -54,6 +78,8 @@ export interface ServiceKeyPresentation {
     readonly enablesKey: string
     /** Key of what happens without the keys. */
     readonly withoutKey: string
+    /** Keys of the limits of the service the guide names, e.g. the accounts it needs. */
+    readonly limitKeys?: readonly string[]
     readonly steps: readonly GuideStep[]
     readonly fields: readonly ServiceFieldPresentation[]
 }
@@ -72,6 +98,7 @@ const apiKeyField: ServiceFieldPresentation = {
     token: 'api-key',
     member: 'apiKey',
     labelKey: 'services.fields.apiKey',
+    pattern: keyPattern,
 }
 
 const sharedSecretField: ServiceFieldPresentation = {
@@ -79,7 +106,63 @@ const sharedSecretField: ServiceFieldPresentation = {
     token: 'shared-secret',
     member: 'sharedSecret',
     labelKey: 'services.fields.sharedSecret',
+    pattern: keyPattern,
 }
+
+const clientIdField: ServiceFieldPresentation = {
+    field: ServiceKeyFieldObject.ClientId,
+    token: 'client-id',
+    member: 'clientId',
+    labelKey: 'services.fields.clientId',
+    pattern: keyPattern,
+}
+
+const clientSecretField: ServiceFieldPresentation = {
+    field: ServiceKeyFieldObject.ClientSecret,
+    token: 'client-secret',
+    member: 'clientSecret',
+    labelKey: 'services.fields.clientSecret',
+    pattern: keyPattern,
+}
+
+const teamIdField: ServiceFieldPresentation = {
+    field: ServiceKeyFieldObject.TeamId,
+    token: 'team-id',
+    member: 'teamId',
+    labelKey: 'services.fields.teamId',
+    pattern: keyPattern,
+}
+
+const keyIdField: ServiceFieldPresentation = {
+    field: ServiceKeyFieldObject.KeyId,
+    token: 'key-id',
+    member: 'keyId',
+    labelKey: 'services.fields.keyId',
+    pattern: keyPattern,
+}
+
+const privateKeyField: ServiceFieldPresentation = {
+    field: ServiceKeyFieldObject.PrivateKey,
+    token: 'private-key',
+    member: 'privateKey',
+    labelKey: 'services.fields.privateKey',
+    pattern: privateKeyPattern,
+    multiline: true,
+    formatKey: 'services.errors.privateKeyFormat',
+}
+
+/** Page of Spotify where developers create apps. */
+export const spotifyDashboardUrl = 'https://developer.spotify.com/dashboard'
+
+/** Page of Spotify that describes the limits of apps in development mode. */
+export const spotifyQuotaUrl =
+    'https://developer.spotify.com/documentation/web-api/concepts/quota-modes'
+
+/** Page of Apple where members of the developer program create keys, e.g. for MusicKit. */
+export const appleKeysUrl = 'https://developer.apple.com/account/resources/authkeys/list'
+
+/** Page of Apple about the membership of the developer program. */
+export const appleDeveloperProgramUrl = 'https://developer.apple.com/programs/'
 
 const presentations: Record<ExternalService, ServiceKeyPresentation> = {
     LastFm: {
@@ -132,13 +215,80 @@ const presentations: Record<ExternalService, ServiceKeyPresentation> = {
         ],
         fields: [apiKeyField],
     },
+    AppleMusic: {
+        token: 'apple-music',
+        nameKey: 'services.appleMusic.name',
+        enablesKey: 'services.appleMusic.enables',
+        withoutKey: 'services.appleMusic.without',
+        limitKeys: ['services.appleMusic.limits.account', 'services.appleMusic.limits.apps'],
+        steps: [
+            {
+                textKey: 'services.appleMusic.steps.program',
+                link: {
+                    item: 'apple-developer-program',
+                    url: appleDeveloperProgramUrl,
+                    labelKey: 'services.appleMusic.links.program',
+                },
+            },
+            {
+                textKey: 'services.appleMusic.steps.key',
+                link: {
+                    item: 'apple-keys',
+                    url: appleKeysUrl,
+                    labelKey: 'services.appleMusic.links.keys',
+                },
+            },
+            { textKey: 'services.appleMusic.steps.download' },
+            { textKey: 'services.appleMusic.steps.enter' },
+            { textKey: 'services.appleMusic.steps.test' },
+        ],
+        fields: [teamIdField, keyIdField, privateKeyField],
+    },
+    Spotify: {
+        token: 'spotify',
+        nameKey: 'services.spotify.name',
+        enablesKey: 'services.spotify.enables',
+        withoutKey: 'services.spotify.without',
+        limitKeys: ['services.spotify.limits.premium', 'services.spotify.limits.users'],
+        steps: [
+            {
+                textKey: 'services.spotify.steps.create',
+                link: {
+                    item: 'spotify-dashboard',
+                    url: spotifyDashboardUrl,
+                    labelKey: 'services.spotify.links.dashboard',
+                },
+            },
+            { textKey: 'services.spotify.steps.api' },
+            {
+                textKey: 'services.spotify.steps.redirect',
+                value: { name: 'spotify-redirect', labelKey: 'services.spotify.redirect' },
+            },
+            { textKey: 'services.spotify.steps.address' },
+            {
+                textKey: 'services.spotify.steps.users',
+                link: {
+                    item: 'spotify-quota',
+                    url: spotifyQuotaUrl,
+                    labelKey: 'services.spotify.links.quota',
+                },
+            },
+            { textKey: 'services.spotify.steps.copy' },
+            { textKey: 'services.spotify.steps.connect' },
+        ],
+        fields: [clientIdField, clientSecretField],
+    },
 }
 
-/** The services in the order of the page, also those the server did not list. */
+/** The services of the server in the order of the page, also those the server did not list. */
 export const externalServices: readonly ExternalService[] = [
     ExternalServiceObject.FanartTv,
     ExternalServiceObject.LastFm,
+    ExternalServiceObject.AppleMusic,
 ]
+
+/** The services whose keys every profile enters for itself, in the order of the settings. */
+export const profileServices: readonly ExternalService[] = [ExternalServiceObject.Spotify]
 
 export function serviceKeyPresentation(service: ExternalService): ServiceKeyPresentation {
     return presentations[service]

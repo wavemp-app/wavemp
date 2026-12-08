@@ -2,6 +2,7 @@
 
 import type { RouteLocationRaw } from 'vue-router'
 import type { IconSlotName } from '@/themes/iconSlots'
+import { streamingServicePresentation, type StreamingServiceId } from '@/streaming/presentation'
 
 export type MainTab = 'home' | 'now-playing' | 'library' | 'playlists'
 
@@ -119,11 +120,16 @@ export const libraryTree: readonly NavigationTreeNode[] = [
 ]
 
 /** Nodes that are expanded when the app starts; the recap starts collapsed. */
-export const initiallyExpanded: readonly string[] = ['playlists', 'library']
+export const initiallyExpanded: readonly string[] = ['playlists', 'library', 'streaming']
 
 /** Id of the tree node of a playlist. */
 export function playlistNodeId(id: string): string {
     return `playlist:${id}`
+}
+
+/** Id of the tree node of a streaming service. */
+export function streamingNodeId(service: string): string {
+    return `streaming:${service}`
 }
 
 /** Id of the tree node of a smart playlist. */
@@ -165,11 +171,13 @@ function mergeByLabel(
 
 /**
  * The tree of the sidebar with the playlists and smart playlists of the profile below
- * "Playlists". Both come sorted by name; they are merged, so each keeps its own order.
+ * "Playlists". Both come sorted by name; they are merged, so each keeps its own order. The
+ * streaming services the profile set up follow at the end, apart from the own music.
  */
 export function buildLibraryTree(
     playlists: readonly NamedItem[],
     smartPlaylists: readonly NamedItem[] = [],
+    streaming: readonly StreamingServiceId[] = [],
 ): NavigationTreeNode[] {
     const named = (item: NamedItem): item is { id: string; name?: string | null } => !!item.id
     const playlistNodes = mergeByLabel(
@@ -189,9 +197,26 @@ export function buildLibraryTree(
         })),
     )
 
-    return libraryTree.map((node) =>
+    const tree = libraryTree.map((node) =>
         node.id === 'playlists'
             ? { ...node, children: [...(node.children ?? []), ...playlistNodes] }
             : node,
     )
+    return streaming.length === 0 ? tree : [...tree, streamingTree(streaming)]
+}
+
+/** The node of the streaming services with one entry per service. */
+function streamingTree(services: readonly StreamingServiceId[]): NavigationTreeNode {
+    return {
+        id: 'streaming',
+        labelKey: 'sidebar.streaming',
+        icon: 'tree-streaming',
+        to: { name: 'streaming', params: { service: services[0] } },
+        children: services.map((service) => ({
+            id: streamingNodeId(service),
+            labelKey: streamingServicePresentation(service).nameKey,
+            icon: streamingServicePresentation(service).icon,
+            to: { name: 'streaming', params: { service } },
+        })),
+    }
 }

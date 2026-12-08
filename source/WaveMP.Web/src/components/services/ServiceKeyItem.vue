@@ -10,6 +10,7 @@ import {
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert, { type AlertTone } from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseTextArea from '@/components/base/BaseTextArea.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import ServiceGuide from '@/components/services/ServiceGuide.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -25,17 +26,22 @@ import {
     serviceKeyStateKey,
     serviceKeyTestResultKey,
     type GuideValueName,
-    type ServiceFieldPresentation,
+    type ServiceKeyMember,
 } from '@/serviceKeys/presentation'
-import { deleteServiceKey, saveServiceKey, testServiceKey } from '@/serviceKeys/serviceKeyApi'
+import {
+    deleteServiceKey,
+    saveServiceKey,
+    testServiceKey,
+    type ServiceKeyScope,
+} from '@/serviceKeys/serviceKeyApi'
 
 /**
- * The keys of one external service of the server: what they enable and what happens without them,
+ * The keys of one external service of the server or of the profile: what they enable and what happens without them,
  * their state, a step-by-step guide, the fields to enter them and the buttons to save, test and
  * remove them. The fields never show a stored value: they only say that one is saved, and a field
  * left empty keeps it. Keys set by environment variables can be tested but not changed.
  */
-type Member = ServiceFieldPresentation['member']
+type Member = ServiceKeyMember
 
 const props = withDefaults(
     defineProps<{
@@ -46,8 +52,10 @@ const props = withDefaults(
         values?: Readonly<Partial<Record<GuideValueName, string>>>
         /** Locks the item, e.g. while the page loads. */
         disabled?: boolean
+        /** Whose keys: the server's (admin page) or those of the profile (settings). */
+        scope?: ServiceKeyScope
     }>(),
-    { serviceKey: undefined, values: () => ({}), disabled: false },
+    { serviceKey: undefined, values: () => ({}), disabled: false, scope: 'server' },
 )
 
 const emit = defineEmits<{
@@ -55,9 +63,6 @@ const emit = defineEmits<{
     /** The keys were removed; the page loads their new state. */
     removed: []
 }>()
-
-/** The format of a value the API accepts (SaveServiceKey). */
-const valueFormat = /^[A-Za-z0-9]+$/
 
 const { t } = useI18n()
 const format = useFormat()
@@ -68,7 +73,7 @@ const state = computed(() => serviceKeyState(props.serviceKey))
 const failure = computed(() => serviceKeyFailure(props.serviceKey))
 const environment = computed(() => isSetByEnvironment(props.serviceKey))
 
-const typed = ref<Record<Member, string>>({ apiKey: '', sharedSecret: '' })
+const typed = ref<Partial<Record<Member, string>>>({})
 const errors = ref<Partial<Record<Member, string>>>({})
 const busy = ref<'save' | 'test' | 'remove' | null>(null)
 const message = ref<{ tone: AlertTone; text: string } | null>(null)
@@ -77,7 +82,11 @@ const locked = computed(() => props.disabled || busy.value !== null)
 const fields = computed(() =>
     presentation.value.fields.map((field) => {
         const stored = props.serviceKey?.fields?.find((entry) => entry.field === field.field)
-        return { ...field, isSet: stored?.isSet === true, maxLength: stored?.maxLength ?? 64 }
+        return {
+            ...field,
+            isSet: stored?.isSet === true,
+            maxLength: stored?.maxLength ?? (field.multiline ? 4096 : 64),
+        }
     }),
 )
 
@@ -100,7 +109,7 @@ function valuesToSave(): SaveServiceKey | undefined {
     const values: SaveServiceKey = {}
     const found: Partial<Record<Member, string>> = {}
     for (const field of fields.value) {
-        const value = typed.value[field.member].trim()
+        const value = (typed.value[field.member] ?? '').trim()
         if (value === '') {
             if (!field.isSet) {
                 found[field.member] = t('services.errors.required')
@@ -108,8 +117,10 @@ function valuesToSave(): SaveServiceKey | undefined {
             continue
         }
 
-        if (!valueFormat.test(value) || value.length > field.maxLength) {
-            found[field.member] = t('services.errors.format', { max: field.maxLength })
+        if (!field.pattern.test(value) || value.length > field.maxLength) {
+            found[field.member] = t(field.formatKey ?? 'services.errors.format', {
+                max: field.maxLength,
+            })
             continue
         }
 
@@ -137,8 +148,8 @@ async function save(): Promise<void> {
 
     busy.value = 'save'
     try {
-        const saved = await saveServiceKey(props.service, values)
-        typed.value = { apiKey: '', sharedSecret: '' }
+        const saved = await saveServiceKey(props.service, values, props.scope)
+        typed.value = {}
         if (saved) {
             emit('changed', saved)
         }
@@ -180,7 +191,7 @@ async function test(): Promise<void> {
     clearMessages()
     busy.value = 'test'
     try {
-        const tested = await testServiceKey(props.service)
+        const tested = await testServiceKey(props.service, props.scope)
         if (tested) {
             emit('changed', tested)
         }
@@ -203,8 +214,8 @@ async function remove(): Promise<void> {
     clearMessages()
     busy.value = 'remove'
     try {
-        await deleteServiceKey(props.service)
-        typed.value = { apiKey: '', sharedSecret: '' }
+        await deleteServiceKey(props.service, props.scope)
+        typed.value = {}
         emit('removed')
         message.value = {
             tone: 'success',
@@ -245,6 +256,11 @@ async function remove(): Promise<void> {
             <p data-part="form-note" data-field="enables">{{ t(presentation.enablesKey) }}</p>
             <p data-part="form-note" data-field="without">{{ t(presentation.withoutKey) }}</p>
         </div>
+        <ul v-if="presentation.limitKeys" data-part="service-limits">
+            <li v-for="limit in presentation.limitKeys" :key="limit" data-part="service-limit">
+                {{ t(limit) }}
+            </li>
+        </ul>
         <p data-part="form-note" data-field="state-hint" :data-state="badgeState()">
             {{ t(serviceKeyStateHintKey(serviceKey)) }}
         </p>
@@ -256,20 +272,33 @@ async function remove(): Promise<void> {
             :aria-label="t('services.formLabel', { service: name })"
             @submit.prevent="save"
         >
-            <BaseTextField
-                v-for="field in fields"
-                :key="field.field"
-                v-model="typed[field.member]"
-                :data-field="field.token"
-                type="password"
-                :label="t(field.labelKey)"
-                :placeholder="field.isSet ? t('services.fields.saved') : undefined"
-                :hint="field.isSet && !environment ? t('services.fields.keepHint') : undefined"
-                :error="errors[field.member]"
-                :maxlength="field.maxLength"
-                :disabled="locked || environment"
-                autocomplete="new-password"
-            />
+            <template v-for="field in fields" :key="field.field">
+                <BaseTextArea
+                    v-if="field.multiline"
+                    v-model="typed[field.member]"
+                    :data-field="field.token"
+                    :rows="5"
+                    :label="t(field.labelKey)"
+                    :placeholder="field.isSet ? t('services.fields.saved') : undefined"
+                    :hint="field.isSet && !environment ? t('services.fields.keepHint') : undefined"
+                    :error="errors[field.member]"
+                    :maxlength="field.maxLength"
+                    :disabled="locked || environment"
+                />
+                <BaseTextField
+                    v-else
+                    v-model="typed[field.member]"
+                    :data-field="field.token"
+                    type="password"
+                    :label="t(field.labelKey)"
+                    :placeholder="field.isSet ? t('services.fields.saved') : undefined"
+                    :hint="field.isSet && !environment ? t('services.fields.keepHint') : undefined"
+                    :error="errors[field.member]"
+                    :maxlength="field.maxLength"
+                    :disabled="locked || environment"
+                    autocomplete="new-password"
+                />
+            </template>
             <div data-part="service-actions">
                 <BaseButton
                     type="submit"
@@ -301,5 +330,7 @@ async function remove(): Promise<void> {
             :tone="message.tone"
             :message="message.text"
         />
+        <!-- What else belongs to the service, e.g. the connection of the profile to its account. -->
+        <slot />
     </li>
 </template>

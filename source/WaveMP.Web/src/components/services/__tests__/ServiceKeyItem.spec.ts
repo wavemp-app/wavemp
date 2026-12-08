@@ -155,7 +155,11 @@ describe('ServiceKeyItem', () => {
         await input(wrapper, 'shared-secret').setValue('  Secret42  ')
         await submit(wrapper)
 
-        expect(api.saveServiceKey).toHaveBeenCalledWith('LastFm', { sharedSecret: 'Secret42' })
+        expect(api.saveServiceKey).toHaveBeenCalledWith(
+            'LastFm',
+            { sharedSecret: 'Secret42' },
+            'server',
+        )
         expect((input(wrapper, 'shared-secret').element as HTMLInputElement).value).toBe('')
         expect(wrapper.emitted('changed')).toEqual([[saved]])
         expect(wrapper.get('[data-field="result"]').text()).toBe(
@@ -202,7 +206,7 @@ describe('ServiceKeyItem', () => {
         await wrapper.get('button[data-item="test"]').trigger('click')
         await flushPromises()
 
-        expect(api.testServiceKey).toHaveBeenCalledWith('FanartTv')
+        expect(api.testServiceKey).toHaveBeenCalledWith('FanartTv', 'server')
         const result = wrapper.get('[data-field="result"]')
         expect(result.attributes('data-state')).toBe('error')
         expect(result.text()).toBe('fanart.tv did not accept the key. Check it and save it again.')
@@ -230,7 +234,7 @@ describe('ServiceKeyItem', () => {
         await wrapper.get('button[data-item="remove"]').trigger('click')
         await flushPromises()
 
-        expect(api.deleteServiceKey).toHaveBeenCalledWith('FanartTv')
+        expect(api.deleteServiceKey).toHaveBeenCalledWith('FanartTv', 'server')
         expect(wrapper.emitted('removed')).toHaveLength(1)
         expect(wrapper.get('[data-field="result"]').text()).toBe(
             'The key of fanart.tv was removed.',
@@ -279,6 +283,72 @@ describe('ServiceKeyItem', () => {
             'failed unreadable',
         )
         expect(wrapper.get('[data-field="state-hint"]').text()).toContain('can no longer be read')
+        wrapper.unmount()
+    })
+
+    it('saves the Spotify app of the profile and names the limits of Spotify', async () => {
+        api.saveServiceKey.mockResolvedValue({
+            service: 'Spotify',
+            status: 'NotTested',
+            source: 'Settings',
+            fields: [
+                { field: 'ClientId', isSet: true, maxLength: 64 },
+                { field: 'ClientSecret', isSet: true, maxLength: 64 },
+            ],
+        })
+        const wrapper = mount(ServiceKeyItem, {
+            props: {
+                service: 'Spotify',
+                scope: 'profile',
+                values: { 'spotify-redirect': 'https://music.example/settings/streaming/spotify' },
+            },
+            global: { plugins: [createWaveMpI18n('en')] },
+            attachTo: document.body,
+        })
+
+        const limits = wrapper.findAll('[data-part="service-limit"]').map((limit) => limit.text())
+        expect(limits).toHaveLength(2)
+        expect(limits[0]).toContain('Premium')
+        expect(limits[1]).toContain('5 Spotify accounts')
+        expect(wrapper.get('[data-part="guide-value-text"]').text()).toBe(
+            'https://music.example/settings/streaming/spotify',
+        )
+        await input(wrapper, 'client-id').setValue('abc123')
+        await input(wrapper, 'client-secret').setValue('def456')
+        await submit(wrapper)
+
+        expect(api.saveServiceKey).toHaveBeenCalledWith(
+            'Spotify',
+            { clientId: 'abc123', clientSecret: 'def456' },
+            'profile',
+        )
+        wrapper.unmount()
+    })
+
+    it('takes the private key of Apple Music as the whole .p8 file', async () => {
+        const wrapper = mountItem(undefined, 'AppleMusic')
+
+        const privateKey = wrapper.get('[data-field="private-key"] textarea')
+        await input(wrapper, 'team-id').setValue('TEAM123456')
+        await input(wrapper, 'key-id').setValue('KEY1234567')
+        await privateKey.setValue('just the key')
+        await submit(wrapper)
+
+        expect(api.saveServiceKey).not.toHaveBeenCalled()
+        expect(
+            wrapper.get('[data-field="private-key"] [data-part="field-error"]').text(),
+        ).toContain('.p8')
+
+        const pem =
+            '-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49Ag==\n-----END PRIVATE KEY-----'
+        await privateKey.setValue(`${pem}\n`)
+        await submit(wrapper)
+
+        expect(api.saveServiceKey).toHaveBeenCalledWith(
+            'AppleMusic',
+            { teamId: 'TEAM123456', keyId: 'KEY1234567', privateKey: pem },
+            'server',
+        )
         wrapper.unmount()
     })
 })

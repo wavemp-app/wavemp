@@ -485,6 +485,8 @@ export const parts = [
     'service-meta',
     'service-summary',
     'service-actions',
+    'service-limits',
+    'service-limit',
     'guide-steps',
     'guide-step',
     'guide-value',
@@ -559,6 +561,28 @@ export const parts = [
     'review-tags',
     'review-actions',
     'review-nav',
+
+    // Streaming services: the settings of the profile, the page of a service and the transport bar
+    // while a service plays
+    'streaming-connection',
+    'streaming-source',
+    'btn-own-music',
+    'streaming-notice',
+    'streaming-panel',
+    'streaming-remote',
+    'streaming-now',
+    'streaming-title',
+    'streaming-artist',
+    'streaming-seek',
+    'streaming-controls',
+    'streaming-volume',
+    'streaming-detail',
+    'streaming-list',
+    'streaming-item',
+    'streaming-item-info',
+    'streaming-item-title',
+    'streaming-item-meta',
+    'streaming-item-duration',
 
     // Wanted songs of the administration
     'wanted-filters',

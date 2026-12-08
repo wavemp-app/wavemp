@@ -13,6 +13,7 @@ import AvatarDialog, { type AvatarDialogProfile } from '@/components/profiles/Av
 import ProfileSummary from '@/components/profiles/ProfileSummary.vue'
 import DeviceSettings from '@/components/profiles/DeviceSettings.vue'
 import ScrobblingServices from '@/components/profiles/ScrobblingServices.vue'
+import StreamingServices from '@/components/profiles/StreamingServices.vue'
 import SubsonicAccess from '@/components/profiles/SubsonicAccess.vue'
 import ThemePicker from '@/components/themes/ThemePicker.vue'
 import {
@@ -71,6 +72,7 @@ const pinTitleId = useId()
 const resumeTitleId = useId()
 const devicesTitleId = useId()
 const scrobblingTitleId = useId()
+const streamingTitleId = useId()
 const subsonicTitleId = useId()
 const developerTitleId = useId()
 
@@ -681,6 +683,18 @@ async function changeSleepTimerFade(value: string): Promise<void> {
             <h2 :id="scrobblingTitleId" data-part="section-title">{{ t('scrobbling.title') }}</h2>
             <p data-part="form-note">{{ t('scrobbling.hint') }}</p>
             <ScrobblingServices />
+        </section>
+        <section
+            id="streaming"
+            data-part="section"
+            data-item="streaming"
+            :aria-labelledby="streamingTitleId"
+        >
+            <h2 :id="streamingTitleId" data-part="section-title">
+                {{ t('streaming.settingsTitle') }}
+            </h2>
+            <p data-part="form-note">{{ t('streaming.settingsHint') }}</p>
+            <StreamingServices />
         </section>
         <section data-part="section" data-item="subsonic" :aria-labelledby="subsonicTitleId">
             <h2 :id="subsonicTitleId" data-part="section-title">{{ t('subsonic.title') }}</h2>

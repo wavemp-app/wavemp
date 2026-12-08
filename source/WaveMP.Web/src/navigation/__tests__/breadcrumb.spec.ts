@@ -306,4 +306,26 @@ describe('recap pages', () => {
         expect(activeTreeId({ name: 'statistics', params: {} })).toBe('statistics')
         expect(activeTreeId({ name: 'shared-recap', params: { id: 's1' } })).toBe('shared-recaps')
     })
+
+    it('marks the page of a streaming service', () => {
+        expect(activeTreeId({ name: 'streaming', params: { service: 'apple-music' } })).toBe(
+            'streaming:apple-music',
+        )
+    })
+})
+
+describe('breadcrumb of the streaming services', () => {
+    it('names the service and leads from the Spotify callback back to the settings', () => {
+        expect(
+            buildBreadcrumb({ name: 'streaming', params: { service: 'spotify' } }).map(
+                (crumb) => crumb.labelKey,
+            ),
+        ).toEqual(['breadcrumb.music', 'streaming.title', 'streaming.services.spotify'])
+        expect(
+            buildBreadcrumb({ name: 'settings-streaming-spotify', params: {} }).map((c) => c.id),
+        ).toEqual(['music', 'settings', 'settings-streaming-spotify'])
+        expect(pageTitleKey({ name: 'streaming', params: { service: 'apple-music' } })).toBe(
+            'streaming.services.appleMusic',
+        )
+    })
 })

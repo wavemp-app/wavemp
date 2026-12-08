@@ -146,6 +146,10 @@ import ProfileSummary from '@/components/profiles/ProfileSummary.vue'
 import KnownDeviceList from '@/components/profiles/KnownDeviceList.vue'
 import ScrobbleList from '@/components/profiles/ScrobbleList.vue'
 import ServiceKeyItem from '@/components/services/ServiceKeyItem.vue'
+import StreamingList from '@/components/streaming/StreamingList.vue'
+import StreamingRemote from '@/components/streaming/StreamingRemote.vue'
+import StreamingTransport from '@/components/streaming/StreamingTransport.vue'
+import type { StreamingNowPlaying, StreamingRow } from '@/streaming/presentation'
 import RecapExport from '@/components/recaps/RecapExport.vue'
 import RecapNav from '@/components/recaps/RecapNav.vue'
 import RecapPeriodPicker from '@/components/recaps/RecapPeriodPicker.vue'
@@ -1241,7 +1245,48 @@ const sampleServiceKeys: ServiceKey[] = [
 ]
 const sampleGuideValues = {
     'last-fm-callback': 'https://music.example/settings/scrobbling/last-fm',
+    'spotify-redirect': 'https://music.example/settings/streaming/spotify',
 }
+
+const sampleStreamingNow: StreamingNowPlaying = {
+    playback: 'playing',
+    title: 'Glass Harbour',
+    artist: 'Lumen Field, Ana Ray',
+    album: 'Tidewater',
+    position: 74,
+    duration: 213,
+    device: 'Kitchen speaker',
+    volume: 0.6,
+    externalUrl: 'https://music.example/track',
+}
+const sampleStreamingRows: StreamingRow[] = [
+    {
+        kind: 'playlist',
+        id: 'p1',
+        uri: 'spotify:playlist:p1',
+        title: 'Sunday morning',
+        detail: 'by Ana, 42 songs',
+        playable: true,
+    },
+    {
+        kind: 'track',
+        id: 't1',
+        uri: 'spotify:track:t1',
+        title: 'Glass Harbour',
+        detail: 'Lumen Field, Tidewater',
+        playable: true,
+        duration: 213,
+    },
+    {
+        kind: 'track',
+        id: 't2',
+        uri: 'spotify:track:t2',
+        title: 'Not available here',
+        detail: 'Lumen Field',
+        playable: false,
+        duration: 180,
+    },
+]
 
 const sampleScrobbleServices: ScrobblingService[] = [
     {
@@ -2295,6 +2340,53 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         <ServiceKeyItem service="FanartTv" />
                     </ul>
                 </section>
+                <section data-part="section" data-item="streaming">
+                    <h2 data-part="section-title">{{ t('streaming.settingsTitle') }}</h2>
+                    <ul data-part="service-list" :aria-label="t('streaming.settingsList')">
+                        <ServiceKeyItem
+                            service="Spotify"
+                            scope="profile"
+                            :values="sampleGuideValues"
+                        >
+                            <div
+                                data-part="streaming-connection"
+                                data-item="spotify"
+                                data-state="connected"
+                            >
+                                <span data-part="service-meta">
+                                    <span data-part="badge" data-state="connected">
+                                        <span data-part="label">{{
+                                            t('streaming.states.connected')
+                                        }}</span>
+                                    </span>
+                                </span>
+                            </div>
+                        </ServiceKeyItem>
+                        <ServiceKeyItem service="AppleMusic" :values="sampleGuideValues" />
+                    </ul>
+                </section>
+            </div>
+            <div data-part="view" data-view="streaming" data-source="spotify">
+                <p data-part="streaming-notice" data-source="spotify">
+                    {{ t('streaming.notice', { service: 'Spotify' }) }}
+                </p>
+                <div data-part="streaming-panel" data-item="spotify" data-state="connected">
+                    <StreamingRemote :now="sampleStreamingNow" service="Spotify" />
+                    <section data-part="section" data-item="streaming-library">
+                        <div data-part="streaming-detail">
+                            <h2 data-part="section-title">{{ sampleStreamingRows[0]?.title }}</h2>
+                        </div>
+                        <StreamingList
+                            :rows="sampleStreamingRows"
+                            :label="t('streaming.collections.playlists')"
+                            current="spotify:track:t1"
+                            more
+                        />
+                    </section>
+                </div>
+                <StreamingTransport service="spotify" />
+            </div>
+            <div data-part="view" data-view="settings">
                 <section data-part="section" data-item="devices">
                     <h2 data-part="section-title">{{ t('devices.settings.title') }}</h2>
                     <KnownDeviceList

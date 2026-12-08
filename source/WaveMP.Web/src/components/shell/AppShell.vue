@@ -7,6 +7,7 @@ import AppHeader from './AppHeader.vue'
 import AppSidebar from './AppSidebar.vue'
 import AppToolbar from './AppToolbar.vue'
 import AppTransport from './AppTransport.vue'
+import StreamingTransport from '@/components/streaming/StreamingTransport.vue'
 import type { SleepTimerChoice, TransportDevices, TransportStage } from './transport'
 import { contentAreaId } from '@/router/scroll'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -32,6 +33,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useResumeStore } from '@/stores/resume'
 import { useSessionStore } from '@/stores/session'
 import { useShortcutsStore } from '@/stores/shortcuts'
+import { useStreamingStore } from '@/stores/streaming'
 import { shortcutRegistry } from '@/shortcuts/defaults'
 import { desktopMediaQuery } from '@/themes/breakpoints'
 import { showsQueuePane } from '@/themes/layoutOptions'
@@ -59,6 +61,18 @@ const collection = useCollectionStore()
 const contextMenu = useContextMenuStore()
 
 const player = usePlayerStore()
+const streaming = useStreamingStore()
+
+// One source plays at a time: when the own player starts, a streaming service in the bar pauses
+// and the bar shows the own player again.
+watch(
+    () => player.playback,
+    (playback) => {
+        if (playback === 'playing') {
+            streaming.yieldToOwnPlayer()
+        }
+    },
+)
 const resume = useResumeStore()
 /**
  * How far the resume notice reaches above the transport bar, in pixels: the end of the content
@@ -289,7 +303,11 @@ onUnmounted(() => {
             @clear="player.clearQueue"
             @seek="player.seekSong"
         />
+        <!-- While a streaming service plays, its bar takes the place of the own player, which stays
+             in the page (hidden) with its video element. -->
+        <StreamingTransport v-if="streaming.active" :service="streaming.active" />
         <AppTransport
+            :hidden="streaming.active ? true : undefined"
             :state="player.state"
             :expanded="playerExpanded"
             :compact="miniPlayer.isOpen"

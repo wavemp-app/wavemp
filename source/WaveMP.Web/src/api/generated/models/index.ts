@@ -163,6 +163,28 @@ export interface AlbumReference extends AdditionalDataHolder, Parsable {
 }
 export type AlbumSort = (typeof AlbumSortObject)[keyof typeof AlbumSortObject];
 /**
+ * A developer token of Apple Music for MusicKit on the web (`MusicKit.configure`). It identifies the developer account of the server, not a user; the user signs in to Apple Music in the browser.
+ */
+export interface AppleMusicDeveloperToken extends AdditionalDataHolder, Parsable {
+    /**
+     * When it expires; ask for a new one before.
+     */
+    expiresAt?: Date | null;
+    /**
+     * The token property
+     */
+    token?: string | null;
+}
+/**
+ * Whether Apple Music can be used on the web.
+ */
+export interface AppleMusicState extends AdditionalDataHolder, Parsable {
+    /**
+     * True if the server has a MusicKit key, so clients on the web can get a developer token (GetAppleMusicDeveloperToken). The account of the user is connected in the browser through MusicKit, not on the server.
+     */
+    available?: boolean | null;
+}
+/**
  * The fields of a match the admin applies to an album.
  */
 export interface ApplyAlbumOnlineMetadata extends AdditionalDataHolder, Parsable {
@@ -763,6 +785,19 @@ export interface ConnectScrobblingService extends AdditionalDataHolder, Parsable
      */
     token?: string | null;
 }
+/**
+ * The answer of Spotify to an authorization, as it arrived at the redirect address.
+ */
+export interface ConnectSpotify extends AdditionalDataHolder, Parsable {
+    /**
+     * The value of `code`.
+     */
+    code?: string | null;
+    /**
+     * The value of `state`, unchanged.
+     */
+    state?: string | null;
+}
 export type CoverPriority = (typeof CoverPriorityObject)[keyof typeof CoverPriorityObject];
 /**
  * The cover rule of a song or of the songs of an album and the priority that applies to it.
@@ -844,6 +879,24 @@ export function createAlbumPageFromDiscriminatorValue(parseNode: ParseNode | und
 // @ts-ignore
 export function createAlbumReferenceFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAlbumReference;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AppleMusicDeveloperToken}
+ */
+// @ts-ignore
+export function createAppleMusicDeveloperTokenFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAppleMusicDeveloperToken;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AppleMusicState}
+ */
+// @ts-ignore
+export function createAppleMusicStateFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAppleMusicState;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1150,6 +1203,15 @@ export function createChooseLyricsOnlineMatchFromDiscriminatorValue(parseNode: P
 // @ts-ignore
 export function createConnectScrobblingServiceFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoConnectScrobblingService;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ConnectSpotify}
+ */
+// @ts-ignore
+export function createConnectSpotifyFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoConnectSpotify;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2748,11 +2810,137 @@ export function createSourceAvailabilityFromDiscriminatorValue(parseNode: ParseN
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyAlbum}
+ */
+// @ts-ignore
+export function createSpotifyAlbumFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyAlbum;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyAlbumPage}
+ */
+// @ts-ignore
+export function createSpotifyAlbumPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyAlbumPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyAuthorization}
+ */
+// @ts-ignore
+export function createSpotifyAuthorizationFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyAuthorization;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyCommand}
+ */
+// @ts-ignore
+export function createSpotifyCommandFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyCommand;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyConnection}
+ */
+// @ts-ignore
+export function createSpotifyConnectionFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyConnection;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyDevice}
+ */
+// @ts-ignore
+export function createSpotifyDeviceFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyDevice;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyDevices}
+ */
+// @ts-ignore
+export function createSpotifyDevicesFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyDevices;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyImage}
+ */
+// @ts-ignore
+export function createSpotifyImageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyImage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyPlayer}
+ */
+// @ts-ignore
+export function createSpotifyPlayerFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyPlayer;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyPlaylist}
+ */
+// @ts-ignore
+export function createSpotifyPlaylistFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyPlaylist;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyPlaylistPage}
+ */
+// @ts-ignore
+export function createSpotifyPlaylistPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyPlaylistPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyTrack}
+ */
+// @ts-ignore
+export function createSpotifyTrackFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyTrack;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SpotifyTrackPage}
+ */
+// @ts-ignore
+export function createSpotifyTrackPageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSpotifyTrackPage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {StatisticsTotals}
  */
 // @ts-ignore
 export function createStatisticsTotalsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoStatisticsTotals;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {StreamingServices}
+ */
+// @ts-ignore
+export function createStreamingServicesFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoStreamingServices;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3659,6 +3847,29 @@ export function deserializeIntoAlbumReference(albumReference: Partial<AlbumRefer
 }
 /**
  * The deserialization information for the current model
+ * @param AppleMusicDeveloperToken The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAppleMusicDeveloperToken(appleMusicDeveloperToken: Partial<AppleMusicDeveloperToken> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "expiresAt": n => { appleMusicDeveloperToken.expiresAt = n.getDateValue(); },
+        "token": n => { appleMusicDeveloperToken.token = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AppleMusicState The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAppleMusicState(appleMusicState: Partial<AppleMusicState> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "available": n => { appleMusicState.available = n.getBooleanValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param ApplyAlbumOnlineMetadata The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4092,6 +4303,18 @@ export function deserializeIntoChooseLyricsOnlineMatch(chooseLyricsOnlineMatch: 
 export function deserializeIntoConnectScrobblingService(connectScrobblingService: Partial<ConnectScrobblingService> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "token": n => { connectScrobblingService.token = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ConnectSpotify The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoConnectSpotify(connectSpotify: Partial<ConnectSpotify> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "code": n => { connectSpotify.code = n.getStringValue(); },
+        "state": n => { connectSpotify.state = n.getStringValue(); },
     }
 }
 /**
@@ -6084,7 +6307,12 @@ export function deserializeIntoReplayGain(replayGain: Partial<ReplayGain> | unde
 export function deserializeIntoSaveServiceKey(saveServiceKey: Partial<SaveServiceKey> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "apiKey": n => { saveServiceKey.apiKey = n.getStringValue(); },
+        "clientId": n => { saveServiceKey.clientId = n.getStringValue(); },
+        "clientSecret": n => { saveServiceKey.clientSecret = n.getStringValue(); },
+        "keyId": n => { saveServiceKey.keyId = n.getStringValue(); },
+        "privateKey": n => { saveServiceKey.privateKey = n.getStringValue(); },
         "sharedSecret": n => { saveServiceKey.sharedSecret = n.getStringValue(); },
+        "teamId": n => { saveServiceKey.teamId = n.getStringValue(); },
     }
 }
 /**
@@ -6493,6 +6721,202 @@ export function deserializeIntoSourceAvailability(sourceAvailability: Partial<So
 }
 /**
  * The deserialization information for the current model
+ * @param SpotifyAlbum The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyAlbum(spotifyAlbum: Partial<SpotifyAlbum> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "artists": n => { spotifyAlbum.artists = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "externalUrl": n => { spotifyAlbum.externalUrl = n.getStringValue(); },
+        "id": n => { spotifyAlbum.id = n.getStringValue(); },
+        "image": n => { spotifyAlbum.image = n.getObjectValue<SpotifyImage>(createSpotifyImageFromDiscriminatorValue); },
+        "name": n => { spotifyAlbum.name = n.getStringValue(); },
+        "trackCount": n => { spotifyAlbum.trackCount = n.getNumberValue(); },
+        "uri": n => { spotifyAlbum.uri = n.getStringValue(); },
+        "year": n => { spotifyAlbum.year = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyAlbumPage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyAlbumPage(spotifyAlbumPage: Partial<SpotifyAlbumPage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { spotifyAlbumPage.items = n.getCollectionOfObjectValues<SpotifyAlbum>(createSpotifyAlbumFromDiscriminatorValue); },
+        "limit": n => { spotifyAlbumPage.limit = n.getNumberValue(); },
+        "offset": n => { spotifyAlbumPage.offset = n.getNumberValue(); },
+        "total": n => { spotifyAlbumPage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyAuthorization The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyAuthorization(spotifyAuthorization: Partial<SpotifyAuthorization> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "expiresAt": n => { spotifyAuthorization.expiresAt = n.getDateValue(); },
+        "url": n => { spotifyAuthorization.url = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyCommand The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyCommand(spotifyCommand: Partial<SpotifyCommand> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "contextUri": n => { spotifyCommand.contextUri = n.getStringValue(); },
+        "deviceId": n => { spotifyCommand.deviceId = n.getStringValue(); },
+        "offsetUri": n => { spotifyCommand.offsetUri = n.getStringValue(); },
+        "play": n => { spotifyCommand.play = n.getBooleanValue(); },
+        "positionMilliseconds": n => { spotifyCommand.positionMilliseconds = n.getNumberValue(); },
+        "trackUris": n => { spotifyCommand.trackUris = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "type": n => { spotifyCommand.type = n.getEnumValue<SpotifyCommandType>(SpotifyCommandTypeObject); },
+        "volumePercent": n => { spotifyCommand.volumePercent = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyConnection The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyConnection(spotifyConnection: Partial<SpotifyConnection> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "accountName": n => { spotifyConnection.accountName = n.getStringValue(); },
+        "connectedAt": n => { spotifyConnection.connectedAt = n.getDateValue(); },
+        "premium": n => { spotifyConnection.premium = n.getBooleanValue(); },
+        "status": n => { spotifyConnection.status = n.getEnumValue<SpotifyConnectionStatus>(SpotifyConnectionStatusObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyDevice The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyDevice(spotifyDevice: Partial<SpotifyDevice> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "id": n => { spotifyDevice.id = n.getStringValue(); },
+        "isActive": n => { spotifyDevice.isActive = n.getBooleanValue(); },
+        "isRestricted": n => { spotifyDevice.isRestricted = n.getBooleanValue(); },
+        "name": n => { spotifyDevice.name = n.getStringValue(); },
+        "supportsVolume": n => { spotifyDevice.supportsVolume = n.getBooleanValue(); },
+        "type": n => { spotifyDevice.type = n.getStringValue(); },
+        "volumePercent": n => { spotifyDevice.volumePercent = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyDevices The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyDevices(spotifyDevices: Partial<SpotifyDevices> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "devices": n => { spotifyDevices.devices = n.getCollectionOfObjectValues<SpotifyDevice>(createSpotifyDeviceFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyImage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyImage(spotifyImage: Partial<SpotifyImage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "thumbnailUrl": n => { spotifyImage.thumbnailUrl = n.getStringValue(); },
+        "url": n => { spotifyImage.url = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyPlayer The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyPlayer(spotifyPlayer: Partial<SpotifyPlayer> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "contextUri": n => { spotifyPlayer.contextUri = n.getStringValue(); },
+        "device": n => { spotifyPlayer.device = n.getObjectValue<SpotifyDevice>(createSpotifyDeviceFromDiscriminatorValue); },
+        "isActive": n => { spotifyPlayer.isActive = n.getBooleanValue(); },
+        "isPlaying": n => { spotifyPlayer.isPlaying = n.getBooleanValue(); },
+        "positionMilliseconds": n => { spotifyPlayer.positionMilliseconds = n.getNumberValue(); },
+        "track": n => { spotifyPlayer.track = n.getObjectValue<SpotifyTrack>(createSpotifyTrackFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyPlaylist The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyPlaylist(spotifyPlaylist: Partial<SpotifyPlaylist> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "externalUrl": n => { spotifyPlaylist.externalUrl = n.getStringValue(); },
+        "id": n => { spotifyPlaylist.id = n.getStringValue(); },
+        "image": n => { spotifyPlaylist.image = n.getObjectValue<SpotifyImage>(createSpotifyImageFromDiscriminatorValue); },
+        "name": n => { spotifyPlaylist.name = n.getStringValue(); },
+        "owner": n => { spotifyPlaylist.owner = n.getStringValue(); },
+        "trackCount": n => { spotifyPlaylist.trackCount = n.getNumberValue(); },
+        "uri": n => { spotifyPlaylist.uri = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyPlaylistPage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyPlaylistPage(spotifyPlaylistPage: Partial<SpotifyPlaylistPage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { spotifyPlaylistPage.items = n.getCollectionOfObjectValues<SpotifyPlaylist>(createSpotifyPlaylistFromDiscriminatorValue); },
+        "limit": n => { spotifyPlaylistPage.limit = n.getNumberValue(); },
+        "offset": n => { spotifyPlaylistPage.offset = n.getNumberValue(); },
+        "total": n => { spotifyPlaylistPage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyTrack The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyTrack(spotifyTrack: Partial<SpotifyTrack> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "album": n => { spotifyTrack.album = n.getStringValue(); },
+        "artists": n => { spotifyTrack.artists = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "durationMilliseconds": n => { spotifyTrack.durationMilliseconds = n.getNumberValue(); },
+        "externalUrl": n => { spotifyTrack.externalUrl = n.getStringValue(); },
+        "id": n => { spotifyTrack.id = n.getStringValue(); },
+        "image": n => { spotifyTrack.image = n.getObjectValue<SpotifyImage>(createSpotifyImageFromDiscriminatorValue); },
+        "isPlayable": n => { spotifyTrack.isPlayable = n.getBooleanValue(); },
+        "name": n => { spotifyTrack.name = n.getStringValue(); },
+        "uri": n => { spotifyTrack.uri = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SpotifyTrackPage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSpotifyTrackPage(spotifyTrackPage: Partial<SpotifyTrackPage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { spotifyTrackPage.items = n.getCollectionOfObjectValues<SpotifyTrack>(createSpotifyTrackFromDiscriminatorValue); },
+        "limit": n => { spotifyTrackPage.limit = n.getNumberValue(); },
+        "offset": n => { spotifyTrackPage.offset = n.getNumberValue(); },
+        "total": n => { spotifyTrackPage.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param StatisticsTotals The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -6507,6 +6931,18 @@ export function deserializeIntoStatisticsTotals(statisticsTotals: Partial<Statis
         "newArtists": n => { statisticsTotals.newArtists = n.getNumberValue(); },
         "plays": n => { statisticsTotals.plays = n.getNumberValue(); },
         "tracks": n => { statisticsTotals.tracks = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param StreamingServices The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoStreamingServices(streamingServices: Partial<StreamingServices> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "appleMusic": n => { streamingServices.appleMusic = n.getObjectValue<AppleMusicState>(createAppleMusicStateFromDiscriminatorValue); },
+        "spotify": n => { streamingServices.spotify = n.getObjectValue<SpotifyConnection>(createSpotifyConnectionFromDiscriminatorValue); },
     }
 }
 /**
@@ -10899,13 +11335,33 @@ export type Role = (typeof RoleObject)[keyof typeof RoleObject];
  */
 export interface SaveServiceKey extends AdditionalDataHolder, Parsable {
     /**
-     * The API key (all services): letters (A to Z) and digits, at most `maxLength` of the field.
+     * The API key (Last.fm, fanart.tv): letters (A to Z) and digits, at most `maxLength` of the field.
      */
     apiKey?: string | null;
     /**
-     * The shared secret (Last.fm only): letters (A to Z) and digits, at most `maxLength` of the field.
+     * The client ID of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field.
+     */
+    clientId?: string | null;
+    /**
+     * The client secret of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field.
+     */
+    clientSecret?: string | null;
+    /**
+     * The ID of the MusicKit key (Apple Music): letters (A to Z) and digits.
+     */
+    keyId?: string | null;
+    /**
+     * The private key of the MusicKit key (Apple Music): the whole content of the .p8 file, from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`; whether Apple accepts it shows the test.
+     */
+    privateKey?: string | null;
+    /**
+     * The shared secret (Last.fm): letters (A to Z) and digits, at most `maxLength` of the field.
      */
     sharedSecret?: string | null;
+    /**
+     * The team ID of the developer account (Apple Music): letters (A to Z) and digits.
+     */
+    teamId?: string | null;
 }
 /**
  * A smart playlist to create or to replace: its name, rules, sort order and limit.
@@ -11341,6 +11797,31 @@ export function serializeAlbumReference(writer: SerializationWriter, albumRefere
     writer.writeBooleanValue("isCompilation", albumReference.isCompilation);
     writer.writeStringValue("title", albumReference.title);
     writer.writeAdditionalData(albumReference.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AppleMusicDeveloperToken The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAppleMusicDeveloperToken(writer: SerializationWriter, appleMusicDeveloperToken: Partial<AppleMusicDeveloperToken> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!appleMusicDeveloperToken || isSerializingDerivedType) { return; }
+    writer.writeDateValue("expiresAt", appleMusicDeveloperToken.expiresAt);
+    writer.writeStringValue("token", appleMusicDeveloperToken.token);
+    writer.writeAdditionalData(appleMusicDeveloperToken.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AppleMusicState The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAppleMusicState(writer: SerializationWriter, appleMusicState: Partial<AppleMusicState> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!appleMusicState || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("available", appleMusicState.available);
+    writer.writeAdditionalData(appleMusicState.additionalData);
 }
 /**
  * Serializes information the current object
@@ -11812,6 +12293,19 @@ export function serializeConnectScrobblingService(writer: SerializationWriter, c
     if (!connectScrobblingService || isSerializingDerivedType) { return; }
     writer.writeStringValue("token", connectScrobblingService.token);
     writer.writeAdditionalData(connectScrobblingService.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ConnectSpotify The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeConnectSpotify(writer: SerializationWriter, connectSpotify: Partial<ConnectSpotify> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!connectSpotify || isSerializingDerivedType) { return; }
+    writer.writeStringValue("code", connectSpotify.code);
+    writer.writeStringValue("state", connectSpotify.state);
+    writer.writeAdditionalData(connectSpotify.additionalData);
 }
 /**
  * Serializes information the current object
@@ -13941,7 +14435,12 @@ export function serializeReplayGain(writer: SerializationWriter, replayGain: Par
 export function serializeSaveServiceKey(writer: SerializationWriter, saveServiceKey: Partial<SaveServiceKey> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!saveServiceKey || isSerializingDerivedType) { return; }
     writer.writeStringValue("apiKey", saveServiceKey.apiKey);
+    writer.writeStringValue("clientId", saveServiceKey.clientId);
+    writer.writeStringValue("clientSecret", saveServiceKey.clientSecret);
+    writer.writeStringValue("keyId", saveServiceKey.keyId);
+    writer.writeStringValue("privateKey", saveServiceKey.privateKey);
     writer.writeStringValue("sharedSecret", saveServiceKey.sharedSecret);
+    writer.writeStringValue("teamId", saveServiceKey.teamId);
     writer.writeAdditionalData(saveServiceKey.additionalData);
 }
 /**
@@ -14378,6 +14877,215 @@ export function serializeSourceAvailability(writer: SerializationWriter, sourceA
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyAlbum The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyAlbum(writer: SerializationWriter, spotifyAlbum: Partial<SpotifyAlbum> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyAlbum || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfPrimitiveValues<string>("artists", spotifyAlbum.artists);
+    writer.writeStringValue("externalUrl", spotifyAlbum.externalUrl);
+    writer.writeStringValue("id", spotifyAlbum.id);
+    writer.writeObjectValue<SpotifyImage>("image", spotifyAlbum.image, serializeSpotifyImage);
+    writer.writeStringValue("name", spotifyAlbum.name);
+    writer.writeNumberValue("trackCount", spotifyAlbum.trackCount);
+    writer.writeStringValue("uri", spotifyAlbum.uri);
+    writer.writeNumberValue("year", spotifyAlbum.year);
+    writer.writeAdditionalData(spotifyAlbum.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyAlbumPage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyAlbumPage(writer: SerializationWriter, spotifyAlbumPage: Partial<SpotifyAlbumPage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyAlbumPage || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<SpotifyAlbum>("items", spotifyAlbumPage.items, serializeSpotifyAlbum);
+    writer.writeNumberValue("limit", spotifyAlbumPage.limit);
+    writer.writeNumberValue("offset", spotifyAlbumPage.offset);
+    writer.writeNumberValue("total", spotifyAlbumPage.total);
+    writer.writeAdditionalData(spotifyAlbumPage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyAuthorization The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyAuthorization(writer: SerializationWriter, spotifyAuthorization: Partial<SpotifyAuthorization> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyAuthorization || isSerializingDerivedType) { return; }
+    writer.writeDateValue("expiresAt", spotifyAuthorization.expiresAt);
+    writer.writeStringValue("url", spotifyAuthorization.url);
+    writer.writeAdditionalData(spotifyAuthorization.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyCommand The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyCommand(writer: SerializationWriter, spotifyCommand: Partial<SpotifyCommand> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyCommand || isSerializingDerivedType) { return; }
+    writer.writeStringValue("contextUri", spotifyCommand.contextUri);
+    writer.writeStringValue("deviceId", spotifyCommand.deviceId);
+    writer.writeStringValue("offsetUri", spotifyCommand.offsetUri);
+    writer.writeBooleanValue("play", spotifyCommand.play);
+    writer.writeNumberValue("positionMilliseconds", spotifyCommand.positionMilliseconds);
+    writer.writeCollectionOfPrimitiveValues<string>("trackUris", spotifyCommand.trackUris);
+    writer.writeEnumValue<SpotifyCommandType>("type", spotifyCommand.type);
+    writer.writeNumberValue("volumePercent", spotifyCommand.volumePercent);
+    writer.writeAdditionalData(spotifyCommand.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyConnection The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyConnection(writer: SerializationWriter, spotifyConnection: Partial<SpotifyConnection> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyConnection || isSerializingDerivedType) { return; }
+    writer.writeStringValue("accountName", spotifyConnection.accountName);
+    writer.writeDateValue("connectedAt", spotifyConnection.connectedAt);
+    writer.writeBooleanValue("premium", spotifyConnection.premium);
+    writer.writeEnumValue<SpotifyConnectionStatus>("status", spotifyConnection.status);
+    writer.writeAdditionalData(spotifyConnection.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyDevice The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyDevice(writer: SerializationWriter, spotifyDevice: Partial<SpotifyDevice> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyDevice || isSerializingDerivedType) { return; }
+    writer.writeStringValue("id", spotifyDevice.id);
+    writer.writeBooleanValue("isActive", spotifyDevice.isActive);
+    writer.writeBooleanValue("isRestricted", spotifyDevice.isRestricted);
+    writer.writeStringValue("name", spotifyDevice.name);
+    writer.writeBooleanValue("supportsVolume", spotifyDevice.supportsVolume);
+    writer.writeStringValue("type", spotifyDevice.type);
+    writer.writeNumberValue("volumePercent", spotifyDevice.volumePercent);
+    writer.writeAdditionalData(spotifyDevice.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyDevices The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyDevices(writer: SerializationWriter, spotifyDevices: Partial<SpotifyDevices> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyDevices || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<SpotifyDevice>("devices", spotifyDevices.devices, serializeSpotifyDevice);
+    writer.writeAdditionalData(spotifyDevices.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyImage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyImage(writer: SerializationWriter, spotifyImage: Partial<SpotifyImage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyImage || isSerializingDerivedType) { return; }
+    writer.writeStringValue("thumbnailUrl", spotifyImage.thumbnailUrl);
+    writer.writeStringValue("url", spotifyImage.url);
+    writer.writeAdditionalData(spotifyImage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyPlayer The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyPlayer(writer: SerializationWriter, spotifyPlayer: Partial<SpotifyPlayer> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyPlayer || isSerializingDerivedType) { return; }
+    writer.writeStringValue("contextUri", spotifyPlayer.contextUri);
+    writer.writeObjectValue<SpotifyDevice>("device", spotifyPlayer.device, serializeSpotifyDevice);
+    writer.writeBooleanValue("isActive", spotifyPlayer.isActive);
+    writer.writeBooleanValue("isPlaying", spotifyPlayer.isPlaying);
+    writer.writeNumberValue("positionMilliseconds", spotifyPlayer.positionMilliseconds);
+    writer.writeObjectValue<SpotifyTrack>("track", spotifyPlayer.track, serializeSpotifyTrack);
+    writer.writeAdditionalData(spotifyPlayer.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyPlaylist The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyPlaylist(writer: SerializationWriter, spotifyPlaylist: Partial<SpotifyPlaylist> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyPlaylist || isSerializingDerivedType) { return; }
+    writer.writeStringValue("externalUrl", spotifyPlaylist.externalUrl);
+    writer.writeStringValue("id", spotifyPlaylist.id);
+    writer.writeObjectValue<SpotifyImage>("image", spotifyPlaylist.image, serializeSpotifyImage);
+    writer.writeStringValue("name", spotifyPlaylist.name);
+    writer.writeStringValue("owner", spotifyPlaylist.owner);
+    writer.writeNumberValue("trackCount", spotifyPlaylist.trackCount);
+    writer.writeStringValue("uri", spotifyPlaylist.uri);
+    writer.writeAdditionalData(spotifyPlaylist.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyPlaylistPage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyPlaylistPage(writer: SerializationWriter, spotifyPlaylistPage: Partial<SpotifyPlaylistPage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyPlaylistPage || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<SpotifyPlaylist>("items", spotifyPlaylistPage.items, serializeSpotifyPlaylist);
+    writer.writeNumberValue("limit", spotifyPlaylistPage.limit);
+    writer.writeNumberValue("offset", spotifyPlaylistPage.offset);
+    writer.writeNumberValue("total", spotifyPlaylistPage.total);
+    writer.writeAdditionalData(spotifyPlaylistPage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyTrack The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyTrack(writer: SerializationWriter, spotifyTrack: Partial<SpotifyTrack> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyTrack || isSerializingDerivedType) { return; }
+    writer.writeStringValue("album", spotifyTrack.album);
+    writer.writeCollectionOfPrimitiveValues<string>("artists", spotifyTrack.artists);
+    writer.writeNumberValue("durationMilliseconds", spotifyTrack.durationMilliseconds);
+    writer.writeStringValue("externalUrl", spotifyTrack.externalUrl);
+    writer.writeStringValue("id", spotifyTrack.id);
+    writer.writeObjectValue<SpotifyImage>("image", spotifyTrack.image, serializeSpotifyImage);
+    writer.writeBooleanValue("isPlayable", spotifyTrack.isPlayable);
+    writer.writeStringValue("name", spotifyTrack.name);
+    writer.writeStringValue("uri", spotifyTrack.uri);
+    writer.writeAdditionalData(spotifyTrack.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SpotifyTrackPage The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSpotifyTrackPage(writer: SerializationWriter, spotifyTrackPage: Partial<SpotifyTrackPage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!spotifyTrackPage || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<SpotifyTrack>("items", spotifyTrackPage.items, serializeSpotifyTrack);
+    writer.writeNumberValue("limit", spotifyTrackPage.limit);
+    writer.writeNumberValue("offset", spotifyTrackPage.offset);
+    writer.writeNumberValue("total", spotifyTrackPage.total);
+    writer.writeAdditionalData(spotifyTrackPage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param StatisticsTotals The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -14393,6 +15101,19 @@ export function serializeStatisticsTotals(writer: SerializationWriter, statistic
     writer.writeNumberValue("plays", statisticsTotals.plays);
     writer.writeNumberValue("tracks", statisticsTotals.tracks);
     writer.writeAdditionalData(statisticsTotals.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param StreamingServices The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeStreamingServices(writer: SerializationWriter, streamingServices: Partial<StreamingServices> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!streamingServices || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<AppleMusicState>("appleMusic", streamingServices.appleMusic, serializeAppleMusicState);
+    writer.writeObjectValue<SpotifyConnection>("spotify", streamingServices.spotify, serializeSpotifyConnection);
+    writer.writeAdditionalData(streamingServices.additionalData);
 }
 /**
  * Serializes information the current object
@@ -15786,7 +16507,7 @@ export interface ServiceKeyFieldState extends AdditionalDataHolder, Parsable {
      */
     environmentVariable?: string | null;
     /**
-     * A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`).
+     * A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`, `clientId`, `clientSecret`, `teamId`, `keyId`, `privateKey`).
      */
     field?: ServiceKeyField | null;
     /**
@@ -16106,6 +16827,337 @@ export interface SourceAvailability extends AdditionalDataHolder, Parsable {
 }
 export type SourceAvailabilityStatus = (typeof SourceAvailabilityStatusObject)[keyof typeof SourceAvailabilityStatusObject];
 /**
+ * An album at Spotify.
+ */
+export interface SpotifyAlbum extends AdditionalDataHolder, Parsable {
+    /**
+     * The artists property
+     */
+    artists?: string[] | null;
+    /**
+     * The externalUrl property
+     */
+    externalUrl?: string | null;
+    /**
+     * The id property
+     */
+    id?: string | null;
+    /**
+     * The image property
+     */
+    image?: SpotifyImage | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The trackCount property
+     */
+    trackCount?: number | null;
+    /**
+     * The Spotify URI that plays it (SendSpotifyCommand, `contextUri`).
+     */
+    uri?: string | null;
+    /**
+     * The year property
+     */
+    year?: number | null;
+}
+/**
+ * One page of a collection.
+ */
+export interface SpotifyAlbumPage extends AdditionalDataHolder, Parsable {
+    /**
+     * Items of the page, at most limit.
+     */
+    items?: SpotifyAlbum[] | null;
+    /**
+     * Maximum number of items of the page, as requested.
+     */
+    limit?: number | null;
+    /**
+     * Number of items skipped before this page.
+     */
+    offset?: number | null;
+    /**
+     * Number of items of the whole collection.
+     */
+    total?: number | null;
+}
+/**
+ * The page at Spotify on which the user allows WaveMP to control the account.
+ */
+export interface SpotifyAuthorization extends AdditionalDataHolder, Parsable {
+    /**
+     * Until when the answer of Spotify is accepted (ConnectSpotify).
+     */
+    expiresAt?: Date | null;
+    /**
+     * The address to open in the browser. Spotify sends the browser back to the redirect address with `code` and `state` (or `error`) in the query.
+     */
+    url?: string | null;
+}
+/**
+ * A command for the playback at Spotify, with the values its type needs.
+ */
+export interface SpotifyCommand extends AdditionalDataHolder, Parsable {
+    /**
+     * With `Play`: the playlist, album or artist to play.
+     */
+    contextUri?: string | null;
+    /**
+     * The device the command is for; without it the active device. Required with `Transfer`.
+     */
+    deviceId?: string | null;
+    /**
+     * With `Play`: the song of the context or of `trackUris` to start with.
+     */
+    offsetUri?: string | null;
+    /**
+     * With `Transfer`: whether the device starts to play; otherwise it keeps the state.
+     */
+    play?: boolean | null;
+    /**
+     * With `Seek` (required): the position to jump to.
+     */
+    positionMilliseconds?: number | null;
+    /**
+     * With `Play` and without `contextUri`: the songs to play, at most 100.
+     */
+    trackUris?: string[] | null;
+    /**
+     * The type property
+     */
+    type?: SpotifyCommandType | null;
+    /**
+     * With `Volume` (required): the volume from 0 to 100.
+     */
+    volumePercent?: number | null;
+}
+export type SpotifyCommandType = (typeof SpotifyCommandTypeObject)[keyof typeof SpotifyCommandTypeObject];
+/**
+ * The Spotify connection of the profile, without credentials.
+ */
+export interface SpotifyConnection extends AdditionalDataHolder, Parsable {
+    /**
+     * The name of the connected account; null without a connection.
+     */
+    accountName?: string | null;
+    /**
+     * When the account was connected; null without a connection.
+     */
+    connectedAt?: Date | null;
+    /**
+     * Whether the account has Spotify Premium, which Spotify requires to control the playback; null without a connection.
+     */
+    premium?: boolean | null;
+    /**
+     * The state of the Spotify connection of the profile.
+     */
+    status?: SpotifyConnectionStatus | null;
+}
+export type SpotifyConnectionStatus = (typeof SpotifyConnectionStatusObject)[keyof typeof SpotifyConnectionStatusObject];
+/**
+ * A device of the Spotify account (Spotify Connect).
+ */
+export interface SpotifyDevice extends AdditionalDataHolder, Parsable {
+    /**
+     * The ID of the device for SendSpotifyCommand; null for devices Spotify does not let others control.
+     */
+    id?: string | null;
+    /**
+     * Whether it is the device that plays or played last.
+     */
+    isActive?: boolean | null;
+    /**
+     * Whether it does not accept commands.
+     */
+    isRestricted?: boolean | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The supportsVolume property
+     */
+    supportsVolume?: boolean | null;
+    /**
+     * The kind of device as Spotify names it, e.g. `Computer`, `Smartphone`, `Speaker`.
+     */
+    type?: string | null;
+    /**
+     * The volume from 0 to 100, if the device reports it.
+     */
+    volumePercent?: number | null;
+}
+/**
+ * The devices of the Spotify account that are open now.
+ */
+export interface SpotifyDevices extends AdditionalDataHolder, Parsable {
+    /**
+     * The devices property
+     */
+    devices?: SpotifyDevice[] | null;
+}
+/**
+ * The artwork of an item at Spotify: HTTPS addresses at Spotify that clients load directly. WaveMP does not store or cache them.
+ */
+export interface SpotifyImage extends AdditionalDataHolder, Parsable {
+    /**
+     * A small picture that still fills a list row.
+     */
+    thumbnailUrl?: string | null;
+    /**
+     * The largest picture, for the player.
+     */
+    url?: string | null;
+}
+/**
+ * What plays at Spotify for the account. Clients ask again every few seconds while they show it; between two answers they may move the position on themselves while it plays.
+ */
+export interface SpotifyPlayer extends AdditionalDataHolder, Parsable {
+    /**
+     * The Spotify URI of the playlist, album or artist the song plays from, if any.
+     */
+    contextUri?: string | null;
+    /**
+     * The device property
+     */
+    device?: SpotifyDevice | null;
+    /**
+     * Whether a device plays or is paused; false when nothing plays on any device, and then the rest is empty.
+     */
+    isActive?: boolean | null;
+    /**
+     * The isPlaying property
+     */
+    isPlaying?: boolean | null;
+    /**
+     * The position in the current song.
+     */
+    positionMilliseconds?: number | null;
+    /**
+     * The track property
+     */
+    track?: SpotifyTrack | null;
+}
+/**
+ * A playlist in the library of the Spotify account.
+ */
+export interface SpotifyPlaylist extends AdditionalDataHolder, Parsable {
+    /**
+     * The externalUrl property
+     */
+    externalUrl?: string | null;
+    /**
+     * The id property
+     */
+    id?: string | null;
+    /**
+     * The image property
+     */
+    image?: SpotifyImage | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The name of its owner.
+     */
+    owner?: string | null;
+    /**
+     * The trackCount property
+     */
+    trackCount?: number | null;
+    /**
+     * The Spotify URI that plays it (SendSpotifyCommand, `contextUri`).
+     */
+    uri?: string | null;
+}
+/**
+ * One page of a collection.
+ */
+export interface SpotifyPlaylistPage extends AdditionalDataHolder, Parsable {
+    /**
+     * Items of the page, at most limit.
+     */
+    items?: SpotifyPlaylist[] | null;
+    /**
+     * Maximum number of items of the page, as requested.
+     */
+    limit?: number | null;
+    /**
+     * Number of items skipped before this page.
+     */
+    offset?: number | null;
+    /**
+     * Number of items of the whole collection.
+     */
+    total?: number | null;
+}
+/**
+ * A song (or podcast episode) at Spotify. It is not part of the library of WaveMP.
+ */
+export interface SpotifyTrack extends AdditionalDataHolder, Parsable {
+    /**
+     * The name of its album; of an episode the show.
+     */
+    album?: string | null;
+    /**
+     * The names of its artists; of an episode the show.
+     */
+    artists?: string[] | null;
+    /**
+     * The durationMilliseconds property
+     */
+    durationMilliseconds?: number | null;
+    /**
+     * The page of the song at Spotify.
+     */
+    externalUrl?: string | null;
+    /**
+     * The Spotify ID.
+     */
+    id?: string | null;
+    /**
+     * The image property
+     */
+    image?: SpotifyImage | null;
+    /**
+     * False if Spotify cannot play it for the account, e.g. in its country.
+     */
+    isPlayable?: boolean | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The Spotify URI that plays it, e.g. `spotify:track:...` (SendSpotifyCommand, `trackUris` and `offsetUri`).
+     */
+    uri?: string | null;
+}
+/**
+ * One page of a collection.
+ */
+export interface SpotifyTrackPage extends AdditionalDataHolder, Parsable {
+    /**
+     * Items of the page, at most limit.
+     */
+    items?: SpotifyTrack[] | null;
+    /**
+     * Maximum number of items of the page, as requested.
+     */
+    limit?: number | null;
+    /**
+     * Number of items skipped before this page.
+     */
+    offset?: number | null;
+    /**
+     * Number of items of the whole collection.
+     */
+    total?: number | null;
+}
+/**
  * Numbers of a whole period of the statistics.
  */
 export interface StatisticsTotals extends AdditionalDataHolder, Parsable {
@@ -16141,6 +17193,19 @@ export interface StatisticsTotals extends AdditionalDataHolder, Parsable {
      * Number of different tracks.
      */
     tracks?: number | null;
+}
+/**
+ * The streaming services the profile can control from WaveMP, with their state.
+ */
+export interface StreamingServices extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether Apple Music can be used on the web.
+     */
+    appleMusic?: AppleMusicState | null;
+    /**
+     * The Spotify connection of the profile, without credentials.
+     */
+    spotify?: SpotifyConnection | null;
 }
 export type StreamProtocol = (typeof StreamProtocolObject)[keyof typeof StreamProtocolObject];
 /**
@@ -18380,6 +19445,8 @@ export const EqualizerPresetObject = {
 export const ExternalServiceObject = {
     LastFm: "LastFm",
     FanartTv: "FanartTv",
+    Spotify: "Spotify",
+    AppleMusic: "AppleMusic",
 } as const;
 /**
  * What a favorite marks.
@@ -19014,6 +20081,17 @@ export const ProblemCodeObject = {
     PlaylistImport_too_large: "playlist.import_too_large",
     WantedNot_found: "wanted.not_found",
     WantedMatch_not_found: "wanted.match_not_found",
+    StreamingNot_configured: "streaming.not_configured",
+    StreamingNot_connected: "streaming.not_connected",
+    StreamingAuthorization_failed: "streaming.authorization_failed",
+    StreamingAuthorization_invalid: "streaming.authorization_invalid",
+    StreamingAuthorization_rejected: "streaming.authorization_rejected",
+    StreamingPremium_required: "streaming.premium_required",
+    StreamingNo_active_device: "streaming.no_active_device",
+    StreamingItem_not_found: "streaming.item_not_found",
+    StreamingRestricted: "streaming.restricted",
+    StreamingRate_limited: "streaming.rate_limited",
+    StreamingService_unavailable: "streaming.service_unavailable",
 } as const;
 /**
  * What the radio starts from.
@@ -19125,11 +20203,16 @@ export const ServiceKeyFailureObject = {
     Unreadable: "Unreadable",
 } as const;
 /**
- * A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`).
+ * A value of the keys of a service. Its JSON name in SaveServiceKey and in validation errors is the camel case name (`apiKey`, `sharedSecret`, `clientId`, `clientSecret`, `teamId`, `keyId`, `privateKey`).
  */
 export const ServiceKeyFieldObject = {
     ApiKey: "ApiKey",
     SharedSecret: "SharedSecret",
+    ClientId: "ClientId",
+    ClientSecret: "ClientSecret",
+    TeamId: "TeamId",
+    KeyId: "KeyId",
+    PrivateKey: "PrivateKey",
 } as const;
 /**
  * Where the keys of a service come from.
@@ -19257,6 +20340,24 @@ export const SourceAvailabilityStatusObject = {
     ReadOnly: "ReadOnly",
     Missing: "Missing",
     Inactive: "Inactive",
+} as const;
+export const SpotifyCommandTypeObject = {
+    Play: "Play",
+    Pause: "Pause",
+    Next: "Next",
+    Previous: "Previous",
+    Seek: "Seek",
+    Volume: "Volume",
+    Transfer: "Transfer",
+} as const;
+/**
+ * The state of the Spotify connection of the profile.
+ */
+export const SpotifyConnectionStatusObject = {
+    NotConfigured: "NotConfigured",
+    NotConnected: "NotConnected",
+    Connected: "Connected",
+    AuthorizationFailed: "AuthorizationFailed",
 } as const;
 /**
  * The file as it is (direct play) or an HLS stream of the sound (transcoding).

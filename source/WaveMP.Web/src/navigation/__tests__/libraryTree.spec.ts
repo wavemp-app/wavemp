@@ -7,6 +7,7 @@ import {
     mainNavigation,
     playlistNodeId,
     smartPlaylistNodeId,
+    streamingNodeId,
 } from '../libraryTree'
 
 describe('buildLibraryTree', () => {
@@ -80,6 +81,33 @@ describe('buildLibraryTree', () => {
     it('keeps the fixed tree without playlists', () => {
         expect(buildLibraryTree([])).toEqual(libraryTree)
         expect(playlistNodeId('x')).toBe('playlist:x')
+    })
+
+    it('adds the streaming services the profile set up at the end, apart from the own music', () => {
+        const tree = buildLibraryTree([], [], ['spotify', 'apple-music'])
+
+        expect(tree.slice(0, -1)).toEqual(libraryTree)
+        const streaming = tree.at(-1)!
+        expect(streaming).toMatchObject({
+            id: 'streaming',
+            labelKey: 'sidebar.streaming',
+            icon: 'tree-streaming',
+            to: { name: 'streaming', params: { service: 'spotify' } },
+        })
+        expect(streaming.children?.map((node) => [node.id, node.labelKey, node.to])).toEqual([
+            [
+                'streaming:spotify',
+                'streaming.services.spotify',
+                { name: 'streaming', params: { service: 'spotify' } },
+            ],
+            [
+                'streaming:apple-music',
+                'streaming.services.appleMusic',
+                { name: 'streaming', params: { service: 'apple-music' } },
+            ],
+        ])
+        expect(streamingNodeId('spotify')).toBe('streaming:spotify')
+        expect(initiallyExpanded).toContain('streaming')
     })
 })
 

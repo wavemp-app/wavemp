@@ -139,6 +139,8 @@
         --wmp-icon-tree-recap: url('/icons/phosphor/duotone/sparkle-duotone.svg');
         --wmp-icon-tree-statistics: url('/icons/phosphor/duotone/chart-bar-duotone.svg');
         --wmp-icon-tree-shared-recaps: url('/icons/phosphor/duotone/users-three-duotone.svg');
+        --wmp-icon-tree-streaming: url('/icons/phosphor/duotone/broadcast-duotone.svg');
+        --wmp-icon-tree-streaming-service: url('/icons/phosphor/duotone/waveform-duotone.svg');
         --wmp-icon-tree-expand: url('/icons/phosphor/regular/plus-square.svg');
         --wmp-icon-tree-collapse: url('/icons/phosphor/regular/minus-square.svg');
         --wmp-icon-sidebar-collapse: url('/icons/phosphor/duotone/caret-double-left-duotone.svg');
@@ -307,6 +309,10 @@
         --wmp-icon-device-watch: url('/icons/phosphor/regular/watch.svg');
         --wmp-icon-device-other: url('/icons/phosphor/regular/speaker-hifi.svg');
         --wmp-icon-remote-control: url('/icons/phosphor/regular/broadcast.svg');
+        --wmp-icon-own-music: url('/icons/phosphor/fill/music-notes-fill.svg');
+        --wmp-icon-open-external: url('/icons/phosphor/regular/arrow-square-out.svg');
+        --wmp-icon-sign-in: url('/icons/phosphor/regular/sign-in.svg');
+        --wmp-icon-sign-out: url('/icons/phosphor/regular/sign-out.svg');
         --wmp-icon-profile-lock: url('/icons/phosphor/fill/lock-fill.svg');
         --wmp-icon-pin-delete: url('/icons/phosphor/fill/backspace-fill.svg');
         --wmp-icon-pin-submit: url('/icons/phosphor/fill/arrow-right-fill.svg');

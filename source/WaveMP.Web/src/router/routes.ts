@@ -2,6 +2,8 @@ import type { RouteRecordRaw } from 'vue-router'
 import EqualizerView from '@/views/EqualizerView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LastFmCallbackView from '@/views/LastFmCallbackView.vue'
+import SpotifyCallbackView from '@/views/SpotifyCallbackView.vue'
+import StreamingView from '@/views/StreamingView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import NowPlayingView from '@/views/NowPlayingView.vue'
 import PinSettingsView from '@/views/PinSettingsView.vue'
@@ -45,6 +47,11 @@ import {
     librarySectionPattern,
     type MainTab,
 } from '@/navigation/libraryTree'
+import {
+    spotifyCallbackRoute,
+    streamingRoute,
+    streamingServicePattern,
+} from '@/streaming/presentation'
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -234,6 +241,17 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             path: '/settings/scrobbling/last-fm',
             name: 'settings-scrobbling-lastfm',
             component: LastFmCallbackView,
+        },
+        {
+            path: '/settings/streaming/spotify',
+            name: spotifyCallbackRoute,
+            component: SpotifyCallbackView,
+        },
+        {
+            path: `/streaming/:service(${streamingServicePattern})`,
+            name: streamingRoute,
+            component: StreamingView,
+            meta: { tab: 'library' },
         },
         { path: '/admin', name: 'admin', redirect: { name: 'admin-library' } },
         {

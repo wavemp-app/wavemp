@@ -5,6 +5,7 @@ import {
     environmentVariables,
     externalServices,
     isSetByEnvironment,
+    profileServices,
     serviceKeyErrorKey,
     serviceKeyFailure,
     serviceKeyPresentation,
@@ -22,7 +23,7 @@ const i18n = createWaveMpI18n('en').global
 
 describe('presentation of the settings of services', () => {
     it('shows fanart.tv before Last.fm, each with its fields', () => {
-        expect(externalServices).toEqual(['FanartTv', 'LastFm'])
+        expect(externalServices).toEqual(['FanartTv', 'LastFm', 'AppleMusic'])
         expect(serviceKeyPresentation('FanartTv').fields.map((field) => field.member)).toEqual([
             'apiKey',
         ])
@@ -34,10 +35,62 @@ describe('presentation of the settings of services', () => {
         expect(serviceKeyPresentation('FanartTv').token).toBe('fanart-tv')
     })
 
+    it('keeps the MusicKit key on the server and the Spotify app with each profile', () => {
+        expect(profileServices).toEqual(['Spotify'])
+        expect(externalServices).not.toContain('Spotify')
+        expect(serviceKeyPresentation('AppleMusic').fields.map((field) => field.member)).toEqual([
+            'teamId',
+            'keyId',
+            'privateKey',
+        ])
+        expect(serviceKeyPresentation('Spotify').fields.map((field) => field.member)).toEqual([
+            'clientId',
+            'clientSecret',
+        ])
+        expect(serviceKeyPresentation('Spotify').token).toBe('spotify')
+        expect(serviceKeyPresentation('AppleMusic').token).toBe('apple-music')
+    })
+
+    it('names the limits of Spotify and Apple Music in their guides', () => {
+        expect(serviceKeyPresentation('Spotify').limitKeys).toEqual([
+            'services.spotify.limits.premium',
+            'services.spotify.limits.users',
+        ])
+        expect(serviceKeyPresentation('AppleMusic').limitKeys).toEqual([
+            'services.appleMusic.limits.account',
+            'services.appleMusic.limits.apps',
+        ])
+        expect(i18n.t('services.spotify.limits.users', {}, { locale: 'en' })).toContain('5')
+        expect(
+            serviceKeyPresentation('Spotify').steps.some(
+                (step) => step.value?.name === 'spotify-redirect',
+            ),
+        ).toBe(true)
+    })
+
+    it('enters the private key of Apple as a whole .p8 file over several lines', () => {
+        const field = serviceKeyPresentation('AppleMusic').fields.find(
+            (entry) => entry.member === 'privateKey',
+        )
+        const pem =
+            '-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49Ag==\n-----END PRIVATE KEY-----'
+
+        expect(field?.multiline).toBe(true)
+        expect(field?.pattern.test(pem)).toBe(true)
+        expect(field?.pattern.test('MIGTAgEAMBMGByqGSM49Ag')).toBe(false)
+        expect(field?.formatKey).toBe('services.errors.privateKeyFormat')
+        const key = serviceKeyPresentation('AppleMusic').fields.find(
+            (entry) => entry.member === 'keyId',
+        )
+        expect(key?.pattern.test('ABC123DEFG')).toBe(true)
+        expect(key?.pattern.test('ABC 123')).toBe(false)
+    })
+
     it('has an explanation and a guide in English and German for every service', () => {
-        for (const service of externalServices) {
+        for (const service of [...externalServices, ...profileServices]) {
             const presentation = serviceKeyPresentation(service)
             const keys = [
+                ...(presentation.limitKeys ?? []),
                 presentation.nameKey,
                 presentation.enablesKey,
                 presentation.withoutKey,
@@ -56,7 +109,7 @@ describe('presentation of the settings of services', () => {
     })
 
     it('links only to the official pages of the services over HTTPS', () => {
-        const links = externalServices.flatMap((service) =>
+        const links = [...externalServices, ...profileServices].flatMap((service) =>
             serviceKeyPresentation(service).steps.flatMap((step) => (step.link ? [step.link] : [])),
         )
 
@@ -64,6 +117,10 @@ describe('presentation of the settings of services', () => {
             'fanart.tv',
             'www.last.fm',
             'www.last.fm',
+            'developer.apple.com',
+            'developer.apple.com',
+            'developer.spotify.com',
+            'developer.spotify.com',
         ])
         expect(links.every((link) => link.url.startsWith('https://'))).toBe(true)
     })

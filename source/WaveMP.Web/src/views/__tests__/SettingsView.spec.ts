@@ -19,6 +19,17 @@ vi.mock('@/player/api', () => ({
     clearPlaybackState: vi.fn(() => Promise.resolve()),
 }))
 
+vi.mock('@/serviceKeys/serviceKeyApi', () => ({
+    getServiceKeys: vi.fn(() => Promise.resolve({ services: [] })),
+    saveServiceKey: vi.fn(),
+    deleteServiceKey: vi.fn(),
+    testServiceKey: vi.fn(),
+}))
+
+vi.mock('@/streaming/api', () => ({
+    getStreamingServices: vi.fn(() => Promise.resolve({})),
+}))
+
 vi.mock('@/profiles/avatarApi', () => ({
     listAvatarPresets: vi.fn(() => Promise.resolve(['bubble'])),
     fetchAvatar: vi.fn(() => Promise.resolve(undefined)),
@@ -51,6 +62,16 @@ function mountView() {
                 component: { render: () => null },
             },
             { path: '/settings/pin', name: 'settings-pin', component: { render: () => null } },
+            {
+                path: '/settings/streaming/spotify',
+                name: 'settings-streaming-spotify',
+                component: { render: () => null },
+            },
+            {
+                path: '/streaming/:service',
+                name: 'streaming',
+                component: { render: () => null },
+            },
         ],
     })
     const wrapper = mount(SettingsView, {

@@ -167,6 +167,14 @@
         --_icon: var(--wmp-icon-tree-shared-recaps);
     }
 
+    [data-icon='tree-streaming'] {
+        --_icon: var(--wmp-icon-tree-streaming);
+    }
+
+    [data-icon='tree-streaming-service'] {
+        --_icon: var(--wmp-icon-tree-streaming-service);
+    }
+
     [data-icon='tree-expand'] {
         --_icon: var(--wmp-icon-tree-expand);
     }
@@ -837,6 +845,22 @@
 
     [data-icon='remote-control'] {
         --_icon: var(--wmp-icon-remote-control);
+    }
+
+    [data-icon='own-music'] {
+        --_icon: var(--wmp-icon-own-music);
+    }
+
+    [data-icon='open-external'] {
+        --_icon: var(--wmp-icon-open-external);
+    }
+
+    [data-icon='sign-in'] {
+        --_icon: var(--wmp-icon-sign-in);
+    }
+
+    [data-icon='sign-out'] {
+        --_icon: var(--wmp-icon-sign-out);
     }
 
     [data-icon='profile-lock'] {

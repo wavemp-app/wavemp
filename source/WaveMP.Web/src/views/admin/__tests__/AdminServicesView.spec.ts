@@ -65,8 +65,18 @@ describe('AdminServicesView', () => {
             'Library',
         )
         const items = wrapper.findAll('[data-part="service-item"]')
-        expect(items.map((item) => item.attributes('data-item'))).toEqual(['fanart-tv', 'last-fm'])
-        expect(items.map((item) => item.attributes('data-state'))).toEqual(['working', 'not-set'])
+        expect(items.map((item) => item.attributes('data-item'))).toEqual([
+            'fanart-tv',
+            'last-fm',
+            'apple-music',
+        ])
+        expect(items.map((item) => item.attributes('data-state'))).toEqual([
+            'working',
+            'not-set',
+            'not-set',
+        ])
+        // The MusicKit key of Apple Music takes the whole .p8 file in a text area.
+        expect(items[2]!.find('[data-field="private-key"] textarea').exists()).toBe(true)
         expect(items[1]!.get('[data-part="guide-value-text"]').text()).toBe(
             `${window.location.origin}/settings/scrobbling/last-fm`,
         )
@@ -128,7 +138,7 @@ describe('AdminServicesView', () => {
         await wrapper.get('button[data-item="retry"]').trigger('click')
         await flushPromises()
 
-        expect(wrapper.findAll('[data-part="service-item"]')).toHaveLength(2)
+        expect(wrapper.findAll('[data-part="service-item"]')).toHaveLength(3)
         wrapper.unmount()
     })
 })

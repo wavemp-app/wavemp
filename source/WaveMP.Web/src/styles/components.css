@@ -1964,6 +1964,223 @@
         flex: 1 1 100%;
     }
 
+    /* The limits of a service that its guide names, e.g. Spotify Premium; a quiet list below the summary. */
+    [data-part='service-limits'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        margin: 0;
+        padding: var(--wmp-space-s) var(--wmp-space-m) var(--wmp-space-s)
+            calc(var(--wmp-space-m) + 1em);
+        border-inline-start: 2px solid var(--wmp-color-warning);
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        list-style: disc;
+    }
+
+    /* The connection of the profile to its account at a streaming service. */
+    [data-part='streaming-connection'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        padding-block-start: var(--wmp-space-s);
+        border-block-start: 1px solid var(--wmp-color-border);
+    }
+
+    [data-part='section'] > [data-part='streaming-connection'] {
+        padding: var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='streaming-connection'] [data-part='form-note'] {
+        margin: 0;
+    }
+
+    :is([data-part='service-meta'], [data-part='streaming-connection'])
+        > [data-part='badge']:is([data-state~='connected'], [data-state~='available']) {
+        --_badge-color: var(--wmp-color-success);
+    }
+
+    [data-part='service-meta'] > [data-part='badge'][data-state~='authorization-failed'] {
+        --_badge-color: var(--wmp-color-danger);
+    }
+
+    /* The page of a streaming service: a notice, the remote control and the lists of the account. */
+    [data-view='streaming'] {
+        display: grid;
+        gap: var(--wmp-space-m);
+        align-content: start;
+    }
+
+    [data-part='streaming-notice'] {
+        margin: 0;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='streaming-panel'] {
+        display: grid;
+        gap: var(--wmp-space-m);
+    }
+
+    /* Artwork on the start side, what plays and the controls beside it; one column where it is narrow. */
+    [data-part='streaming-remote'] {
+        display: grid;
+        grid-template-columns: minmax(0, auto) minmax(min(100%, 16rem), 1fr);
+        align-items: center;
+        gap: var(--wmp-space-s) var(--wmp-space-l);
+        padding: var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='streaming-remote'] > [data-part='cover'] {
+        grid-row: 1 / span 7;
+        inline-size: var(--wmp-cover-size-l);
+        max-inline-size: 100%;
+    }
+
+    [data-part='streaming-remote'] > :not([data-part='cover']) {
+        grid-column: 2;
+        min-inline-size: 0;
+    }
+
+    [data-part='streaming-now'] {
+        display: grid;
+        gap: 0.125rem;
+    }
+
+    [data-part='streaming-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-l);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='streaming-artist'],
+    [data-part='streaming-now'] > [data-part='streaming-source'] {
+        margin: 0;
+        color: var(--wmp-color-text-muted);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='streaming-now'] > [data-part='streaming-source'] {
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='streaming-seek'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+    }
+
+    [data-part='streaming-seek'] > [data-part='transport-time'] {
+        display: flex;
+        justify-content: space-between;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-xs);
+        font-variant-numeric: tabular-nums;
+    }
+
+    [data-part='streaming-controls'] {
+        display: flex;
+        align-items: center;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='streaming-volume'] {
+        max-inline-size: 16rem;
+    }
+
+    [data-part='streaming-remote'] > [data-part='link'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+        justify-self: start;
+    }
+
+    [data-part='streaming-detail'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='streaming-detail'] > [data-part='section-title'] {
+        flex: 1 1 12rem;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='streaming-list'] {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* A row: picture, name and details, length and the play button. */
+    [data-part='streaming-item'] {
+        --wmp-cover-size: var(--wmp-cover-size-queue-pane);
+
+        display: flex;
+        align-items: center;
+        gap: var(--wmp-space-s);
+        padding: var(--wmp-space-xs) var(--wmp-space-s);
+        border-block-end: 1px solid var(--wmp-color-border);
+    }
+
+    [data-part='streaming-item'][data-state~='current'] [data-part='streaming-item-title'] {
+        color: var(--wmp-color-accent);
+    }
+
+    [data-part='streaming-item'][data-state~='unavailable'] {
+        opacity: 0.6;
+    }
+
+    [data-part='streaming-item-info'] {
+        display: grid;
+        flex: 1 1 auto;
+        gap: 0.125rem;
+        min-inline-size: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+    }
+
+    button[data-part='streaming-item-info'] {
+        cursor: pointer;
+    }
+
+    [data-part='streaming-item-title'],
+    [data-part='streaming-item-meta'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-part='streaming-item-meta'],
+    [data-part='streaming-item-duration'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='streaming-item-duration'] {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+    }
+
+    [data-part='now-playing-meta'] > [data-part='streaming-source'] {
+        overflow: hidden;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-xs);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     [data-part='disclosure'] {
         border: 1px solid var(--wmp-color-border);
         border-radius: var(--wmp-radius-m);

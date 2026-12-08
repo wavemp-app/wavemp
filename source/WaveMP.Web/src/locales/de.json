@@ -36,7 +36,8 @@
     "smartPlaylist": "Intelligente Playlist",
     "collapse": "Seitenleiste einklappen",
     "expand": "Seitenleiste ausklappen",
-    "recap": "Rückblick"
+    "recap": "Rückblick",
+    "streaming": "Streamingdienste"
   },
   "library": {
     "back": "Zurück",
@@ -1165,7 +1166,12 @@
       "apiKey": "API-Schlüssel",
       "sharedSecret": "Shared Secret",
       "saved": "Gespeichert",
-      "keepHint": "Leer lassen, um den gespeicherten Wert zu behalten."
+      "keepHint": "Leer lassen, um den gespeicherten Wert zu behalten.",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Secret",
+      "teamId": "Team-ID",
+      "keyId": "Key-ID",
+      "privateKey": "Privater Schlüssel (.p8-Datei)"
     },
     "guide": {
       "title": "So bekommst du den Schlüssel",
@@ -1194,7 +1200,8 @@
       "notSet": "Es ist kein Schlüssel gespeichert.",
       "saveFailed": "Der Schlüssel konnte nicht gespeichert werden.",
       "removeFailed": "Der Schlüssel konnte nicht entfernt werden.",
-      "testFailed": "Der Schlüssel konnte nicht getestet werden."
+      "testFailed": "Der Schlüssel konnte nicht getestet werden.",
+      "privateKeyFormat": "Füge den ganzen Inhalt der .p8-Datei ein, von -----BEGIN PRIVATE KEY----- bis -----END PRIVATE KEY-----."
     },
     "fanartTv": {
       "name": "fanart.tv",
@@ -1224,6 +1231,49 @@
       "links": {
         "create": "API-Konto bei Last.fm anlegen",
         "accounts": "Deine API-Konten bei Last.fm"
+      }
+    },
+    "appleMusic": {
+      "name": "Apple Music",
+      "enables": "Jedes Profil mit einem Apple-Music-Abo kann sich auf der Seite von Apple Music anmelden und die Playlists seiner Mediathek im Browser abspielen.",
+      "without": "Ohne MusicKit-Schlüssel wird Apple Music nicht angeboten. Deine eigene Musik und Spotify funktionieren auch ohne.",
+      "limits": {
+        "account": "Ein MusicKit-Schlüssel braucht eine bezahlte Mitgliedschaft im Apple Developer Program. WaveMP liefert keinen eigenen Schlüssel aus, daher nutzt jeder Server den Schlüssel seines Admins.",
+        "apps": "Der Schlüssel gilt nur für die Web-App. Die nativen Apps von WaveMP binden Apple Music später selbst an."
+      },
+      "steps": {
+        "program": "Tritt mit deiner Apple-ID dem Apple Developer Program bei oder melde dich an, wenn du schon Mitglied bist.",
+        "key": "Öffne Certificates, Identifiers & Profiles, wähle Keys und lege einen neuen Schlüssel mit dem Dienst Media Services (MusicKit) an.",
+        "download": "Lade den Schlüssel herunter. Apple bietet die .p8-Datei nur einmal an; bewahre sie sicher auf.",
+        "enter": "Trage unten deine Team-ID (steht in den Details der Mitgliedschaft), die Key-ID und den ganzen Inhalt der .p8-Datei ein und wähle Speichern.",
+        "test": "Wähle Testen. WaveMP signiert mit dem Schlüssel ein Token und prüft es bei Apple Music."
+      },
+      "links": {
+        "program": "Das Apple Developer Program",
+        "keys": "Deine Schlüssel bei Apple"
+      }
+    },
+    "spotify": {
+      "name": "Spotify",
+      "enables": "Damit steuerst du dein Spotify-Konto aus WaveMP fern: Playlists, Lieblingssongs und Alben durchsuchen, abspielen, das Gerät wählen und sehen, was läuft.",
+      "without": "Ohne eigene Spotify-App wird Spotify für dieses Profil nicht angeboten.",
+      "redirect": "Redirect-URI",
+      "limits": {
+        "premium": "Spotify erlaubt die Fernsteuerung der Wiedergabe nur mit Spotify Premium.",
+        "users": "Eine neue Spotify-App ist im Entwicklungsmodus: Höchstens 5 Spotify-Konten können sie nutzen, jedes namentlich in der App eingetragen. Mehr gibt Spotify nur registrierten Unternehmen, daher legt jedes Profil seine eigene App an."
+      },
+      "steps": {
+        "create": "Melde dich mit deinem Spotify-Konto im Developer-Dashboard von Spotify an und lege eine App an. Name und Beschreibung sind frei wählbar.",
+        "api": "Wähle bei \"Which API/SDKs are you planning to use?\" die Web API.",
+        "redirect": "Trage diese Adresse als Redirect-URI ein und speichere die App. Spotify schickt dich dorthin zurück, nachdem du WaveMP erlaubt hast.",
+        "address": "Spotify akzeptiert HTTPS-Adressen und HTTP nur auf 127.0.0.1. Öffne WaveMP unter einer solchen Adresse, bevor du verbindest.",
+        "users": "Soll ein anderes Spotify-Konto als der Besitzer der App sie nutzen, trage dieses Konto unter User Management der App ein.",
+        "copy": "Öffne die Einstellungen der App, kopiere Client-ID und Client-Secret in die Felder unten und wähle Speichern.",
+        "connect": "Wähle unten Spotify verbinden und erlaube WaveMP bei Spotify den Zugriff."
+      },
+      "links": {
+        "dashboard": "Developer-Dashboard von Spotify",
+        "quota": "Zu den Grenzen von Spotify-Apps"
       }
     }
   },
@@ -3320,5 +3370,106 @@
     "copy": "Protokoll kopieren",
     "copied": "Protokoll kopiert",
     "copyFailed": "Protokoll konnte nicht kopiert werden"
+  },
+  "streaming": {
+    "title": "Streamingdienste",
+    "settingsTitle": "Streamingdienste",
+    "settingsHint": "Verbinde deine eigenen Konten bei Spotify und Apple Music und steuere sie aus WaveMP fern. Sie bleiben getrennt von deiner eigenen Musik: Nichts wird deiner Bibliothek hinzugefügt, heruntergeladen oder von WaveMP gespeichert.",
+    "settingsList": "Streamingdienste dieses Profils",
+    "notice": "Diese Seite steuert dein Konto bei {service} fern. Die Musik läuft bei {service} und gehört nicht zu deiner Bibliothek.",
+    "terms": "Es gelten die Bedingungen der Dienste: WaveMP steuert deine Konten nur fern. Es lädt ihre Musik nicht herunter, speichert sie nicht und mischt sie nie mit deiner eigenen Musik. Startet einer der Player, pausiert der andere.",
+    "loadError": "Die Streamingdienste konnten nicht geladen werden.",
+    "openSettings": "Streamingdienste in den Einstellungen öffnen",
+    "backToSettings": "Zurück zu den Einstellungen",
+    "notSetUpTitle": "{service} ist nicht eingerichtet",
+    "spotifyCallbackTitle": "Spotify verbinden",
+    "services": {
+      "spotify": "Spotify",
+      "appleMusic": "Apple Music"
+    },
+    "states": {
+      "connected": "Verbunden",
+      "notConnected": "Nicht verbunden",
+      "authorizationFailed": "Verbindung verloren",
+      "notConfigured": "Keine App eingerichtet"
+    },
+    "errors": {
+      "notConfigured": "Richte zuerst deine Spotify-App in den Einstellungen ein.",
+      "notConnected": "Verbinde zuerst dein Spotify-Konto in den Einstellungen.",
+      "authorizationFailed": "Spotify akzeptiert die Verbindung nicht mehr. Verbinde dein Konto in den Einstellungen erneut.",
+      "authorizationInvalid": "Die Antwort von Spotify gehört nicht zu diesem Profil oder ist zu alt. Wähle erneut Spotify verbinden.",
+      "authorizationRejected": "Spotify hat die App oder die Verbindung nicht akzeptiert. Prüfe Client-ID, Client-Secret und Redirect-URI deiner App.",
+      "premiumRequired": "Spotify erlaubt die Fernsteuerung nur mit Spotify Premium.",
+      "noActiveDevice": "Kein Gerät ist bereit. Öffne Spotify auf einem Smartphone, Computer oder Lautsprecher und versuche es erneut.",
+      "notFound": "Diesen Eintrag gibt es bei Spotify nicht mehr.",
+      "restricted": "Dieses Gerät nimmt keine Befehle von anderen Apps an.",
+      "rateLimited": "Spotify bittet um eine kurze Pause. WaveMP versucht es gleich erneut.",
+      "unavailable": "Der Streamingdienst ist gerade nicht erreichbar. Versuche es später erneut.",
+      "musicKitUnavailable": "Apple Music konnte nicht geladen werden. Prüfe die Verbindung oder versuche es später erneut.",
+      "appleMusicSignIn": "Die Anmeldung bei Apple Music wurde nicht abgeschlossen.",
+      "spotifyCanceled": "Spotify wurde nicht verbunden: Der Zugriff wurde abgelehnt oder abgebrochen."
+    },
+    "transport": {
+      "label": "Player von {service}",
+      "source": "Läuft bei {service}",
+      "sourceOnDevice": "Läuft bei {service} auf {device}",
+      "nothingPlaying": "Bei {service} läuft nichts",
+      "open": "{service} öffnen",
+      "ownMusic": "Zurück zu meiner Musik"
+    },
+    "remote": {
+      "nothingPlaying": "Bei {service} läuft gerade nichts",
+      "openAt": "In {service} öffnen"
+    },
+    "list": {
+      "play": "{title} abspielen",
+      "empty": "Hier ist noch nichts.",
+      "songsOne": "{count} Song",
+      "songsOther": "{count} Songs",
+      "owner": "von {name}",
+      "back": "Zurück zur Liste",
+      "playAll": "Alle abspielen"
+    },
+    "collections": {
+      "label": "Sammlung",
+      "playlists": "Playlists",
+      "tracks": "Lieblingssongs",
+      "albums": "Alben"
+    },
+    "spotify": {
+      "connectTitle": "Verbinde dein Spotify-Konto",
+      "reconnectTitle": "Spotify erneut verbinden",
+      "connectText": "WaveMP steuert dein Spotify-Konto fern, sobald es in den Einstellungen verbunden ist.",
+      "setUpText": "Jedes Profil nutzt seine eigene Spotify-App. Die Einstellungen zeigen, wie du in wenigen Minuten eine anlegst.",
+      "device": "Gerät",
+      "noDevice": "Kein Gerät ist bereit. Öffne Spotify auf einem Smartphone, Computer oder Lautsprecher, um dort abzuspielen.",
+      "connecting": "Spotify wird verbunden …",
+      "account": "Konto: {name}",
+      "connectedAt": "Verbunden {time}",
+      "premiumHint": "Dieses Konto hat kein Spotify Premium. WaveMP kann deine Listen zeigen, aber Spotify erlaubt die Fernsteuerung nur mit Premium.",
+      "authorizationFailedHint": "Spotify akzeptiert die Verbindung nicht mehr, zum Beispiel nachdem sich die App oder ihr Secret geändert hat. Verbinde erneut.",
+      "connect": "Spotify verbinden",
+      "reconnect": "Spotify erneut verbinden",
+      "test": "Verbindung testen",
+      "testWorking": "Spotify hat die Verbindung akzeptiert.",
+      "disconnect": "Trennen",
+      "disconnected": "Spotify wurde getrennt.",
+      "revokeHint": "Trennen entfernt die Verbindung aus WaveMP. Den Zugriff von Apps listet Spotify auf der Seite deines Kontos:",
+      "revokeLink": "Apps deines Spotify-Kontos",
+      "redirectWarning": "Spotify akzeptiert diese Adresse nur mit HTTPS oder auf 127.0.0.1. Öffne WaveMP unter einer solchen Adresse, um Spotify zu verbinden."
+    },
+    "appleMusic": {
+      "setUpText": "Der Admin dieses Servers richtet Apple Music mit einem MusicKit-Schlüssel unter Dienste und Schlüssel in der Verwaltung ein.",
+      "signInTitle": "Bei Apple Music anmelden",
+      "signInText": "Melde dich mit der Apple-ID deines Apple-Music-Abos an. Die Musik läuft in diesem Browser.",
+      "signIn": "Bei Apple Music anmelden",
+      "signOut": "Von Apple Music abmelden",
+      "thisBrowser": "Apple Music läuft in diesem Browser.",
+      "available": "Angeboten",
+      "unavailable": "Nicht angeboten",
+      "availableHint": "Melde dich auf der Seite von Apple Music mit deinem Abo an. Die Anmeldung bleibt in diesem Browser.",
+      "unavailableHint": "Der Admin dieses Servers hat keinen MusicKit-Schlüssel eingerichtet.",
+      "open": "Apple Music öffnen"
+    }
   }
 }
