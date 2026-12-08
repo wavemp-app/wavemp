@@ -46,6 +46,13 @@ $script:SystemLabels = @{
 }
 
 # Identifiers of system controls (the same in every language).
+# Labels of the web app in English (the profile of a run uses the language of the simulator, English).
+$script:AppLabels = @{
+    ProfileMenu = 'Profile: {0}'
+    Settings = 'Settings'
+    Appearance = @{ light = 'Light'; dark = 'Dark' }
+}
+
 $script:SystemIds = @{
     ShareButton = 'ShareButton'
     MoreMenuButton = 'MoreMenuButton'
@@ -446,17 +453,66 @@ function ConvertTo-WmpThemeSpec {
     return [pscustomobject]@{ Id = $Matches.id; Variant = $Matches.variant }
 }
 
-<# .SYNOPSIS File name of a screenshot: <device>[-<display>]-<theme>-<light|dark>.png. #>
+<#
+.SYNOPSIS
+The shipped themes and their variants, read from the registry of the web app (builtIn('<id>', '<name>',
+['light', 'dark']) in src/themes/themes.ts): one entry per theme and variant, with the name of the theme and
+whether it has both variants (then the settings page asks for the appearance).
+#>
+function Get-WmpShippedTheme {
+    param([Parameter(Mandatory)] [string] $Registry)
+
+    $pattern = "builtIn\('(?<id>[a-z0-9-]+)', '(?<name>[^']+)', \[(?<variants>[^\]]+)\]\)"
+    $themes = foreach ($match in [regex]::Matches($Registry, $pattern)) {
+        $variants = @([regex]::Matches($match.Groups['variants'].Value, "'(light|dark)'") |
+                ForEach-Object { $_.Groups[1].Value })
+        foreach ($variant in $variants) {
+            [pscustomobject]@{
+                Id = $match.Groups['id'].Value
+                Name = $match.Groups['name'].Value
+                Variant = $variant
+                BothVariants = $variants.Count -gt 1
+            }
+        }
+    }
+    if (-not $themes) {
+        throw 'No shipped themes found in the registry of the web app.'
+    }
+    return @($themes)
+}
+
+<# .SYNOPSIS File name of a screenshot: <device>[-<display>][-switch]-<theme>-<light|dark>.png. #>
 function Get-WmpScreenshotName {
     param(
         [Parameter(Mandatory)] $Simulator,
         $Display,
         [Parameter(Mandatory)] [string] $Theme,
-        [Parameter(Mandatory)] [string] $Variant
+        [Parameter(Mandatory)] [string] $Variant,
+        # A screenshot right after the theme was changed in the running app (no new launch).
+        [switch] $Switched
     )
 
     $device = $Display -and $Display.Slug ? "$($Simulator.Slug)-$($Display.Slug)" : $Simulator.Slug
-    return "$device-$Theme-$Variant.png"
+    $kind = $Switched ? '-switch' : ''
+    return "$device$kind-$Theme-$Variant.png"
+}
+
+<#
+.SYNOPSIS
+The control of a web snapshot with the label, or the first one whose label starts with -Prefix, or $null.
+#>
+function Find-WmpWebRow {
+    param([object[]] $Rows, [string] $Label, [string] $Prefix)
+
+    foreach ($row in @($Rows)) {
+        if (-not $row -or -not $row.PSObject.Properties['Ref'] -or $row.Ref -notlike 'w*') {
+            continue
+        }
+        if (($Label -and $row.Label -ceq $Label) -or ($Prefix -and $row.Label.StartsWith($Prefix, 'Ordinal'))) {
+            return $row
+        }
+    }
+    return $null
 }
 
 <#
@@ -859,6 +915,167 @@ function Invoke-WmpWebTap {
 
 <#
 .SYNOPSIS
+Taps the control of the web page with the label (or the first one whose label starts with -Prefix): scrolls
+the page until the control is on screen (further down first, then back up) and taps it in the middle band of
+the screen, away from the bars of the app.
+.DESCRIPTION
+The snapshot of the web page lists every control on screen, also one a bar of the app (header, mini player,
+tab bar) covers, and tells no positions; describe-ui --point does not tell a covered control from a free one
+either, but it tells the frame. So the screen is probed point by point for the control, and it is tapped
+where its frame meets the middle band (25 to 65 % of the height), where no bar lies; otherwise the page is
+moved to bring it there. A control the page cannot move any further is tapped in the centre.
+.PARAMETER Done
+Tells whether the tap took effect; otherwise the control is tapped again (three times at most).
+#>
+function Invoke-WmpWebTapScrolled {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [string] $Label,
+        [string] $Prefix,
+        [int] $MaxSwipes = 8,
+        [scriptblock] $Done
+    )
+
+    $screen = Get-WmpDisplaySize -Simulator $Simulator
+    $swipe = {
+        param([double] $Distance)
+        # A positive distance moves the page down (the finger moves down), a negative one up.
+        $limit = $screen.Height / 3
+        $Distance = [math]::Max(-$limit, [math]::Min($limit, $Distance))
+        Invoke-WmpPageSwipe -Simulator $Simulator -Screen $screen -Distance $Distance
+    }
+    $whole = Get-WmpProbeGrid -X 0 -Y 0 -Width $screen.Width -Height $screen.Height `
+        -Step ([math]::Max(30, [math]::Round($screen.Width / 14)))
+    $bandTop = $screen.Height * 0.25
+    $bandBottom = $screen.Height * 0.65
+    $searched = 0
+    $direction = 'down'
+    $taps = 0
+    $lastTop = $null
+    for ($attempt = 0; $attempt -lt 4 * $MaxSwipes; $attempt++) {
+        $rows = @((Get-WmpWebSnapshot -Simulator $Simulator).Rows |
+                Where-Object { $_ -and $_.PSObject.Properties['Ref'] -and $_.Ref -like 'w*' })
+        if ($rows.Count -eq 0) {
+            # No web page on screen for a moment (while it renders a new theme).
+            Start-Sleep -Seconds 1
+            continue
+        }
+        $row = Find-WmpWebRow -Rows $rows -Label $Label -Prefix $Prefix
+        if ($row) {
+            $probe = Get-WmpProbeCommand -Udid $Simulator.Udid -Grid $whole -Label $row.Label
+            $found = ConvertFrom-WmpProbeOutput -Output (Invoke-WmpMac -Command $probe -AllowFailure).Output
+            if (-not $found) {
+                # Between the points of the probe: towards the middle, down if among the first controls.
+                $towards = [array]::IndexOf($rows, $row) -lt $rows.Count / 2 ? 1 : -1
+                & $swipe ($towards * $screen.Height * 0.2)
+                continue
+            }
+            $frame = ($found.Json | ConvertFrom-Json).frame
+            $top = [double]$frame.y
+            $bottom = $top + [double]$frame.height
+            $centerY = ($top + $bottom) / 2
+            # The point of the frame closest to its centre inside the band; the centre if the page is stuck.
+            $y = [math]::Min([math]::Max($centerY, $bandTop), $bandBottom)
+            $stuck = $null -ne $lastTop -and [math]::Abs($lastTop - $top) -lt 1
+            if (($y -lt $top + 4 -or $y -gt $bottom - 4) -and -not $stuck) {
+                $lastTop = $top
+                & $swipe ($screen.Height * 0.45 - $centerY)
+                continue
+            }
+            if ($y -lt $top + 4 -or $y -gt $bottom - 4) {
+                $y = $centerY
+            }
+            $lastTop = $null
+            Invoke-WmpTapPoint -Simulator $Simulator -X ([double]$frame.x + [double]$frame.width / 2) -Y $y
+            if (-not $Done) {
+                return
+            }
+            Start-Sleep -Milliseconds 1500
+            if (& $Done) {
+                return
+            }
+            if (++$taps -ge 3) {
+                break
+            }
+            continue
+        }
+        # Not on screen: down the page (the finger moves up) first, then up again past the start.
+        if ($direction -eq 'down' -and $searched -ge $MaxSwipes) {
+            $direction = 'up'
+            $searched = 0
+        } elseif ($direction -eq 'up' -and $searched -ge 2 * $MaxSwipes) {
+            break
+        }
+        $searched++
+        & $swipe (($direction -eq 'down' ? -1 : 1) * $screen.Height * 0.25)
+    }
+    throw "Could not tap the web control '$Label$Prefix' on $($Simulator.Name)."
+}
+
+<#
+.SYNOPSIS
+Moves the web page on screen up or down by a swipe through the middle of the screen: a positive distance (in
+points) moves it down, as a finger moving down does.
+#>
+function Invoke-WmpPageSwipe {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] $Screen, [Parameter(Mandatory)] [double] $Distance)
+
+    $x = [math]::Round($Screen.Width / 2)
+    $from = [math]::Round($Screen.Height * 0.5 - $Distance / 2)
+    $to = [math]::Round($Screen.Height * 0.5 + $Distance / 2)
+    $command = "axe swipe --start-x $x --start-y $from --end-x $x --end-y $to --duration 0.5"
+    Invoke-WmpMac -Command "$command --udid $($Simulator.Udid) >/dev/null" | Out-Null
+    Start-Sleep -Milliseconds 1200
+}
+
+<# .SYNOPSIS The theme and the appearance a profile chose (GET /api/v1/me/settings). #>
+function Get-WmpProfileTheme {
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile)
+
+    return (Invoke-WmpApi -Port $Port -Method Get -Path '/api/v1/me/settings' -Token $RunProfile.Token).theme
+}
+
+<#
+.SYNOPSIS
+Changes the theme in the running app without a reload, as a profile does: the theme on the settings page,
+then the light or dark appearance for a theme with both variants. The settings page must be open; the
+settings of the profile tell whether each tap took effect.
+#>
+function Set-WmpThemeInApp {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [Parameter(Mandatory)] $Theme,
+        [Parameter(Mandatory)] [int] $Port,
+        [Parameter(Mandatory)] $RunProfile
+    )
+
+    Write-Host "$($Simulator.Name): choose $($Theme.Name) $($Theme.Variant) in the app"
+    # The tile is named after the theme and its variants, e.g. "Midnight Dark" or "Accent Light and dark".
+    $chosen = {
+        param([string] $Property, [string] $Value)
+        (Get-WmpProfileTheme -Port $Port -RunProfile $RunProfile).$Property -eq $Value
+    }
+    Invoke-WmpWebTapScrolled -Simulator $Simulator -Prefix "$($Theme.Name) " `
+        -Done { & $chosen 'id' $Theme.Id }.GetNewClosure()
+    if ($Theme.BothVariants) {
+        $appearance = $Theme.Variant -eq 'dark' ? 'Dark' : 'Light'
+        Invoke-WmpWebTapScrolled -Simulator $Simulator -Label $script:AppLabels.Appearance[$Theme.Variant] `
+            -Done { & $chosen 'appearance' $appearance }.GetNewClosure()
+    }
+}
+
+<# .SYNOPSIS Opens the settings page of the running app through the profile menu. #>
+function Open-WmpAppSettings {
+    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $ProfileName)
+
+    Invoke-WmpWebTap -Simulator $Simulator -Label ($script:AppLabels.ProfileMenu -f $ProfileName)
+    Start-Sleep -Seconds 1
+    Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Settings
+    Start-Sleep -Seconds 2
+}
+
+<#
+.SYNOPSIS
 Taps by coordinates, by identifier or by label: native elements first (also in remote views), then the
 controls of the web page.
 #>
@@ -1181,8 +1398,9 @@ function Set-WmpProfileTheme {
     param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile, [Parameter(Mandatory)] $Theme)
 
     $appearance = $Theme.Variant -eq 'dark' ? 'Dark' : 'Light'
+    # English, so the run finds the controls of the app by their labels ($script:AppLabels).
     Invoke-WmpApi -Port $Port -Method Patch -Path '/api/v1/me/settings' -Token $RunProfile.Token `
-        -Body @{ theme = @{ id = $Theme.Id; appearance = $appearance } } | Out-Null
+        -Body @{ theme = @{ id = $Theme.Id; appearance = $appearance }; language = 'en' } | Out-Null
 }
 
 function Remove-WmpRunProfile {
@@ -1204,12 +1422,17 @@ function Remove-WmpRunProfile {
 .SYNOPSIS
 Photographs the development build as Home Screen web app on the simulators, in every theme, and shuts the
 simulators down afterwards, also after an error.
+.DESCRIPTION
+Every theme of -Themes is photographed after a fresh launch of the app. Then, in one running app, every theme
+of -SwitchThemes is chosen on the settings page one after the other and photographed right after the change,
+without a reload.
 #>
 function Invoke-WmpHomeScreenRun {
     param(
         [Parameter(Mandatory)] [int] $Port,
         [Parameter(Mandatory)] [object[]] $Simulators,
         [Parameter(Mandatory)] [object[]] $Themes,
+        [object[]] $SwitchThemes = @(),
         [Parameter(Mandatory)] [string] $OutputFolder,
         [Parameter(Mandatory)] [string] $OutputRoot,
         [string] $EvidenceFolder,
@@ -1232,6 +1455,7 @@ function Invoke-WmpHomeScreenRun {
         foreach ($simulator in $Simulators) {
             try {
                 $files = Invoke-WmpSimulatorRun -Simulator $simulator -Port $Port -Themes $Themes `
+                    -SwitchThemes $SwitchThemes `
                     -RunProfile $runProfile -OutputFolder $OutputFolder -EvidenceFolder $EvidenceFolder `
                     -EvidenceWidth $EvidenceWidth -AppName $AppName -SettleSeconds $SettleSeconds
                 $written.AddRange([string[]]$files)
@@ -1266,6 +1490,7 @@ function Invoke-WmpSimulatorRun {
         [Parameter(Mandatory)] $Simulator,
         [Parameter(Mandatory)] [int] $Port,
         [Parameter(Mandatory)] [object[]] $Themes,
+        [object[]] $SwitchThemes = @(),
         [Parameter(Mandatory)] $RunProfile,
         [Parameter(Mandatory)] [string] $OutputFolder,
         [string] $EvidenceFolder,
@@ -1315,6 +1540,23 @@ function Invoke-WmpSimulatorRun {
                 $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
                 Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
                 $files.Add($path)
+            }
+            if ($SwitchThemes.Count -gt 0) {
+                # One running app: the settings page, then every theme right after it was chosen there.
+                Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
+                Open-WmpAppSettings -Simulator $Simulator -ProfileName $RunProfile.Name
+                foreach ($theme in $SwitchThemes) {
+                    Set-WmpAppearance -Simulator $Simulator -Appearance $theme.Variant
+                    Set-WmpThemeInApp -Simulator $Simulator -Theme $theme -Port $Port -RunProfile $RunProfile
+                    Start-Sleep -Seconds $SettleSeconds
+                    $name = Get-WmpScreenshotName -Simulator $Simulator -Display $display -Theme $theme.Id `
+                        -Variant $theme.Variant -Switched
+                    $path = Join-Path $OutputFolder $name
+                    $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
+                    Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled `
+                        -ScaledWidth $EvidenceWidth
+                    $files.Add($path)
+                }
             }
         }
     } catch {

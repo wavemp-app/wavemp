@@ -11,9 +11,12 @@ worker and Add to Home Screen work). See "iOS simulators" in the README.
 
 Commands:
   homescreen   One run: Home Screen screenshots of the development build on all three simulators (or
-               -Device), in every theme of -Theme, in standalone mode; on the iPhone Duo of the outer
-               (folded) and the inner (unfolded) screen. Shuts the simulators down afterwards, also after
-               an error, and removes the tunnel, the Home Screen app and the profile of the run.
+               -Device), in standalone mode; on the iPhone Duo of the outer (folded) and the inner
+               (unfolded) screen. Each theme of -Theme after a fresh launch of the app; then, in the running
+               app, each theme of -SwitchTheme (every shipped theme in each of its variants by default) right
+               after it was chosen on the settings page, without a reload. Shuts the simulators down
+               afterwards, also after an error, and removes the tunnel, the Home Screen app and the profile
+               of the run.
   boot         Boots -Device.
   shutdown     Shuts -Device down (all three without -Device) and stops the tunnel of -Port.
   open         Starts the tunnel of -Port (if not running) and opens -Url (a path of the development build,
@@ -47,8 +50,12 @@ param(
     # SSH destination of the Mac (WAVEMP_IOS_MAC of the environment or .env, otherwise claudius@192.168.0.65).
     [string] $MacHost,
 
-    # homescreen: themes as <theme id>:light or <theme id>:dark.
+    # homescreen: themes photographed after a fresh launch, as <theme id>:light or <theme id>:dark.
     [string[]] $Theme = @('daylight:light', 'midnight:dark'),
+
+    # homescreen: themes chosen in the running app one after the other and photographed right after the
+    # change (<theme id>:light or <theme id>:dark); every shipped theme and variant if left out, none with 'none'.
+    [string[]] $SwitchTheme,
 
     # homescreen: folder of the screenshots (default screenshots/ios/<time>, ignored by Git).
     [string] $OutputFolder,
@@ -122,10 +129,27 @@ function Get-SingleSimulator {
 switch ($Command) {
     'homescreen' {
         $themes = @($Theme | ForEach-Object { ConvertTo-WmpThemeSpec -Spec $_ })
+        $registry = Get-Content -Raw (Join-Path $repositoryRoot 'source/WaveMP.Web/src/themes/themes.ts')
+        $shipped = Get-WmpShippedTheme -Registry $registry
+        $switchThemes = if ($SwitchTheme -and $SwitchTheme -contains 'none') {
+            @()
+        } elseif ($SwitchTheme) {
+            @($SwitchTheme | ForEach-Object {
+                    $spec = ConvertTo-WmpThemeSpec -Spec $_
+                    $found = $shipped | Where-Object { $_.Id -eq $spec.Id -and $_.Variant -eq $spec.Variant }
+                    if (-not $found) {
+                        throw "'$_' is no shipped theme and variant."
+                    }
+                    $found
+                })
+        } else {
+            $shipped
+        }
         if (-not $OutputFolder) {
             $OutputFolder = Join-Path $outputRoot (Get-Date -Format 'yyyyMMdd-HHmmss')
         }
         $files = Invoke-WmpHomeScreenRun -Port $Port -Simulators $simulators -Themes $themes `
+            -SwitchThemes $switchThemes `
             -OutputFolder $OutputFolder -OutputRoot $outputRoot -EvidenceFolder $EvidenceFolder `
             -EvidenceWidth ($EvidenceFolder ? $EvidenceWidth : 0) -AppName $AppName -ProfileName $ProfileName `
             -AdminPin $AdminPin

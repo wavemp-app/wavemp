@@ -160,6 +160,59 @@ describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
             'ipad-pro-13-daylight-light.png',
         )
     })
+
+    test('names a screenshot taken right after a change of the theme in the running app', () => {
+        assert.equal(
+            pwsh(
+                "$s = Get-WmpSimulator -Name 'iphone-18-pro'\n" +
+                    "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[0] -Theme 'midnight' -Variant 'dark' " +
+                    '-Switched',
+            ),
+            'iphone-18-pro-switch-midnight-dark.png',
+        )
+    })
+})
+
+describe('Get-WmpShippedTheme', () => {
+    const registry = path.join(scriptsDirectory, '..', 'source', 'WaveMP.Web', 'src', 'themes', 'themes.ts')
+
+    test('reads every shipped theme in each of its variants from the registry of the web app', () => {
+        const themes = pwsh(`Get-WmpShippedTheme -Registry (Get-Content -Raw ${literal(registry)})`)
+        assert.deepEqual(themes.slice(0, 2), [
+            { Id: 'midnight', Name: 'Midnight', Variant: 'dark', BothVariants: false },
+            { Id: 'meadow', Name: 'Meadow', Variant: 'light', BothVariants: false },
+        ])
+        const accent = themes.filter((theme) => theme.Id === 'accent')
+        assert.deepEqual(
+            accent.map((theme) => [theme.Name, theme.Variant, theme.BothVariants]),
+            [
+                ['Accent', 'light', true],
+                ['Accent', 'dark', true],
+            ],
+        )
+        assert.ok(themes.length >= 14)
+        assert.equal(new Set(themes.map((theme) => `${theme.Id}:${theme.Variant}`)).size, themes.length)
+    })
+
+    test('fails without a theme in the registry', () => {
+        assert.match(pwshError("Get-WmpShippedTheme -Registry 'export const themes = []'"), /No shipped themes/)
+    })
+})
+
+describe('Find-WmpWebRow', () => {
+    const rows =
+        "@([pscustomobject]@{ Ref = 'e2'; Label = 'Midnight Dark' }, " +
+        "[pscustomobject]@{ Ref = 'w5'; Label = 'Midnight Dark' }, " +
+        "[pscustomobject]@{ Ref = 'w8'; Label = 'Accent Light and dark' }, " +
+        "[pscustomobject]@{ Ref = 'w20'; Label = 'Light' })"
+
+    test('finds a control of the web page by its label or the start of it', () => {
+        assert.equal(pwsh(`(Find-WmpWebRow -Rows ${rows} -Label 'Light').Ref`), 'w20')
+        assert.equal(pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Accent ').Ref`), 'w8')
+        // Only controls of the web page (w...), not elements of iOS.
+        assert.equal(pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Midnight ').Ref`), 'w5')
+        assert.equal(pwsh(`Find-WmpWebRow -Rows ${rows} -Label 'Dark'`), null)
+    })
 })
 
 // A description of AXe (describe-ui) in its JSON form: a window with a share sheet as remote view.
