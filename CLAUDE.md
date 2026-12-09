@@ -4,7 +4,7 @@ Richtlinien für Claude Code bei der Arbeit an **WaveMP – a nostalgic media pl
 
 ## Projekt
 
-WaveMP ist ein selbst gehosteter Media Player für Musik und Musikvideos, ausgeliefert als Docker-Image. Die Optik orientiert sich an den klassischen Desktop-Media-Playern der Frutiger-Aero-Ära (Glas, Glanz, Hellblau, weiche Verläufe). Der Server scannt einen eingebundenen Medienordner, speichert die Bibliothek in einer Datenbank und stellt sie einer Web-App bereit. Native Apps (iOS, iPadOS, macOS, tvOS, watchOS, Windows, Android, Linux) folgen in eigenen Repositories der Organisation und nutzen dieselbe API. Jeder App-Typ hat einen eigenen Meilenstein (M12 Apple, M13 Windows, M14 Android, M15 Linux) und wird in einem eigenen Workflow-Lauf umgesetzt.
+WaveMP ist ein selbst gehosteter Media Player für Musik und Musikvideos, ausgeliefert als Docker-Image. Die Optik orientiert sich an den klassischen Desktop-Media-Playern der Frutiger-Aero-Ära (Glas, Glanz, Hellblau, weiche Verläufe). Der Server scannt einen eingebundenen Medienordner, speichert die Bibliothek in einer Datenbank und stellt sie einer Web-App bereit. Native Apps (iOS, iPadOS, macOS, tvOS, watchOS, Windows, Android, Linux) folgen in eigenen Repositories der Organisation und nutzen dieselbe API. Jeder App-Typ hat einen eigenen Meilenstein (M15 Apple, M16 Windows, M17 Android, M18 Linux) und wird in einem eigenen Workflow-Lauf umgesetzt.
 
 ## Namen
 
@@ -42,6 +42,7 @@ WaveMP ist ein selbst gehosteter Media Player für Musik und Musikvideos, ausgel
   WaveMP.Web/                  Vue-3-Frontend
 /docs
   releases/                    Release-Notes pro Meilenstein (release-m1.md, release-m2.md ...)
+  guide/                       Nutzerdokumentation pro Funktion (Quelle der späteren Website)
 /deploy                        Vorlagen für die App-Kataloge von NAS-Systemen (TrueNAS, Unraid, CasaOS/ZimaOS)
 /.github
   ISSUE_TEMPLATE/              Issue-Formulare für Bugs und Feature-Wünsche
@@ -60,7 +61,7 @@ LICENSE
 CLAUDE.md
 ```
 
-Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, wenn es nicht anders geht, und dann in der Abschlussmeldung begründen. `/docs` enthält nur die Release-Notes (`/docs/releases`) und später die Website. Nutzerdokumentation steht in der README bzw. in den genannten Dateien im Root, Hinweise für den Maintainer kommen in die Abschlussmeldung und den Abschlusskommentar des Issues.
+Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, wenn es nicht anders geht, und dann in der Abschlussmeldung begründen. `/docs` enthält die Release-Notes (`/docs/releases`), die Nutzerdokumentation pro Funktion (`/docs/guide`) und später die Website. Die README bleibt kurz (Einrichtung, Überblick) und verweist auf `/docs/guide`. Hinweise für den Maintainer kommen in die Abschlussmeldung und den Abschlusskommentar des Issues.
 
 **Dateien unter `/assets`:**
 - **Geschützt** sind `/assets/logo/` und alle Dateien und Ordner, die der Maintainer selbst hinzufügt (z. B. per eigenem Commit oder im Issue als seine Dateien benannt); im Zweifel gilt eine Datei als geschützt. Sie werden nie gelöscht, umbenannt oder überschrieben, außer der Maintainer erlaubt es ausdrücklich. Abgeleitete Dateien (optimierte Kopien, PNG-Exporte, neue Ordner) dürfen daneben hinzugefügt werden. Wird eine geschützte Datei nicht mehr gebraucht, wird sie nicht mehr verwendet und in der Abschlussmeldung zum Löschen vorgeschlagen.
@@ -107,7 +108,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
   | `wavemp-logo-default-dark.svg` | Optimierte Kopie von `wavemp-logo-fluent-dark.svg`, für das SVG-Favicon im Dunkelmodus und die dunklen Varianten der Themes |
   | `wavemp-logo-default-256.png`, `wavemp-logo-default-512.png` | PNG-Exporte von `wavemp-logo-default.svg` für Ziele, die Rastergrafiken brauchen (App-Kataloge, Icon-Labels des Docker-Images) |
   | `wavemp-logo-teal-wave-round.svg` | Originales Aero-Logo des Maintainers, derzeit nicht verwendet, für eine spätere Verwendung aufbewahrt, wird nicht verändert |
-- API-Zugriffe laufen ausschließlich über einen mit Microsoft Kiota aus dem OpenAPI-Dokument generierten Client, nie direkt per `fetch` in Komponenten. Der generierte Code wird nicht von Hand bearbeitet.
+- API-Zugriffe laufen ausschließlich über einen aus dem OpenAPI-Dokument generierten Client, nie direkt per `fetch` in Komponenten. In der Web-App sind das openapi-typescript und openapi-fetch (Umstellung von Kiota in #172; bis dahin gilt Kiota). Der generierte Code wird nicht von Hand bearbeitet.
 - **Mehrsprachigkeit:** Alle UI-Texte laufen über vue-i18n (eine JSON-Datei pro Sprache, Weblate-kompatibel). Sprachen: Englisch (Standard) und Deutsch. Die Sprache wird pro Benutzer gespeichert. Keine festen Texte in Komponenten.
 - **Keine Texte im Backend:** i18n findet nur in den Clients statt. Die API liefert keine anzeigbaren Texte, sondern stabile, maschinenlesbare Codes (z. B. `code: "track.not_writable"` in den Problem Details, Statuswerte als Enums). Die Clients übersetzen diese Codes. Exception- und Log-Meldungen sind interne Texte auf Englisch und werden nie in der UI angezeigt. Alle Codes stehen als Enum bzw. Konstanten im OpenAPI-Dokument.
 - Validierungsfehler liefern pro Feld nur Codes (z. B. `required`, `max_length`, `invalid_format`) plus ggf. Parameter (z. B. `max: 100`), keine Standardmeldungen von ASP.NET Core.
@@ -119,7 +120,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 - Paging, Sortierung und Filter über Query-Parameter; Collections sind immer gepaged.
 - Versioniert unter `/api/v1`. Breaking Changes nur in einer neuen Version.
 - Das OpenAPI-Dokument wird generiert und aktuell gehalten. Es ist der **einzige Vertrag** zwischen Server und Clients.
-- Clients (Web-App und die nativen Apps) erhalten **keine Shared Libraries** aus diesem Projekt. Sie generieren ihre API-Schnittstellen aus dem OpenAPI-Dokument mit Microsoft Kiota. Ausnahmen, weil Kiota die Sprache nicht (stabil) unterstützt: die Apple-Apps mit Apples `swift-openapi-generator` und die Linux-App (Rust) mit `progenitor`.
+- Clients (Web-App und die nativen Apps) erhalten **keine Shared Libraries** aus diesem Projekt. Sie generieren ihre API-Schnittstellen aus dem OpenAPI-Dokument mit Microsoft Kiota. Ausnahmen: die Web-App mit openapi-typescript und openapi-fetch, die Apple-Apps mit Apples `swift-openapi-generator` und die Linux-App (Rust) mit `progenitor`.
 - Das OpenAPI-Dokument muss deshalb vollständig und generatorfreundlich sein: eindeutige `operationId`s, benannte Schemas, korrekt beschriebene Response-Typen und Statuscodes, Enums als benannte Typen.
 - DTOs liegen im `.Service`-Projekt und werden nicht mit den Entities aus `.Data` vermischt.
 - **Verweise immer über IDs:** Beziehungen zwischen Einträgen (z. B. Song zu Interpret, Album zu Album-Interpret, Regeln smarter Playlists, Favoriten, Statistiken) werden in der Datenbank immer über IDs gespeichert, nie über Namen. Beim Scan und Import werden Namen nur zum Finden normalisiert (Kleinschreibung, Akzente entfernt, alles außer Buchstaben und Ziffern entfernt, z. B. "K.Flay" -> "kflay", "K/DA" -> "kda"); wird über den normalisierten Namen ein Eintrag gefunden, wird dessen ID gespeichert. Angezeigt wird immer der Originalname. Eine MusicBrainz-ID hat Vorrang vor dem Namen.
@@ -127,6 +128,8 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 - Medien-URLs (Audio, Video, HLS, Cover, falls geschützt) werden als kurzlebige, signierte URLs ausgegeben (Ablaufzeit + Signatur, an Titel und Benutzer gebunden), da `<audio>`, `<video>`, Casting-Geräte und Player keinen Token-Header mitsenden.
 - Authentifizierung ist von Anfang an tokenbasiert, obwohl es keinen Login gibt: Die Auswahl eines Profils erzeugt ein Token. Native Clients nutzen das später genauso.
 - Die Web-App darf nichts voraussetzen, was die API nicht bereitstellt.
+- **Server als einzige Quelle (Thin Clients):** Sortierung, Gruppierung, Filter, Zählungen, Statistiken und alle abgeleiteten Werte berechnet der Server. Clients zeigen nur an und übersetzen Codes; sie wiederholen keine Geschäftslogik. So verhalten sich Web-App und native Apps gleich, und alles ist auch per API nutzbar.
+- **Offene API:** Jeder Endpunkt steht vollständig im OpenAPI-Dokument, es gibt keine versteckten oder nur intern genutzten Funktionen. Die Web-App nutzt dieselben Endpunkte wie externe Werkzeuge (z. B. n8n). Offen heißt dokumentiert, nicht ohne Anmeldung.
 
 ## Produktregeln
 
@@ -139,6 +142,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 - **Benutzer:** kein Login, Profilauswahl ähnlich wie bei Streamingdiensten. Ein fest eingebautes Admin-Profil, das weniger prominent dargestellt wird, sobald es weitere Benutzer gibt. Optionale PIN später, per Umgebungsvariable (`ADMIN_PIN`) setzbar.
 - **Datei-Gruppierung:** Alle Dateien eines Titels tragen denselben Basisnamen im selben Ordner (`Song.mp3`, `Song.mkv`, `Song.jpg`). Die Formate pro Kategorie dürfen abweichen. Verschiedene Ordnerstrukturen müssen unterstützt werden.
 - **Duplikate:** Gibt es mehrere Audio- (oder Video-)Dateien mit gleichem Basisnamen, gewinnt die höchste Qualität. Eine Admin-Auswahl pro Titel kommt später.
+- **Löschen nur über den Papierkorb:** Medien- und Bilddateien im Medienordner werden nie direkt gelöscht, sondern in den Papierkorb von WaveMP verschoben und erst nach Ablauf der Frist oder auf ausdrücklichen Befehl des Admins endgültig entfernt. Jede Löschung durch den Admin zeigt vorher, was betroffen ist.
 - **Cover:** Standardmäßig Album-Cover (Ebene des Album-Ordners) vor Titel-Cover; später global, pro Album und pro Titel umstellbar.
 - **Metadaten:** zuerst aus Tags, dann aus Ordner-/Dateistruktur, sonst bestmögliches Ergebnis. Änderungen durch den Admin werden **nur in Audiodateien** zurückgeschrieben, nie in Videos. Der Editor ist nur aktiv, wenn die Datei beschreibbar ist und eine Audiodatei existiert.
 - **Wiedergabe:** Direct Play, wenn der Client das Format unterstützt, sonst Transcoding mit ffmpeg. Software-Transcoding muss immer funktionieren; Hardware-Beschleunigung (Intel Quick Sync über `/dev/dri`) ist optional.
@@ -178,7 +182,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 
 ## Issues und Projekt
 
-- **Einzige Quelle:** Was umgesetzt wird, steht in den Issues von `wavemp-app/wavemp`, zugeordnet zu den Milestones `M1` bis `M17` und im Org-Projekt "WaveMP Roadmap". Ein Workflow-Lauf setzt einen Meilenstein um: die offenen Issues des Milestones nacheinander, aufsteigend nach WMP-Nummer.
+- **Einzige Quelle:** Was umgesetzt wird, steht in den Issues von `wavemp-app/wavemp`, zugeordnet zu den Milestones (`M1` bis `M21` und Polish-Milestones wie `M11.1`) und im Org-Projekt "WaveMP Roadmap". Ein Workflow-Lauf setzt einen Meilenstein um: die offenen Issues des Milestones nacheinander, aufsteigend nach WMP-Nummer.
 - **Titel-Schema:**
   - `WMP-{N}: {Titel}`: Punkte des Maintainers (Roadmap und eigene Bugs).
   - `[Bug] {Titel}` und `[Feature] {Titel}`: von Nutzern über die Issue-Formulare gemeldet, Labels `community` und `triage`.
@@ -193,6 +197,8 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
   - Kann ein Issue nicht abgeschlossen werden, bleibt es In Progress und bekommt einen Kommentar mit dem Stand.
 - **Abschlusskommentar:** Jedes Issue bekommt zum Schluss einen kurzen englischen Kommentar mit den Änderungen und den getroffenen Annahmen ("Assumptions").
 - **Neue Funde:** Fehler oder Folgearbeiten, die nicht zum aktuellen Issue gehören, werden als neues Issue mit dem Label `triage` angelegt und nicht umgesetzt.
+- **Umfang eines Meilensteins:** Mit dem Start eines Laufs steht der Umfang fest. Während des Laufs werden keine Issues in den Milestone aufgenommen, auch wenn sie inhaltlich passen; sie gehen in die Triage. Ausnahme sind nur Blocker, ohne deren Behebung das Release nicht möglich ist: Sicherheitslücken, Datenverlust, eine rote CI oder ein Fehler, den der laufende Meilenstein selbst verursacht hat. Jede solche Ausnahme steht in der Abschlussmeldung.
+- **Größe und Polish:** Ein Feature-Meilenstein umfasst höchstens etwa 15 Issues. Die Triage-Punkte, die dabei anfallen, kommen in einen anschließenden Polish-Milestone (z. B. `M11.1: Polish`) mit höchstens 10 Issues; der Maintainer stellt ihn zusammen.
 - **IDs und Befehle** (werden in WMP-15 eingetragen):
   - Projekt-Nummer: `1` (Org-Projekt "WaveMP Roadmap", https://github.com/orgs/wavemp-app/projects/1), Projekt-ID `PVT_kwDOFTYNss4Brwn4`
   - Status-Feld-ID: `PVTSSF_lADOFTYNss4Brwn4zhqByL0`
@@ -217,6 +223,8 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 - Immer nur an einem Issue arbeiten. Keine Features aus späteren Issues umsetzen.
 - Spätere Features (native Clients, PIN, Overrides) nur dort vorbereiten, wo es teure Umbauten vermeidet, und das ausdrücklich erwähnen.
 - Jedes Feature enthält Tests für seine Geschäftslogik.
+- **Doku pro Funktion:** Jedes Issue, das eine Funktion hinzufügt oder ihre Bedienung ändert, schreibt oder aktualisiert die passende Seite unter `/docs/guide` (Englisch, Einrichtung und Bedienung, ohne Interna). Ohne diese Seite gilt das Issue als nicht abgeschlossen.
+- **Abgestufte Prüfung:** Wie gründlich vor dem Push geprüft wird, richtet sich nach dem Risiko. Normal sind Build, die betroffenen Tests und die vollständige Suite einmal ohne Last. Die vollständige Suite mehrfach unter Last läuft nur in Phasen, die instabile Tests beheben, und vor dem Release eines Meilensteins. Instabile Tests werden an der Ursache behoben, nie durch Wiederholungen oder längere Timeouts verdeckt.
 - `README.md` aktuell halten, wenn sich Setup oder Bedienung ändern.
 - **iOS-Simulatoren:** Was die installierte App auf iPhone und iPad betrifft (Statusleiste, Safe Areas, Standalone), wird mit `pwsh scripts/ios-simulators.ps1 homescreen` in den drei Simulatoren des Mac mini geprüft und jeder Screenshot angesehen (README, Abschnitt "iOS simulators"). Screenshots als Nachweis kommen nur auf den Orphan-Branch `screenshots` (`issue-<N>/...`, Links per Commit-ID), nie auf `main`.
 - Keine Emojis in Dokumentation (README, CLAUDE.md, ROADMAP, THEMING.md, CHANGELOG), Commit-Nachrichten und Code-Kommentaren.
