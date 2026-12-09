@@ -35,8 +35,10 @@ const pages = [
     '/admin/users',
 ]
 
-test('fits every page into the screen and scrolls only its areas', async ({ page }) => {
-    for (const path of pages) {
+// One test per page, so each page has a time limit of its own: the ten pages one after another
+// took up to 46 of the 60 seconds of one test next to two busy loops and the .NET tests.
+for (const path of pages) {
+    test(`fits the page ${path} into the screen and scrolls only its areas`, async ({ page }) => {
         await page.goto(path)
         await expect(part(page, 'view').first()).toBeVisible()
         const overflow = await page.evaluate(() => {
@@ -49,8 +51,8 @@ test('fits every page into the screen and scrolls only its areas', async ({ page
             }
         })
         expect(overflow, path).toEqual({ width: 0, height: 0, scrolled: [0, 0] })
-    }
-})
+    })
+}
 
 test('blends the status bar into the header', async ({ page }) => {
     await page.goto('/library/songs')
