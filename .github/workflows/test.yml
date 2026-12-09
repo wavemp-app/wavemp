@@ -372,10 +372,14 @@ jobs:
       - name: Test the text of the releases
         run: node --test .github/scripts/release-notes.test.mjs
 
-  # The E2E tests in two parts (E2E_GROUP in tests/WaveMP.E2E/playwright.config.ts), each in a job
-  # of its own with its own image and instance: "app" runs every project except the theme
-  # regression, "themes" runs the theme regression. In one job they took 25 minutes and on a slow
-  # runner more than the 30 minutes of the limit; in parallel each part stays well below it.
+  # The E2E tests in three parts (E2E_GROUP in tests/WaveMP.E2E/playwright.config.ts), each in a job
+  # of its own with its own image and instance: "desktop" runs the desktop, the visualization and
+  # the organize spec, "mobile" the phone, the iPhone and the iPad in Chromium and in WebKit,
+  # "themes" the theme regression. A runner gives the tests two workers, and the runners differ in
+  # speed by about 40 percent. In two parts, the part with all projects but the theme regression
+  # ran 36 to 50 minutes of tests, 20 to 28 minutes on its two workers, and with the build and the
+  # start of the instance its job ran into the limit of 30 minutes on a slow runner, without a
+  # test that hung. In three parts, each job needs at most about 19 minutes on such a runner.
   e2e:
     name: Docker image and E2E tests (${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -383,7 +387,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [app, themes]
+        group: [desktop, mobile, themes]
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -406,12 +410,12 @@ jobs:
           # docker-compose.dev.yml uses this tag; --no-build below relies on it.
           tags: wavemp:dev
           cache-from: type=gha,scope=wavemp-image
-          # Both parts build the same image; only "app" writes the cache, so they never race for it.
-          cache-to: ${{ matrix.group == 'app' && 'type=gha,mode=max,scope=wavemp-image' || '' }}
+          # All parts build the same image; only "desktop" writes the cache, so they never race for it.
+          cache-to: ${{ matrix.group == 'desktop' && 'type=gha,mode=max,scope=wavemp-image' || '' }}
 
       # The entrypoint: user and groups after the start as root, with PUID and PGID and with --user.
       - name: Test the user of the container
-        if: matrix.group == 'app'
+        if: matrix.group == 'desktop'
         run: bash tests/WaveMP.E2E/scripts/test-image-user.sh wavemp:dev
 
       # The E2E tests check that the service and the web app report exactly this version.

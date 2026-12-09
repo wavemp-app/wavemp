@@ -26,7 +26,7 @@ const themeSpecs = /[\\/]themes[\\/].*\.spec\.ts$/
  * and on a phone one after another (see the spec), instead of in "chromium" and "mobile" at once.
  * It also takes the CPU from the tests beside it, and they from it: on a busy machine the clicks of
  * both sides then wait until their tests run out of time. So it runs alone, after the projects of
- * the app and the devices (appProjects).
+ * the app and the devices (appProjects) that run in the same part of the tests (inGroup).
  */
 const visualizationSpec = /[\\/]visualization\.spec\.ts$/
 
@@ -49,26 +49,58 @@ const appProjects = [
 ]
 
 /**
- * The part of the tests to run (E2E_GROUP). The CI runs the two parts in parallel jobs, each
- * against an instance of its own, because one after another they take longer than a job may run:
- * "app" runs every project except the theme regression, "themes" runs the theme regression once
- * the project "setup" has scanned the media. Unset, all projects run, the theme regression last.
+ * The parts of the tests (E2E_GROUP) and their projects. The CI runs the three parts in parallel
+ * jobs, each against an instance of its own, because one after another they take longer than a
+ * job may run: "desktop" runs the desktop, the visualization and the organize spec, "mobile" the
+ * phone, the iPhone and the iPad in Chromium and in WebKit, "themes" the theme regression. Each
+ * part also runs the project "setup", which scans the media. Unset, all projects run, the theme
+ * regression last.
  */
-const group = process.env.E2E_GROUP || undefined
-if (group !== undefined && group !== 'app' && group !== 'themes') {
-    throw new Error(`E2E_GROUP must be "app" or "themes", not "${group}".`)
+const groups = {
+    desktop: ['setup', 'chromium', 'visualization', 'organize'],
+    mobile: ['setup', ...appProjects.filter((name) => name !== 'chromium')],
+    themes: ['setup', 'themes'],
+} as const satisfies Record<string, readonly string[]>
+
+type Group = keyof typeof groups
+
+function isGroup(name: string): name is Group {
+    return Object.hasOwn(groups, name)
 }
 
-/** Whether a project belongs to the part of the tests that runs (E2E_GROUP). */
-function inGroup(project: { name: string }): boolean {
-    switch (group) {
-        case 'app':
-            return project.name !== 'themes'
-        case 'themes':
-            return project.name === 'setup' || project.name === 'themes'
-        default:
-            return true
+const groupName = process.env.E2E_GROUP || undefined
+if (groupName !== undefined && !isGroup(groupName)) {
+    throw new Error(
+        `E2E_GROUP must be one of ${Object.keys(groups).join(', ')}, not "${groupName}".`,
+    )
+}
+const group: Group | undefined = groupName
+
+interface Project {
+    readonly name: string
+    readonly dependencies?: readonly string[]
+}
+
+/**
+ * The projects of the part of the tests that runs (E2E_GROUP). A dependency outside the part is
+ * replaced by the dependencies it has itself: in "desktop" the visualization waits for "chromium"
+ * only, in "themes" the theme regression waits for "setup" only.
+ */
+function inGroup<T extends Project>(projects: readonly T[]): T[] {
+    if (group === undefined) {
+        return [...projects]
     }
+
+    const names: readonly string[] = groups[group]
+    const byName = new Map(projects.map((project) => [project.name, project]))
+    const resolve = (name: string): string[] =>
+        names.includes(name) ? [name] : (byName.get(name)?.dependencies ?? []).flatMap(resolve)
+    return projects
+        .filter((project) => names.includes(project.name))
+        .map((project) => ({
+            ...project,
+            dependencies: [...new Set((project.dependencies ?? []).flatMap(resolve))],
+        }))
 }
 
 /**
@@ -133,7 +165,7 @@ export default defineConfig({
         baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
         trace: 'on-first-retry',
     },
-    projects: [
+    projects: inGroup([
         {
             name: 'setup',
             testMatch: /.*\.setup\.ts/,
@@ -190,8 +222,8 @@ export default defineConfig({
             // its next state for longer (tests/helpers/limits.ts).
             expect: { timeout: themeAssertionTimeout },
             use: { ...devices['Desktop Chrome'] },
-            // On an instance of its own, only the scan of the media has to come first.
-            dependencies: group === 'themes' ? ['setup'] : ['organize'],
+            // On an instance of its own (E2E_GROUP=themes), only the scan of the media comes first.
+            dependencies: ['organize'],
         },
-    ].filter(inGroup),
+    ]),
 })
