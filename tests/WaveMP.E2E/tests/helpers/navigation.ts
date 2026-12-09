@@ -33,10 +33,15 @@ export async function chooseFromProfileMenu(page: Page, item: string): Promise<v
     await page.locator(`[data-part='context-menu'] [data-item='${item}']`).click()
 }
 
-/** The tile of a profile on the profile selection. */
+/**
+ * The tile of a profile on the profile selection, found by its whole name: a profile of another
+ * test whose name starts with the same words (the theme regression's "Backstage Dark" and the
+ * bottom navigation's "Backstage Dark Bar 1x2y3z") is never a second match.
+ */
 export function profileTile(page: Page, name: string): Locator {
+    const whole = new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`)
     return page.locator("[data-part='profile-tile']").filter({
-        has: page.locator("[data-part='label']", { hasText: name }),
+        has: page.locator("[data-part='label']", { hasText: whole }),
     })
 }
 
