@@ -2,10 +2,10 @@
 //   node --test scripts/ios-simulators.test.mjs
 //
 // Needs PowerShell 7 (pwsh). Each test runs a few lines of PowerShell against the module and reads
-// their result as JSON.
+// their result as JSON, all in one pwsh process (see session).
 
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -13,38 +13,123 @@ import { fileURLToPath } from 'node:url'
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url))
 const modulePath = path.join(scriptsDirectory, 'IosSimulators.psm1')
 
-/** Runs PowerShell with the module imported and returns the result of the script as parsed JSON. */
-function pwsh(script) {
-    const command = [
-        "$ErrorActionPreference = 'Stop'",
+/**
+ * The PowerShell of the tests: one pwsh process for the whole file, which runs one script after
+ * another, each with the module imported anew (Import-Module -Force), so no script sees the state
+ * another one left in the module.
+ *
+ * A process per script started the runtime of PowerShell about fifty times per run; on a machine
+ * busy with the .NET tests, one of these starts ended in a crash of the runtime itself ("Internal
+ * CLR error (0x80131506)", .NET Runtime event 1023 in coreclr.dll, before any line of the module
+ * ran). The runtime starts once per run now, and a crash of it fails the run with its exit code.
+ */
+const session = (() => {
+    // Every answer is one line with this marker and the answer as JSON; other lines of the output
+    // (Write-Host of a module function) are no answers.
+    const marker = '@@wmp-answer@@'
+    const server = [
         "$PSStyle.OutputRendering = 'PlainText'",
-        `Import-Module '${modulePath.replaceAll("'", "''")}' -Force`,
-        `$result = & { ${script} }`,
-        'ConvertTo-Json -InputObject $result -Depth 20 -Compress',
+        '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+        'while ($null -ne ($line = [Console]::In.ReadLine())) {',
+        '    $script = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($line))',
+        '    try {',
+        "        $ErrorActionPreference = 'Stop'",
+        `        Import-Module '${modulePath.replaceAll("'", "''")}' -Force`,
+        '        $result = & ([scriptblock]::Create($script))',
+        '        $json = ConvertTo-Json -InputObject $result -Depth 20 -Compress',
+        '        $answer = @{ ok = $true; json = [string]$json }',
+        '    } catch {',
+        '        $answer = @{ ok = $false; error = ($_ | Out-String) }',
+        '    }',
+        "    $ErrorActionPreference = 'Continue'",
+        `    [Console]::Out.WriteLine('${marker}' + (ConvertTo-Json -InputObject $answer -Compress))`,
+        '    [Console]::Out.Flush()',
+        '}',
     ].join('\n')
-    const output = execFileSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', command], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    return output.trim() ? JSON.parse(output) : null
+    let child
+    let failure
+    let stderr = ''
+    let buffered = ''
+    const waiting = []
+
+    function fail(error) {
+        failure ??= error
+        for (const { reject } of waiting.splice(0)) {
+            reject(failure)
+        }
+    }
+
+    function start() {
+        child = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-Command', server], {
+            stdio: ['pipe', 'pipe', 'pipe'],
+        })
+        child.stdout.setEncoding('utf8')
+        child.stderr.setEncoding('utf8')
+        child.stdout.on('data', (chunk) => {
+            buffered += chunk
+            let newline
+            while ((newline = buffered.indexOf('\n')) >= 0) {
+                const line = buffered.slice(0, newline).trim()
+                buffered = buffered.slice(newline + 1)
+                if (line.startsWith(marker)) {
+                    waiting.shift()?.resolve(JSON.parse(line.slice(marker.length)))
+                }
+            }
+        })
+        child.stderr.on('data', (chunk) => {
+            stderr += chunk
+        })
+        child.on('error', fail)
+        child.on('exit', (code, signal) => {
+            child = undefined
+            fail(new Error(`pwsh ended with ${signal ?? code} during the tests:\n${stderr}`))
+        })
+        // The tests end when the last of them is done; the process must not keep node alive.
+        child.unref()
+        child.stdin.unref?.()
+        child.stdout.unref?.()
+        child.stderr.unref?.()
+    }
+
+    /** Runs a script and returns the answer of the server: { ok, json } or { ok: false, error }. */
+    return (script) => {
+        if (failure) {
+            return Promise.reject(failure)
+        }
+        if (!child) {
+            start()
+        }
+        return new Promise((resolve, reject) => {
+            waiting.push({ resolve, reject })
+            child.stdin.write(`${Buffer.from(script, 'utf8').toString('base64')}\n`)
+        })
+    }
+})()
+
+/** Runs PowerShell with the module imported and returns the result of the script as parsed JSON. */
+async function pwsh(script) {
+    const answer = await session(script)
+    if (!answer.ok) {
+        throw new Error(answer.error)
+    }
+    return answer.json.trim() ? JSON.parse(answer.json) : null
 }
 
 /** Runs PowerShell with the module imported and returns the message of the error it throws. */
-function pwshError(script) {
-    try {
-        pwsh(script)
-    } catch (error) {
-        return String(error.stderr ?? error.message)
+async function pwshError(script) {
+    const answer = await session(script)
+    if (answer.ok) {
+        assert.fail(`no error from: ${script}`)
     }
-    assert.fail(`no error from: ${script}`)
+    return answer.error
 }
 
 /** A string as single-quoted PowerShell literal. */
 const literal = (text) => `'${text.replaceAll("'", "''")}'`
 
 describe('Get-WmpSimulator', () => {
-    test('knows the three fixed simulators', () => {
-        const simulators = pwsh('Get-WmpSimulator')
+    test('knows the three fixed simulators', async () => {
+        const simulators = await pwsh('Get-WmpSimulator')
         assert.deepEqual(
             simulators.map((simulator) => [simulator.Name, simulator.Slug, simulator.Udid]),
             [
@@ -55,27 +140,27 @@ describe('Get-WmpSimulator', () => {
         )
     })
 
-    test('photographs the outer (folded) and the inner (unfolded) screen of the iPhone Duo', () => {
-        const duo = pwsh("Get-WmpSimulator -Name 'iphone-duo'")
+    test('photographs the outer (folded) and the inner (unfolded) screen of the iPhone Duo', async () => {
+        const duo = await pwsh("Get-WmpSimulator -Name 'iphone-duo'")
         assert.deepEqual(duo.Displays, [
             { Slug: 'outer', Fold: 'closed' },
             { Slug: 'inner', Fold: 'open' },
         ])
-        const iPhone = pwsh("Get-WmpSimulator -Name 'WMP iPhone 18 Pro'")
+        const iPhone = await pwsh("Get-WmpSimulator -Name 'WMP iPhone 18 Pro'")
         assert.deepEqual(iPhone.Displays, [{ Slug: '', Fold: null }])
     })
 
-    test('finds a simulator by name, slug or UDID and rejects others', () => {
+    test('finds a simulator by name, slug or UDID and rejects others', async () => {
         for (const name of ['WMP iPad Pro 13', 'ipad-pro-13', '49FA33F0-464A-441C-A101-A5F984D75249']) {
-            assert.equal(pwsh(`(Get-WmpSimulator -Name ${literal(name)}).Slug`), 'ipad-pro-13', name)
+            assert.equal(await pwsh(`(Get-WmpSimulator -Name ${literal(name)}).Slug`), 'ipad-pro-13', name)
         }
-        assert.match(pwshError("Get-WmpSimulator -Name 'iPhone 15'"), /Unknown simulator/)
+        assert.match(await pwshError("Get-WmpSimulator -Name 'iPhone 15'"), /Unknown simulator/)
     })
 })
 
 describe('Get-WmpTunnelArgument', () => {
-    test('binds the reverse tunnel on the localhost of the Mac to 127.0.0.1 here', () => {
-        const args = pwsh("Get-WmpTunnelArgument -MacHost 'user@mac' -Port 18080")
+    test('binds the reverse tunnel on the localhost of the Mac to 127.0.0.1 here', async () => {
+        const args = await pwsh("Get-WmpTunnelArgument -MacHost 'user@mac' -Port 18080")
         assert.deepEqual(args, [
             '-N',
             '-o',
@@ -91,8 +176,8 @@ describe('Get-WmpTunnelArgument', () => {
         assert.ok(!args.some((arg) => /GatewayPorts|^-g$|0\.0\.0\.0|\*/.test(arg)), args.join(' '))
     })
 
-    test('rejects ports out of range', () => {
-        assert.match(pwshError("Get-WmpTunnelArgument -MacHost 'mac' -Port 70000"), /Invalid port/)
+    test('rejects ports out of range', async () => {
+        assert.match(await pwshError("Get-WmpTunnelArgument -MacHost 'mac' -Port 70000"), /Invalid port/)
     })
 })
 
@@ -102,10 +187,10 @@ describe('Test-WmpLocalOnlyListener', () => {
         'Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)\n'
     const check = (netstat) => pwsh(`Test-WmpLocalOnlyListener -Netstat ${literal(netstat)} -Port 18080`)
 
-    test('accepts a listener on the loopback addresses of the Mac only', () => {
-        assert.equal(check(header + 'tcp4       0      0  127.0.0.1.18080        *.*      LISTEN\n'), true)
+    test('accepts a listener on the loopback addresses of the Mac only', async () => {
+        assert.equal(await check(header + 'tcp4       0      0  127.0.0.1.18080        *.*      LISTEN\n'), true)
         assert.equal(
-            check(
+            await check(
                 header +
                     'tcp4       0      0  127.0.0.1.18080        *.*      LISTEN\n' +
                     'tcp6       0      0  ::1.18080              *.*      LISTEN\n',
@@ -114,11 +199,11 @@ describe('Test-WmpLocalOnlyListener', () => {
         )
     })
 
-    test('rejects a listener on all interfaces or on the address in the network', () => {
-        assert.equal(check(header + 'tcp4       0      0  *.18080                *.*      LISTEN\n'), false)
-        assert.equal(check(header + 'tcp46      0      0  *.18080                *.*      LISTEN\n'), false)
+    test('rejects a listener on all interfaces or on the address in the network', async () => {
+        assert.equal(await check(header + 'tcp4       0      0  *.18080                *.*      LISTEN\n'), false)
+        assert.equal(await check(header + 'tcp46      0      0  *.18080                *.*      LISTEN\n'), false)
         assert.equal(
-            check(
+            await check(
                 header +
                     'tcp4       0      0  127.0.0.1.18080        *.*      LISTEN\n' +
                     'tcp4       0      0  192.168.0.65.18080     *.*      LISTEN\n',
@@ -127,33 +212,36 @@ describe('Test-WmpLocalOnlyListener', () => {
         )
     })
 
-    test('has no answer without a listener on the port', () => {
-        assert.equal(check(header + 'tcp4       0      0  127.0.0.1.18081        *.*      LISTEN\n'), null)
-        assert.equal(check(header + 'tcp4       0      0  127.0.0.1.18080        127.0.0.1.50000  ESTABLISHED\n'), null)
-        assert.equal(check(''), null)
+    test('has no answer without a listener on the port', async () => {
+        assert.equal(await check(header + 'tcp4       0      0  127.0.0.1.18081        *.*      LISTEN\n'), null)
+        assert.equal(
+            await check(header + 'tcp4       0      0  127.0.0.1.18080        127.0.0.1.50000  ESTABLISHED\n'),
+            null,
+        )
+        assert.equal(await check(''), null)
     })
 })
 
 describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
-    test('reads a theme with its variant', () => {
-        assert.deepEqual(pwsh("ConvertTo-WmpThemeSpec -Spec 'clear-glass:dark'"), {
+    test('reads a theme with its variant', async () => {
+        assert.deepEqual(await pwsh("ConvertTo-WmpThemeSpec -Spec 'clear-glass:dark'"), {
             Id: 'clear-glass',
             Variant: 'dark',
         })
-        assert.match(pwshError("ConvertTo-WmpThemeSpec -Spec 'midnight'"), /Invalid theme/)
-        assert.match(pwshError("ConvertTo-WmpThemeSpec -Spec 'midnight:dim'"), /Invalid theme/)
+        assert.match(await pwshError("ConvertTo-WmpThemeSpec -Spec 'midnight'"), /Invalid theme/)
+        assert.match(await pwshError("ConvertTo-WmpThemeSpec -Spec 'midnight:dim'"), /Invalid theme/)
     })
 
-    test('names a screenshot by device, screen, theme and variant', () => {
+    test('names a screenshot by device, screen, theme and variant', async () => {
         assert.equal(
-            pwsh(
+            await pwsh(
                 "$s = Get-WmpSimulator -Name 'iphone-duo'\n" +
                     "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[1] -Theme 'midnight' -Variant 'dark'",
             ),
             'iphone-duo-inner-midnight-dark.png',
         )
         assert.equal(
-            pwsh(
+            await pwsh(
                 "$s = Get-WmpSimulator -Name 'ipad-pro-13'\n" +
                     "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[0] -Theme 'daylight' -Variant 'light'",
             ),
@@ -161,9 +249,9 @@ describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
         )
     })
 
-    test('names a screenshot taken right after a change of the theme in the running app', () => {
+    test('names a screenshot taken right after a change of the theme in the running app', async () => {
         assert.equal(
-            pwsh(
+            await pwsh(
                 "$s = Get-WmpSimulator -Name 'iphone-18-pro'\n" +
                     "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[0] -Theme 'midnight' -Variant 'dark' " +
                     '-Switched',
@@ -176,8 +264,8 @@ describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
 describe('Get-WmpShippedTheme', () => {
     const registry = path.join(scriptsDirectory, '..', 'source', 'WaveMP.Web', 'src', 'themes', 'themes.ts')
 
-    test('reads every shipped theme in each of its variants from the registry of the web app', () => {
-        const themes = pwsh(`Get-WmpShippedTheme -Registry (Get-Content -Raw ${literal(registry)})`)
+    test('reads every shipped theme in each of its variants from the registry of the web app', async () => {
+        const themes = await pwsh(`Get-WmpShippedTheme -Registry (Get-Content -Raw ${literal(registry)})`)
         assert.deepEqual(themes.slice(0, 2), [
             { Id: 'midnight', Name: 'Midnight', Variant: 'dark', BothVariants: false },
             { Id: 'meadow', Name: 'Meadow', Variant: 'light', BothVariants: false },
@@ -194,8 +282,8 @@ describe('Get-WmpShippedTheme', () => {
         assert.equal(new Set(themes.map((theme) => `${theme.Id}:${theme.Variant}`)).size, themes.length)
     })
 
-    test('fails without a theme in the registry', () => {
-        assert.match(pwshError("Get-WmpShippedTheme -Registry 'export const themes = []'"), /No shipped themes/)
+    test('fails without a theme in the registry', async () => {
+        assert.match(await pwshError("Get-WmpShippedTheme -Registry 'export const themes = []'"), /No shipped themes/)
     })
 })
 
@@ -206,12 +294,12 @@ describe('Find-WmpWebRow', () => {
         "[pscustomobject]@{ Ref = 'w8'; Label = 'Accent Light and dark' }, " +
         "[pscustomobject]@{ Ref = 'w20'; Label = 'Light' })"
 
-    test('finds a control of the web page by its label or the start of it', () => {
-        assert.equal(pwsh(`(Find-WmpWebRow -Rows ${rows} -Label 'Light').Ref`), 'w20')
-        assert.equal(pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Accent ').Ref`), 'w8')
+    test('finds a control of the web page by its label or the start of it', async () => {
+        assert.equal(await pwsh(`(Find-WmpWebRow -Rows ${rows} -Label 'Light').Ref`), 'w20')
+        assert.equal(await pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Accent ').Ref`), 'w8')
         // Only controls of the web page (w...), not elements of iOS.
-        assert.equal(pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Midnight ').Ref`), 'w5')
-        assert.equal(pwsh(`Find-WmpWebRow -Rows ${rows} -Label 'Dark'`), null)
+        assert.equal(await pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Midnight ').Ref`), 'w5')
+        assert.equal(await pwsh(`Find-WmpWebRow -Rows ${rows} -Label 'Dark'`), null)
     })
 })
 
@@ -252,8 +340,8 @@ const tree = JSON.stringify([
 ])
 
 describe('ConvertTo-WmpAxElement and Find-WmpAxElement', () => {
-    test('flattens the tree with depth, children and an offset for remote views', () => {
-        const elements = pwsh(`ConvertTo-WmpAxElement -Json ${literal(tree)} -OffsetX 10 -OffsetY 20`)
+    test('flattens the tree with depth, children and an offset for remote views', async () => {
+        const elements = await pwsh(`ConvertTo-WmpAxElement -Json ${literal(tree)} -OffsetX 10 -OffsetY 20`)
         assert.equal(elements.length, 6)
         assert.deepEqual(elements[0], {
             Type: 'Application',
@@ -270,20 +358,20 @@ describe('ConvertTo-WmpAxElement and Find-WmpAxElement', () => {
         assert.equal(elements[2].Id, 'ShareButton')
         assert.equal(elements[2].X, 360)
         assert.equal(elements[2].Depth, 1)
-        assert.equal(pwsh("@(ConvertTo-WmpAxElement -Json '').Count"), 0)
+        assert.equal(await pwsh("@(ConvertTo-WmpAxElement -Json '').Count"), 0)
     })
 
-    test('finds an element by label or identifier and type', () => {
+    test('finds an element by label or identifier and type', async () => {
         const find = (args) =>
             pwsh(`$e = ConvertTo-WmpAxElement -Json ${literal(tree)}\nFind-WmpAxElement -Elements $e ${args}`)
-        assert.equal(find("-Label 'Share','Teilen'").Id, 'ShareButton')
-        assert.equal(find("-Id 'ShareButton' -Type 'Button'").Label, 'Teilen')
-        assert.equal(find("-Id 'ShareButton' -Type 'Group'"), null)
-        assert.equal(find("-Label 'teilen'"), null)
-        assert.equal(find("-Id 'ShareButton' -OnScreen -ScreenWidth 300 -ScreenHeight 874"), null)
+        assert.equal((await find("-Label 'Share','Teilen'")).Id, 'ShareButton')
+        assert.equal((await find("-Id 'ShareButton' -Type 'Button'")).Label, 'Teilen')
+        assert.equal(await find("-Id 'ShareButton' -Type 'Group'"), null)
+        assert.equal(await find("-Label 'teilen'"), null)
+        assert.equal(await find("-Id 'ShareButton' -OnScreen -ScreenWidth 300 -ScreenHeight 874"), null)
     })
 
-    test('finds an identifier that Safari gave a state', () => {
+    test('finds an identifier that Safari gave a state', async () => {
         const json = JSON.stringify({
             type: 'Button',
             AXUniqueId: 'MoreMenuButton?availabilityIndicator=translation',
@@ -294,14 +382,14 @@ describe('ConvertTo-WmpAxElement and Find-WmpAxElement', () => {
                 `$e = ConvertTo-WmpAxElement -Json ${literal(json)}\n` +
                     `Find-WmpAxElement -Elements $e -Id ${literal(id)}`,
             )
-        assert.equal(find('MoreMenuButton').Y, 600)
-        assert.equal(find('MoreMenu'), null)
+        assert.equal((await find('MoreMenuButton')).Y, 600)
+        assert.equal(await find('MoreMenu'), null)
     })
 })
 
 describe('remote views', () => {
-    test('probes the hosts of remote views first and leaves out the regions that dismiss a popover', () => {
-        const hosts = pwsh(
+    test('probes the hosts of remote views first and leaves out the regions that dismiss a popover', async () => {
+        const hosts = await pwsh(
             `$e = ConvertTo-WmpAxElement -Json ${literal(tree)}\n` +
                 'Get-WmpRemoteHost -Elements $e -ScreenWidth 402 -ScreenHeight 874',
         )
@@ -311,7 +399,7 @@ describe('remote views', () => {
         ])
     })
 
-    test('clips a host to the screen', () => {
+    test('clips a host to the screen', async () => {
         const json = JSON.stringify({
             type: 'Group',
             AXUniqueId: 'AddToHomeScreenView',
@@ -319,7 +407,7 @@ describe('remote views', () => {
             children: [{ type: 'Group', children: [] }],
         })
         assert.deepEqual(
-            pwsh(
+            await pwsh(
                 `$e = ConvertTo-WmpAxElement -Json ${literal(json)}\n` +
                     'Get-WmpRemoteHost -Elements $e -ScreenWidth 1032 -ScreenHeight 1376',
             ),
@@ -327,8 +415,8 @@ describe('remote views', () => {
         )
     })
 
-    test('builds a short probe for any screen that stops at the first match', () => {
-        const command = pwsh(
+    test('builds a short probe for any screen that stops at the first match', async () => {
+        const command = await pwsh(
             '$g = Get-WmpProbeGrid -X 0 -Y 63 -Width 402 -Height 811\n' +
                 "Get-WmpProbeCommand -Udid 'U-1' -Grid $g -Label 'Zum Home-Bildschirm' -Id 'AddToHomeScreenAddButton'",
         )
@@ -346,10 +434,10 @@ describe('remote views', () => {
         )
     })
 
-    test('never puts quotes or backslashes of a label into the command of the Mac', () => {
+    test('never puts quotes or backslashes of a label into the command of the Mac', async () => {
         for (const label of ["it's", 'a\\b']) {
             assert.match(
-                pwshError(
+                await pwshError(
                     '$g = Get-WmpProbeGrid -X 0 -Y 0 -Width 10 -Height 10\n' +
                         `Get-WmpProbeCommand -Udid 'U' -Grid $g -Label ${literal(label)}`,
                 ),
@@ -358,20 +446,22 @@ describe('remote views', () => {
             )
         }
         assert.match(
-            pwshError("$g = Get-WmpProbeGrid -X 0 -Y 0 -Width 10 -Height 10\nGet-WmpProbeCommand -Udid 'U' -Grid $g"),
+            await pwshError(
+                "$g = Get-WmpProbeGrid -X 0 -Y 0 -Width 10 -Height 10\nGet-WmpProbeCommand -Udid 'U' -Grid $g",
+            ),
             /at least one label or identifier/,
         )
     })
 
-    test('reads the point and the description a probe found', () => {
-        const found = pwsh(`ConvertFrom-WmpProbeOutput -Output ${literal('#201,468\n{"type":"Button"}')}`)
+    test('reads the point and the description a probe found', async () => {
+        const found = await pwsh(`ConvertFrom-WmpProbeOutput -Output ${literal('#201,468\n{"type":"Button"}')}`)
         assert.deepEqual(found, { X: 201, Y: 468, Json: '{"type":"Button"}' })
-        assert.equal(pwsh(`ConvertFrom-WmpProbeOutput -Output ${literal('{"type":"Button"}')}`), null)
-        assert.equal(pwsh("ConvertFrom-WmpProbeOutput -Output ''"), null)
+        assert.equal(await pwsh(`ConvertFrom-WmpProbeOutput -Output ${literal('{"type":"Button"}')}`), null)
+        assert.equal(await pwsh("ConvertFrom-WmpProbeOutput -Output ''"), null)
     })
 
-    test('tries the origins of the elements at the point, the innermost first, then the screen', () => {
-        const origins = pwsh(
+    test('tries the origins of the elements at the point, the innermost first, then the screen', async () => {
+        const origins = await pwsh(
             `$e = ConvertTo-WmpAxElement -Json ${literal(tree)}\n` +
                 'Get-WmpCandidateOrigin -Elements $e -X 200 -Y 600',
         )
@@ -382,7 +472,7 @@ describe('remote views', () => {
         ])
     })
 
-    test('accepts a second probe that shows the found element or an element inside it', () => {
+    test('accepts a second probe that shows the found element or an element inside it', async () => {
         const element = '([pscustomobject]@{ X = 10; Y = 20; Width = 100; Height = 40 })'
         const hit = (x, y, width, height) =>
             pwsh(
@@ -390,16 +480,16 @@ describe('remote views', () => {
                     JSON.stringify({ type: 'Button', frame: { x, y, width, height } }),
                 )}\nTest-WmpProbeHit -Hit $hit -Element ${element}`,
             )
-        assert.equal(hit(10, 20, 100, 40), true)
-        assert.equal(hit(30, 25, 20, 20), true)
-        assert.equal(hit(0, 0, 402, 874), false)
-        assert.equal(pwsh(`Test-WmpProbeHit -Hit @() -Element ${element}`), false)
+        assert.equal(await hit(10, 20, 100, 40), true)
+        assert.equal(await hit(30, 25, 20, 20), true)
+        assert.equal(await hit(0, 0, 402, 874), false)
+        assert.equal(await pwsh(`Test-WmpProbeHit -Hit @() -Element ${element}`), false)
     })
 
-    test('checks the centre and two points a quarter inside, so a shifted origin misses', () => {
+    test('checks the centre and two points a quarter inside, so a shifted origin misses', async () => {
         // The add button of the dialog of the folded iPhone Duo: its own host starts at 8,8, the share
         // sheet beneath at 8,26. With the wrong origin the centre still hits, the lower point does not.
-        const points = pwsh(
+        const points = await pwsh(
             'Get-WmpVerifyPoint -Element ([pscustomobject]@{ X = 253.67; Y = 36; Width = 116.33; Height = 40 })',
         )
         assert.deepEqual(points, [
@@ -407,7 +497,7 @@ describe('remote views', () => {
             { X: 283, Y: 46 },
             { X: 341, Y: 66 },
         ])
-        const shifted = pwsh(
+        const shifted = await pwsh(
             'Get-WmpVerifyPoint -Element ([pscustomobject]@{ X = 253.67; Y = 54; Width = 116.33; Height = 40 })',
         )
         assert.ok(shifted.some((point) => point.Y >= 76))
@@ -415,7 +505,7 @@ describe('remote views', () => {
 })
 
 describe('ConvertFrom-WmpAgentSnapshot', () => {
-    test('reads the snapshot and the controls of the web page', () => {
+    test('reads the snapshot and the controls of the web page', async () => {
         const json = JSON.stringify({
             data: {
                 capture: {
@@ -424,7 +514,7 @@ describe('ConvertFrom-WmpAgentSnapshot', () => {
                 },
             },
         })
-        assert.deepEqual(pwsh(`ConvertFrom-WmpAgentSnapshot -Json ${literal(json)}`), {
+        assert.deepEqual(await pwsh(`ConvertFrom-WmpAgentSnapshot -Json ${literal(json)}`), {
             SnapshotId: 'S-1',
             Rows: [
                 { Ref: 'w1', Action: 'tap', Role: 'button', Label: 'Admin', Value: '' },
@@ -435,23 +525,23 @@ describe('ConvertFrom-WmpAgentSnapshot', () => {
 })
 
 describe('screens', () => {
-    test('swipes towards a Home Screen page of an icon beside the screen', () => {
+    test('swipes towards a Home Screen page of an icon beside the screen', async () => {
         const swipe = (x) =>
             pwsh(
                 `Get-WmpPageSwipe -Element ([pscustomobject]@{ X = ${x}; Y = 100; Width = 60; Height = 60 }) ` +
                     '-ScreenWidth 402',
             )
-        assert.equal(swipe(500), 'left')
-        assert.equal(swipe(-300), 'right')
-        assert.equal(swipe(100), null)
+        assert.equal(await swipe(500), 'left')
+        assert.equal(await swipe(-300), 'right')
+        assert.equal(await swipe(100), null)
     })
 
-    test('tells portrait from landscape', () => {
-        assert.equal(pwsh('Test-WmpPortrait -Width 669 -Height 951'), true)
-        assert.equal(pwsh('Test-WmpPortrait -Width 951 -Height 669'), false)
+    test('tells portrait from landscape', async () => {
+        assert.equal(await pwsh('Test-WmpPortrait -Width 669 -Height 951'), true)
+        assert.equal(await pwsh('Test-WmpPortrait -Width 951 -Height 669'), false)
     })
 
-    test('reads the active screen from the displays, the inner one of the unfolded iPhone Duo', () => {
+    test('reads the active screen from the displays, the inner one of the unfolded iPhone Duo', async () => {
         const output = [
             'WMP iPhone Duo  96630026-8FE4-43B0-A350-78173916D28D',
             'Hinge   180°, open',
@@ -461,34 +551,36 @@ describe('screens', () => {
             'Off     outer  466×678 pt @3x',
             '        id 1   78E6A79D-5642-4CC5-9ABA-0F4F43283830',
         ].join('\n')
-        assert.deepEqual(pwsh(`ConvertFrom-WmpDisplayList -Output ${literal(output)}`), {
+        assert.deepEqual(await pwsh(`ConvertFrom-WmpDisplayList -Output ${literal(output)}`), {
             Name: 'inner',
             Width: 951,
             Height: 669,
         })
-        assert.deepEqual(pwsh(`ConvertFrom-WmpDisplayList -Output ${literal('Active  main  402.5×874 pt @3x')}`), {
+        const main = await pwsh(`ConvertFrom-WmpDisplayList -Output ${literal('Active  main  402.5×874 pt @3x')}`)
+        assert.deepEqual(main, {
             Name: 'main',
             Width: 402.5,
             Height: 874,
         })
-        assert.equal(pwsh(`ConvertFrom-WmpDisplayList -Output ${literal('Off  outer  466×678 pt')}`), null)
+        assert.equal(await pwsh(`ConvertFrom-WmpDisplayList -Output ${literal('Off  outer  466×678 pt')}`), null)
     })
 
-    test('names only the lock file of AXe after a hinge move timed out', () => {
+    test('names only the lock file of AXe after a hinge move timed out', async () => {
         const file = '/var/folders/m6/abc/T/axe-hid-502/9b4ab56ca01812fe-c8f1808a8cb74f3d-v3.sock.quarantine.json'
         const output =
             'Error: The hinge did not reach 180° before the timeout. The request may\n' +
             `have reached the simulator; it was not repeated. Check the simulator, then delete\n${file}\n` +
             'to allow input again.'
-        assert.equal(pwsh(`Get-WmpHingeQuarantine -Output ${literal(output)}`), file)
-        assert.equal(pwsh(`Get-WmpHingeQuarantine -Output ${literal('Hinge 180°, open')}`), null)
-        assert.equal(pwsh("Get-WmpHingeQuarantine -Output ''"), null)
+        assert.equal(await pwsh(`Get-WmpHingeQuarantine -Output ${literal(output)}`), file)
+        assert.equal(await pwsh(`Get-WmpHingeQuarantine -Output ${literal('Hinge 180°, open')}`), null)
+        assert.equal(await pwsh("Get-WmpHingeQuarantine -Output ''"), null)
         for (const other of [
             '/var/folders/m6/abc/T/axe-hid-502/../../important.json',
             '/Users/claudius/Library/settings.json',
             '/var/folders/m6/abc/T/axe-hid-502/9b4ab56ca01812fe-c8f1808a8cb74f3d-v3.sock.lock',
         ]) {
-            assert.equal(pwsh(`Get-WmpHingeQuarantine -Output ${literal(`then delete\n${other}\n`)}`), null, other)
+            const named = await pwsh(`Get-WmpHingeQuarantine -Output ${literal(`then delete\n${other}\n`)}`)
+            assert.equal(named, null, other)
         }
     })
 })

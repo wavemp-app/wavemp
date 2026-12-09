@@ -1101,7 +1101,7 @@ git worktree remove ../wavemp-screenshots
 
 Comments in issues link to the files with the commit id, never with the branch name, so the picture stays the one that was checked: `https://github.com/wavemp-app/wavemp/blob/<commit>/issue-214/iphone-18-pro-midnight-dark.png?raw=true`.
 
-The pure helpers of the module (the tunnel bound to localhost, the check of the listener, reading AXe) are tested without a Mac: `node --test scripts/ios-simulators.test.mjs` (needs `pwsh`; the CI runs it).
+The pure helpers of the module (the tunnel bound to localhost, the check of the listener, reading AXe) are tested without a Mac: `node --test scripts/ios-simulators.test.mjs` (needs `pwsh`, which runs all its scripts in one process; the CI runs it).
 
 ### Line length
 
