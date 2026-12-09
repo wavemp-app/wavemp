@@ -68,6 +68,7 @@ test('shows the review inbox to admins in the header and the administration', as
 test('reviews three songs in a row and counts the badge down', async ({
     page,
     request,
+    cleanup,
 }, testInfo) => {
     test.skip(
         testInfo.project.name !== 'chromium',
@@ -78,47 +79,44 @@ test('reviews three songs in a row and counts the badge down', async ({
     const total = await unreviewedCount(request)
     expect(total).toBeGreaterThanOrEqual(4)
 
-    try {
-        await page.goto('/admin/review')
-        const badge = inboxButton(page).locator("[data-part='badge']")
-        await expect(badge).toHaveText(String(total))
+    cleanup(() => resetReviews(request))
+    await page.goto('/admin/review')
+    const badge = inboxButton(page).locator("[data-part='badge']")
+    await expect(badge).toHaveText(String(total))
 
-        await page.locator("[data-item='review-sort'] [data-item='title']").click()
-        const items = part(page, 'review-item')
-        await expect(items.first().locator("[data-part='review-title']")).toHaveText('First Song')
-        // The untagged song shows which tags its file lacks.
-        await expect(
-            items.filter({ hasText: 'Loose Song' }).locator("[data-part='review-tags']"),
-        ).toBeVisible()
+    await page.locator("[data-item='review-sort'] [data-item='title']").click()
+    const items = part(page, 'review-item')
+    await expect(items.first().locator("[data-part='review-title']")).toHaveText('First Song')
+    // The untagged song shows which tags its file lacks.
+    await expect(
+        items.filter({ hasText: 'Loose Song' }).locator("[data-part='review-tags']"),
+    ).toBeVisible()
 
-        await items.first().locator("[data-part='review-title']").click()
-        await expect(page).toHaveURL(/\/admin\/review\/[0-9a-f-]+$/)
+    await items.first().locator("[data-part='review-title']").click()
+    await expect(page).toHaveURL(/\/admin\/review\/[0-9a-f-]+$/)
 
-        const titles = ['First Song', 'Loose Song', 'Second Song']
-        for (const [index, title] of titles.entries()) {
-            await expect(part(page, 'detail-title')).toHaveText(title)
-            const editor = page.locator("[data-part='field'][data-field='title'] input")
-            await expect(editor).toHaveValue(title)
-            await expect(page.locator("[data-field='position']")).toHaveText(
-                `Song ${index + 1} of ${total}`,
-            )
+    const titles = ['First Song', 'Loose Song', 'Second Song']
+    for (const [index, title] of titles.entries()) {
+        await expect(part(page, 'detail-title')).toHaveText(title)
+        const editor = page.locator("[data-part='field'][data-field='title'] input")
+        await expect(editor).toHaveValue(title)
+        await expect(page.locator("[data-field='position']")).toHaveText(
+            `Song ${index + 1} of ${total}`,
+        )
 
-            await page.locator("[data-item='save-and-review']").click()
+        await page.locator("[data-item='save-and-review']").click()
 
-            await expect(badge).toHaveText(String(total - index - 1))
-        }
-
-        // The next song opened in place of the last one: Video Only, which has no audio file to edit.
-        await expect(part(page, 'detail-title')).toHaveText('Video Only')
-        await expect(page.locator("[data-item='save-and-review']")).toBeDisabled()
-        expect(await unreviewedCount(request)).toBe(total - 3)
-
-        // Back returns to the list, which marks the reviewed songs.
-        await page.goBack()
-        await expect(page).toHaveURL(/\/admin\/review$/)
-        await expect(items.and(page.locator("[data-state~='reviewed']"))).toHaveCount(3)
-        await expect(items.first()).toHaveAttribute('data-state', /(^| )reviewed( |$)/)
-    } finally {
-        await resetReviews(request)
+        await expect(badge).toHaveText(String(total - index - 1))
     }
+
+    // The next song opened in place of the last one: Video Only, which has no audio file to edit.
+    await expect(part(page, 'detail-title')).toHaveText('Video Only')
+    await expect(page.locator("[data-item='save-and-review']")).toBeDisabled()
+    expect(await unreviewedCount(request)).toBe(total - 3)
+
+    // Back returns to the list, which marks the reviewed songs.
+    await page.goBack()
+    await expect(page).toHaveURL(/\/admin\/review$/)
+    await expect(items.and(page.locator("[data-state~='reviewed']"))).toHaveCount(3)
+    await expect(items.first()).toHaveAttribute('data-state', /(^| )reviewed( |$)/)
 })

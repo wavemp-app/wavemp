@@ -64,7 +64,7 @@ for (const target of shippedThemeTargets()) {
     const title =
         'places the indicator of the administration navigation on the current page in ' +
         `${target.name} (${target.variant})`
-    test(title, async ({ browser, request }) => {
+    test(title, async ({ browser, request, cleanup }) => {
         test.setTimeout(120_000)
         // Not the name of the theme profile at the start, which the theme regression looks for.
         const name = `Nav Indicator ${targetKey(target)} ${uniqueSuffix()}`
@@ -74,61 +74,58 @@ for (const target of shippedThemeTargets()) {
         })
         expect(created.status(), await created.text()).toBe(201)
         const id = (await created.json()).id as string
-        try {
-            const headers = await sessionHeaders(request, id)
-            await send(request, headers, 'patch', '/api/v1/me/settings', {
-                language: 'en',
-                theme: {
-                    id: target.theme,
-                    appearance: target.variant === 'dark' ? 'Dark' : 'Light',
-                },
-            })
+        cleanup(() => deleteUser(request, id))
+        const headers = await sessionHeaders(request, id)
+        await send(request, headers, 'patch', '/api/v1/me/settings', {
+            language: 'en',
+            theme: {
+                id: target.theme,
+                appearance: target.variant === 'dark' ? 'Dark' : 'Light',
+            },
+        })
 
-            for (const device of ['desktop', 'phone'] as ThemeDevice[]) {
-                const context = await browser.newContext(
-                    themeContextOptions(device, target.variant),
-                )
-                try {
-                    const page = await context.newPage()
-                    await page.goto('/profiles')
-                    await profileTile(page, name).click()
-                    await expect(page).toHaveURL(homeUrl)
-                    await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
-                    await page.goto('/admin/library')
-                    await page.evaluate(() => document.fonts.ready)
+        for (const device of ['desktop', 'phone'] as ThemeDevice[]) {
+            const context = await browser.newContext(
+                themeContextOptions(device, target.variant),
+            )
+            try {
+                const page = await context.newPage()
+                await page.goto('/profiles')
+                await profileTile(page, name).click()
+                await expect(page).toHaveURL(homeUrl)
+                await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+                await page.goto('/admin/library')
+                await page.evaluate(() => document.fonts.ready)
 
-                    const navigation = page.locator("[data-part='admin-nav']")
-                    const label = `${target.theme} ${target.variant} ${device}`
-                    if (device === 'phone') {
-                        // The case of the fault: the navigation wraps onto several rows.
-                        await expect
-                            .poll(async () => (await placement(page)).rows, label)
-                            .toBeGreaterThan(1)
-                    }
-
-                    for (const item of pages) {
-                        await navigation.locator(`[data-item='${item}']`).click()
-                        await expect(navigation.locator("[aria-current='page']")).toHaveAttribute(
-                            'data-item',
-                            item,
-                        )
-                        if (!(await placement(page)).shown) {
-                            continue
-                        }
-
-                        await expect
-                            .poll(async () => {
-                                const current = await placement(page)
-                                return onEntry(current) ? 'on the entry' : JSON.stringify(current)
-                            }, `${label} ${item}`)
-                            .toBe('on the entry')
-                    }
-                } finally {
-                    await context.close()
+                const navigation = page.locator("[data-part='admin-nav']")
+                const label = `${target.theme} ${target.variant} ${device}`
+                if (device === 'phone') {
+                    // The case of the fault: the navigation wraps onto several rows.
+                    await expect
+                        .poll(async () => (await placement(page)).rows, label)
+                        .toBeGreaterThan(1)
                 }
+
+                for (const item of pages) {
+                    await navigation.locator(`[data-item='${item}']`).click()
+                    await expect(navigation.locator("[aria-current='page']")).toHaveAttribute(
+                        'data-item',
+                        item,
+                    )
+                    if (!(await placement(page)).shown) {
+                        continue
+                    }
+
+                    await expect
+                        .poll(async () => {
+                            const current = await placement(page)
+                            return onEntry(current) ? 'on the entry' : JSON.stringify(current)
+                        }, `${label} ${item}`)
+                        .toBe('on the entry')
+                }
+            } finally {
+                await context.close()
             }
-        } finally {
-            await deleteUser(request, id)
         }
     })
 }

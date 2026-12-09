@@ -87,6 +87,7 @@ test.describe('on a phone', () => {
         test(`draws the form fields at 16 pixels or more in ${target.name} (${target.variant})`, async ({
             page,
             request,
+            cleanup,
         }) => {
             const userId = await signInWithTheme(
                 page,
@@ -95,53 +96,50 @@ test.describe('on a phone', () => {
                 target.variant,
                 themeProfileName(target),
             )
-            try {
-                const theme = `${target.theme} ${target.variant}`
-                expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+            cleanup(() => deleteUser(request, userId))
+            const theme = `${target.theme} ${target.variant}`
+            expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
 
-                const album = await findAlbumId(request, 'E2E Album')
-                const track = await findTrackId(request, 'First Song')
-                const pages = [
-                    { url: '/library/songs', ready: "[data-part='search'] [data-part='input']" },
-                    { url: '/settings', ready: "[data-field='language'] [data-part='select']" },
-                    { url: '/settings/pin', ready: "[data-part='input']" },
-                    { url: '/playlists/smart/new', ready: "[data-part='select']" },
-                    { url: '/admin/library', ready: "[data-part='input']" },
-                    { url: '/admin/organize', ready: "[data-part='input']" },
-                    { url: '/admin/organize/albums/new', ready: "[data-part='input']" },
-                    { url: `/library/albums/${album}`, ready: "[data-part='detail-title']" },
-                ]
-                const kinds = new Set<string>()
-                for (const { url, ready } of pages) {
-                    await page.goto(url)
-                    await expect(page.locator(ready).first()).toBeAttached()
-                    const sizes = await fieldSizes(page)
-                    for (const { field, size } of sizes) {
-                        kinds.add(field.replace(/^.* /, ''))
-                        expect(size, `${theme} ${url} ${field}`).toBeGreaterThanOrEqual(16)
-                    }
-                }
-
-                // The text area of the dialog that uploads lyrics.
-                await page.goto(`/library/tracks/${track}`)
-                const lyrics = page.locator(
-                    "[data-part='app'] [data-part='section'][data-item='lyrics']",
-                )
-                await lyrics.locator("[data-item='upload-lyrics']").click()
-                const dialog = page.locator("[data-part='dialog'][data-item='lyrics-upload']")
-                await expect(dialog.locator('textarea')).toBeVisible()
-                for (const { field, size } of await fieldSizes(page)) {
+            const album = await findAlbumId(request, 'E2E Album')
+            const track = await findTrackId(request, 'First Song')
+            const pages = [
+                { url: '/library/songs', ready: "[data-part='search'] [data-part='input']" },
+                { url: '/settings', ready: "[data-field='language'] [data-part='select']" },
+                { url: '/settings/pin', ready: "[data-part='input']" },
+                { url: '/playlists/smart/new', ready: "[data-part='select']" },
+                { url: '/admin/library', ready: "[data-part='input']" },
+                { url: '/admin/organize', ready: "[data-part='input']" },
+                { url: '/admin/organize/albums/new', ready: "[data-part='input']" },
+                { url: `/library/albums/${album}`, ready: "[data-part='detail-title']" },
+            ]
+            const kinds = new Set<string>()
+            for (const { url, ready } of pages) {
+                await page.goto(url)
+                await expect(page.locator(ready).first()).toBeAttached()
+                const sizes = await fieldSizes(page)
+                for (const { field, size } of sizes) {
                     kinds.add(field.replace(/^.* /, ''))
-                    expect(size, `${theme} lyrics upload ${field}`).toBeGreaterThanOrEqual(16)
+                    expect(size, `${theme} ${url} ${field}`).toBeGreaterThanOrEqual(16)
                 }
-
-                // Text fields, select lists and text areas were all measured.
-                expect([...kinds].some((kind) => kind.startsWith('input['))).toBe(true)
-                expect(kinds).toContain('select[select]')
-                expect(kinds).toContain('textarea[textarea]')
-            } finally {
-                await deleteUser(request, userId)
             }
+
+            // The text area of the dialog that uploads lyrics.
+            await page.goto(`/library/tracks/${track}`)
+            const lyrics = page.locator(
+                "[data-part='app'] [data-part='section'][data-item='lyrics']",
+            )
+            await lyrics.locator("[data-item='upload-lyrics']").click()
+            const dialog = page.locator("[data-part='dialog'][data-item='lyrics-upload']")
+            await expect(dialog.locator('textarea')).toBeVisible()
+            for (const { field, size } of await fieldSizes(page)) {
+                kinds.add(field.replace(/^.* /, ''))
+                expect(size, `${theme} lyrics upload ${field}`).toBeGreaterThanOrEqual(16)
+            }
+
+            // Text fields, select lists and text areas were all measured.
+            expect([...kinds].some((kind) => kind.startsWith('input['))).toBe(true)
+            expect(kinds).toContain('select[select]')
+            expect(kinds).toContain('textarea[textarea]')
         })
     }
 })
@@ -155,25 +153,23 @@ test.describe('on the desktop', () => {
         test(`keeps the size of the theme for the form fields in ${theme}`, async ({
             page,
             request,
+            cleanup,
         }) => {
             const variant = theme === 'midnight' ? 'dark' : 'light'
             const userId = await signInWithTheme(page, request, theme, variant, theme)
-            try {
-                expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(
-                    false,
-                )
-                await page.goto('/settings')
-                const select = page.locator("[data-field='language'] [data-part='select']")
-                await expect(select).toBeVisible()
-                const sizes = await select.evaluate((field) => ({
-                    field: parseFloat(getComputedStyle(field).fontSize),
-                    body: parseFloat(getComputedStyle(document.body).fontSize),
-                }))
-                expect(sizes.field).toBe(sizes.body)
-                expect(sizes.field).toBeLessThan(16)
-            } finally {
-                await deleteUser(request, userId)
-            }
+            cleanup(() => deleteUser(request, userId))
+            expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(
+                false,
+            )
+            await page.goto('/settings')
+            const select = page.locator("[data-field='language'] [data-part='select']")
+            await expect(select).toBeVisible()
+            const sizes = await select.evaluate((field) => ({
+                field: parseFloat(getComputedStyle(field).fontSize),
+                body: parseFloat(getComputedStyle(document.body).fontSize),
+            }))
+            expect(sizes.field).toBe(sizes.body)
+            expect(sizes.field).toBeLessThan(16)
         })
     }
 })

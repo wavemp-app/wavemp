@@ -49,25 +49,22 @@ test.describe('changes', () => {
         await expect(dialog).toBeHidden()
     })
 
-    test('saves the size limit', async ({ page, request }) => {
-        try {
-            await page.goto('/admin/cache')
-            const maxSize = page.getByLabel('Maximum size')
-            await expect(maxSize).toHaveValue('2000')
+    test('saves the size limit', async ({ page, request, cleanup }) => {
+        cleanup(() => resetCacheSettings(request))
+        await page.goto('/admin/cache')
+        const maxSize = page.getByLabel('Maximum size')
+        await expect(maxSize).toHaveValue('2000')
 
-            await maxSize.selectOption('5000')
-            await page.getByRole('button', { name: 'Save' }).click()
+        await maxSize.selectOption('5000')
+        await page.getByRole('button', { name: 'Save' }).click()
 
-            await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
-                'The settings are saved.',
-            )
-            await expect(
-                page.locator("[data-part='cache-usage'] > [data-part='label']").first(),
-            ).toContainText('5 GB')
-            await page.reload()
-            await expect(page.getByLabel('Maximum size')).toHaveValue('5000')
-        } finally {
-            await resetCacheSettings(request)
-        }
+        await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
+            'The settings are saved.',
+        )
+        await expect(
+            page.locator("[data-part='cache-usage'] > [data-part='label']").first(),
+        ).toContainText('5 GB')
+        await page.reload()
+        await expect(page.getByLabel('Maximum size')).toHaveValue('5000')
     })
 })

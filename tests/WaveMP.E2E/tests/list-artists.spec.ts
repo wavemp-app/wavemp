@@ -126,6 +126,7 @@ test("names the artist below the title of every song of a compilation", async ({
 test("names the artist below the title of every entry of a playlist", async ({
     page,
     request,
+    cleanup,
 }) => {
     const created = await request.post("/api/v1/me/playlists", {
         data: {
@@ -140,14 +141,13 @@ test("names the artist below the title of every entry of a playlist", async ({
     expect(created.status()).toBe(201);
     const { id } = await created.json();
 
-    try {
-        await page.goto(`/playlists/${id}`);
-        await expect(rows(page)).toHaveCount(2);
-        await expectBelowTitle(rows(page).nth(0), "E2E Artist");
-        await expectBelowTitle(rows(page).nth(1), "Loose Artist");
-    } finally {
+    cleanup(async () => {
         await request.delete(`/api/v1/me/playlists/${id}`, {
             headers: await adminHeaders(request),
         });
-    }
+    });
+    await page.goto(`/playlists/${id}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expectBelowTitle(rows(page).nth(0), "E2E Artist");
+    await expectBelowTitle(rows(page).nth(1), "Loose Artist");
 });

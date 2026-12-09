@@ -27,6 +27,7 @@ for (const target of shippedThemeTargets()) {
     test(`shows the administration navigation in one line in ${target.name} (${target.variant})`, async ({
         page,
         request,
+        cleanup,
     }) => {
         const name = `${themeProfileName(target)} Admin Nav ${uniqueSuffix()}`
         const created = await request.post('/api/v1/users', {
@@ -35,39 +36,36 @@ for (const target of shippedThemeTargets()) {
         })
         expect(created.status(), await created.text()).toBe(201)
         const id = (await created.json()).id as string
-        try {
-            const headers = await sessionHeaders(request, id)
-            await send(request, headers, 'patch', '/api/v1/me/settings', {
-                language: 'en',
-                theme: {
-                    id: target.theme,
-                    appearance: target.variant === 'dark' ? 'Dark' : 'Light',
-                },
-            })
-            await page.goto('/profiles')
-            await profileTile(page, name).click()
-            await expect(page).toHaveURL(homeUrl)
-            await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+        cleanup(() => deleteUser(request, id))
+        const headers = await sessionHeaders(request, id)
+        await send(request, headers, 'patch', '/api/v1/me/settings', {
+            language: 'en',
+            theme: {
+                id: target.theme,
+                appearance: target.variant === 'dark' ? 'Dark' : 'Light',
+            },
+        })
+        await page.goto('/profiles')
+        await profileTile(page, name).click()
+        await expect(page).toHaveURL(homeUrl)
+        await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
 
-            for (const language of ['en', 'de'] as const) {
-                await send(request, headers, 'patch', '/api/v1/me/settings', { language })
-                await page.goto('/admin/transcoding')
-                await expect(page.locator('html')).toHaveAttribute('lang', language)
-                await expect(
-                    page.locator("[data-part='sidebar'] [data-part='tree']").first(),
-                ).toBeVisible()
-                const navigation = page.locator("[data-part='admin-nav']")
-                await expect(navigation.locator("[aria-current='page']")).toBeVisible()
-                await page.evaluate(() => document.fonts.ready)
-                const { tops, labels } = await linesOf(navigation)
-                expect(labels, language).toHaveLength(11)
-                expect(
-                    tops,
-                    `${target.theme} ${target.variant} ${language}: ${labels.join(', ')}`,
-                ).toHaveLength(1)
-            }
-        } finally {
-            await deleteUser(request, id)
+        for (const language of ['en', 'de'] as const) {
+            await send(request, headers, 'patch', '/api/v1/me/settings', { language })
+            await page.goto('/admin/transcoding')
+            await expect(page.locator('html')).toHaveAttribute('lang', language)
+            await expect(
+                page.locator("[data-part='sidebar'] [data-part='tree']").first(),
+            ).toBeVisible()
+            const navigation = page.locator("[data-part='admin-nav']")
+            await expect(navigation.locator("[aria-current='page']")).toBeVisible()
+            await page.evaluate(() => document.fonts.ready)
+            const { tops, labels } = await linesOf(navigation)
+            expect(labels, language).toHaveLength(11)
+            expect(
+                tops,
+                `${target.theme} ${target.variant} ${language}: ${labels.join(', ')}`,
+            ).toHaveLength(1)
         }
     })
 }

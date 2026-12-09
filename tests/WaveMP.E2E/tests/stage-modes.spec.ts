@@ -345,59 +345,57 @@ function tapThroughTheViews(phone: string): void {
         test(`switches the view by tap in ${target.name} (${target.variant})`, async ({
             page,
             request,
+            cleanup,
         }) => {
             test.skip(
                 test.info().project.name !== 'mobile',
                 'Runs in the project of the phone only',
             )
             const user = await createThemedUser(request, target, phone)
-            try {
-                await page.goto('/profiles')
-                await profileTile(page, user.name).tap()
-                await expect(page).toHaveURL(homeUrl)
-                await expect(page.locator('html')).toHaveAttribute('data-theme', target.theme)
-                await expect(page.locator('html')).toHaveAttribute(
-                    'data-theme-variant',
-                    target.variant,
-                )
+            cleanup(() => deleteUser(request, user.id))
+            await page.goto('/profiles')
+            await profileTile(page, user.name).tap()
+            await expect(page).toHaveURL(homeUrl)
+            await expect(page.locator('html')).toHaveAttribute('data-theme', target.theme)
+            await expect(page.locator('html')).toHaveAttribute(
+                'data-theme-variant',
+                target.variant,
+            )
 
-                await page.goto(`/library/tracks/${await findTrackId(request, 'Loose Song')}`)
-                await part(page, 'detail-actions').locator("[data-item='play']").tap()
-                await expect(part(page, 'now-playing-title').first()).toHaveText('Loose Song')
-                await page
-                    .locator("[data-part='app'] a[href='/now-playing']")
-                    .filter({ visible: true })
-                    .tap()
-                await expect(page).toHaveURL(/\/now-playing$/)
+            await page.goto(`/library/tracks/${await findTrackId(request, 'Loose Song')}`)
+            await part(page, 'detail-actions').locator("[data-item='play']").tap()
+            await expect(part(page, 'now-playing-title').first()).toHaveText('Loose Song')
+            await page
+                .locator("[data-part='app'] a[href='/now-playing']")
+                .filter({ visible: true })
+                .tap()
+            await expect(page).toHaveURL(/\/now-playing$/)
 
-                // A new profile starts with the video; it is shown once it follows the audio.
-                const stage = part(page, 'stage')
-                await expect(stage).toHaveAttribute('data-state', 'video', { timeout: 15_000 })
-                await expectVideoInSync(page)
+            // A new profile starts with the video; it is shown once it follows the audio.
+            const stage = part(page, 'stage')
+            await expect(stage).toHaveAttribute('data-state', 'video', { timeout: 15_000 })
+            await expectVideoInSync(page)
 
-                await viewSegment(page, 'cover').tap()
-                await expect(stage).toHaveAttribute('data-state', 'cover')
-                await expect(viewSegment(page, 'cover')).toHaveAttribute('aria-checked', 'true')
-                await expect(stageView(page, 'cover')).toHaveAttribute('data-state', 'active')
+            await viewSegment(page, 'cover').tap()
+            await expect(stage).toHaveAttribute('data-state', 'cover')
+            await expect(viewSegment(page, 'cover')).toHaveAttribute('aria-checked', 'true')
+            await expect(stageView(page, 'cover')).toHaveAttribute('data-state', 'active')
 
-                await viewSegment(page, 'visualization').tap()
-                await expect(stage).toHaveAttribute('data-state', 'visualization')
-                await expect(viewSegment(page, 'visualization')).toHaveAttribute(
-                    'aria-checked',
-                    'true',
-                )
-                await expect(part(page, 'visualization')).toBeVisible()
+            await viewSegment(page, 'visualization').tap()
+            await expect(stage).toHaveAttribute('data-state', 'visualization')
+            await expect(viewSegment(page, 'visualization')).toHaveAttribute(
+                'aria-checked',
+                'true',
+            )
+            await expect(part(page, 'visualization')).toBeVisible()
 
-                await viewSegment(page, 'video').tap()
-                await expect(stage).toHaveAttribute('data-state', 'video', { timeout: 15_000 })
-                await expect(viewSegment(page, 'video')).toHaveAttribute('aria-checked', 'true')
-                await expect(part(page, 'video')).toBeVisible()
-                await expectVideoInSync(page)
-                await expect(part(page, 'transport')).toHaveAttribute('data-state', /\bplaying\b/)
-                await expectStoredViewMode(request, user.id, 'Video')
-            } finally {
-                await deleteUser(request, user.id)
-            }
+            await viewSegment(page, 'video').tap()
+            await expect(stage).toHaveAttribute('data-state', 'video', { timeout: 15_000 })
+            await expect(viewSegment(page, 'video')).toHaveAttribute('aria-checked', 'true')
+            await expect(part(page, 'video')).toBeVisible()
+            await expectVideoInSync(page)
+            await expect(part(page, 'transport')).toHaveAttribute('data-state', /\bplaying\b/)
+            await expectStoredViewMode(request, user.id, 'Video')
         })
     }
 }
@@ -447,6 +445,7 @@ test.describe('song start and end', () => {
     test('sets the start of the song in the video through the API and the metadata editor', async ({
         page,
         request,
+        cleanup,
     }, testInfo) => {
         test.skip(
             testInfo.project.name !== 'chromium',
@@ -456,83 +455,79 @@ test.describe('song start and end', () => {
         const headers = await adminHeaders(request)
         const offsetUrl = `/api/v1/tracks/${id}/video/offset`
 
-        try {
-            const outOfRange = await request.put(offsetUrl, {
-                data: { offsetMilliseconds: 700_000 },
-                headers,
-            })
-            expect(outOfRange.status()).toBe(400)
-            expect(await outOfRange.text()).toContain('out_of_range')
-
-            const stored = await request.put(offsetUrl, {
-                data: { offsetMilliseconds: 1500 },
-                headers,
-            })
-            expect(stored.status()).toBe(200)
-            expect(await stored.json()).toMatchObject({ trackId: id, offsetMilliseconds: 1500 })
-
-            // The players get the offset with the video.
-            const playback = await request.get(
-                `/api/v1/tracks/${id}/video/playback?videoContainers=Mp4&videoCodecs=H264&audioCodecs=Aac`,
-                { headers },
-            )
-            expect(playback.status()).toBe(200)
-            expect((await playback.json()).offsetMilliseconds).toBe(1500)
-
-            // The offset is the corrected start of the song in the video.
-            const segments = await request.get(`/api/v1/tracks/${id}/song-segments`, { headers })
-            expect(segments.status()).toBe(200)
-            expect((await segments.json()).video).toMatchObject({ manualStartMilliseconds: 1500 })
-
-            await page.goto(`/library/tracks/${id}?edit=metadata`)
-            const dialog = page
-                .locator("[data-part='dialog']")
-                .filter({ has: page.locator("[data-item='song-segments']") })
-            const section = dialog.locator("[data-item='song-segments']")
-            await expect(section.locator("[data-part='section-title']")).toHaveText(
-                'Song start and end',
-            )
-            const video = section.locator("[data-part='song-segment'][data-kind='video']")
-            await expect(video).toHaveAttribute('data-state', 'corrected')
-            const field = video.locator("[data-field='song-start'] input")
-            await expect(field).toHaveValue('1.5')
-            await field.fill('0.5')
-            const saved = page.waitForResponse(
-                (response) =>
-                    response.request().method() === 'PUT' &&
-                    new URL(response.url()).pathname.endsWith('/song-segments/video'),
-            )
-            await dialog.locator("[data-part='dialog-footer'] button[type='submit']").click()
-            expect((await saved).status()).toBe(200)
-            await expect(dialog).toBeHidden()
-
-            const response = await request.get(offsetUrl, { headers })
-            expect(response.status()).toBe(200)
-            expect((await response.json()).offsetMilliseconds).toBe(500)
-        } finally {
+        cleanup(async () => {
             const reset = await request.put(offsetUrl, { data: { offsetMilliseconds: 0 }, headers })
             expect(reset.status()).toBe(200)
-        }
+        })
+        const outOfRange = await request.put(offsetUrl, {
+            data: { offsetMilliseconds: 700_000 },
+            headers,
+        })
+        expect(outOfRange.status()).toBe(400)
+        expect(await outOfRange.text()).toContain('out_of_range')
+
+        const stored = await request.put(offsetUrl, {
+            data: { offsetMilliseconds: 1500 },
+            headers,
+        })
+        expect(stored.status()).toBe(200)
+        expect(await stored.json()).toMatchObject({ trackId: id, offsetMilliseconds: 1500 })
+
+        // The players get the offset with the video.
+        const playback = await request.get(
+            `/api/v1/tracks/${id}/video/playback?videoContainers=Mp4&videoCodecs=H264&audioCodecs=Aac`,
+            { headers },
+        )
+        expect(playback.status()).toBe(200)
+        expect((await playback.json()).offsetMilliseconds).toBe(1500)
+
+        // The offset is the corrected start of the song in the video.
+        const segments = await request.get(`/api/v1/tracks/${id}/song-segments`, { headers })
+        expect(segments.status()).toBe(200)
+        expect((await segments.json()).video).toMatchObject({ manualStartMilliseconds: 1500 })
+
+        await page.goto(`/library/tracks/${id}?edit=metadata`)
+        const dialog = page
+            .locator("[data-part='dialog']")
+            .filter({ has: page.locator("[data-item='song-segments']") })
+        const section = dialog.locator("[data-item='song-segments']")
+        await expect(section.locator("[data-part='section-title']")).toHaveText(
+            'Song start and end',
+        )
+        const video = section.locator("[data-part='song-segment'][data-kind='video']")
+        await expect(video).toHaveAttribute('data-state', 'corrected')
+        const field = video.locator("[data-field='song-start'] input")
+        await expect(field).toHaveValue('1.5')
+        await field.fill('0.5')
+        const saved = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'PUT' &&
+                new URL(response.url()).pathname.endsWith('/song-segments/video'),
+        )
+        await dialog.locator("[data-part='dialog-footer'] button[type='submit']").click()
+        expect((await saved).status()).toBe(200)
+        await expect(dialog).toBeHidden()
+
+        const response = await request.get(offsetUrl, { headers })
+        expect(response.status()).toBe(200)
+        expect((await response.json()).offsetMilliseconds).toBe(500)
     })
 
-    test('keeps the video offset and the song segments to admins', async ({ request }) => {
+    test('keeps the video offset and the song segments to admins', async ({ request, cleanup }) => {
         const id = await findTrackId(request, 'Second Song')
         const user = await createUser(request, `Listener ${uniqueSuffix()}`)
-        try {
-            const headers = await sessionHeaders(request, user.id)
-            const read = await request.get(`/api/v1/tracks/${id}/video/offset`, { headers })
-            expect(read.status()).toBe(403)
-            const write = await request.put(`/api/v1/tracks/${id}/video/offset`, {
-                data: { offsetMilliseconds: 100 },
-                headers,
-            })
-            expect(write.status()).toBe(403)
-            const segments = await request.get(`/api/v1/tracks/${id}/song-segments`, { headers })
-            expect(segments.status()).toBe(403)
-            const analysis = await request.post(`/api/v1/tracks/${id}/song-analyses`, { headers })
-            expect(analysis.status()).toBe(403)
-        } finally {
-            await deleteUser(request, user.id)
-        }
+        cleanup(() => deleteUser(request, user.id))
+        const headers = await sessionHeaders(request, user.id)
+        const read = await request.get(`/api/v1/tracks/${id}/video/offset`, { headers })
+        expect(read.status()).toBe(403)
+        const write = await request.put(`/api/v1/tracks/${id}/video/offset`, {
+            data: { offsetMilliseconds: 100 },
+            headers,
+        })
+        expect(write.status()).toBe(403)
+        const segments = await request.get(`/api/v1/tracks/${id}/song-segments`, { headers })
+        expect(segments.status()).toBe(403)
+        const analysis = await request.post(`/api/v1/tracks/${id}/song-analyses`, { headers })
+        expect(analysis.status()).toBe(403)
     })
 })

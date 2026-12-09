@@ -30,7 +30,7 @@ const compare = !!process.env.CI || process.env.E2E_VISUAL === '1'
 test.describe.configure({ mode: 'parallel' })
 
 for (const target of shippedThemeTargets()) {
-    test(`theme ${target.theme} (${target.variant})`, async ({ browser, request }, testInfo) => {
+    test(`theme ${target.theme} (${target.variant})`, async ({ browser, request, cleanup }, testInfo) => {
         // Every view of the theme on the desktop and on a phone, each loaded, checked for contrast
         // and photographed: next to two busy loops and the .NET data tests a theme took up to 324
         // seconds (Clear Glass), more than the 300 seconds it had before.
@@ -39,68 +39,65 @@ for (const target of shippedThemeTargets()) {
             testInfo.config.updateSnapshots === 'all' ||
             testInfo.config.updateSnapshots === 'changed'
         let profile: ThemeProfile | undefined
-        try {
-            profile = await createThemeProfile(request, target)
-            await visitThemeViews(
-                browser,
-                request,
-                target,
-                profile,
-                themeViews.filter((view) => view.stable),
-                async (page, view) => {
-                    await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
-                    await expect(page.locator(':root')).toHaveAttribute(
-                        'data-theme-variant',
-                        target.variant,
+        cleanup(() => deleteThemeProfile(request, profile))
+        profile = await createThemeProfile(request, target)
+        await visitThemeViews(
+            browser,
+            request,
+            target,
+            profile,
+            themeViews.filter((view) => view.stable),
+            async (page, view) => {
+                await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+                await expect(page.locator(':root')).toHaveAttribute(
+                    'data-theme-variant',
+                    target.variant,
+                )
+
+                const contrast = await checkContrast(page)
+                expect
+                    .soft(
+                        contrast.failures,
+                        `Contrast of ${targetKey(target)} on ${view.name}:\n` +
+                            formatContrastFailures(contrast.failures),
                     )
+                    .toEqual([])
 
-                    const contrast = await checkContrast(page)
-                    expect
-                        .soft(
-                            contrast.failures,
-                            `Contrast of ${targetKey(target)} on ${view.name}:\n` +
-                                formatContrastFailures(contrast.failures),
-                        )
-                        .toEqual([])
+                const cut = await cutStatLabels(page)
+                expect
+                    .soft(
+                        cut,
+                        `Cut off labels of ${targetKey(target)} on ${view.name}:\n${formatCutLabels(cut)}`,
+                    )
+                    .toEqual([])
 
-                    const cut = await cutStatLabels(page)
-                    expect
-                        .soft(
-                            cut,
-                            `Cut off labels of ${targetKey(target)} on ${view.name}:\n${formatCutLabels(cut)}`,
-                        )
-                        .toEqual([])
-
-                    // The view, and the areas of it photographed on their own.
-                    const shots = [
-                        { name: `${targetKey(target)}-${view.name}.png`, subject: page },
-                        ...(view.details ?? []).map((detail) => ({
-                            name: `${targetKey(target)}-${view.name}-${detail}.png`,
-                            subject: detailLocator(page, detail),
-                        })),
-                    ]
-                    for (const { name, subject } of shots) {
-                        if (
-                            updating ||
-                            (compare &&
-                                existsSync(
-                                    testInfo.snapshotPath(name, {
-                                        kind: 'screenshot',
-                                    }),
-                                ))
-                        ) {
-                            await expect.soft(subject).toHaveScreenshot(name, {
-                                animations: 'disabled',
-                                caret: 'hide',
-                                mask: dynamicParts(page, view),
-                                maxDiffPixelRatio: 0.005,
-                            })
-                        }
+                // The view, and the areas of it photographed on their own.
+                const shots = [
+                    { name: `${targetKey(target)}-${view.name}.png`, subject: page },
+                    ...(view.details ?? []).map((detail) => ({
+                        name: `${targetKey(target)}-${view.name}-${detail}.png`,
+                        subject: detailLocator(page, detail),
+                    })),
+                ]
+                for (const { name, subject } of shots) {
+                    if (
+                        updating ||
+                        (compare &&
+                            existsSync(
+                                testInfo.snapshotPath(name, {
+                                    kind: 'screenshot',
+                                }),
+                            ))
+                    ) {
+                        await expect.soft(subject).toHaveScreenshot(name, {
+                            animations: 'disabled',
+                            caret: 'hide',
+                            mask: dynamicParts(page, view),
+                            maxDiffPixelRatio: 0.005,
+                        })
                     }
-                },
-            )
-        } finally {
-            await deleteThemeProfile(request, profile)
-        }
+                }
+            },
+        )
     })
 }

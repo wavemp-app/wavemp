@@ -91,6 +91,7 @@ for (const target of shippedThemeTargets()) {
     test(`keeps the touch targets at 44 pixels in ${target.name} (${target.variant})`, async ({
         page,
         request,
+        cleanup,
     }) => {
         // An admin, so the header shows the review inbox and the administration can be opened.
         const created = await request.post('/api/v1/users', {
@@ -99,58 +100,55 @@ for (const target of shippedThemeTargets()) {
         })
         expect(created.status(), await created.text()).toBe(201)
         const user = (await created.json()) as { id: string; name: string }
-        try {
-            const headers = await sessionHeaders(request, user.id)
-            await send(request, headers, 'patch', '/api/v1/me/settings', {
-                language: 'en',
-                theme: {
-                    id: target.theme,
-                    appearance: target.variant === 'dark' ? 'Dark' : 'Light',
-                },
-            })
-            await page.goto('/profiles')
-            await profileTile(page, user.name).click()
-            await expect(page).toHaveURL(homeUrl)
-            await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
-            const theme = `${target.theme} ${target.variant}`
+        cleanup(() => deleteUser(request, user.id))
+        const headers = await sessionHeaders(request, user.id)
+        await send(request, headers, 'patch', '/api/v1/me/settings', {
+            language: 'en',
+            theme: {
+                id: target.theme,
+                appearance: target.variant === 'dark' ? 'Dark' : 'Light',
+            },
+        })
+        await page.goto('/profiles')
+        await profileTile(page, user.name).click()
+        await expect(page).toHaveURL(homeUrl)
+        await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+        const theme = `${target.theme} ${target.variant}`
 
-            const album = await findAlbumId(request, 'E2E Album')
-            const pages = [
-                { url: '/', ready: "[data-part='tile']" },
-                { url: '/library/songs', ready: "[data-part='list-row']" },
-                { url: `/library/albums/${album}`, ready: "[data-part='detail-title']" },
-                { url: '/library/albums', ready: "[data-part='tile']" },
-                { url: '/settings', ready: "[data-part='theme-option']" },
-                { url: '/admin/library', ready: "[data-part='section']" },
-                { url: '/admin/organize', ready: "[data-part='section'][data-item='own-albums']" },
-                { url: '/admin/organize/albums/new', ready: "[data-part='cover-drop']" },
-            ]
-            for (const { url, ready } of pages) {
-                await page.goto(url)
-                await expect(page.locator(ready).first()).toBeVisible()
-                expect(await smallTargets(page), `${theme} ${url}`).toEqual([])
-            }
+        const album = await findAlbumId(request, 'E2E Album')
+        const pages = [
+            { url: '/', ready: "[data-part='tile']" },
+            { url: '/library/songs', ready: "[data-part='list-row']" },
+            { url: `/library/albums/${album}`, ready: "[data-part='detail-title']" },
+            { url: '/library/albums', ready: "[data-part='tile']" },
+            { url: '/settings', ready: "[data-part='theme-option']" },
+            { url: '/admin/library', ready: "[data-part='section']" },
+            { url: '/admin/organize', ready: "[data-part='section'][data-item='own-albums']" },
+            { url: '/admin/organize/albums/new', ready: "[data-part='cover-drop']" },
+        ]
+        for (const { url, ready } of pages) {
+            await page.goto(url)
+            await expect(page.locator(ready).first()).toBeVisible()
+            expect(await smallTargets(page), `${theme} ${url}`).toEqual([])
+        }
 
-            // The drawer with the whole tree of the sidebar.
-            await page.goto('/library/songs')
-            await page.locator("[data-part='app'] [data-part='btn-menu']").click()
-            const sidebar = page.locator("[data-part='app'] > [data-part='sidebar']")
-            await expect(sidebar).toHaveAttribute('data-state', /open/)
-            await expect(sidebar.locator("[data-part='tree-item']").first()).toBeVisible()
-            expect(await smallTargets(page), `${theme} drawer`).toEqual([])
-            const entries = await sidebar
-                .locator("[data-part='tree-item']")
-                .evaluateAll((items) =>
-                    items
-                        .filter((item) => item.checkVisibility())
-                        .map((item) => item.getBoundingClientRect().height),
-                )
-            expect(entries.length, theme).toBeGreaterThan(5)
-            for (const height of entries) {
-                expect(height, `${theme} drawer entry`).toBeGreaterThanOrEqual(minimum)
-            }
-        } finally {
-            await deleteUser(request, user.id)
+        // The drawer with the whole tree of the sidebar.
+        await page.goto('/library/songs')
+        await page.locator("[data-part='app'] [data-part='btn-menu']").click()
+        const sidebar = page.locator("[data-part='app'] > [data-part='sidebar']")
+        await expect(sidebar).toHaveAttribute('data-state', /open/)
+        await expect(sidebar.locator("[data-part='tree-item']").first()).toBeVisible()
+        expect(await smallTargets(page), `${theme} drawer`).toEqual([])
+        const entries = await sidebar
+            .locator("[data-part='tree-item']")
+            .evaluateAll((items) =>
+                items
+                    .filter((item) => item.checkVisibility())
+                    .map((item) => item.getBoundingClientRect().height),
+            )
+        expect(entries.length, theme).toBeGreaterThan(5)
+        for (const height of entries) {
+            expect(height, `${theme} drawer entry`).toBeGreaterThanOrEqual(minimum)
         }
     })
 }

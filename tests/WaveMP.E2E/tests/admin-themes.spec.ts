@@ -53,84 +53,82 @@ test.describe('changes', () => {
         page,
         browser,
         request,
+        cleanup,
     }) => {
         await deleteTemplateTheme(request)
         const template = await downloadTemplate(request)
         const user = await createUser(request, `Theo ${uniqueSuffix()} Themer`)
+        cleanup(() => deleteUser(request, user.id))
+        cleanup(() => deleteTemplateTheme(request))
+        await page.goto('/admin/themes')
+        await page.locator("[data-item='theme-upload'] input[type='file']").setInputFiles({
+            name: 'wavemp-theme-template.zip',
+            mimeType: 'application/zip',
+            buffer: template,
+        })
+        await expect(page.locator("[data-part='alert']")).toHaveText(
+            'The theme My Theme is installed. Every profile can now choose it in the settings.',
+        )
+        const item = page.locator(`[data-part='theme-item'][data-item='${templateId}']`)
+        await expect(item.locator("[data-part='theme-name']")).toHaveText('My Theme')
+        await expect(item.locator("[data-part='theme-preview-image']")).toHaveAttribute(
+            'src',
+            new RegExp(`^/api/v1/themes/${templateId}/files/[0-9a-f]{32}\\.svg$`),
+        )
+
+        // Another profile chooses the theme; its CSS and pictures load under the policy.
+        const context = await browser.newContext({
+            storageState: emptyStorageState,
+        })
         try {
-            await page.goto('/admin/themes')
-            await page.locator("[data-item='theme-upload'] input[type='file']").setInputFiles({
-                name: 'wavemp-theme-template.zip',
-                mimeType: 'application/zip',
-                buffer: template,
+            const userPage = await context.newPage()
+            await userPage.addInitScript(() => {
+                const violations: string[] = []
+                ;(window as unknown as { cspViolations: string[] }).cspViolations = violations
+                document.addEventListener('securitypolicyviolation', (event) =>
+                    violations.push(`${event.violatedDirective} ${event.blockedURI}`),
+                )
             })
-            await expect(page.locator("[data-part='alert']")).toHaveText(
-                'The theme My Theme is installed. Every profile can now choose it in the settings.',
-            )
-            const item = page.locator(`[data-part='theme-item'][data-item='${templateId}']`)
-            await expect(item.locator("[data-part='theme-name']")).toHaveText('My Theme')
-            await expect(item.locator("[data-part='theme-preview-image']")).toHaveAttribute(
-                'src',
-                new RegExp(`^/api/v1/themes/${templateId}/files/[0-9a-f]{32}\\.svg$`),
-            )
-
-            // Another profile chooses the theme; its CSS and pictures load under the policy.
-            const context = await browser.newContext({
-                storageState: emptyStorageState,
-            })
-            try {
-                const userPage = await context.newPage()
-                await userPage.addInitScript(() => {
-                    const violations: string[] = []
-                    ;(window as unknown as { cspViolations: string[] }).cspViolations = violations
-                    document.addEventListener('securitypolicyviolation', (event) =>
-                        violations.push(`${event.violatedDirective} ${event.blockedURI}`),
-                    )
-                })
-                await userPage.goto('/')
-                await profileTile(userPage, user.name).click()
-                await expect(userPage).toHaveURL(homeUrl)
-                // The reload below finds the theme only once the server has stored the choice.
-                await openSettings(userPage)
-                await chooseTheme(userPage, templateId)
-                await expect(userPage.locator(':root')).toHaveAttribute('data-theme', templateId)
-                await expect
-                    .poll(() =>
-                        userPage.evaluate(
-                            () =>
-                                [...document.styleSheets].filter((sheet) =>
-                                    sheet.href?.includes('/api/v1/themes/my-theme/files/'),
-                                ).length,
-                        ),
-                    )
-                    .toBe(1)
-
-                // After a reload the theme is there before the list of themes is loaded again.
-                await userPage.reload()
-                await expect(userPage.locator(':root')).toHaveAttribute('data-theme', templateId)
-                expect(
-                    await userPage.evaluate(
-                        () => (window as unknown as { cspViolations: string[] }).cspViolations,
+            await userPage.goto('/')
+            await profileTile(userPage, user.name).click()
+            await expect(userPage).toHaveURL(homeUrl)
+            // The reload below finds the theme only once the server has stored the choice.
+            await openSettings(userPage)
+            await chooseTheme(userPage, templateId)
+            await expect(userPage.locator(':root')).toHaveAttribute('data-theme', templateId)
+            await expect
+                .poll(() =>
+                    userPage.evaluate(
+                        () =>
+                            [...document.styleSheets].filter((sheet) =>
+                                sheet.href?.includes('/api/v1/themes/my-theme/files/'),
+                            ).length,
                     ),
-                ).toEqual([])
-            } finally {
-                await context.close()
-            }
+                )
+                .toBe(1)
 
-            await item.locator("[data-item='delete']").click()
-            await expect(page.locator("[data-part='dialog-title']")).toHaveText('Delete theme')
-            await page
-                .locator("[data-part='dialog-footer']")
-                .getByRole('button', { name: 'Delete' })
-                .click()
-            await expect(page.locator("[data-part='alert']")).toHaveText(
-                'The theme is deleted. Profiles that used it now see the default theme.',
-            )
-            await expect(item).toHaveCount(0)
+            // After a reload the theme is there before the list of themes is loaded again.
+            await userPage.reload()
+            await expect(userPage.locator(':root')).toHaveAttribute('data-theme', templateId)
+            expect(
+                await userPage.evaluate(
+                    () => (window as unknown as { cspViolations: string[] }).cspViolations,
+                ),
+            ).toEqual([])
         } finally {
-            await deleteTemplateTheme(request)
-            await deleteUser(request, user.id)
+            await context.close()
         }
+
+        await item.locator("[data-item='delete']").click()
+        await expect(page.locator("[data-part='dialog-title']")).toHaveText('Delete theme')
+        await page
+            .locator("[data-part='dialog-footer']")
+            .getByRole('button', { name: 'Delete' })
+            .click()
+        await expect(page.locator("[data-part='alert']")).toHaveText(
+            'The theme is deleted. Profiles that used it now see the default theme.',
+        )
+        await expect(item).toHaveCount(0)
     })
 
     test('lists why a package is rejected', async ({ page }) => {

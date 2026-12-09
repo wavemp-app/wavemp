@@ -266,6 +266,7 @@ test.describe('covers of albums and songs', () => {
 test.describe('loading pictures from addresses', () => {
     test('answers every failure alike and only to admins or the owner of a playlist', async ({
         request,
+        cleanup,
     }) => {
         const headers = await adminHeaders(request)
         const bodies = new Set<string>()
@@ -293,20 +294,17 @@ test.describe('loading pictures from addresses', () => {
         expect(bodies.size).toBe(1)
 
         const user = await createUser(request, `Picker ${uniqueSuffix()}`)
-        try {
-            const session = await request.post('/api/v1/sessions', {
-                data: { profileId: user.id },
-            })
-            const token = (await session.json()).token as string
-            const response = await request.post('/api/v1/image-downloads', {
-                headers: { Authorization: `Bearer ${token}` },
-                data: { url: 'http://127.0.0.1:9/cover.png' },
-            })
-            expect(response.status()).toBe(403)
-            expect((await response.json()).code).toBe('auth.forbidden')
-        } finally {
-            await deleteUser(request, user.id)
-        }
+        cleanup(() => deleteUser(request, user.id))
+        const session = await request.post('/api/v1/sessions', {
+            data: { profileId: user.id },
+        })
+        const token = (await session.json()).token as string
+        const response = await request.post('/api/v1/image-downloads', {
+            headers: { Authorization: `Bearer ${token}` },
+            data: { url: 'http://127.0.0.1:9/cover.png' },
+        })
+        expect(response.status()).toBe(403)
+        expect((await response.json()).code).toBe('auth.forbidden')
     })
 })
 
@@ -317,51 +315,49 @@ test.describe('the cover of an own playlist', () => {
     test('lets the owner of a playlist choose its cover from an address', async ({
         page,
         request,
+        cleanup,
     }) => {
         const user = await createUser(request, `Mixer ${uniqueSuffix()}`)
-        try {
-            const session = await request.post('/api/v1/sessions', {
-                data: { profileId: user.id },
-            })
-            const token = (await session.json()).token as string
-            const created = await request.post('/api/v1/me/playlists', {
-                headers: { Authorization: `Bearer ${token}` },
-                data: { name: 'Pictures' },
-            })
-            expect(created.status()).toBe(201)
-            const playlist = (await created.json()) as { id: string }
-            await page.goto('/profiles')
-            await profileTile(page, user.name).click()
-            await expect(page).toHaveURL(homeUrl)
-            const png = await drawnPng(page)
-            const asked: unknown[] = []
-            await page.route('**/api/v1/image-downloads', async (route) => {
-                asked.push(route.request().postDataJSON())
-                await route.fulfill({ body: png, contentType: 'image/png' })
-            })
-            const uploaded = page.waitForResponse(
-                (response) =>
-                    response.url().endsWith(`/api/v1/me/playlists/${playlist.id}/cover`) &&
-                    response.request().method() === 'PUT',
-            )
+        cleanup(() => deleteUser(request, user.id))
+        const session = await request.post('/api/v1/sessions', {
+            data: { profileId: user.id },
+        })
+        const token = (await session.json()).token as string
+        const created = await request.post('/api/v1/me/playlists', {
+            headers: { Authorization: `Bearer ${token}` },
+            data: { name: 'Pictures' },
+        })
+        expect(created.status()).toBe(201)
+        const playlist = (await created.json()) as { id: string }
+        await page.goto('/profiles')
+        await profileTile(page, user.name).click()
+        await expect(page).toHaveURL(homeUrl)
+        const png = await drawnPng(page)
+        const asked: unknown[] = []
+        await page.route('**/api/v1/image-downloads', async (route) => {
+            asked.push(route.request().postDataJSON())
+            await route.fulfill({ body: png, contentType: 'image/png' })
+        })
+        const uploaded = page.waitForResponse(
+            (response) =>
+                response.url().endsWith(`/api/v1/me/playlists/${playlist.id}/cover`) &&
+                response.request().method() === 'PUT',
+        )
 
-            await page.goto(`/playlists/${playlist.id}`)
-            await page.locator("[data-part='detail-actions'] [data-item='cover']").click()
-            const dialog = page.locator("[data-part='dialog'][data-item='playlist-cover']")
-            const address = dialog.locator("[data-part='image-url'] input")
-            await address.fill('https://pictures.example/mix.png')
-            await address.press('Enter')
+        await page.goto(`/playlists/${playlist.id}`)
+        await page.locator("[data-part='detail-actions'] [data-item='cover']").click()
+        const dialog = page.locator("[data-part='dialog'][data-item='playlist-cover']")
+        const address = dialog.locator("[data-part='image-url'] input")
+        await address.fill('https://pictures.example/mix.png')
+        await address.press('Enter')
 
-            expect((await uploaded).status()).toBe(200)
-            await expect(dialog).toBeHidden()
-            expect(asked).toEqual([
-                {
-                    url: 'https://pictures.example/mix.png',
-                    playlistId: playlist.id,
-                },
-            ])
-        } finally {
-            await deleteUser(request, user.id)
-        }
+        expect((await uploaded).status()).toBe(200)
+        await expect(dialog).toBeHidden()
+        expect(asked).toEqual([
+            {
+                url: 'https://pictures.example/mix.png',
+                playlistId: playlist.id,
+            },
+        ])
     })
 })

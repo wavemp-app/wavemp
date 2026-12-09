@@ -114,22 +114,19 @@ test('uploads a cropped picture, chooses a built-in one and removes it', async (
     )
 })
 
-test('tells a profile that is no admin that only admins change pictures', async ({ page, request }) => {
+test('tells a profile that is no admin that only admins change pictures', async ({ page, request, cleanup }) => {
     const listener = await createUser(request, `Lia ${uniqueSuffix()} Listener`)
-    try {
-        await page.goto('/profiles')
-        await profileTile(page, listener.name).click()
-        await expect(page).toHaveURL(homeUrl)
-        await page.goto('/settings')
+    cleanup(() => deleteUser(request, listener.id))
+    await page.goto('/profiles')
+    await profileTile(page, listener.name).click()
+    await expect(page).toHaveURL(homeUrl)
+    await page.goto('/settings')
 
-        const section = page.locator("[data-part='section'][data-item='avatar']")
-        await expect(section.locator("[data-item='avatar-admin-only']")).toHaveText(
-            'Only admins change the pictures of profiles.',
-        )
-        await expect(section.locator("[data-item='change-avatar']")).toHaveCount(0)
-    } finally {
-        await deleteUser(request, listener.id)
-    }
+    const section = page.locator("[data-part='section'][data-item='avatar']")
+    await expect(section.locator("[data-item='avatar-admin-only']")).toHaveText(
+        'Only admins change the pictures of profiles.',
+    )
+    await expect(section.locator("[data-item='change-avatar']")).toHaveCount(0)
 })
 
 test('delivers the picture in the requested size with an ETag', async ({ page, request }) => {

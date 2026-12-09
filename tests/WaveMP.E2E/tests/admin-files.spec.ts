@@ -46,44 +46,44 @@ test('lists the songs and opens the files of a song without horizontal scrolling
 test('selects a file of a song, keeps it in the overview and resets it', async ({
     page,
     request,
+    cleanup,
 }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Changes the library; runs on the desktop.')
 
     const id = await findTrackId(request, 'Second Song')
-    try {
-        await page.goto(`/admin/files/${id}`)
-        const audio = page.locator("[data-part='file-choices'][data-item='audio']")
-        const flac = audio.locator("[data-item='file']")
-
-        await flac.click()
-
-        await expect(flac).toHaveAttribute('aria-checked', 'true')
-        await expect(flac).toHaveAttribute('data-state', /\bactive\b/)
-        await expect(page.locator("[data-part='alert']")).toHaveText('The selection was saved.')
-
-        await page.goto('/admin/files')
-        await page
-            .locator("[data-item='file-filter'] [data-part='segment'][data-item='selected']")
-            .click()
-        const item = page.locator("[data-part='file-selection-item']", {
-            hasText: 'Second Song',
-        })
-        await expect(item).toHaveAttribute('data-state', /\bselected\b/)
-        await expect(item.locator("[data-part='badge'][data-state='selected audio']")).toHaveText(
-            'Audio selected',
-        )
-
-        await item.locator("[data-part='file-selection-title']").click()
-        await page.locator("[data-item='reset-file-selection']").click()
-
-        await expect(audio.locator("[data-item='automatic']")).toHaveAttribute(
-            'aria-checked',
-            'true',
-        )
-        await expect(page.locator("[data-item='reset-file-selection']")).toHaveCount(0)
-    } finally {
+    cleanup(async () => {
         await request.delete(`/api/v1/tracks/${id}/file-selection`, {
             headers: await adminHeaders(request),
         })
-    }
+    })
+    await page.goto(`/admin/files/${id}`)
+    const audio = page.locator("[data-part='file-choices'][data-item='audio']")
+    const flac = audio.locator("[data-item='file']")
+
+    await flac.click()
+
+    await expect(flac).toHaveAttribute('aria-checked', 'true')
+    await expect(flac).toHaveAttribute('data-state', /\bactive\b/)
+    await expect(page.locator("[data-part='alert']")).toHaveText('The selection was saved.')
+
+    await page.goto('/admin/files')
+    await page
+        .locator("[data-item='file-filter'] [data-part='segment'][data-item='selected']")
+        .click()
+    const item = page.locator("[data-part='file-selection-item']", {
+        hasText: 'Second Song',
+    })
+    await expect(item).toHaveAttribute('data-state', /\bselected\b/)
+    await expect(item.locator("[data-part='badge'][data-state='selected audio']")).toHaveText(
+        'Audio selected',
+    )
+
+    await item.locator("[data-part='file-selection-title']").click()
+    await page.locator("[data-item='reset-file-selection']").click()
+
+    await expect(audio.locator("[data-item='automatic']")).toHaveAttribute(
+        'aria-checked',
+        'true',
+    )
+    await expect(page.locator("[data-item='reset-file-selection']")).toHaveCount(0)
 })

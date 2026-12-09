@@ -74,6 +74,7 @@ for (const target of shippedThemeTargets()) {
     test(`fits the cover rules into the editors in ${target.name} (${target.variant})`, async ({
         page,
         request,
+        cleanup,
     }) => {
         const created = await request.post('/api/v1/users', {
             data: { name: `${themeProfileName(target)} Cover ${uniqueSuffix()}`, role: 'Admin' },
@@ -81,52 +82,49 @@ for (const target of shippedThemeTargets()) {
         })
         expect(created.status(), await created.text()).toBe(201)
         const user = (await created.json()) as { id: string; name: string }
-        try {
-            const headers = await sessionHeaders(request, user.id)
-            await send(request, headers, 'patch', '/api/v1/me/settings', {
-                language: 'en',
-                theme: {
-                    id: target.theme,
-                    appearance: target.variant === 'dark' ? 'Dark' : 'Light',
-                },
-            })
-            await page.goto('/profiles')
-            await profileTile(page, user.name).click()
-            await expect(page).toHaveURL(homeUrl)
-            await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+        cleanup(() => deleteUser(request, user.id))
+        const headers = await sessionHeaders(request, user.id)
+        await send(request, headers, 'patch', '/api/v1/me/settings', {
+            language: 'en',
+            theme: {
+                id: target.theme,
+                appearance: target.variant === 'dark' ? 'Dark' : 'Light',
+            },
+        })
+        await page.goto('/profiles')
+        await profileTile(page, user.name).click()
+        await expect(page).toHaveURL(homeUrl)
+        await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
 
-            const track = `/library/tracks/${await findTrackId(request, 'First Song')}?edit=metadata`
-            const album = `/library/albums/${await findAlbumId(request, 'E2E Album')}`
-            for (const language of ['en', 'de']) {
-                await send(request, headers, 'patch', '/api/v1/me/settings', { language })
-                for (const path of [track, album]) {
-                    await page.goto(path)
-                    await expect(page.locator('html')).toHaveAttribute('lang', language)
-                    if (path === album) {
-                        await page.locator("[data-part='detail-actions'] [data-item='edit-metadata']").click()
-                    }
+        const track = `/library/tracks/${await findTrackId(request, 'First Song')}?edit=metadata`
+        const album = `/library/albums/${await findAlbumId(request, 'E2E Album')}`
+        for (const language of ['en', 'de']) {
+            await send(request, headers, 'patch', '/api/v1/me/settings', { language })
+            for (const path of [track, album]) {
+                await page.goto(path)
+                await expect(page.locator('html')).toHaveAttribute('lang', language)
+                if (path === album) {
+                    await page.locator("[data-part='detail-actions'] [data-item='edit-metadata']").click()
+                }
 
-                    // The pointer stays where the editor was opened, over the dialog: a theme that
-                    // enlarges the option under it (Encore) must not count as an option that sticks out.
-                    await page.mouse.move(0, 0)
+                // The pointer stays where the editor was opened, over the dialog: a theme that
+                // enlarges the option under it (Encore) must not count as an option that sticks out.
+                await page.mouse.move(0, 0)
 
-                    const context = `${target.theme} ${target.variant} ${language} ${path}`
-                    const layout = await sectionLayout(page, path === album ? 2 : 1)
-                    expect(layout.pageOverflow, context).toBeLessThanOrEqual(0)
-                    expectInside(layout.section, layout.dialog, `${context}: section`)
-                    for (const [fieldIndex, field] of layout.fields.entries()) {
-                        const fieldContext = `${context}: field ${fieldIndex}`
-                        expectInside(field.control, layout.section, `${fieldContext} options`)
-                        expectInside(field.hint, layout.section, `${fieldContext} hint`)
-                        for (const [index, { segment, label }] of field.segments.entries()) {
-                            expectInside(segment, field.control, `${fieldContext} option ${index}`)
-                            expectInside(label, segment, `${fieldContext} label ${index}`)
-                        }
+                const context = `${target.theme} ${target.variant} ${language} ${path}`
+                const layout = await sectionLayout(page, path === album ? 2 : 1)
+                expect(layout.pageOverflow, context).toBeLessThanOrEqual(0)
+                expectInside(layout.section, layout.dialog, `${context}: section`)
+                for (const [fieldIndex, field] of layout.fields.entries()) {
+                    const fieldContext = `${context}: field ${fieldIndex}`
+                    expectInside(field.control, layout.section, `${fieldContext} options`)
+                    expectInside(field.hint, layout.section, `${fieldContext} hint`)
+                    for (const [index, { segment, label }] of field.segments.entries()) {
+                        expectInside(segment, field.control, `${fieldContext} option ${index}`)
+                        expectInside(label, segment, `${fieldContext} label ${index}`)
                     }
                 }
             }
-        } finally {
-            await deleteUser(request, user.id)
         }
     })
 }

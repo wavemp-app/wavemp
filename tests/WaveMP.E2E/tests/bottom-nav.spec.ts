@@ -127,65 +127,63 @@ for (const target of shippedThemeTargets()) {
     test(`lays out the bottom navigation in ${target.name} (${target.variant})`, async ({
         page,
         request,
+        cleanup,
     }) => {
         const user = await createUser(request, `${themeProfileName(target)} Bar ${uniqueSuffix()}`)
-        try {
-            const headers = await sessionHeaders(request, user.id)
-            await send(request, headers, 'patch', '/api/v1/me/settings', {
-                language: 'en',
-                theme: {
-                    id: target.theme,
-                    appearance: target.variant === 'dark' ? 'Dark' : 'Light',
-                },
-            })
-            await page.goto('/profiles')
-            await profileTile(page, user.name).click()
-            await expect(page).toHaveURL(homeUrl)
-            await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+        cleanup(() => deleteUser(request, user.id))
+        const headers = await sessionHeaders(request, user.id)
+        await send(request, headers, 'patch', '/api/v1/me/settings', {
+            language: 'en',
+            theme: {
+                id: target.theme,
+                appearance: target.variant === 'dark' ? 'Dark' : 'Light',
+            },
+        })
+        await page.goto('/profiles')
+        await profileTile(page, user.name).click()
+        await expect(page).toHaveURL(homeUrl)
+        await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
 
-            for (const { language, short, full } of languages) {
-                await send(request, headers, 'patch', '/api/v1/me/settings', { language })
-                await page.goto('/now-playing')
-                await expect(page.locator('html')).toHaveAttribute('lang', language)
-                const bar = bottomNav(page)
-                const current = bar.locator("[aria-current='page']")
-                await expect(current.locator("[data-part='label']")).toHaveText(short)
-                await expect(current).toHaveAttribute('title', full)
-                await expect(bar.getByRole('link', { name: full, exact: true })).toHaveAttribute(
-                    'aria-current',
-                    'page',
-                )
-                await page.evaluate(() => document.fonts.ready)
-                await expectAlignedEntries(bar, `${target.theme} ${target.variant} ${language}`)
-            }
-
-            // A label too long for one line in any language: two centered lines, the bar and the
-            // highlight grow with them, and the icon stays at the height of the other icons.
+        for (const { language, short, full } of languages) {
+            await send(request, headers, 'patch', '/api/v1/me/settings', { language })
+            await page.goto('/now-playing')
+            await expect(page.locator('html')).toHaveAttribute('lang', language)
             const bar = bottomNav(page)
-            const before = (await bar.boundingBox())!.height
-            await bar
-                .locator("[aria-current='page'] > [data-part='label']")
-                .evaluate((label) => {
-                    label.textContent = 'Aktuelle Wiedergabe und Warteschlangenverwaltung'
-                })
-            await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(before)
-            // The highlight follows the size of the entry once the theme has measured it again.
-            await expect
-                .poll(() =>
-                    bar.evaluate((nav) => {
-                        const active = nav.querySelector("[aria-current='page']")!
-                        const height = active.getBoundingClientRect().height
-                        return Math.abs(
-                            Number.parseFloat(
-                                (nav as HTMLElement).style.getPropertyValue('--wmp-indicator-height'),
-                            ) - height,
-                        )
-                    }),
-                )
-                .toBeLessThanOrEqual(1)
-            await expectAlignedEntries(bar, `${target.theme} ${target.variant} long label`)
-        } finally {
-            await deleteUser(request, user.id)
+            const current = bar.locator("[aria-current='page']")
+            await expect(current.locator("[data-part='label']")).toHaveText(short)
+            await expect(current).toHaveAttribute('title', full)
+            await expect(bar.getByRole('link', { name: full, exact: true })).toHaveAttribute(
+                'aria-current',
+                'page',
+            )
+            await page.evaluate(() => document.fonts.ready)
+            await expectAlignedEntries(bar, `${target.theme} ${target.variant} ${language}`)
         }
+
+        // A label too long for one line in any language: two centered lines, the bar and the
+        // highlight grow with them, and the icon stays at the height of the other icons.
+        const bar = bottomNav(page)
+        const before = (await bar.boundingBox())!.height
+        await bar
+            .locator("[aria-current='page'] > [data-part='label']")
+            .evaluate((label) => {
+                label.textContent = 'Aktuelle Wiedergabe und Warteschlangenverwaltung'
+            })
+        await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(before)
+        // The highlight follows the size of the entry once the theme has measured it again.
+        await expect
+            .poll(() =>
+                bar.evaluate((nav) => {
+                    const active = nav.querySelector("[aria-current='page']")!
+                    const height = active.getBoundingClientRect().height
+                    return Math.abs(
+                        Number.parseFloat(
+                            (nav as HTMLElement).style.getPropertyValue('--wmp-indicator-height'),
+                        ) - height,
+                    )
+                }),
+            )
+            .toBeLessThanOrEqual(1)
+        await expectAlignedEntries(bar, `${target.theme} ${target.variant} long label`)
     })
 }

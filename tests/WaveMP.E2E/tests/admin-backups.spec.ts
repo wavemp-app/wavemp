@@ -62,106 +62,105 @@ test.describe('changes', () => {
     test('exports the database with pg_dump and deletes the export after asking', async ({
         page,
         request,
+        cleanup,
     }) => {
         const before = new Set((await listBackups(request)).map((backup) => backup.id))
         let created: string | undefined
-        try {
-            await page.goto('/admin/backups')
-            await page.getByRole('button', { name: 'Back up now' }).click()
-
-            // The new export appears once the job has finished and the page loaded it again.
-            const items = page.locator("[data-part='backup-item'][data-kind='manual']")
-            await expect
-                .poll(
-                    async () => {
-                        const added = (await listBackups(request)).filter(
-                            (backup) => !before.has(backup.id),
-                        )
-                        created = added[0]?.id
-                        return added.length
-                    },
-                    { timeout: 60_000 },
-                )
-                .toBe(1)
-            const backup = (await listBackups(request)).find((entry) => entry.id === created)!
-            expect(backup.trigger).toBe('Manual')
-            expect(backup.fileName).toMatch(/^wavemp-\d{8}T\d{6}Z-manual(-\d+)?\.dump$/)
-            // A custom-format dump of a database with tables is never tiny.
-            expect(backup.sizeBytes).toBeGreaterThan(1000)
-            await expect(
-                page.locator(
-                    "[data-part='backup-status'] [data-item='status'] [data-part='badge']",
-                ),
-            ).toHaveAttribute('data-state', 'succeeded', { timeout: 60_000 })
-            const item = items.filter({ hasText: backup.fileName })
-            await expect(item).toBeVisible()
-
-            await item.getByRole('button', { name: `Delete ${backup.fileName}` }).click()
-            const dialog = page.locator("[data-part='dialog']")
-            await expect(dialog.locator("[data-part='dialog-title']")).toHaveText('Delete export')
-            await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
-
-            await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
-                'The export is deleted.',
-            )
-            await expect(item).toHaveCount(0)
-            expect((await listBackups(request)).map((entry) => entry.id)).not.toContain(created)
-            created = undefined
-        } finally {
+        // Deletes the export of the test unless the test deleted it itself.
+        cleanup(async () => {
             if (created) {
                 await deleteBackup(request, created)
             }
-        }
+        })
+        await page.goto('/admin/backups')
+        await page.getByRole('button', { name: 'Back up now' }).click()
+
+        // The new export appears once the job has finished and the page loaded it again.
+        const items = page.locator("[data-part='backup-item'][data-kind='manual']")
+        await expect
+            .poll(
+                async () => {
+                    const added = (await listBackups(request)).filter(
+                        (backup) => !before.has(backup.id),
+                    )
+                    created = added[0]?.id
+                    return added.length
+                },
+                { timeout: 60_000 },
+            )
+            .toBe(1)
+        const backup = (await listBackups(request)).find((entry) => entry.id === created)!
+        expect(backup.trigger).toBe('Manual')
+        expect(backup.fileName).toMatch(/^wavemp-\d{8}T\d{6}Z-manual(-\d+)?\.dump$/)
+        // A custom-format dump of a database with tables is never tiny.
+        expect(backup.sizeBytes).toBeGreaterThan(1000)
+        await expect(
+            page.locator(
+                "[data-part='backup-status'] [data-item='status'] [data-part='badge']",
+            ),
+        ).toHaveAttribute('data-state', 'succeeded', { timeout: 60_000 })
+        const item = items.filter({ hasText: backup.fileName })
+        await expect(item).toBeVisible()
+
+        await item.getByRole('button', { name: `Delete ${backup.fileName}` }).click()
+        const dialog = page.locator("[data-part='dialog']")
+        await expect(dialog.locator("[data-part='dialog-title']")).toHaveText('Delete export')
+        await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+
+        await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
+            'The export is deleted.',
+        )
+        await expect(item).toHaveCount(0)
+        expect((await listBackups(request)).map((entry) => entry.id)).not.toContain(created)
+        created = undefined
     })
 
     test('shows the defaults and saves the time and the number of kept exports', async ({
         page,
         request,
+        cleanup,
     }) => {
-        try {
-            await page.goto('/admin/backups')
-            const time = page.getByLabel('Time of the daily backup')
-            // The fields are locked until the settings are loaded, so they keep what is typed.
-            await expect(time).toBeEnabled()
-            await expect(time).toHaveValue('03:00')
-            await expect(page.getByLabel('Exports to keep')).toHaveValue('7')
-            await expect(
-                page.locator(
-                    "[data-part='backup-status'] [data-item='schedule'] [data-part='stat-value']",
-                ),
-            ).toHaveText(/^Daily at 03:00 \([^)]+\)$/)
+        cleanup(() => resetBackupSettings(request))
+        await page.goto('/admin/backups')
+        const time = page.getByLabel('Time of the daily backup')
+        // The fields are locked until the settings are loaded, so they keep what is typed.
+        await expect(time).toBeEnabled()
+        await expect(time).toHaveValue('03:00')
+        await expect(page.getByLabel('Exports to keep')).toHaveValue('7')
+        await expect(
+            page.locator(
+                "[data-part='backup-status'] [data-item='schedule'] [data-part='stat-value']",
+            ),
+        ).toHaveText(/^Daily at 03:00 \([^)]+\)$/)
 
-            await time.fill('22:15')
-            await page.getByLabel('Exports to keep').selectOption('14')
-            await page.getByRole('button', { name: 'Save' }).click()
+        await time.fill('22:15')
+        await page.getByLabel('Exports to keep').selectOption('14')
+        await page.getByRole('button', { name: 'Save' }).click()
 
-            await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
-                'The settings are saved.',
-            )
-            await expect(
-                page.locator(
-                    "[data-part='backup-status'] [data-item='schedule'] [data-part='stat-value']",
-                ),
-            ).toHaveText(/^Daily at 22:15 \([^)]+\)$/)
-            await page.reload()
-            await expect(page.getByLabel('Time of the daily backup')).toHaveValue('22:15')
-            await expect(page.getByLabel('Exports to keep')).toHaveValue('14')
+        await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
+            'The settings are saved.',
+        )
+        await expect(
+            page.locator(
+                "[data-part='backup-status'] [data-item='schedule'] [data-part='stat-value']",
+            ),
+        ).toHaveText(/^Daily at 22:15 \([^)]+\)$/)
+        await page.reload()
+        await expect(page.getByLabel('Time of the daily backup')).toHaveValue('22:15')
+        await expect(page.getByLabel('Exports to keep')).toHaveValue('14')
 
-            // Another admin changes the number of kept exports while the page is open. Saving
-            // the time sends only the time, so the number of the other admin stays.
-            await updateBackupSettings(request, { retentionCount: 30 })
-            await time.fill('04:45')
-            await page.getByRole('button', { name: 'Save' }).click()
+        // Another admin changes the number of kept exports while the page is open. Saving
+        // the time sends only the time, so the number of the other admin stays.
+        await updateBackupSettings(request, { retentionCount: 30 })
+        await time.fill('04:45')
+        await page.getByRole('button', { name: 'Save' }).click()
 
-            await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
-                'The settings are saved.',
-            )
-            await expect(page.getByLabel('Exports to keep')).toHaveValue('30')
-            await page.reload()
-            await expect(page.getByLabel('Time of the daily backup')).toHaveValue('04:45')
-            await expect(page.getByLabel('Exports to keep')).toHaveValue('30')
-        } finally {
-            await resetBackupSettings(request)
-        }
+        await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
+            'The settings are saved.',
+        )
+        await expect(page.getByLabel('Exports to keep')).toHaveValue('30')
+        await page.reload()
+        await expect(page.getByLabel('Time of the daily backup')).toHaveValue('04:45')
+        await expect(page.getByLabel('Exports to keep')).toHaveValue('30')
     })
 })

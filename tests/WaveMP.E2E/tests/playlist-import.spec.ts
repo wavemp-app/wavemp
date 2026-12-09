@@ -79,145 +79,143 @@ function wantedItem(page: Page, title: string): Locator {
 test("imports a playlist and keeps the songs without file as wanted songs", async ({
     page,
     request,
+    cleanup,
 }) => {
     const suffix = uniqueSuffix();
     const name = `E2E Import ${suffix}`;
-    try {
-        await page.goto("/playlists");
-        await page
-            .locator("[data-part='app'] [data-item='import-playlists']")
-            .click();
-        const dialog = openDialog(page);
-        await expect(dialog).toBeVisible();
-        await expect(
-            dialog.locator("[data-part='import-source']"),
-        ).toBeVisible();
+    cleanup(() => deletePlaylists(request, name));
+    await page.goto("/playlists");
+    await page
+        .locator("[data-part='app'] [data-item='import-playlists']")
+        .click();
+    const dialog = openDialog(page);
+    await expect(dialog).toBeVisible();
+    await expect(
+        dialog.locator("[data-part='import-source']"),
+    ).toBeVisible();
 
-        await dialog.locator("[data-field='playlist-file']").setInputFiles({
-            name: "road-trip.m3u",
-            mimeType: "audio/x-mpegurl",
-            buffer: playlistFile(suffix),
-        });
+    await dialog.locator("[data-field='playlist-file']").setInputFiles({
+        name: "road-trip.m3u",
+        mimeType: "audio/x-mpegurl",
+        buffer: playlistFile(suffix),
+    });
 
-        const flow = dialog.locator("[data-part='playlist-import']");
-        await expect(flow).toHaveAttribute("data-state", "preview");
-        await expect(dialog.locator("[data-item='playlist-file']")).toHaveText(
-            "road-trip.m3u: M3U playlist, playlists: 1",
-        );
-        const badges = dialog.locator(
-            "[data-part='import-counts'] > [data-part='badge']",
-        );
-        await expect(badges).toHaveText([
-            "In the library: 1",
-            "Wanted: 2",
-            "Possible matches: 1",
-        ]);
-        await expect(dialog.locator("[data-part='import-song']")).toHaveCount(
-            3,
-        );
-        await expect(
-            dialog
-                .locator("[data-part='import-song']")
-                .evaluateAll((songs) =>
-                    songs.map((song) => song.getAttribute("data-state")),
-                ),
-        ).resolves.toEqual(["in-library", "wanted possible-match", "wanted"]);
-        await expectNoHorizontalScroll(page);
-
-        await dialog
-            .locator("[data-field='import-playlist-name'] input")
-            .fill(name);
-        await dialog
-            .locator(
-                "[data-part='dialog-footer'] [data-item='import-playlists']",
-            )
-            .click();
-        await expect(flow).toHaveAttribute("data-state", "done");
-        await expect(
-            dialog.locator("[data-part='import-result']"),
-        ).toContainText("In the library: 1, wanted: 2");
-        await dialog.locator("[data-part='import-result'] a").click();
-
-        // The playlist keeps all three songs in their order; the two without file are greyed out.
-        await expect(page).toHaveURL(/\/playlists\/[^/]+$/);
-        const rows = part(page, "list-row");
-        await expect(rows).toHaveCount(3);
-        await expect(rows.nth(0)).not.toHaveAttribute("data-state", /wanted/);
-        await expect(rows.nth(1)).toHaveAttribute("data-state", "wanted");
-        await expect(rows.nth(2)).toHaveAttribute("data-state", "wanted");
-        await expect(
-            rows.nth(2).locator("[data-part='wanted-mark']"),
-        ).toHaveAttribute("title", "Not in the library yet");
-        await expect(
-            part(page, "meta-item")
-                .and(page.locator("[data-field='wanted']"))
-                .locator("[data-part='meta-value']"),
-        ).toHaveText("2");
-        const playlistUrl = page.url();
-
-        // The admin reaches the wanted songs from the review inbox and sees who wants them and that
-        // the library may have one of them. The list changes only once the search has loaded.
-        await page.goto("/admin/review");
-        await part(page, "form-note")
-            .and(page.locator("[data-item='wanted-songs']"))
-            .locator("[data-item='open-wanted']")
-            .click();
-        await expect(page).toHaveURL(/\/admin\/wanted$/);
-        await expect(
-            part(page, "admin-nav-item").and(
-                page.locator("[data-item='admin-review']"),
+    const flow = dialog.locator("[data-part='playlist-import']");
+    await expect(flow).toHaveAttribute("data-state", "preview");
+    await expect(dialog.locator("[data-item='playlist-file']")).toHaveText(
+        "road-trip.m3u: M3U playlist, playlists: 1",
+    );
+    const badges = dialog.locator(
+        "[data-part='import-counts'] > [data-part='badge']",
+    );
+    await expect(badges).toHaveText([
+        "In the library: 1",
+        "Wanted: 2",
+        "Possible matches: 1",
+    ]);
+    await expect(dialog.locator("[data-part='import-song']")).toHaveCount(
+        3,
+    );
+    await expect(
+        dialog
+            .locator("[data-part='import-song']")
+            .evaluateAll((songs) =>
+                songs.map((song) => song.getAttribute("data-state")),
             ),
-        ).toHaveAttribute("aria-current", "page");
-        const searched = page.waitForResponse(
-            (response) =>
-                new URL(response.url()).pathname === "/api/v1/wanted-tracks" &&
-                new URL(response.url()).searchParams.get("q") === suffix,
-        );
-        await part(page, "wanted-filters")
-            .locator("input[type='search']")
-            .fill(suffix);
-        await searched;
-        const demo = wantedItem(page, `Second Song (Demo ${suffix})`);
-        const never = wantedItem(page, `Never Released ${suffix}`);
-        await expect(demo).toHaveAttribute(
-            "data-state",
-            "wanted possible-match",
-        );
-        await expect(never).toHaveAttribute("data-state", "wanted");
-        await expect(never.locator("[data-part='wanted-wish']")).toContainText(
-            name,
-        );
-        await expect(
-            demo.locator(
-                "[data-part='wanted-compare-row'][data-field='title'] td[data-side='library']",
-            ),
-        ).toHaveText("Second Song");
-        await expectNoHorizontalScroll(page);
+    ).resolves.toEqual(["in-library", "wanted possible-match", "wanted"]);
+    await expectNoHorizontalScroll(page);
 
-        await never.locator("[data-item='decline-wanted']").click();
-        await expect(never).toHaveAttribute("data-state", "declined");
-        await expect(
-            never.locator("[data-part='badge'][data-state='declined']"),
-        ).toHaveText("Will not be added");
+    await dialog
+        .locator("[data-field='import-playlist-name'] input")
+        .fill(name);
+    await dialog
+        .locator(
+            "[data-part='dialog-footer'] [data-item='import-playlists']",
+        )
+        .click();
+    await expect(flow).toHaveAttribute("data-state", "done");
+    await expect(
+        dialog.locator("[data-part='import-result']"),
+    ).toContainText("In the library: 1, wanted: 2");
+    await dialog.locator("[data-part='import-result'] a").click();
 
-        await demo.locator("[data-item='confirm-match']").click();
-        await expect(demo).toHaveCount(0);
+    // The playlist keeps all three songs in their order; the two without file are greyed out.
+    await expect(page).toHaveURL(/\/playlists\/[^/]+$/);
+    const rows = part(page, "list-row");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).not.toHaveAttribute("data-state", /wanted/);
+    await expect(rows.nth(1)).toHaveAttribute("data-state", "wanted");
+    await expect(rows.nth(2)).toHaveAttribute("data-state", "wanted");
+    await expect(
+        rows.nth(2).locator("[data-part='wanted-mark']"),
+    ).toHaveAttribute("title", "Not in the library yet");
+    await expect(
+        part(page, "meta-item")
+            .and(page.locator("[data-field='wanted']"))
+            .locator("[data-part='meta-value']"),
+    ).toHaveText("2");
+    const playlistUrl = page.url();
 
-        // The confirmed song now plays from the library; the declined one shows its red mark.
-        await page.goto(playlistUrl);
-        await expect(rows).toHaveCount(3);
-        await expect(rows.nth(1)).not.toHaveAttribute("data-state", /wanted/);
-        await expect(
-            rows.nth(1).locator("[data-column='title'] > [data-part='label']"),
-        ).toHaveText("Second Song");
-        await expect(rows.nth(2)).toHaveAttribute(
-            "data-state",
-            "wanted declined",
-        );
-        await expect(
-            rows.nth(2).locator("[data-part='wanted-mark']"),
-        ).toHaveAttribute("title", "Will not be added to the library");
-    } finally {
-        await deletePlaylists(request, name);
-    }
+    // The admin reaches the wanted songs from the review inbox and sees who wants them and that
+    // the library may have one of them. The list changes only once the search has loaded.
+    await page.goto("/admin/review");
+    await part(page, "form-note")
+        .and(page.locator("[data-item='wanted-songs']"))
+        .locator("[data-item='open-wanted']")
+        .click();
+    await expect(page).toHaveURL(/\/admin\/wanted$/);
+    await expect(
+        part(page, "admin-nav-item").and(
+            page.locator("[data-item='admin-review']"),
+        ),
+    ).toHaveAttribute("aria-current", "page");
+    const searched = page.waitForResponse(
+        (response) =>
+            new URL(response.url()).pathname === "/api/v1/wanted-tracks" &&
+            new URL(response.url()).searchParams.get("q") === suffix,
+    );
+    await part(page, "wanted-filters")
+        .locator("input[type='search']")
+        .fill(suffix);
+    await searched;
+    const demo = wantedItem(page, `Second Song (Demo ${suffix})`);
+    const never = wantedItem(page, `Never Released ${suffix}`);
+    await expect(demo).toHaveAttribute(
+        "data-state",
+        "wanted possible-match",
+    );
+    await expect(never).toHaveAttribute("data-state", "wanted");
+    await expect(never.locator("[data-part='wanted-wish']")).toContainText(
+        name,
+    );
+    await expect(
+        demo.locator(
+            "[data-part='wanted-compare-row'][data-field='title'] td[data-side='library']",
+        ),
+    ).toHaveText("Second Song");
+    await expectNoHorizontalScroll(page);
+
+    await never.locator("[data-item='decline-wanted']").click();
+    await expect(never).toHaveAttribute("data-state", "declined");
+    await expect(
+        never.locator("[data-part='badge'][data-state='declined']"),
+    ).toHaveText("Will not be added");
+
+    await demo.locator("[data-item='confirm-match']").click();
+    await expect(demo).toHaveCount(0);
+
+    // The confirmed song now plays from the library; the declined one shows its red mark.
+    await page.goto(playlistUrl);
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).not.toHaveAttribute("data-state", /wanted/);
+    await expect(
+        rows.nth(1).locator("[data-column='title'] > [data-part='label']"),
+    ).toHaveText("Second Song");
+    await expect(rows.nth(2)).toHaveAttribute(
+        "data-state",
+        "wanted declined",
+    );
+    await expect(
+        rows.nth(2).locator("[data-part='wanted-mark']"),
+    ).toHaveAttribute("title", "Will not be added to the library");
 });

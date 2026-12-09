@@ -73,98 +73,98 @@ async function createOwnAlbum(
 test("uploads the own cover of a playlist with its content type", async ({
     page,
     request,
+    cleanup,
 }) => {
     const id = await createPlaylist(request, `E2E Upload ${uniqueSuffix()}`);
-    try {
-        await page.goto(`/playlists/${id}`);
-        await page
-            .locator("[data-part='detail-actions'] [data-item='cover']")
-            .click();
-        const dialog = page.locator(
-            "[data-part='dialog'][open][data-item='playlist-cover']",
-        );
-        await expect(dialog).toBeVisible();
-
-        const contentType = await coverUpload(
-            page,
-            /^\/api\/v1\/me\/playlists\/[^/]+\/cover$/,
-        );
-        await dialog.locator("[data-field='image-file']").setInputFiles({
-            name: "cover.png",
-            mimeType: "image/png",
-            buffer: await drawnPng(page),
-        });
-
-        expect(await contentType()).toBe("image/png");
-        await expect(dialog).toHaveCount(0);
-        await expect(
-            page.locator(
-                "[data-part='detail-actions'] [data-item='remove-cover']",
-            ),
-        ).toBeVisible();
-
-        const headers = await adminHeaders(request);
-        const playlist = await request.get(`/api/v1/me/playlists/${id}`, {
-            headers,
-        });
-        expect((await playlist.json()).cover.kind).toBe("Custom");
-        const cover = await request.get(
-            `/api/v1/me/playlists/${id}/cover?size=96`,
-            { headers },
-        );
-        expect(cover.status()).toBe(200);
-        expect(cover.headers()["content-type"]).toBe("image/webp");
-    } finally {
+    cleanup(async () => {
         const response = await request.delete(`/api/v1/me/playlists/${id}`, {
             headers: await adminHeaders(request),
         });
         expect([204, 404]).toContain(response.status());
-    }
+    });
+    await page.goto(`/playlists/${id}`);
+    await page
+        .locator("[data-part='detail-actions'] [data-item='cover']")
+        .click();
+    const dialog = page.locator(
+        "[data-part='dialog'][open][data-item='playlist-cover']",
+    );
+    await expect(dialog).toBeVisible();
+
+    const contentType = await coverUpload(
+        page,
+        /^\/api\/v1\/me\/playlists\/[^/]+\/cover$/,
+    );
+    await dialog.locator("[data-field='image-file']").setInputFiles({
+        name: "cover.png",
+        mimeType: "image/png",
+        buffer: await drawnPng(page),
+    });
+
+    expect(await contentType()).toBe("image/png");
+    await expect(dialog).toHaveCount(0);
+    await expect(
+        page.locator(
+            "[data-part='detail-actions'] [data-item='remove-cover']",
+        ),
+    ).toBeVisible();
+
+    const headers = await adminHeaders(request);
+    const playlist = await request.get(`/api/v1/me/playlists/${id}`, {
+        headers,
+    });
+    expect((await playlist.json()).cover.kind).toBe("Custom");
+    const cover = await request.get(
+        `/api/v1/me/playlists/${id}/cover?size=96`,
+        { headers },
+    );
+    expect(cover.status()).toBe(200);
+    expect(cover.headers()["content-type"]).toBe("image/webp");
 });
 
 test("uploads the cover of an own album with its content type", async ({
     page,
     request,
+    cleanup,
 }) => {
     const id = await createOwnAlbum(request, `E2E Upload ${uniqueSuffix()}`);
-    try {
-        await page.goto(`/admin/organize/albums/${id}`);
-        const field = page.locator("[data-part='cover-drop']");
-        await expect(field).toBeVisible();
-        await field.locator("[data-field='cover-file']").setInputFiles({
-            name: "cover.png",
-            mimeType: "image/png",
-            buffer: await drawnPng(page),
-        });
-
-        const contentType = await coverUpload(
-            page,
-            /^\/api\/v1\/own-albums\/[^/]+\/cover$/,
-        );
-        await page
-            .locator("[data-item='own-album-actions'] [data-item='save']")
-            .click();
-
-        expect(await contentType()).toBe("image/png");
-        await expect(
-            page.locator("[data-item='own-album-actions'] [data-item='save']"),
-        ).toBeDisabled();
-
-        const headers = await adminHeaders(request);
-        const album = await request.get(`/api/v1/own-albums/${id}`, {
-            headers,
-        });
-        expect((await album.json()).hasCover).toBe(true);
-        const cover = await request.get(`/api/v1/own-albums/${id}/cover`, {
-            headers,
-        });
-        expect(cover.status()).toBe(200);
-        // The server writes every new picture anew as JPEG.
-        expect(cover.headers()["content-type"]).toBe("image/jpeg");
-    } finally {
+    cleanup(async () => {
         const response = await request.delete(`/api/v1/own-albums/${id}`, {
             headers: await adminHeaders(request),
         });
         expect([204, 404]).toContain(response.status());
-    }
+    });
+    await page.goto(`/admin/organize/albums/${id}`);
+    const field = page.locator("[data-part='cover-drop']");
+    await expect(field).toBeVisible();
+    await field.locator("[data-field='cover-file']").setInputFiles({
+        name: "cover.png",
+        mimeType: "image/png",
+        buffer: await drawnPng(page),
+    });
+
+    const contentType = await coverUpload(
+        page,
+        /^\/api\/v1\/own-albums\/[^/]+\/cover$/,
+    );
+    await page
+        .locator("[data-item='own-album-actions'] [data-item='save']")
+        .click();
+
+    expect(await contentType()).toBe("image/png");
+    await expect(
+        page.locator("[data-item='own-album-actions'] [data-item='save']"),
+    ).toBeDisabled();
+
+    const headers = await adminHeaders(request);
+    const album = await request.get(`/api/v1/own-albums/${id}`, {
+        headers,
+    });
+    expect((await album.json()).hasCover).toBe(true);
+    const cover = await request.get(`/api/v1/own-albums/${id}/cover`, {
+        headers,
+    });
+    expect(cover.status()).toBe(200);
+    // The server writes every new picture anew as JPEG.
+    expect(cover.headers()["content-type"]).toBe("image/jpeg");
 });

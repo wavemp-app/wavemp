@@ -93,7 +93,7 @@ for (const viewport of [
     })
 }
 
-test('lines the column headers up with the cells of a playlist', async ({ page, request }) => {
+test('lines the column headers up with the cells of a playlist', async ({ page, request, cleanup }) => {
     const name = `Columns ${uniqueSuffix()}`
     const trackIds = [
         await findTrackId(request, 'First Song'),
@@ -106,12 +106,11 @@ test('lines the column headers up with the cells of a playlist', async ({ page, 
     expect(created.status()).toBe(201)
     const { id } = await created.json()
 
-    try {
-        await page.goto(`/playlists/${id}`)
-        await expect(page.locator("[data-part='app'] [data-part='list-row']")).toHaveCount(2)
-        await expectAligned(page)
-        expect((await listColumns(page)).columns).toHaveLength(8)
-    } finally {
+    cleanup(async () => {
         await request.delete(`/api/v1/me/playlists/${id}`, { headers: await adminHeaders(request) })
-    }
+    })
+    await page.goto(`/playlists/${id}`)
+    await expect(page.locator("[data-part='app'] [data-part='list-row']")).toHaveCount(2)
+    await expectAligned(page)
+    expect((await listColumns(page)).columns).toHaveLength(8)
 })

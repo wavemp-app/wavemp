@@ -151,94 +151,94 @@ test.describe('Loose Artist', () => {
     test('uploads a cropped picture as admin, shows it and removes it again', async ({
         page,
         request,
+        cleanup,
     }) => {
         const artist = await findArtist(request, 'Loose Artist')
         if (artist.picture?.hasUploadedPicture) {
             await removeUploadedPicture(request, artist.id)
         }
 
-        try {
-            const dialog = await openPictureDialog(page, artist.id)
-            const sources = dialog.locator("[data-part='picture-source']")
-            await expect(sources).toHaveCount(4)
-            await expect(sources.nth(1)).toHaveAttribute('data-source', 'uploaded')
-            await expect(sources.nth(1)).toHaveAttribute('data-state', 'missing')
-
-            const mode = dialog.locator(
-                "[data-part='segmented-control'][data-item='artist-picture-mode']",
-            )
-            await expect(mode).toHaveAttribute('role', 'radiogroup')
-            await expect(mode.locator("[role='radio'][data-item='upload']")).toHaveAttribute(
-                'aria-checked',
-                'true',
-            )
-            await expect(dialog.locator("[data-item='save-upload']")).toBeDisabled()
-
-            await dialog.locator("input[type='file']").setInputFiles({
-                name: 'artist.png',
-                mimeType: 'image/png',
-                buffer: await landscapePng(page),
-            })
-            const frame = dialog.locator("[data-part='avatar-crop-frame']")
-            await expect(frame).toBeVisible()
-
-            // Zoom in and move the picture with the keyboard, then upload the chosen square.
-            const zoom = dialog.locator("[data-field='zoom'] [role='slider']")
-            const zoomBefore = await zoom.getAttribute('aria-valuenow')
-            await zoom.focus()
-            await page.keyboard.press('PageUp')
-            await expect(zoom).not.toHaveAttribute('aria-valuenow', zoomBefore ?? '')
-            await frame.focus()
-            await page.keyboard.press('ArrowLeft')
-            await page.keyboard.press('ArrowUp')
-
-            const uploaded = page.waitForResponse(
-                (response) =>
-                    response.url().endsWith(`/api/v1/artists/${artist.id}/uploaded-picture`) &&
-                    response.request().method() === 'PUT',
-            )
-            await dialog.locator("[data-item='save-upload']").click()
-            expect((await uploaded).status()).toBe(200)
-            // Loose Artist has no folder of its own, so the picture stays in the data folder.
-            await expect(dialog.locator("[data-part='alert']")).toContainText(
-                'keeps the picture in its data folder',
-            )
-            await expect(sources.nth(1)).toHaveAttribute('data-state', 'active')
-            await expect(
-                dialog.locator("[data-item='upload'] [data-part='cover'][data-kind='artist']"),
-            ).toBeVisible()
-
-            await dialog.locator("[data-part='dialog-footer'] [data-part='button']").first().click()
-            await expect(dialog).toBeHidden()
-            const media = detailMedia(page)
-            await expect(media).toHaveAttribute('data-kind', 'artist')
-            await expect(media.locator("[data-part='cover-image']")).toBeVisible()
-
-            // The list shows the uploaded picture as well.
-            await page.goto('/library/artists')
-            await expect(
-                artistTile(page, 'Loose Artist').locator(
-                    "[data-part='cover'][data-kind='artist'] [data-part='cover-image']",
-                ),
-            ).toBeVisible()
-            const after = await findArtist(request, 'Loose Artist')
-            expect(after.picture?.kind).toBe('Uploaded')
-
-            const again = await openPictureDialog(page, artist.id)
-            await again.locator("[data-item='remove-uploaded']").click()
-            await expect(again.locator("[data-part='alert']")).toContainText(
-                'The uploaded picture was removed.',
-            )
-            await expect(again.locator("[data-part='picture-source']").nth(1)).toHaveAttribute(
-                'data-state',
-                'missing',
-            )
-        } finally {
+        cleanup(async () => {
             const left = await findArtist(request, 'Loose Artist')
             if (left.picture?.hasUploadedPicture) {
                 await removeUploadedPicture(request, artist.id)
             }
-        }
+        })
+        const dialog = await openPictureDialog(page, artist.id)
+        const sources = dialog.locator("[data-part='picture-source']")
+        await expect(sources).toHaveCount(4)
+        await expect(sources.nth(1)).toHaveAttribute('data-source', 'uploaded')
+        await expect(sources.nth(1)).toHaveAttribute('data-state', 'missing')
+
+        const mode = dialog.locator(
+            "[data-part='segmented-control'][data-item='artist-picture-mode']",
+        )
+        await expect(mode).toHaveAttribute('role', 'radiogroup')
+        await expect(mode.locator("[role='radio'][data-item='upload']")).toHaveAttribute(
+            'aria-checked',
+            'true',
+        )
+        await expect(dialog.locator("[data-item='save-upload']")).toBeDisabled()
+
+        await dialog.locator("input[type='file']").setInputFiles({
+            name: 'artist.png',
+            mimeType: 'image/png',
+            buffer: await landscapePng(page),
+        })
+        const frame = dialog.locator("[data-part='avatar-crop-frame']")
+        await expect(frame).toBeVisible()
+
+        // Zoom in and move the picture with the keyboard, then upload the chosen square.
+        const zoom = dialog.locator("[data-field='zoom'] [role='slider']")
+        const zoomBefore = await zoom.getAttribute('aria-valuenow')
+        await zoom.focus()
+        await page.keyboard.press('PageUp')
+        await expect(zoom).not.toHaveAttribute('aria-valuenow', zoomBefore ?? '')
+        await frame.focus()
+        await page.keyboard.press('ArrowLeft')
+        await page.keyboard.press('ArrowUp')
+
+        const uploaded = page.waitForResponse(
+            (response) =>
+                response.url().endsWith(`/api/v1/artists/${artist.id}/uploaded-picture`) &&
+                response.request().method() === 'PUT',
+        )
+        await dialog.locator("[data-item='save-upload']").click()
+        expect((await uploaded).status()).toBe(200)
+        // Loose Artist has no folder of its own, so the picture stays in the data folder.
+        await expect(dialog.locator("[data-part='alert']")).toContainText(
+            'keeps the picture in its data folder',
+        )
+        await expect(sources.nth(1)).toHaveAttribute('data-state', 'active')
+        await expect(
+            dialog.locator("[data-item='upload'] [data-part='cover'][data-kind='artist']"),
+        ).toBeVisible()
+
+        await dialog.locator("[data-part='dialog-footer'] [data-part='button']").first().click()
+        await expect(dialog).toBeHidden()
+        const media = detailMedia(page)
+        await expect(media).toHaveAttribute('data-kind', 'artist')
+        await expect(media.locator("[data-part='cover-image']")).toBeVisible()
+
+        // The list shows the uploaded picture as well.
+        await page.goto('/library/artists')
+        await expect(
+            artistTile(page, 'Loose Artist').locator(
+                "[data-part='cover'][data-kind='artist'] [data-part='cover-image']",
+            ),
+        ).toBeVisible()
+        const after = await findArtist(request, 'Loose Artist')
+        expect(after.picture?.kind).toBe('Uploaded')
+
+        const again = await openPictureDialog(page, artist.id)
+        await again.locator("[data-item='remove-uploaded']").click()
+        await expect(again.locator("[data-part='alert']")).toContainText(
+            'The uploaded picture was removed.',
+        )
+        await expect(again.locator("[data-part='picture-source']").nth(1)).toHaveAttribute(
+            'data-state',
+            'missing',
+        )
     })
 })
 

@@ -93,93 +93,91 @@ test("creates a smart playlist from a template and rules, edits and converts it"
     page,
     request,
     isMobile,
+    cleanup,
 }) => {
     const name = `E2E Smart ${uniqueSuffix()}`;
-    try {
-        // Create: a template fills the rules, then the rule is changed.
-        await page.goto("/playlists");
-        await part(page, "view-actions")
-            .locator("[data-item='create-smart-playlist']")
-            .click();
-        await expect(page).toHaveURL(/\/playlists\/smart\/new$/);
+    cleanup(() => cleanUp(request, name));
+    // Create: a template fills the rules, then the rule is changed.
+    await page.goto("/playlists");
+    await part(page, "view-actions")
+        .locator("[data-item='create-smart-playlist']")
+        .click();
+    await expect(page).toHaveURL(/\/playlists\/smart\/new$/);
+    await expect(
+        page.locator("[data-view='smart-playlist-edit']"),
+    ).toHaveAttribute("data-state", "create");
+
+    const templates = part(page, "smart-templates");
+    await templates.locator("[data-item='four-stars-and-more']").click();
+    await expect(
+        templates.locator("[data-item='four-stars-and-more']"),
+    ).toHaveAttribute("data-state", "applied");
+    await expect(
+        ruleRow(page, 0).locator("[data-field='rule-field'] select"),
+    ).toHaveValue("Rating");
+
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await ruleRow(page, 0)
+        .locator("[data-field='rule-field'] select")
+        .selectOption("Album");
+    await expect(ruleRow(page, 0)).toHaveAttribute("data-kind", "text");
+    await ruleRow(page, 0)
+        .locator("[data-field='rule-operator'] select")
+        .selectOption("Is");
+    await ruleRow(page, 0)
+        .locator("[data-field='rule-text'] input")
+        .fill("E2E Album");
+    await page.locator("[data-field='sort'] select").selectOption("Title");
+    await page
+        .locator(
+            "[data-item='direction'] [data-part='segment'][data-item='Desc']",
+        )
+        .click();
+    await page.locator("[data-item='save']").click();
+
+    await expect(page).toHaveURL(/\/playlists\/smart\/[0-9a-f-]+$/);
+    await expect(part(page, "detail-title")).toHaveText(name);
+    await expect(part(page, "smart-summary-rule")).toHaveText(
+        'Album is "E2E Album"',
+    );
+    await expect(rowTitles(page)).toHaveText(["Second Song", "First Song"]);
+
+    // The overview shows it as a tile with its symbol; the sidebar lists it on the desktop.
+    await page.goto("/playlists");
+    const tile = part(page, "tile").filter({ hasText: name });
+    await expect(tile).toHaveAttribute("data-kind", "smart-playlist");
+    await expect(tile.locator("[data-part='tile-badge']")).toBeVisible();
+    if (!isMobile) {
         await expect(
-            page.locator("[data-view='smart-playlist-edit']"),
-        ).toHaveAttribute("data-state", "create");
-
-        const templates = part(page, "smart-templates");
-        await templates.locator("[data-item='four-stars-and-more']").click();
-        await expect(
-            templates.locator("[data-item='four-stars-and-more']"),
-        ).toHaveAttribute("data-state", "applied");
-        await expect(
-            ruleRow(page, 0).locator("[data-field='rule-field'] select"),
-        ).toHaveValue("Rating");
-
-        await page.getByLabel("Name", { exact: true }).fill(name);
-        await ruleRow(page, 0)
-            .locator("[data-field='rule-field'] select")
-            .selectOption("Album");
-        await expect(ruleRow(page, 0)).toHaveAttribute("data-kind", "text");
-        await ruleRow(page, 0)
-            .locator("[data-field='rule-operator'] select")
-            .selectOption("Is");
-        await ruleRow(page, 0)
-            .locator("[data-field='rule-text'] input")
-            .fill("E2E Album");
-        await page.locator("[data-field='sort'] select").selectOption("Title");
-        await page
-            .locator(
-                "[data-item='direction'] [data-part='segment'][data-item='Desc']",
-            )
-            .click();
-        await page.locator("[data-item='save']").click();
-
-        await expect(page).toHaveURL(/\/playlists\/smart\/[0-9a-f-]+$/);
-        await expect(part(page, "detail-title")).toHaveText(name);
-        await expect(part(page, "smart-summary-rule")).toHaveText(
-            'Album is "E2E Album"',
-        );
-        await expect(rowTitles(page)).toHaveText(["Second Song", "First Song"]);
-
-        // The overview shows it as a tile with its symbol; the sidebar lists it on the desktop.
-        await page.goto("/playlists");
-        const tile = part(page, "tile").filter({ hasText: name });
-        await expect(tile).toHaveAttribute("data-kind", "smart-playlist");
-        await expect(tile.locator("[data-part='tile-badge']")).toBeVisible();
-        if (!isMobile) {
-            await expect(
-                part(page, "sidebar").getByRole("treeitem", { name }),
-            ).toBeVisible();
-        }
-        await tile.locator("[data-part='tile-title']").click();
-        await expect(part(page, "detail-title")).toHaveText(name);
-
-        // Edit: one song at most.
-        await part(page, "detail-actions")
-            .locator("[data-item='edit-rules']")
-            .click();
-        await expect(page).toHaveURL(/\/playlists\/smart\/[0-9a-f-]+\/edit$/);
-        await expect(part(page, "smart-templates")).toHaveCount(0);
-        await page.locator("[data-field='limited'] input").check();
-        await page.locator("[data-field='limit'] input").fill("1");
-        await page.locator("[data-item='save']").click();
-        await expect(page).toHaveURL(/\/playlists\/smart\/[0-9a-f-]+$/);
-        await expect(rowTitles(page)).toHaveText(["Second Song"]);
-
-        // Convert: a normal playlist with the songs of the moment takes its place.
-        await part(page, "detail-actions")
-            .locator("[data-item='convert']")
-            .click();
-        await expect(openDialog(page)).toContainText(name);
-        await openDialog(page).locator("[data-item='confirm-convert']").click();
-        await expect(page).toHaveURL(/\/playlists\/[0-9a-f-]+$/);
-        await expect(page.locator("[data-view='playlist']")).toBeVisible();
-        await expect(part(page, "detail-title")).toHaveText(name);
-        await expect(rowTitles(page)).toHaveText(["Second Song"]);
-        expect(await findSmartPlaylist(request, name)).toBeUndefined();
-    } finally {
-        await cleanUp(request, name);
+            part(page, "sidebar").getByRole("treeitem", { name }),
+        ).toBeVisible();
     }
+    await tile.locator("[data-part='tile-title']").click();
+    await expect(part(page, "detail-title")).toHaveText(name);
+
+    // Edit: one song at most.
+    await part(page, "detail-actions")
+        .locator("[data-item='edit-rules']")
+        .click();
+    await expect(page).toHaveURL(/\/playlists\/smart\/[0-9a-f-]+\/edit$/);
+    await expect(part(page, "smart-templates")).toHaveCount(0);
+    await page.locator("[data-field='limited'] input").check();
+    await page.locator("[data-field='limit'] input").fill("1");
+    await page.locator("[data-item='save']").click();
+    await expect(page).toHaveURL(/\/playlists\/smart\/[0-9a-f-]+$/);
+    await expect(rowTitles(page)).toHaveText(["Second Song"]);
+
+    // Convert: a normal playlist with the songs of the moment takes its place.
+    await part(page, "detail-actions")
+        .locator("[data-item='convert']")
+        .click();
+    await expect(openDialog(page)).toContainText(name);
+    await openDialog(page).locator("[data-item='confirm-convert']").click();
+    await expect(page).toHaveURL(/\/playlists\/[0-9a-f-]+$/);
+    await expect(page.locator("[data-view='playlist']")).toBeVisible();
+    await expect(part(page, "detail-title")).toHaveText(name);
+    await expect(rowTitles(page)).toHaveText(["Second Song"]);
+    expect(await findSmartPlaylist(request, name)).toBeUndefined();
 });
 
 test("checks the rules before saving", async ({ page }) => {
@@ -208,34 +206,31 @@ test("checks the rules before saving", async ({ page }) => {
     await expect(page).toHaveURL(/\/playlists\/smart\/new$/);
 });
 
-test("deletes a smart playlist after asking", async ({ page, request }) => {
+test("deletes a smart playlist after asking", async ({ page, request, cleanup }) => {
     const name = `E2E Smart Delete ${uniqueSuffix()}`;
     const id = await createSmartPlaylist(request, name);
-    try {
-        await page.goto(`/playlists/smart/${id}`);
-        await expect(part(page, "detail-title")).toHaveText(name);
-        await expect(rowTitles(page)).toHaveText(["First Song", "Second Song"]);
+    cleanup(() => cleanUp(request, name));
+    await page.goto(`/playlists/smart/${id}`);
+    await expect(part(page, "detail-title")).toHaveText(name);
+    await expect(rowTitles(page)).toHaveText(["First Song", "Second Song"]);
 
-        await part(page, "detail-actions")
-            .locator("[data-item='delete']")
-            .click();
-        await expect(
-            openDialog(page).locator("[data-part='dialog-title']"),
-        ).toHaveText("Delete smart playlist");
-        await openDialog(page)
-            .locator("[data-part='dialog-footer'] button", {
-                hasText: "Delete",
-            })
-            .click();
+    await part(page, "detail-actions")
+        .locator("[data-item='delete']")
+        .click();
+    await expect(
+        openDialog(page).locator("[data-part='dialog-title']"),
+    ).toHaveText("Delete smart playlist");
+    await openDialog(page)
+        .locator("[data-part='dialog-footer'] button", {
+            hasText: "Delete",
+        })
+        .click();
 
-        await expect(page).toHaveURL(/\/playlists$/);
-        await expect(part(page, "tile").filter({ hasText: name })).toHaveCount(
-            0,
-        );
-        expect(await findSmartPlaylist(request, name)).toBeUndefined();
-    } finally {
-        await cleanUp(request, name);
-    }
+    await expect(page).toHaveURL(/\/playlists$/);
+    await expect(part(page, "tile").filter({ hasText: name })).toHaveCount(
+        0,
+    );
+    expect(await findSmartPlaylist(request, name)).toBeUndefined();
 });
 
 test("offers the built-in templates through the API", async ({ request }) => {
@@ -263,6 +258,7 @@ test("offers the built-in templates through the API", async ({ request }) => {
 test("links rules to the library by their normalized name and marks the others", async ({
     page,
     request,
+    cleanup,
 }) => {
     const name = `E2E Smart Linked ${uniqueSuffix()}`;
     const missing = `Nobody ${uniqueSuffix()}`;
@@ -281,44 +277,41 @@ test("links rules to the library by their normalized name and marks the others",
     });
     expect(response.status()).toBe(201);
     const created = await response.json();
-    try {
-        // The server stored the id of E2E Album and names it as the library spells it.
-        expect(created.rules[0].referenceId).toEqual(expect.any(String));
-        expect(created.rules[0].text).toBe("E2E Album");
-        expect(created.rules[1].referenceId ?? null).toBeNull();
+    cleanup(() => cleanUp(request, name));
+    // The server stored the id of E2E Album and names it as the library spells it.
+    expect(created.rules[0].referenceId).toEqual(expect.any(String));
+    expect(created.rules[0].text).toBe("E2E Album");
+    expect(created.rules[1].referenceId ?? null).toBeNull();
 
-        await page.goto(`/playlists/smart/${created.id}`);
-        const summaries = part(page, "smart-summary-rule");
-        await expect(summaries.nth(0)).toHaveAttribute(
-            "data-reference",
-            "linked",
-        );
-        await expect(summaries.nth(0)).toHaveText('Album is "E2E Album"');
-        await expect(summaries.nth(1)).toHaveAttribute(
-            "data-reference",
-            "unlinked",
-        );
-        await expect(
-            summaries.nth(1).locator("[data-part='smart-summary-note']"),
-        ).toHaveText("Not in the library");
-        await expect(rowTitles(page)).toHaveText(["First Song", "Second Song"]);
+    await page.goto(`/playlists/smart/${created.id}`);
+    const summaries = part(page, "smart-summary-rule");
+    await expect(summaries.nth(0)).toHaveAttribute(
+        "data-reference",
+        "linked",
+    );
+    await expect(summaries.nth(0)).toHaveText('Album is "E2E Album"');
+    await expect(summaries.nth(1)).toHaveAttribute(
+        "data-reference",
+        "unlinked",
+    );
+    await expect(
+        summaries.nth(1).locator("[data-part='smart-summary-note']"),
+    ).toHaveText("Not in the library");
+    await expect(rowTitles(page)).toHaveText(["First Song", "Second Song"]);
 
-        await page.goto(`/playlists/smart/${created.id}/edit`);
-        await expect(ruleRow(page, 0)).toHaveAttribute(
-            "data-reference",
-            "linked",
-        );
-        await expect(
-            ruleRow(page, 0).locator("[data-part='field-hint']"),
-        ).toHaveCount(0);
-        await expect(ruleRow(page, 1)).toHaveAttribute(
-            "data-reference",
-            "unlinked",
-        );
-        await expect(
-            ruleRow(page, 1).locator("[data-part='field-hint']"),
-        ).toContainText("Not found in the library");
-    } finally {
-        await cleanUp(request, name);
-    }
+    await page.goto(`/playlists/smart/${created.id}/edit`);
+    await expect(ruleRow(page, 0)).toHaveAttribute(
+        "data-reference",
+        "linked",
+    );
+    await expect(
+        ruleRow(page, 0).locator("[data-part='field-hint']"),
+    ).toHaveCount(0);
+    await expect(ruleRow(page, 1)).toHaveAttribute(
+        "data-reference",
+        "unlinked",
+    );
+    await expect(
+        ruleRow(page, 1).locator("[data-part='field-hint']"),
+    ).toContainText("Not found in the library");
 });

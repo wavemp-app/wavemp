@@ -98,6 +98,7 @@ for (const target of shippedThemeTargets()) {
     test(`scrollbars of ${target.theme} (${target.variant})`, async ({
         browser,
         request,
+        cleanup,
     }, testInfo) => {
         test.setTimeout(120_000)
         const updating =
@@ -105,54 +106,51 @@ for (const target of shippedThemeTargets()) {
             testInfo.config.updateSnapshots === 'changed'
         const width = scrollbarWidth(target)
         let profile: ThemeProfile | undefined
+        cleanup(() => deleteThemeProfile(request, profile))
+        profile = await createThemeProfile(request, target, 'scrollbars')
+
+        const desktop = await browser.newContext(themeContextOptions('desktop', target.variant))
         try {
-            profile = await createThemeProfile(request, target, 'scrollbars')
+            const page = await desktop.newPage()
+            await enterAs(page, profile)
+            await openScrolledList(page)
+            await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+            expect(await contentScrollbarWidth(page), 'scrollbar of the content').toBe(width)
 
-            const desktop = await browser.newContext(themeContextOptions('desktop', target.variant))
-            try {
-                const page = await desktop.newPage()
-                await enterAs(page, profile)
-                await openScrolledList(page)
-                await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
-                expect(await contentScrollbarWidth(page), 'scrollbar of the content').toBe(width)
-
-                await addScrollBox(page)
-                await page.mouse.move(0, 0)
-                const shots = [
-                    { name: `${targetKey(target)}-scrollbars.png`, pointer: undefined },
-                    {
-                        // The pointer on the thumb of the vertical bar, which starts below the
-                        // button at the top of the track (or the margin of the track).
-                        name: `${targetKey(target)}-scrollbars-thumb-hover.png`,
-                        pointer: { x: box.x + box.size - width / 2, y: box.y + box.size * 0.3 },
-                    },
-                ]
-                for (const { name, pointer } of shots) {
-                    await page.mouse.move(pointer?.x ?? 0, pointer?.y ?? 0)
-                    const path = testInfo.snapshotPath(name, { kind: 'screenshot' })
-                    if (updating || (compare && existsSync(path))) {
-                        await expect
-                            .soft(page)
-                            .toHaveScreenshot(name, { clip: shot, maxDiffPixelRatio: 0.005 })
-                    }
+            await addScrollBox(page)
+            await page.mouse.move(0, 0)
+            const shots = [
+                { name: `${targetKey(target)}-scrollbars.png`, pointer: undefined },
+                {
+                    // The pointer on the thumb of the vertical bar, which starts below the
+                    // button at the top of the track (or the margin of the track).
+                    name: `${targetKey(target)}-scrollbars-thumb-hover.png`,
+                    pointer: { x: box.x + box.size - width / 2, y: box.y + box.size * 0.3 },
+                },
+            ]
+            for (const { name, pointer } of shots) {
+                await page.mouse.move(pointer?.x ?? 0, pointer?.y ?? 0)
+                const path = testInfo.snapshotPath(name, { kind: 'screenshot' })
+                if (updating || (compare && existsSync(path))) {
+                    await expect
+                        .soft(page)
+                        .toHaveScreenshot(name, { clip: shot, maxDiffPixelRatio: 0.005 })
                 }
-            } finally {
-                await desktop.close()
-            }
-
-            // Touch devices keep the overlay scrollbars of the system, which take no room.
-            const phone = await browser.newContext(themeContextOptions('phone', target.variant))
-            try {
-                const page = await phone.newPage()
-                await enterAs(page, profile)
-                await openScrolledList(page)
-                await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
-                expect(await contentScrollbarWidth(page), 'scrollbar on a phone').toBe(0)
-            } finally {
-                await phone.close()
             }
         } finally {
-            await deleteThemeProfile(request, profile)
+            await desktop.close()
+        }
+
+        // Touch devices keep the overlay scrollbars of the system, which take no room.
+        const phone = await browser.newContext(themeContextOptions('phone', target.variant))
+        try {
+            const page = await phone.newPage()
+            await enterAs(page, profile)
+            await openScrolledList(page)
+            await expect(page.locator(':root')).toHaveAttribute('data-theme', target.theme)
+            expect(await contentScrollbarWidth(page), 'scrollbar on a phone').toBe(0)
+        } finally {
+            await phone.close()
         }
     })
 }

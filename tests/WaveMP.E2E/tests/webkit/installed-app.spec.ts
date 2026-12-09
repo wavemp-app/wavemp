@@ -777,47 +777,45 @@ test.describe('installed app on the home screen', () => {
         test('keeps one strip in the theme color from the profile selection into the app', async ({
             page,
             request,
+            cleanup,
         }, testInfo) => {
             const screen = screensOf(testInfo).find((item) => item.name === 'upright opaque')!
             const user = await createUser(request, `Status Bar ${uniqueSuffix()}`)
-            try {
-                const token = (
-                    await (
-                        await request.post('/api/v1/sessions', { data: { profileId: user.id } })
-                    ).json()
-                ).token as string
-                const settings = await request.patch('/api/v1/me/settings', {
-                    data: { theme: { id: 'daylight', appearance: 'Light' } },
-                    headers: { Authorization: `Bearer ${token}` },
-                })
-                expect(settings.ok(), await settings.text()).toBe(true)
+            cleanup(() => deleteUser(request, user.id))
+            const token = (
+                await (
+                    await request.post('/api/v1/sessions', { data: { profileId: user.id } })
+                ).json()
+            ).token as string
+            const settings = await request.patch('/api/v1/me/settings', {
+                data: { theme: { id: 'daylight', appearance: 'Light' } },
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            expect(settings.ok(), await settings.text()).toBe(true)
 
-                await page.setViewportSize(screen.viewport)
-                await emulate(page, { insets: screen.insets, standalone: true })
-                await page.goto('/profiles')
-                await expect(page.locator("main[data-part='profile-select']")).toBeVisible()
-                await expect(async () => {
-                    expectOpaqueStrip(await stripOf(page), screen, 'profile selection')
-                }).toPass()
+            await page.setViewportSize(screen.viewport)
+            await emulate(page, { insets: screen.insets, standalone: true })
+            await page.goto('/profiles')
+            await expect(page.locator("main[data-part='profile-select']")).toBeVisible()
+            await expect(async () => {
+                expectOpaqueStrip(await stripOf(page), screen, 'profile selection')
+            }).toPass()
 
-                // iOS on the iPad kept the blur under the status bar when the strip of the profile
-                // selection was replaced by another one in the app: the page keeps one strip.
-                await page.evaluate(() => {
-                    const strip = document.querySelector("[data-part='status-bar-backdrop']")
-                    ;(window as unknown as { statusBarStrip?: Element | null }).statusBarStrip =
-                        strip
-                })
-                await profileTile(page, user.name).click()
-                await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
-                await expect(page.locator(':root')).toHaveAttribute('data-theme', 'daylight')
-                await expect(async () => {
-                    const strip = await stripOf(page)
-                    expectOpaqueStrip(strip, screen, 'app')
-                    expect(strip!.same).toBe(true)
-                }).toPass()
-            } finally {
-                await deleteUser(request, user.id)
-            }
+            // iOS on the iPad kept the blur under the status bar when the strip of the profile
+            // selection was replaced by another one in the app: the page keeps one strip.
+            await page.evaluate(() => {
+                const strip = document.querySelector("[data-part='status-bar-backdrop']")
+                ;(window as unknown as { statusBarStrip?: Element | null }).statusBarStrip =
+                    strip
+            })
+            await profileTile(page, user.name).click()
+            await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
+            await expect(page.locator(':root')).toHaveAttribute('data-theme', 'daylight')
+            await expect(async () => {
+                const strip = await stripOf(page)
+                expectOpaqueStrip(strip, screen, 'app')
+                expect(strip!.same).toBe(true)
+            }).toPass()
         })
     })
 
@@ -1094,53 +1092,51 @@ test.describe('status bar and header of the installed app', () => {
         test(`are one surface ${name} in every shipped theme right after a change`, async ({
             page,
             request,
+            cleanup,
         }, testInfo) => {
             const screen = screensOf(testInfo).find((item) => item.name === name)!
             test.setTimeout(240_000)
             // A profile of its own: the test changes its theme, and selecting it ends no session
             // of the other tests.
             const user = await createUser(request, `Status Bar Seam ${uniqueSuffix()}`)
-            try {
-                const token = (
-                    await (
-                        await request.post('/api/v1/sessions', { data: { profileId: user.id } })
-                    ).json()
-                ).token as string
-                const settings = await request.patch('/api/v1/me/settings', {
-                    data: { theme: { id: 'encore', appearance: 'Light' }, language: 'en' },
-                    headers: { Authorization: `Bearer ${token}` },
-                })
-                expect(settings.ok(), await settings.text()).toBe(true)
+            cleanup(() => deleteUser(request, user.id))
+            const token = (
+                await (
+                    await request.post('/api/v1/sessions', { data: { profileId: user.id } })
+                ).json()
+            ).token as string
+            const settings = await request.patch('/api/v1/me/settings', {
+                data: { theme: { id: 'encore', appearance: 'Light' }, language: 'en' },
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            expect(settings.ok(), await settings.text()).toBe(true)
 
-                await page.setViewportSize(screen.viewport)
-                await emulate(page, { insets: screen.insets, standalone: true })
-                await page.goto('/profiles')
-                await profileTile(page, user.name).click()
-                await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
-                await page.goto('/settings')
-                await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
-                await expect(page.locator(':root')).toHaveAttribute('data-theme', 'encore')
+            await page.setViewportSize(screen.viewport)
+            await emulate(page, { insets: screen.insets, standalone: true })
+            await page.goto('/profiles')
+            await profileTile(page, user.name).click()
+            await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
+            await page.goto('/settings')
+            await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
+            await expect(page.locator(':root')).toHaveAttribute('data-theme', 'encore')
 
-                for (const target of shippedThemeTargets()) {
-                    const context = `${screen.name}, ${target.theme} ${target.variant}`
-                    await chooseOnSettingsPage(page, target)
-                    // The stylesheet of the theme arrives, its fonts load and its transitions run;
-                    // the measurement counts once it shows the new theme.
-                    await expect(async () => {
-                        expect(
-                            await page.evaluate(() =>
-                                document.querySelector('link#wavemp-theme')!.getAttribute('href'),
-                            ),
-                        ).toBe(`/themes/${target.theme}/theme.css`)
-                        expectSeamless(await seamOf(page), context)
-                    }).toPass({ timeout: 30_000 })
-                    const shot = `${testInfo.project.name}-${screen.name}-seam-${target.theme}-${target.variant}`
-                    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
-                    await page.screenshot({ path, animations: 'disabled' })
-                    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
-                }
-            } finally {
-                await deleteUser(request, user.id)
+            for (const target of shippedThemeTargets()) {
+                const context = `${screen.name}, ${target.theme} ${target.variant}`
+                await chooseOnSettingsPage(page, target)
+                // The stylesheet of the theme arrives, its fonts load and its transitions run;
+                // the measurement counts once it shows the new theme.
+                await expect(async () => {
+                    expect(
+                        await page.evaluate(() =>
+                            document.querySelector('link#wavemp-theme')!.getAttribute('href'),
+                        ),
+                    ).toBe(`/themes/${target.theme}/theme.css`)
+                    expectSeamless(await seamOf(page), context)
+                }).toPass({ timeout: 30_000 })
+                const shot = `${testInfo.project.name}-${screen.name}-seam-${target.theme}-${target.variant}`
+                const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
+                await page.screenshot({ path, animations: 'disabled' })
+                await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
             }
         })
     }

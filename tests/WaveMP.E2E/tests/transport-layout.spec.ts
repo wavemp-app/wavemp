@@ -162,34 +162,32 @@ for (const target of shippedThemeTargets()) {
     test(`keeps the parts of the transport bar apart in ${target.name} (${target.variant})`, async ({
         browser,
         request,
+        cleanup,
     }) => {
         test.setTimeout(180_000)
         let profile: ThemeProfile | undefined
-        try {
-            profile = await createThemeProfile(request, target, 'transport')
-            await visitThemeViews(browser, request, target, profile, [transportView], async (page) => {
-                const actions = page.locator(
-                    "[data-part='app'] > [data-part='transport'] > [data-part='now-playing-actions']",
-                )
-                await expect(actions).not.toHaveAttribute('data-state', /\bempty\b/)
+        cleanup(() => deleteThemeProfile(request, profile))
+        profile = await createThemeProfile(request, target, 'transport')
+        await visitThemeViews(browser, request, target, profile, [transportView], async (page) => {
+            const actions = page.locator(
+                "[data-part='app'] > [data-part='transport'] > [data-part='now-playing-actions']",
+            )
+            await expect(actions).not.toHaveAttribute('data-state', /\bempty\b/)
 
-                const problems: string[] = []
-                for (const width of widths) {
-                    await page.setViewportSize({ width, height: 800 })
-                    // Measured until the layout of the new width settled (fonts, the marquee).
-                    let found: string[] = []
-                    await expect
-                        .poll(async () => {
-                            found = problemsOf(await measure(page), width)
-                            return found
-                        }, `${target.theme} ${target.variant} at ${width}px`)
-                        .toEqual([])
-                        .catch(() => problems.push(...found))
-                }
-                expect(problems, `${target.theme} ${target.variant}`).toEqual([])
-            })
-        } finally {
-            await deleteThemeProfile(request, profile)
-        }
+            const problems: string[] = []
+            for (const width of widths) {
+                await page.setViewportSize({ width, height: 800 })
+                // Measured until the layout of the new width settled (fonts, the marquee).
+                let found: string[] = []
+                await expect
+                    .poll(async () => {
+                        found = problemsOf(await measure(page), width)
+                        return found
+                    }, `${target.theme} ${target.variant} at ${width}px`)
+                    .toEqual([])
+                    .catch(() => problems.push(...found))
+            }
+            expect(problems, `${target.theme} ${target.variant}`).toEqual([])
+        })
     })
 }
