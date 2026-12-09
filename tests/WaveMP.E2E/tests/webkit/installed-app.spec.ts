@@ -476,8 +476,14 @@ function expectFilledScreen(
 /**
  * Shows the drawer and the full-screen player of the mobile layout as their states do (both are
  * open at once only here, to measure them together) and returns the page to its state afterwards.
+ * The app sets these states itself whenever it renders the areas again (on a busy machine, for
+ * example, when the settings of the profile arrive late), so measure gets reopen, which shows them
+ * again, and calls it in every attempt of a measurement.
  */
-async function withOverlaysOpen<T>(page: Page, measure: () => Promise<T>): Promise<T> {
+async function withOverlaysOpen<T>(
+    page: Page,
+    measure: (reopen: () => Promise<void>) => Promise<T>,
+): Promise<T> {
     const swap = (open: boolean) =>
         page.evaluate((open) => {
             const app = document.querySelector("[data-part='app']")!
@@ -487,7 +493,7 @@ async function withOverlaysOpen<T>(page: Page, measure: () => Promise<T>): Promi
                     return
                 }
                 const tokens = (element.getAttribute('data-state') ?? '').split(/\s+/)
-                const next = tokens.filter((token) => token && token !== from)
+                const next = tokens.filter((token) => token && token !== from && token !== to)
                 if (to) {
                     next.push(to)
                 }
@@ -506,9 +512,10 @@ async function withOverlaysOpen<T>(page: Page, measure: () => Promise<T>): Promi
             set(":scope > [data-part='transport']", open ? '' : 'expanded', open ? 'expanded' : '')
         }, open)
 
-    await swap(true)
+    const reopen = () => swap(true)
+    await reopen()
     try {
-        return await measure()
+        return await measure(reopen)
     } finally {
         await swap(false)
     }
@@ -690,9 +697,10 @@ test.describe('installed app on the home screen', () => {
                 await screenshot(page, testInfo, screen, target)
 
                 if (screen.mobile) {
-                    await withOverlaysOpen(page, async () => {
+                    await withOverlaysOpen(page, async (reopen) => {
                         const overlays = `${context}, drawer and full-screen player open`
                         await expect(async () => {
+                            await reopen()
                             expectCalmTopArea(
                                 await layoutOf(page, shellTop(screen, true)),
                                 overlays,
@@ -967,13 +975,25 @@ async function seamOf(page: Page): Promise<Seam> {
         }
     })
     const hide = (css: string) => page.addStyleTag({ content: css })
+    // Only the rows the measurement reads, from the strip down to the middle of the area (or its
+    // top 0.5rem): two shots of the whole screen of an iPad took up to 30 seconds on a busy machine,
+    // as long as the measurement of a theme may take.
+    const clip = {
+        x: 0,
+        y: 0,
+        width: probe.width,
+        height: Math.min(
+            Math.ceil(Math.max((probe.top + probe.bottom) / 2, probe.top + 8)) + 1,
+            page.viewportSize()!.height,
+        ),
+    }
     try {
         await hide('[data-seam-probe] * { visibility: hidden !important; }')
-        const decorated = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+        const decorated = await page.screenshot({ animations: 'disabled', caret: 'hide', clip })
         await hide(
             '[data-seam-probe]::before, [data-seam-probe]::after { visibility: hidden !important; }',
         )
-        const bare = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+        const bare = await page.screenshot({ animations: 'disabled', caret: 'hide', clip })
         const pixels = await page.evaluate(
             async ({ images, probe }) => {
                 const read = async (base64: string) => {
