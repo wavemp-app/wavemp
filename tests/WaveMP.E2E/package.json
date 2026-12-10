@@ -14,7 +14,8 @@
     "test:image": "node scripts/image-tests.ts",
     "test:webkit": "node scripts/webkit-tests.ts",
     "test:themes": "node scripts/theme-regression.ts",
-    "test:themes:update": "node scripts/theme-regression.ts --update"
+    "test:themes:update": "node scripts/theme-regression.ts --update",
+    "measure:long-frames": "node scripts/long-frames.ts"
   },
   "engines": {
     "node": ">=24.12.0"
