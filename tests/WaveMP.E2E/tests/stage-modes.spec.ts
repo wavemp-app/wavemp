@@ -499,10 +499,11 @@ test.describe('song start and end', () => {
         const field = video.locator("[data-field='song-start'] input")
         await expect(field).toHaveValue('1.5')
         await field.fill('0.5')
+        // The web app names the file with the value of SongSegmentKind in the OpenAPI document.
         const saved = page.waitForResponse(
             (response) =>
                 response.request().method() === 'PUT' &&
-                new URL(response.url()).pathname.endsWith('/song-segments/video'),
+                new URL(response.url()).pathname.endsWith('/song-segments/Video'),
         )
         await dialog.locator("[data-part='dialog-footer'] button[type='submit']").click()
         expect((await saved).status()).toBe(200)
