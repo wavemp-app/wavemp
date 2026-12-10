@@ -93,11 +93,13 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers Problem Details (RFC 9457). Every Problem Details response carries a machine-readable
     /// <see cref="ProblemCodeDto"/> in its member <c>code</c>, by default derived from the status code. Expected
-    /// exceptions are answered by their handlers (see <see cref="UserNotFoundExceptionHandler"/>), all others with 500.
+    /// exceptions are answered by their handlers (see <see cref="UserNotFoundExceptionHandler"/> and
+    /// <see cref="BadHttpRequestExceptionHandler"/>), all others with 500.
     /// </summary>
     public static IServiceCollection AddWaveMpProblemDetails(this IServiceCollection services)
     {
         services.AddExceptionHandler<UserNotFoundExceptionHandler>();
+        services.AddExceptionHandler<BadHttpRequestExceptionHandler>();
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
             IDictionary<string, object?> extensions = context.ProblemDetails.Extensions;
@@ -186,7 +188,8 @@ public static class ServiceCollectionExtensions
     /// Registers the real-time connection of the devices (<see cref="DeviceHub"/>, asyncapi.yaml): ASP.NET Core
     /// SignalR with the JSON protocol and the same strict JSON as the API (numbers only as JSON numbers, enums only as
     /// strings), messages of clients up to <see cref="DeviceHubDefaults.MaximumReceiveMessageSize"/>, one call of a
-    /// connection at a time, no details of errors for clients, the check of the session before every call
+    /// connection at a time, no details of errors for clients, calls whose connection closes end without an error
+    /// (<see cref="DeviceHubAbortFilter"/>), the check of the session before every call
     /// (<see cref="DeviceHubSessionFilter"/>), the notifier of the coordinator of the devices and the sweep that
     /// closes the connections of ended sessions (<see cref="DeviceHubSweeper"/>). Needs <c>AddWaveMpDevices</c>.
     /// The request log of the host never logs the query strings that carry the tickets (see
@@ -203,7 +206,13 @@ public static class ServiceCollectionExtensions
                 options.ClientTimeoutInterval = DeviceHubDefaults.ClientTimeoutInterval;
             })
             .AddJsonProtocol(options => ConfigureSerializer(options.PayloadSerializerOptions))
-            .AddHubOptions<DeviceHub>(options => options.AddFilter<DeviceHubSessionFilter>());
+            .AddHubOptions<DeviceHub>(options =>
+            {
+                // The first filter wraps the others.
+                options.AddFilter<DeviceHubAbortFilter>();
+                options.AddFilter<DeviceHubSessionFilter>();
+            });
+        services.AddSingleton<DeviceHubAbortFilter>();
         services.AddSingleton<DeviceHubSessionFilter>();
         services.AddSingleton<DeviceHubConnections>();
         services.AddSingleton<DeviceHubSessionCloser>();

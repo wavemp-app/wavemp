@@ -1,5 +1,8 @@
 using System.Security.Claims;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using WaveMP.Core.Users.Sessions;
 using WaveMP.Data.Entities;
@@ -84,6 +87,71 @@ public class SessionPrincipalValidatorTests
 
         result.Should().BeFalse();
         await _sessions.DidNotReceive().GetActiveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ValidateAsync_WithActiveSession_Succeeds()
+    {
+        ActiveSession session = GivenActiveSession(UserRole.User);
+        TokenValidatedContext context = CreateContext(
+            CreatePrincipal(session.User.Id.ToString(), session.Session.Id.ToString()),
+            CancellationToken.None);
+
+        await _validator.ValidateAsync(context);
+
+        context.Result.Should().BeNull();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WithEndedSession_Fails()
+    {
+        TokenValidatedContext context = CreateContext(
+            CreatePrincipal(Guid.NewGuid().ToString(), Guid.NewGuid().ToString()),
+            CancellationToken.None);
+
+        await _validator.ValidateAsync(context);
+
+        context.Result!.Failure.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenTheClientAbortsTheRequest_FailsWithoutAnException()
+    {
+        using CancellationTokenSource aborted = new();
+        await aborted.CancelAsync();
+        _sessions.GetActiveAsync(Arg.Any<Guid>(), aborted.Token)
+            .Returns<ActiveSession?>(_ => throw new OperationCanceledException(aborted.Token));
+        TokenValidatedContext context = CreateContext(
+            CreatePrincipal(Guid.NewGuid().ToString(), Guid.NewGuid().ToString()),
+            aborted.Token);
+
+        await _validator.ValidateAsync(context);
+
+        context.Result!.Failure.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WithCancellationNotCausedByTheClient_Throws()
+    {
+        _sessions.GetActiveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns<ActiveSession?>(_ => throw new OperationCanceledException());
+        TokenValidatedContext context = CreateContext(
+            CreatePrincipal(Guid.NewGuid().ToString(), Guid.NewGuid().ToString()),
+            CancellationToken.None);
+
+        Func<Task> validate = () => _validator.ValidateAsync(context);
+
+        await validate.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    private static TokenValidatedContext CreateContext(ClaimsPrincipal principal, CancellationToken requestAborted)
+    {
+        DefaultHttpContext httpContext = new() { RequestAborted = requestAborted };
+        AuthenticationScheme scheme = new(
+            JwtBearerDefaults.AuthenticationScheme,
+            displayName: null,
+            typeof(JwtBearerHandler));
+        return new TokenValidatedContext(httpContext, scheme, new JwtBearerOptions()) { Principal = principal };
     }
 
     private ActiveSession GivenActiveSession(UserRole role)

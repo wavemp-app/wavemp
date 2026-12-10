@@ -11,12 +11,26 @@ namespace WaveMP.Service.Tokens;
 public sealed class SessionPrincipalValidator(ISessionService sessions)
 {
     /// <summary>
-    /// Handler of <see cref="JwtBearerEvents.OnTokenValidated"/>.
+    /// Handler of <see cref="JwtBearerEvents.OnTokenValidated"/>. A request that the client aborts while its session
+    /// is looked up is not authenticated, without an exception: the handler of the tokens would log the exception as
+    /// an error, although nothing went wrong on the side of the server.
     /// </summary>
     public async Task ValidateAsync(TokenValidatedContext context)
     {
-        if (context.Principal is null
-            || !await ValidatePrincipalAsync(context.Principal, context.HttpContext.RequestAborted))
+        CancellationToken requestAborted = context.HttpContext.RequestAborted;
+        bool valid;
+        try
+        {
+            valid = context.Principal is not null
+                && await ValidatePrincipalAsync(context.Principal, requestAborted);
+        }
+        catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+        {
+            context.Fail("The request was aborted.");
+            return;
+        }
+
+        if (!valid)
         {
             context.Fail("The session is not active.");
         }
