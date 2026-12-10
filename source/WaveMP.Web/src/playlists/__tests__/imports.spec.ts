@@ -33,14 +33,21 @@ const alreadyWanted: PreviewedSong = { title: 'Again', artists: [], status: 'Wan
 const preview: PlaylistImportPreview = {
     format: 'AppleMusicLibrary',
     playlists: [
-        { name: 'Road Trip', songs: [inLibrary, wanted, alreadyWanted] },
+        {
+            name: 'Road Trip',
+            songs: [inLibrary, wanted, alreadyWanted],
+            songCount: 3,
+            inLibraryCount: 1,
+            wantedCount: 2,
+            possibleMatchCount: 1,
+        },
         { name: 'x'.repeat(120), songs: [inLibrary] },
         { name: 'Empty', songs: [] },
     ],
 }
 
 describe('import of playlists', () => {
-    it('tells what happens to each song and counts them per playlist', () => {
+    it('tells what happens to each song and shows the counts of the server per playlist', () => {
         expect(songStateOf(inLibrary)).toBe('in-library')
         expect(songStateOf(wanted)).toBe('wanted')
         expect(songStateOf(alreadyWanted)).toBe('wanted')
@@ -49,6 +56,12 @@ describe('import of playlists', () => {
             inLibrary: 1,
             wanted: 2,
             possibleMatches: 1,
+        })
+        expect(importCountsOf(preview.playlists![2]!)).toEqual({
+            songs: 0,
+            inLibrary: 0,
+            wanted: 0,
+            possibleMatches: 0,
         })
         expect(artistsText(wanted)).toBe('Nobody')
     })

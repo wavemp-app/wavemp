@@ -9,6 +9,7 @@ import { formatDate, formatFileSize } from '@/i18n/format'
 import { lyricsTypeKey } from '@/lyrics/presentation'
 import type {
     Backup,
+    BackupSummary,
     CacheUsage,
     LyricsLookupSummary,
     FileSelectionFilter,
@@ -1399,6 +1400,7 @@ const sampleBackups: Backup[] = [
         trigger: 'Migration',
     },
 ]
+const sampleBackupSummary: BackupSummary = { count: 3, totalSizeBytes: 12_450_000 }
 const sampleThemeFile = (hash: string, extension: string, id = 'aurora') =>
     `/api/v1/themes/${id}/files/${hash.repeat(32)}.${extension}`
 const sampleThemes: Theme[] = [
@@ -2312,7 +2314,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
             <div data-part="view" data-view="admin-backups">
                 <section data-part="section" data-item="status">
                     <h2 data-part="section-title">{{ t('adminBackups.statusTitle') }}</h2>
-                    <BackupStatusPanel :job="sampleBackupJob" :backups="sampleBackups" />
+                    <BackupStatusPanel :job="sampleBackupJob" :summary="sampleBackupSummary" />
                 </section>
                 <section data-part="section" data-item="backups">
                     <h2 data-part="section-title">{{ t('adminBackups.backupsTitle') }}</h2>

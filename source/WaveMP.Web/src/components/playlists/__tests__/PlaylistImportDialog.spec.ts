@@ -28,6 +28,10 @@ const single: PlaylistImportPreview = {
                 song('Nowhere', 'Missing', 1),
                 song('Again', 'Wanted'),
             ],
+            songCount: 3,
+            inLibraryCount: 1,
+            wantedCount: 2,
+            possibleMatchCount: 1,
         },
     ],
 }
@@ -35,8 +39,22 @@ const single: PlaylistImportPreview = {
 const library: PlaylistImportPreview = {
     format: 'AppleMusicLibrary',
     playlists: [
-        { name: 'Mix', songs: [song('Opening', 'InLibrary')] },
-        { name: 'Car', songs: [song('Nowhere', 'Missing')] },
+        {
+            name: 'Mix',
+            songs: [song('Opening', 'InLibrary')],
+            songCount: 1,
+            inLibraryCount: 1,
+            wantedCount: 0,
+            possibleMatchCount: 0,
+        },
+        {
+            name: 'Car',
+            songs: [song('Nowhere', 'Missing')],
+            songCount: 1,
+            inLibraryCount: 0,
+            wantedCount: 1,
+            possibleMatchCount: 0,
+        },
     ],
 }
 

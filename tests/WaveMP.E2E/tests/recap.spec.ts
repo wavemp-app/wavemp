@@ -5,7 +5,8 @@ import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
 // The recap and the statistics of a profile with a few plays: the story goes on by itself, by
-// click and by keyboard; changing the period loads the statistics of the new period; a recap
+// click and by keyboard; changing the period loads the statistics of the new period (the server
+// counts the days of the periods that end today, the app sends the days of a custom one); a recap
 // shared with the other profiles appears in their list.
 
 test.use({ storageState: emptyStorageState })
@@ -113,8 +114,14 @@ test.describe('recap', () => {
 
         const loaded = statisticsRequest(page)
         await page.goto('/recap/statistics')
-        const first = new URL((await loaded).url())
-        expect(first.searchParams.get('from')).not.toBeNull()
+        // A period that ends today: the server counts its days and names them in the answer.
+        const firstResponse = await loaded
+        const first = new URL(firstResponse.url())
+        expect(first.searchParams.get('period')).toBe('LastMonth')
+        expect(first.searchParams.get('from')).toBeNull()
+        const firstBody = (await firstResponse.json()) as { from?: string; to?: string }
+        expect(firstBody.from).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+        expect(firstBody.to).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
         const view = page.locator("[data-view='statistics']")
         await expect(view).toHaveAttribute('data-state', 'ready')
@@ -127,6 +134,7 @@ test.describe('recap', () => {
         const allTime = statisticsRequest(page)
         await view.locator("[data-part='segment'][data-item='all-time']").click()
         const second = new URL((await allTime).url())
+        expect(second.searchParams.get('period')).toBe('AllTime')
         expect(second.searchParams.get('from')).toBeNull()
         await expect(view.locator("[data-part='segment'][data-item='all-time']")).toHaveAttribute(
             'aria-checked',
@@ -146,6 +154,7 @@ test.describe('recap', () => {
         const empty = statisticsRequest(page, '2020-05-20')
         await custom.locator("[data-field='to'] input").fill('2020-05-20')
         const third = new URL((await empty).url())
+        expect(third.searchParams.get('period')).toBe('Custom')
         expect(third.searchParams.get('from')).toBe('2020-05-10')
         expect(third.searchParams.get('to')).toBe('2020-05-20')
         await expect(view.locator("[data-item='statistics-empty']")).toBeVisible()

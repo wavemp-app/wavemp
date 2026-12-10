@@ -135,6 +135,7 @@ describe('a problem', () => {
                 { name: 'Simon', role: 'Main' },
                 { name: 'Garfunkel', role: 'Main' },
             ],
+            fixes: ['EditMetadata', 'SplitArtists', 'ShowFiles'],
         })
 
         expect(suggestedArtists(duo).map((artist) => artist.name)).toEqual(['Simon', 'Garfunkel'])
@@ -152,9 +153,8 @@ describe('a problem', () => {
             'edit-metadata',
             'show-files',
         ])
-        // Only audio files are written; other kinds of problem have no suggestion.
-        expect(suggestedArtists({ ...duo, track: { ...duo.track, hasAudio: false } })).toEqual([])
-        expect(suggestedArtists({ ...duo, type: 'MissingCover' })).toEqual([])
+        // The server offers the split only where it can be written.
+        expect(suggestedArtists({ ...duo, fixes: ['ShowFiles'] })).toEqual([])
     })
 
     it('tells what is wrong', () => {
@@ -176,7 +176,14 @@ describe('a problem', () => {
     })
 
     it('leads to the editor, the online search and the files of the song', () => {
-        expect(issueActions(issue({ type: 'MissingTags' }))).toEqual([
+        expect(
+            issueActions(
+                issue({
+                    type: 'MissingTags',
+                    fixes: ['EditMetadata', 'SearchOnline', 'ShowFiles'],
+                }),
+            ),
+        ).toEqual([
             {
                 item: 'edit-metadata',
                 labelKey: 'adminChecks.actions.editMetadata',
@@ -197,23 +204,17 @@ describe('a problem', () => {
                 to: { name: 'admin-track-files', params: { id: 'track-1' } },
             },
         ])
-        expect(
-            issueActions(issue({ type: 'PossibleDuplicate' })).map((action) => action.item),
-        ).toEqual(['edit-metadata', 'show-files'])
-        expect(
-            issueActions(issue({ type: 'UnreadableFile' })).map((action) => action.item),
-        ).toEqual(['show-files'])
     })
 
-    it('of a song without audio file or of a file without song offers less', () => {
-        const videoOnly = issue({
-            type: 'VideoWithoutAudio',
-            track: { ...track, hasAudio: false, hasVideo: true },
-        })
-        const noAudio = issue({ type: 'MissingCover', track: { ...track, hasAudio: false } })
-
-        expect(issueActions(videoOnly).map((action) => action.item)).toEqual(['show-files'])
-        expect(issueActions(noAudio).map((action) => action.item)).toEqual(['show-files'])
-        expect(issueActions(issue({ type: 'UnreadableFile', track: null }))).toEqual([])
+    it('offers only the fixes of the server', () => {
+        expect(
+            issueActions(issue({ type: 'MissingCover', fixes: ['ShowFiles'] })).map(
+                (action) => action.item,
+            ),
+        ).toEqual(['show-files'])
+        expect(issueActions(issue({ type: 'MissingCover' }))).toEqual([])
+        expect(
+            issueActions(issue({ type: 'UnreadableFile', track: null, fixes: ['ShowFiles'] })),
+        ).toEqual([])
     })
 })

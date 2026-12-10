@@ -10,6 +10,9 @@ import { adminNavItem } from './helpers/navigation'
 test('shows the state, the exports and the settings of the backups without horizontal scrolling', async ({
     page,
 }) => {
+    const summaryResponse = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/v1/backups/summary',
+    )
     await page.goto('/admin/backups')
 
     await expect(page.locator("[data-view='admin-backups']")).toBeVisible()
@@ -21,6 +24,11 @@ test('shows the state, the exports and the settings of the backups without horiz
     )
     await expect(status.locator("[data-item='next-run'] [data-part='stat-value']")).not.toHaveText(
         'None',
+    )
+    // The number of the exports comes from the server, not from the loaded pages of the list.
+    const summary = (await (await summaryResponse).json()) as { count: number }
+    await expect(status.locator("[data-item='backups'] [data-part='stat-value']")).toHaveText(
+        summary.count.toLocaleString('en-US'),
     )
     await expect(page.getByLabel('Time of the daily backup')).toHaveValue(/^\d{2}:\d{2}$/)
     await expect(page.getByLabel('Exports to keep')).toHaveValue(/^\d+$/)

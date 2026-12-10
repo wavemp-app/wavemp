@@ -6,12 +6,7 @@ import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { useFormat } from '@/composables/useFormat'
 import { durationSeconds } from '@/library/presentation'
-import {
-    comparisonOf,
-    wantedStateOf,
-    wishGroupsOf,
-    type ComparisonRow,
-} from '@/wanted/presentation'
+import { comparisonOf, wantedStateOf, type ComparisonRow } from '@/wanted/presentation'
 
 /**
  * Wanted songs: songs of playlists the library has no file of. Each shows title, artist and album
@@ -57,7 +52,7 @@ function duration(milliseconds: number | null | undefined): string {
 }
 
 function rowsOf(item: WantedTrack, match: WantedTrackPossibleMatch): ComparisonRow[] {
-    return match.track ? comparisonOf(item, match.track, duration) : []
+    return match.track ? comparisonOf(item, match, duration) : []
 }
 
 const fieldLabels: Readonly<Record<ComparisonRow['field'], string>> = {
@@ -110,15 +105,15 @@ function rowStateLabel(row: ComparisonRow): string {
             </div>
             <ul data-part="wanted-wishes" :aria-label="t('wantedTracks.wishesLabel')">
                 <li
-                    v-for="group in wishGroupsOf(item.wishes)"
-                    :key="group.userId"
+                    v-for="group in item.profiles"
+                    :key="group.userId ?? ''"
                     data-part="wanted-wish"
                 >
                     <span data-part="label" data-field="profile">{{
                         t('wantedTracks.wishProfile', { name: group.userName })
                     }}</span>
                     <span data-part="label" data-field="playlists">
-                        {{ group.playlists.map((playlist) => playlist.name).join(', ') }}
+                        {{ (group.playlists ?? []).map((playlist) => playlist.name).join(', ') }}
                     </span>
                 </li>
             </ul>

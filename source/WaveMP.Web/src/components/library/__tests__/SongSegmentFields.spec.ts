@@ -51,6 +51,7 @@ function videoFile(extra: Partial<FileSongSegment> = {}): FileSongSegment {
         durationMilliseconds: 250_000,
         pending: false,
         status: 'Analyzed',
+        state: 'Sure',
         detected: segment,
         effective: segment,
         manualStartMilliseconds: null,
@@ -68,7 +69,13 @@ function audioFile(): FileSongSegment {
         endMilliseconds: 200_000,
         pieces: [],
     }
-    return { durationMilliseconds: 200_000, status: 'Analyzed', detected: whole, effective: whole }
+    return {
+        durationMilliseconds: 200_000,
+        status: 'Analyzed',
+        state: 'WholeFile',
+        detected: whole,
+        effective: whole,
+    }
 }
 
 function segments(video: FileSongSegment = videoFile()): TrackSongSegments {
@@ -163,6 +170,7 @@ describe('SongSegmentFields', () => {
                 videoFile({
                     detected: { method: 'Structure', confidence: 0.41 },
                     effective: { method: 'Structure', confidence: 0.41, confident: false },
+                    state: 'Unsure',
                 }),
             ),
         )
@@ -174,7 +182,7 @@ describe('SongSegmentFields', () => {
         wrapper.unmount()
 
         api.getTrackSongSegments.mockResolvedValue(
-            segments(videoFile({ effective: { mismatch: true } })),
+            segments(videoFile({ effective: { mismatch: true }, state: 'Mismatch' })),
         )
         const mismatch = await mountFields()
         expect(mismatch.get('[data-kind="video"]').attributes('data-state')).toBe('mismatch')
@@ -187,6 +195,7 @@ describe('SongSegmentFields', () => {
                 manualStartMilliseconds: 18_500,
                 manualEndMilliseconds: null,
                 effective: { manual: true, confident: true, startMilliseconds: 18_500 },
+                state: 'Corrected',
             }),
         )
         api.setTrackSongSegment.mockResolvedValue(corrected)

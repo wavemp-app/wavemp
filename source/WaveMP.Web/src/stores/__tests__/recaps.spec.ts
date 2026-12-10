@@ -37,10 +37,13 @@ describe('recaps store', () => {
         expect(recaps.period).toBe(RecapPeriodObject.LastMonth)
         expect(recaps.status).toBe('ready')
         expect(recaps.statistics?.totals?.plays).toBe(3)
-        const query = api.getStatistics.mock.calls[0]?.[0]
-        expect(query.to).toEqual(recaps.range?.to)
-        expect(query.from).toEqual(recaps.range?.from)
-        expect(query.timeZone).toBe(recaps.timeZone)
+        // The server counts the days of a period that ends today.
+        expect(api.getStatistics).toHaveBeenCalledWith({
+            period: RecapPeriodObject.LastMonth,
+            from: null,
+            to: null,
+            timeZone: recaps.timeZone,
+        })
     })
 
     it('loads a period only once until it changes', async () => {
@@ -52,7 +55,7 @@ describe('recaps store', () => {
         recaps.setPeriod(RecapPeriodObject.AllTime)
         await recaps.load()
         expect(api.getStatistics).toHaveBeenCalledTimes(2)
-        expect(api.getStatistics.mock.calls[1]?.[0].from).toBeNull()
+        expect(api.getStatistics.mock.calls[1]?.[0].period).toBe(RecapPeriodObject.AllTime)
 
         await recaps.load(true)
         expect(api.getStatistics).toHaveBeenCalledTimes(3)
@@ -70,7 +73,12 @@ describe('recaps store', () => {
         recaps.setCustom({ from: '2026-11-01', to: '2026-11-10' })
         await recaps.load()
         expect(recaps.status).toBe('ready')
-        expect(api.getStatistics.mock.calls[0]?.[0].from).toEqual({ year: 2026, month: 11, day: 1 })
+        expect(api.getStatistics).toHaveBeenCalledWith({
+            period: RecapPeriodObject.Custom,
+            from: { year: 2026, month: 11, day: 1 },
+            to: { year: 2026, month: 11, day: 10 },
+            timeZone: recaps.timeZone,
+        })
     })
 
     it('keeps only the answer of the latest period', async () => {
@@ -88,6 +96,15 @@ describe('recaps store', () => {
         expect(recaps.statistics?.totals?.plays).toBe(9)
     })
 
+    it('loads a period that ends today again on the next day', async () => {
+        const recaps = useRecapsStore()
+        await recaps.load()
+        vi.setSystemTime(new Date(Date.UTC(2026, 10, 21, 12)))
+        await recaps.load()
+
+        expect(api.getStatistics).toHaveBeenCalledTimes(2)
+    })
+
     it('reports errors and tries again', async () => {
         api.getStatistics.mockRejectedValueOnce(new Error('offline'))
         const recaps = useRecapsStore()
@@ -98,14 +115,20 @@ describe('recaps store', () => {
         expect(recaps.status).toBe('ready')
     })
 
-    it('shares the shown period and finds its share', async () => {
+    it('shares the shown period and finds its share by the days of the server', async () => {
+        const lastDay = { year: 2026, month: 11, day: 20 }
+        api.getStatistics.mockResolvedValue({
+            totals: { plays: 3 },
+            from: { year: 2026, month: 10, day: 21 },
+            to: lastDay,
+        })
         const recaps = useRecapsStore()
-        const range = recaps.range!
+        await recaps.load()
         const shared = {
             id: 's1',
             period: RecapPeriodObject.LastMonth,
-            from: range.from,
-            to: range.to,
+            from: { year: 2026, month: 10, day: 21 },
+            to: lastDay,
             timeZone: recaps.timeZone,
             design: 'frost',
         }
@@ -116,8 +139,8 @@ describe('recaps store', () => {
 
         expect(api.shareRecap).toHaveBeenCalledWith({
             period: RecapPeriodObject.LastMonth,
-            from: range.from,
-            to: range.to,
+            from: null,
+            to: null,
             timeZone: recaps.timeZone,
             design: 'frost',
         })
@@ -129,6 +152,35 @@ describe('recaps store', () => {
         await recaps.stopSharing('s1')
         expect(api.stopSharingRecap).toHaveBeenCalledWith('s1')
         expect(recaps.ownShares).toEqual([])
+    })
+
+    it('shares a custom period with its days', async () => {
+        const recaps = useRecapsStore()
+        recaps.setPeriod(RecapPeriodObject.Custom)
+        recaps.setCustom({ from: '2026-11-01', to: '2026-11-10' })
+        const from = { year: 2026, month: 11, day: 1 }
+        const to = { year: 2026, month: 11, day: 10 }
+        api.shareRecap.mockResolvedValue({
+            id: 's2',
+            period: RecapPeriodObject.Custom,
+            from,
+            to,
+            timeZone: recaps.timeZone,
+            design: 'frost',
+        })
+
+        await recaps.share('frost')
+
+        expect(api.shareRecap).toHaveBeenCalledWith({
+            period: RecapPeriodObject.Custom,
+            from,
+            to,
+            timeZone: recaps.timeZone,
+            design: 'frost',
+        })
+        expect(recaps.currentShare?.id).toBe('s2')
+        recaps.setCustom({ from: '2026-11-02', to: '2026-11-10' })
+        expect(recaps.currentShare).toBeUndefined()
     })
 
     it('forgets everything when the profile changes', async () => {

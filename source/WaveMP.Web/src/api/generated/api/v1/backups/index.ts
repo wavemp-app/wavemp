@@ -6,12 +6,18 @@ import { createBackupPageFromDiscriminatorValue, createJobRunFromDiscriminatorVa
 // @ts-ignore
 import { BackupsItemRequestBuilderRequestsMetadata, type BackupsItemRequestBuilder } from './item/index.js';
 // @ts-ignore
+import { SummaryRequestBuilderRequestsMetadata, type SummaryRequestBuilder } from './summary/index.js';
+// @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /api/v1/backups
  */
 export interface BackupsRequestBuilder extends BaseRequestBuilder<BackupsRequestBuilder> {
+    /**
+     * The summary property
+     */
+    get summary(): SummaryRequestBuilder;
     /**
      * Gets an item from the ApiSdk.api.v1.backups.item collection
      * @param id Id of the export, e.g. `wavemp-20261116T030000Z-schedule`.
@@ -73,6 +79,9 @@ export const BackupsRequestBuilderNavigationMetadata: Record<Exclude<keyof Backu
     byId: {
         requestsMetadata: BackupsItemRequestBuilderRequestsMetadata,
         pathParametersMappings: ["id"],
+    },
+    summary: {
+        requestsMetadata: SummaryRequestBuilderRequestsMetadata,
     },
 };
 /**

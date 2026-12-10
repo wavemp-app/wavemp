@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { LibrarySong, WantedTrack } from '@/api/generated/models'
-import {
-    comparisonOf,
-    isWantedSort,
-    isWantedState,
-    nameKey,
-    wantedStateOf,
-    wishGroupsOf,
-} from '../presentation'
+import type { WantedTrack, WantedTrackPossibleMatch } from '@/api/generated/models'
+import { comparisonOf, isWantedSort, isWantedState, wantedStateOf } from '../presentation'
 
 const wanted: WantedTrack = {
     id: 'wanted-1',
@@ -23,24 +16,20 @@ function seconds(milliseconds: number): string {
 }
 
 describe('wanted songs', () => {
-    it('compares names like the server: without case, accents and punctuation', () => {
-        expect(nameKey('K.Flay')).toBe('kflay')
-        expect(nameKey('K/DA')).toBe('kda')
-        expect(nameKey('Grüße aus Köln!')).toBe('grußeauskoln')
-        expect(nameKey('Ärzte')).toBe('arzte')
-        expect(nameKey(null)).toBe('')
-    })
-
-    it('marks each field of a possible match as the same, different or unknown', () => {
-        const song: LibrarySong = {
-            id: 'track-1',
-            title: 'Blood in the Cut (Live)',
-            artists: ['Other', 'K.Flay'],
-            album: null,
-            durationMilliseconds: 217_500,
+    it('shows each field of a possible match with the state of the server', () => {
+        const match: WantedTrackPossibleMatch = {
+            score: 80,
+            track: {
+                id: 'track-1',
+                title: 'Blood in the Cut (Live)',
+                artists: ['Other', 'K.Flay'],
+                album: null,
+                durationMilliseconds: 217_500,
+            },
+            comparison: { title: 'Different', artist: 'Same', album: 'Unknown', duration: 'Same' },
         }
 
-        expect(comparisonOf(wanted, song, seconds)).toEqual([
+        expect(comparisonOf(wanted, match, seconds)).toEqual([
             {
                 field: 'title',
                 wanted: 'Blood In The Cut',
@@ -51,32 +40,17 @@ describe('wanted songs', () => {
             { field: 'album', wanted: 'Solutions', library: null, state: 'unknown' },
             { field: 'duration', wanted: '215s', library: '218s', state: 'same' },
         ])
-        expect(
-            comparisonOf(wanted, { ...song, durationMilliseconds: 219_000 }, seconds)[3]!.state,
-        ).toBe('different')
-        expect(comparisonOf({ ...wanted, artist: null }, song, seconds)[1]!.state).toBe('unknown')
     })
 
-    it('groups the wishes by profile without the same playlist twice', () => {
-        expect(
-            wishGroupsOf([
-                { userId: 'u1', userName: 'Anna', playlistId: 'p1', playlistName: 'Mix' },
-                { userId: 'u2', userName: 'Ben', playlistId: 'p2', playlistName: 'Road' },
-                { userId: 'u1', userName: 'Anna', playlistId: 'p3', playlistName: 'Car' },
-                { userId: 'u1', userName: 'Anna', playlistId: 'p1', playlistName: 'Mix' },
-            ]),
-        ).toEqual([
-            {
-                userId: 'u1',
-                userName: 'Anna',
-                playlists: [
-                    { id: 'p1', name: 'Mix' },
-                    { id: 'p3', name: 'Car' },
-                ],
-            },
-            { userId: 'u2', userName: 'Ben', playlists: [{ id: 'p2', name: 'Road' }] },
+    it('shows a field the server did not compare as unknown', () => {
+        const match: WantedTrackPossibleMatch = { score: 80, track: { id: 'track-1', title: 'X' } }
+
+        expect(comparisonOf(wanted, match, seconds).map((row) => row.state)).toEqual([
+            'unknown',
+            'unknown',
+            'unknown',
+            'unknown',
         ])
-        expect(wishGroupsOf(undefined)).toEqual([])
     })
 
     it('tells the state of a song and accepts only known filters', () => {

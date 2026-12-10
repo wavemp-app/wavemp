@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 const api = vi.hoisted(() => ({
     getJob: vi.fn(),
     list: vi.fn(),
+    summary: vi.fn(),
     create: vi.fn(),
     remove: vi.fn(),
     jobId: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@/api/client', () => ({
                 },
                 backups: {
                     get: (config: unknown) => api.list(config),
+                    summary: { get: () => api.summary() },
                     post: () => api.create(),
                     byId: (id: string) => {
                         api.backupId(id)
@@ -51,9 +53,10 @@ describe('backups store', () => {
         }
         api.getJob.mockResolvedValue(job)
         api.list.mockResolvedValue({ items: [backup], total: 1 })
+        api.summary.mockResolvedValue({ count: 1, totalSizeBytes: 1000 })
     })
 
-    it('loads the job of the backups and the exports', async () => {
+    it('loads the job of the backups, the exports and their summary', async () => {
         const store = useBackupsStore()
 
         await store.load()
@@ -62,6 +65,7 @@ describe('backups store', () => {
         expect(store.status).toBe('ready')
         expect(store.job).toEqual(job)
         expect(store.backups).toEqual([backup])
+        expect(store.summary).toEqual({ count: 1, totalSizeBytes: 1000 })
         expect(store.active).toBe(false)
     })
 

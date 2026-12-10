@@ -711,6 +711,19 @@ export interface BackupSettings extends AdditionalDataHolder, Parsable {
      */
     scheduleTime?: string | null;
 }
+/**
+ * All exports of the database in the backup folder together.
+ */
+export interface BackupSummary extends AdditionalDataHolder, Parsable {
+    /**
+     * Number of the exports.
+     */
+    count?: number | null;
+    /**
+     * Size of all exports together in bytes.
+     */
+    totalSizeBytes?: number | null;
+}
 export type BackupTrigger = (typeof BackupTriggerObject)[keyof typeof BackupTriggerObject];
 /**
  * The space an area of the cache uses.
@@ -1158,6 +1171,15 @@ export function createBackupPageFromDiscriminatorValue(parseNode: ParseNode | un
 // @ts-ignore
 export function createBackupSettingsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoBackupSettings;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {BackupSummary}
+ */
+// @ts-ignore
+export function createBackupSummaryFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoBackupSummary;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2345,6 +2367,15 @@ export function createPlaylistPageFromDiscriminatorValue(parseNode: ParseNode | 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlaylistReference}
+ */
+// @ts-ignore
+export function createPlaylistReferenceFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlaylistReference;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {PreviewedPlaylist}
  */
 // @ts-ignore
@@ -2468,7 +2499,7 @@ export interface CreateRecapShare extends AdditionalDataHolder, Parsable {
      */
     design?: string | null;
     /**
-     * First day of the period; null or missing from the first play on.
+     * First day of a Custom period; null or missing from the first play on. Ignored for every other period, whose days the server counts from today in the time zone (see GetMyStatistics).
      */
     from?: DateOnly | null;
     /**
@@ -2480,7 +2511,7 @@ export interface CreateRecapShare extends AdditionalDataHolder, Parsable {
      */
     timeZone?: string | null;
     /**
-     * Last day of the period.
+     * Last day of a Custom period, required for it; ignored for every other period.
      */
     to?: DateOnly | null;
 }
@@ -2779,6 +2810,15 @@ export function createSmartPlaylistTemplatePageFromDiscriminatorValue(parseNode:
 // @ts-ignore
 export function createSongAnalysesStartedFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoSongAnalysesStarted;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SongComparison}
+ */
+// @ts-ignore
+export function createSongComparisonFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSongComparison;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3695,6 +3735,15 @@ export function createWantedTrackPossibleMatchFromDiscriminatorValue(parseNode: 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {WantedTrackProfile}
+ */
+// @ts-ignore
+export function createWantedTrackProfileFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoWantedTrackProfile;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {WantedTrackSummary}
  */
 // @ts-ignore
@@ -4245,6 +4294,18 @@ export function deserializeIntoBackupSettings(backupSettings: Partial<BackupSett
 }
 /**
  * The deserialization information for the current model
+ * @param BackupSummary The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoBackupSummary(backupSummary: Partial<BackupSummary> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "count": n => { backupSummary.count = n.getNumberValue(); },
+        "totalSizeBytes": n => { backupSummary.totalSizeBytes = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param CacheAreaUsage The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -4645,6 +4706,7 @@ export function deserializeIntoFileSongSegment(fileSongSegment: Partial<FileSong
         "manualEndMilliseconds": n => { fileSongSegment.manualEndMilliseconds = n.getNumberValue(); },
         "manualStartMilliseconds": n => { fileSongSegment.manualStartMilliseconds = n.getNumberValue(); },
         "pending": n => { fileSongSegment.pending = n.getBooleanValue(); },
+        "state": n => { fileSongSegment.state = n.getEnumValue<SongSegmentState>(SongSegmentStateObject); },
         "status": n => { fileSongSegment.status = n.getEnumValue<SongAnalysisStatus>(SongAnalysisStatusObject); },
     }
 }
@@ -4956,6 +5018,7 @@ export function deserializeIntoLibraryIssue(libraryIssue: Partial<LibraryIssue> 
         "detectedAt": n => { libraryIssue.detectedAt = n.getDateValue(); },
         "file": n => { libraryIssue.file = n.getObjectValue<LibraryIssueFile>(createLibraryIssueFileFromDiscriminatorValue); },
         "fileIssue": n => { libraryIssue.fileIssue = n.getEnumValue<ScanIssueCode>(ScanIssueCodeObject); },
+        "fixes": n => { libraryIssue.fixes = n.getCollectionOfEnumValues<LibraryIssueFix>(LibraryIssueFixObject); },
         "id": n => { libraryIssue.id = n.getGuidValue(); },
         "missingTags": n => { libraryIssue.missingTags = n.getCollectionOfEnumValues<MetadataTag>(MetadataTagObject); },
         "relatedTrack": n => { libraryIssue.relatedTrack = n.getObjectValue<LibraryIssueTrack>(createLibraryIssueTrackFromDiscriminatorValue); },
@@ -6046,14 +6109,30 @@ export function deserializeIntoPlaylistPage(playlistPage: Partial<PlaylistPage> 
 }
 /**
  * The deserialization information for the current model
+ * @param PlaylistReference The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlaylistReference(playlistReference: Partial<PlaylistReference> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "id": n => { playlistReference.id = n.getGuidValue(); },
+        "name": n => { playlistReference.name = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param PreviewedPlaylist The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
 // @ts-ignore
 export function deserializeIntoPreviewedPlaylist(previewedPlaylist: Partial<PreviewedPlaylist> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "inLibraryCount": n => { previewedPlaylist.inLibraryCount = n.getNumberValue(); },
         "name": n => { previewedPlaylist.name = n.getStringValue(); },
+        "possibleMatchCount": n => { previewedPlaylist.possibleMatchCount = n.getNumberValue(); },
+        "songCount": n => { previewedPlaylist.songCount = n.getNumberValue(); },
         "songs": n => { previewedPlaylist.songs = n.getCollectionOfObjectValues<PreviewedSong>(createPreviewedSongFromDiscriminatorValue); },
+        "wantedCount": n => { previewedPlaylist.wantedCount = n.getNumberValue(); },
     }
 }
 /**
@@ -6674,6 +6753,20 @@ export function deserializeIntoSmartPlaylistTemplatePage(smartPlaylistTemplatePa
 export function deserializeIntoSongAnalysesStarted(songAnalysesStarted: Partial<SongAnalysesStarted> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "renewed": n => { songAnalysesStarted.renewed = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SongComparison The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSongComparison(songComparison: Partial<SongComparison> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "album": n => { songComparison.album = n.getEnumValue<FieldAgreement>(FieldAgreementObject); },
+        "artist": n => { songComparison.artist = n.getEnumValue<FieldAgreement>(FieldAgreementObject); },
+        "duration": n => { songComparison.duration = n.getEnumValue<FieldAgreement>(FieldAgreementObject); },
+        "title": n => { songComparison.title = n.getEnumValue<FieldAgreement>(FieldAgreementObject); },
     }
 }
 /**
@@ -8118,6 +8211,7 @@ export function deserializeIntoWantedTrack(wantedTrack: Partial<WantedTrack> | u
         "durationMilliseconds": n => { wantedTrack.durationMilliseconds = n.getNumberValue(); },
         "id": n => { wantedTrack.id = n.getGuidValue(); },
         "possibleMatches": n => { wantedTrack.possibleMatches = n.getCollectionOfObjectValues<WantedTrackPossibleMatch>(createWantedTrackPossibleMatchFromDiscriminatorValue); },
+        "profiles": n => { wantedTrack.profiles = n.getCollectionOfObjectValues<WantedTrackProfile>(createWantedTrackProfileFromDiscriminatorValue); },
         "title": n => { wantedTrack.title = n.getStringValue(); },
         "wishes": n => { wantedTrack.wishes = n.getCollectionOfObjectValues<WantedTrackWish>(createWantedTrackWishFromDiscriminatorValue); },
     }
@@ -8144,9 +8238,23 @@ export function deserializeIntoWantedTrackPage(wantedTrackPage: Partial<WantedTr
 // @ts-ignore
 export function deserializeIntoWantedTrackPossibleMatch(wantedTrackPossibleMatch: Partial<WantedTrackPossibleMatch> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "comparison": n => { wantedTrackPossibleMatch.comparison = n.getObjectValue<SongComparison>(createSongComparisonFromDiscriminatorValue); },
         "foundAt": n => { wantedTrackPossibleMatch.foundAt = n.getDateValue(); },
         "score": n => { wantedTrackPossibleMatch.score = n.getNumberValue(); },
         "track": n => { wantedTrackPossibleMatch.track = n.getObjectValue<LibrarySong>(createLibrarySongFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param WantedTrackProfile The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoWantedTrackProfile(wantedTrackProfile: Partial<WantedTrackProfile> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "playlists": n => { wantedTrackProfile.playlists = n.getCollectionOfObjectValues<PlaylistReference>(createPlaylistReferenceFromDiscriminatorValue); },
+        "userId": n => { wantedTrackProfile.userId = n.getGuidValue(); },
+        "userName": n => { wantedTrackProfile.userName = n.getStringValue(); },
     }
 }
 /**
@@ -8413,6 +8521,7 @@ export interface FavoritePage extends AdditionalDataHolder, Parsable {
     total?: number | null;
 }
 export type FavoriteType = (typeof FavoriteTypeObject)[keyof typeof FavoriteTypeObject];
+export type FieldAgreement = (typeof FieldAgreementObject)[keyof typeof FieldAgreementObject];
 /**
  * The file a track uses in one category of the file selection, and the files it could use.
  */
@@ -8485,6 +8594,10 @@ export interface FileSongSegment extends AdditionalDataHolder, Parsable {
      * Whether the file waits for a (new) analysis.
      */
     pending?: boolean | null;
+    /**
+     * How sure the players can be of the segment; clients show it as it is.
+     */
+    state?: SongSegmentState | null;
     /**
      * The status property
      */
@@ -8975,6 +9088,10 @@ export interface LibraryIssue extends AdditionalDataHolder, Parsable {
      */
     fileIssue?: ScanIssueCode | null;
     /**
+     * How the problem can be fixed, in the order clients offer it: the metadata editor and the online search for tracks with an audio file (the only files whose tags are written) and the kinds of problem they fix, the answer to a suggested split of the artists, and the files of the track. Empty for a problem without track.
+     */
+    fixes?: LibraryIssueFix[] | null;
+    /**
      * Id of the problem; stays the same as long as later runs of the check find it again.
      */
     id?: Guid | null;
@@ -9045,6 +9162,7 @@ export interface LibraryIssueFile extends AdditionalDataHolder, Parsable {
      */
     sourceName?: string | null;
 }
+export type LibraryIssueFix = (typeof LibraryIssueFixObject)[keyof typeof LibraryIssueFixObject];
 /**
  * One page of a collection.
  */
@@ -10940,19 +11058,48 @@ export interface PlaylistPage extends AdditionalDataHolder, Parsable {
      */
     total?: number | null;
 }
+/**
+ * A playlist as other entries refer to it.
+ */
+export interface PlaylistReference extends AdditionalDataHolder, Parsable {
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+}
 export type PlaylistSort = (typeof PlaylistSortObject)[keyof typeof PlaylistSortObject];
 /**
  * A playlist of a previewed file.
  */
 export interface PreviewedPlaylist extends AdditionalDataHolder, Parsable {
     /**
+     * Number of the songs the import takes from the library (status InLibrary).
+     */
+    inLibraryCount?: number | null;
+    /**
      * Name of the playlist as the file names it, or the file name without extension.
      */
     name?: string | null;
     /**
+     * Number of the wanted songs the library may have under other tags (PossibleMatchCount above 0); an admin decides on them.
+     */
+    possibleMatchCount?: number | null;
+    /**
+     * Number of the songs of the playlist.
+     */
+    songCount?: number | null;
+    /**
      * The songs property
      */
     songs?: PreviewedSong[] | null;
+    /**
+     * Number of the songs the import keeps as wanted songs (status Wanted or Missing).
+     */
+    wantedCount?: number | null;
 }
 /**
  * A song of a previewed playlist file and what an import would do with it.
@@ -12235,6 +12382,19 @@ export function serializeBackupSettings(writer: SerializationWriter, backupSetti
 }
 /**
  * Serializes information the current object
+ * @param BackupSummary The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeBackupSummary(writer: SerializationWriter, backupSummary: Partial<BackupSummary> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!backupSummary || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("count", backupSummary.count);
+    writer.writeNumberValue("totalSizeBytes", backupSummary.totalSizeBytes);
+    writer.writeAdditionalData(backupSummary.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param CacheAreaUsage The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -12665,6 +12825,7 @@ export function serializeFileSongSegment(writer: SerializationWriter, fileSongSe
     writer.writeNumberValue("manualEndMilliseconds", fileSongSegment.manualEndMilliseconds);
     writer.writeNumberValue("manualStartMilliseconds", fileSongSegment.manualStartMilliseconds);
     writer.writeBooleanValue("pending", fileSongSegment.pending);
+    writer.writeEnumValue<SongSegmentState>("state", fileSongSegment.state);
     writer.writeEnumValue<SongAnalysisStatus>("status", fileSongSegment.status);
     writer.writeAdditionalData(fileSongSegment.additionalData);
 }
@@ -12998,6 +13159,8 @@ export function serializeLibraryIssue(writer: SerializationWriter, libraryIssue:
     writer.writeDateValue("detectedAt", libraryIssue.detectedAt);
     writer.writeObjectValue<LibraryIssueFile>("file", libraryIssue.file, serializeLibraryIssueFile);
     writer.writeEnumValue<ScanIssueCode>("fileIssue", libraryIssue.fileIssue);
+    if(libraryIssue.fixes)
+    writer.writeCollectionOfEnumValues<LibraryIssueFix>("fixes", libraryIssue.fixes);
     writer.writeGuidValue("id", libraryIssue.id);
     if(libraryIssue.missingTags)
     writer.writeCollectionOfEnumValues<MetadataTag>("missingTags", libraryIssue.missingTags);
@@ -14161,14 +14324,31 @@ export function serializePlaylistPage(writer: SerializationWriter, playlistPage:
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlaylistReference The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlaylistReference(writer: SerializationWriter, playlistReference: Partial<PlaylistReference> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playlistReference || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("id", playlistReference.id);
+    writer.writeStringValue("name", playlistReference.name);
+    writer.writeAdditionalData(playlistReference.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param PreviewedPlaylist The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
 // @ts-ignore
 export function serializePreviewedPlaylist(writer: SerializationWriter, previewedPlaylist: Partial<PreviewedPlaylist> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!previewedPlaylist || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("inLibraryCount", previewedPlaylist.inLibraryCount);
     writer.writeStringValue("name", previewedPlaylist.name);
+    writer.writeNumberValue("possibleMatchCount", previewedPlaylist.possibleMatchCount);
+    writer.writeNumberValue("songCount", previewedPlaylist.songCount);
     writer.writeCollectionOfObjectValues<PreviewedSong>("songs", previewedPlaylist.songs, serializePreviewedSong);
+    writer.writeNumberValue("wantedCount", previewedPlaylist.wantedCount);
     writer.writeAdditionalData(previewedPlaylist.additionalData);
 }
 /**
@@ -14833,6 +15013,21 @@ export function serializeSongAnalysesStarted(writer: SerializationWriter, songAn
     if (!songAnalysesStarted || isSerializingDerivedType) { return; }
     writer.writeNumberValue("renewed", songAnalysesStarted.renewed);
     writer.writeAdditionalData(songAnalysesStarted.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SongComparison The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSongComparison(writer: SerializationWriter, songComparison: Partial<SongComparison> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!songComparison || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<FieldAgreement>("album", songComparison.album);
+    writer.writeEnumValue<FieldAgreement>("artist", songComparison.artist);
+    writer.writeEnumValue<FieldAgreement>("duration", songComparison.duration);
+    writer.writeEnumValue<FieldAgreement>("title", songComparison.title);
+    writer.writeAdditionalData(songComparison.additionalData);
 }
 /**
  * Serializes information the current object
@@ -16375,6 +16570,7 @@ export function serializeWantedTrack(writer: SerializationWriter, wantedTrack: P
     writer.writeNumberValue("durationMilliseconds", wantedTrack.durationMilliseconds);
     writer.writeGuidValue("id", wantedTrack.id);
     writer.writeCollectionOfObjectValues<WantedTrackPossibleMatch>("possibleMatches", wantedTrack.possibleMatches, serializeWantedTrackPossibleMatch);
+    writer.writeCollectionOfObjectValues<WantedTrackProfile>("profiles", wantedTrack.profiles, serializeWantedTrackProfile);
     writer.writeStringValue("title", wantedTrack.title);
     writer.writeCollectionOfObjectValues<WantedTrackWish>("wishes", wantedTrack.wishes, serializeWantedTrackWish);
     writer.writeAdditionalData(wantedTrack.additionalData);
@@ -16403,10 +16599,25 @@ export function serializeWantedTrackPage(writer: SerializationWriter, wantedTrac
 // @ts-ignore
 export function serializeWantedTrackPossibleMatch(writer: SerializationWriter, wantedTrackPossibleMatch: Partial<WantedTrackPossibleMatch> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!wantedTrackPossibleMatch || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<SongComparison>("comparison", wantedTrackPossibleMatch.comparison, serializeSongComparison);
     writer.writeDateValue("foundAt", wantedTrackPossibleMatch.foundAt);
     writer.writeNumberValue("score", wantedTrackPossibleMatch.score);
     writer.writeObjectValue<LibrarySong>("track", wantedTrackPossibleMatch.track, serializeLibrarySong);
     writer.writeAdditionalData(wantedTrackPossibleMatch.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param WantedTrackProfile The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeWantedTrackProfile(writer: SerializationWriter, wantedTrackProfile: Partial<WantedTrackProfile> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!wantedTrackProfile || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<PlaylistReference>("playlists", wantedTrackProfile.playlists, serializePlaylistReference);
+    writer.writeGuidValue("userId", wantedTrackProfile.userId);
+    writer.writeStringValue("userName", wantedTrackProfile.userName);
+    writer.writeAdditionalData(wantedTrackProfile.additionalData);
 }
 /**
  * Serializes information the current object
@@ -16758,6 +16969,27 @@ export interface SongAnalysesStarted extends AdditionalDataHolder, Parsable {
 }
 export type SongAnalysisStatus = (typeof SongAnalysisStatusObject)[keyof typeof SongAnalysisStatusObject];
 /**
+ * A wanted song and a song of the library side by side: title, artist, album and duration, each compared as the import matches songs (names by their normalized forms, albums also without additions such as "(Deluxe Edition)", durations within 3 seconds). Clients show the states as they are and compare nothing themselves.
+ */
+export interface SongComparison extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether one value of two songs agrees, as the server compares it.
+     */
+    album?: FieldAgreement | null;
+    /**
+     * Same if one of the artists agrees.
+     */
+    artist?: FieldAgreement | null;
+    /**
+     * Whether one value of two songs agrees, as the server compares it.
+     */
+    duration?: FieldAgreement | null;
+    /**
+     * Whether one value of two songs agrees, as the server compares it.
+     */
+    title?: FieldAgreement | null;
+}
+/**
  * A part of a file that belongs to the song: from fileStartMilliseconds on, the file plays the song from songStartMilliseconds on, for durationMilliseconds. The time of the song is the time of the reference recording (the audio file) that synchronized lyrics follow.
  */
 export interface SongPiece extends AdditionalDataHolder, Parsable {
@@ -16813,6 +17045,7 @@ export interface SongSegment extends AdditionalDataHolder, Parsable {
 }
 export type SongSegmentMethod = (typeof SongSegmentMethodObject)[keyof typeof SongSegmentMethodObject];
 export type SongSegmentNotice = (typeof SongSegmentNoticeObject)[keyof typeof SongSegmentNoticeObject];
+export type SongSegmentState = (typeof SongSegmentStateObject)[keyof typeof SongSegmentStateObject];
 export type SortDirection = (typeof SortDirectionObject)[keyof typeof SortDirectionObject];
 export type SoundSource = (typeof SoundSourceObject)[keyof typeof SoundSourceObject];
 /**
@@ -19163,6 +19396,10 @@ export interface WantedTrack extends AdditionalDataHolder, Parsable {
      */
     possibleMatches?: WantedTrackPossibleMatch[] | null;
     /**
+     * The wishes grouped by profile: each profile once, in the order of its first wish, with its playlists that want the song, each once.
+     */
+    profiles?: WantedTrackProfile[] | null;
+    /**
      * The title property
      */
     title?: string | null;
@@ -19197,6 +19434,10 @@ export interface WantedTrackPage extends AdditionalDataHolder, Parsable {
  */
 export interface WantedTrackPossibleMatch extends AdditionalDataHolder, Parsable {
     /**
+     * Title, artist, album and duration of the wanted song and of this song, each marked as the same, different or unknown.
+     */
+    comparison?: SongComparison | null;
+    /**
      * The foundAt property
      */
     foundAt?: Date | null;
@@ -19208,6 +19449,23 @@ export interface WantedTrackPossibleMatch extends AdditionalDataHolder, Parsable
      * A song of the library with the values it is compared by with a wanted song.
      */
     track?: LibrarySong | null;
+}
+/**
+ * A profile that wants a song, with its playlists that want it.
+ */
+export interface WantedTrackProfile extends AdditionalDataHolder, Parsable {
+    /**
+     * Its playlists that want the song, each once, in the order of the wishes.
+     */
+    playlists?: PlaylistReference[] | null;
+    /**
+     * The userId property
+     */
+    userId?: Guid | null;
+    /**
+     * Name of the profile.
+     */
+    userName?: string | null;
 }
 export type WantedTrackSort = (typeof WantedTrackSortObject)[keyof typeof WantedTrackSortObject];
 export type WantedTrackState = (typeof WantedTrackStateObject)[keyof typeof WantedTrackStateObject];
@@ -19463,6 +19721,14 @@ export const FavoriteTypeObject = {
     Album: "Album",
     Artist: "Artist",
 } as const;
+/**
+ * Whether one value of two songs agrees, as the server compares it.
+ */
+export const FieldAgreementObject = {
+    Unknown: "Unknown",
+    Same: "Same",
+    Different: "Different",
+} as const;
 export const FileSelectionFilterObject = {
     All: "All",
     SeveralAudio: "SeveralAudio",
@@ -19631,6 +19897,15 @@ export const LayoutTemplateErrorCodeObject = {
 export const LibraryImageStorageObject = {
     MediaFolder: "MediaFolder",
     DataFolder: "DataFolder",
+} as const;
+/**
+ * A way to fix a problem of the library that clients offer next to it; the server decides which apply.
+ */
+export const LibraryIssueFixObject = {
+    EditMetadata: "EditMetadata",
+    SearchOnline: "SearchOnline",
+    SplitArtists: "SplitArtists",
+    ShowFiles: "ShowFiles",
 } as const;
 /**
  * How much a problem of the library matters: Problem should be fixed, Hint is only a hint (videos without audio, songs without video).
@@ -20334,6 +20609,19 @@ export const SongSegmentMethodObject = {
 export const SongSegmentNoticeObject = {
     LowConfidence: "LowConfidence",
     Mismatch: "Mismatch",
+} as const;
+/**
+ * How sure the players can be of the segment; clients show it as it is.
+ */
+export const SongSegmentStateObject = {
+    Pending: "Pending",
+    Corrected: "Corrected",
+    WholeFile: "WholeFile",
+    Sure: "Sure",
+    Unsure: "Unsure",
+    Mismatch: "Mismatch",
+    NoSound: "NoSound",
+    Failed: "Failed",
 } as const;
 export const SortDirectionObject = {
     Asc: "Asc",

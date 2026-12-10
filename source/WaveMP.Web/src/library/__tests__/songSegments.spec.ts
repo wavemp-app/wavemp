@@ -15,6 +15,7 @@ function file(extra: Partial<FileSongSegment> = {}): FileSongSegment {
         durationMilliseconds: 200_000,
         pending: false,
         status: 'Analyzed',
+        state: 'Sure',
         detected: {
             method: 'Alignment',
             confidence: 0.92,
@@ -116,22 +117,19 @@ describe('song segments of the editor', () => {
     })
 
     describe('segmentState', () => {
-        it('names a correction, a pending file and failed analyses first', () => {
-            expect(segmentState(file({ effective: { manual: true } }))).toBe('corrected')
-            expect(segmentState(file({ pending: true }))).toBe('pending')
-            expect(segmentState(file({ status: 'NoSound' }))).toBe('no-sound')
-            expect(segmentState(file({ status: 'Failed' }))).toBe('failed')
+        it('shows the state of the server as token', () => {
+            expect(segmentState(file({ state: 'Corrected' }))).toBe('corrected')
+            expect(segmentState(file({ state: 'Pending' }))).toBe('pending')
+            expect(segmentState(file({ state: 'NoSound' }))).toBe('no-sound')
+            expect(segmentState(file({ state: 'Failed' }))).toBe('failed')
+            expect(segmentState(file({ state: 'Mismatch' }))).toBe('mismatch')
+            expect(segmentState(file({ state: 'WholeFile' }))).toBe('whole-file')
+            expect(segmentState(file({ state: 'Sure' }))).toBe('sure')
+            expect(segmentState(file({ state: 'Unsure' }))).toBe('unsure')
         })
 
-        it('tells a mismatch, the whole file, a sure and an unsure result apart', () => {
-            expect(segmentState(file({ effective: { mismatch: true } }))).toBe('mismatch')
-            expect(
-                segmentState(file({ effective: { method: 'WholeFile', confident: true } })),
-            ).toBe('whole-file')
-            expect(segmentState(file())).toBe('sure')
-            expect(
-                segmentState(file({ effective: { method: 'Structure', confident: false } })),
-            ).toBe('unsure')
+        it('reads a file without state as waiting for its analysis', () => {
+            expect(segmentState(file({ state: undefined }))).toBe('pending')
         })
     })
 

@@ -21,9 +21,14 @@ export const statisticsRankingLength = 25
 /** The story of a shared recap needs five entries per ranking. */
 const storyRankingTop = 5
 
+/**
+ * What statistics to load: a period that ends today, whose days the server counts, or a custom
+ * period with its days (from null: from the first play on).
+ */
 export interface StatisticsRequest {
+    readonly period: RecapPeriod
     readonly from: CalendarDay | null
-    readonly to: CalendarDay
+    readonly to: CalendarDay | null
     readonly timeZone: string
     readonly top?: number
 }
@@ -37,18 +42,20 @@ export function getStatistics(
 ): Promise<ListeningStatistics | undefined> {
     return apiClient.api.v1.me.stats.get({
         queryParameters: {
+            period: request.period,
             from: request.from ? toDateOnly(request.from) : undefined,
-            to: toDateOnly(request.to),
+            to: request.to ? toDateOnly(request.to) : undefined,
             timeZone: request.timeZone,
             top: request.top ?? statisticsRankingLength,
         },
     })
 }
 
+/** A recap to share: the period, and the days of a custom period (the server counts the others). */
 export interface ShareRequest {
     readonly period: RecapPeriod
     readonly from: CalendarDay | null
-    readonly to: CalendarDay
+    readonly to: CalendarDay | null
     readonly timeZone: string
     readonly design: string
 }
@@ -66,7 +73,7 @@ export function shareRecap(request: ShareRequest): Promise<RecapShare | undefine
     return apiClient.api.v1.recapShares.post({
         period: request.period,
         from: request.from ? toDateOnly(request.from) : undefined,
-        to: toDateOnly(request.to),
+        to: request.to ? toDateOnly(request.to) : undefined,
         timeZone: request.timeZone,
         design: request.design,
     })

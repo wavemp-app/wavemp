@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import {
+    RecapPeriodObject,
     RecapShareScopeObject,
     type ListeningStatistics,
     type RecapPeriod,
@@ -11,14 +12,13 @@ import { getStatistics, listRecapShares, shareRecap, stopSharingRecap } from '@/
 import {
     browserTimeZone,
     compareDays,
+    customRange,
     defaultCustomRange,
     defaultRecapPeriod,
     formatDay,
-    periodRange,
     todayIn,
     type CalendarDay,
     type CustomRange,
-    type PeriodRange,
 } from '@/recaps/periods'
 import { useSessionStore } from '@/stores/session'
 
@@ -32,14 +32,28 @@ function sameDay(value: unknown, day: CalendarDay | null): boolean {
     return other.year === day.year && other.month === day.month && other.day === day.day
 }
 
-function keyOf(range: PeriodRange): string {
-    return `${range.from ? formatDay(range.from) : ''}/${formatDay(range.to)}`
+/**
+ * What the pages ask the server for: a period that ends today (the server counts its days), or a
+ * custom period with the days of the date fields.
+ */
+export interface PeriodSelection {
+    readonly period: RecapPeriod
+    /** First day of a custom period; null for the others and from the first play on. */
+    readonly from: CalendarDay | null
+    /** Last day of a custom period; null for the others. */
+    readonly to: CalendarDay | null
+}
+
+function keyOf(selection: PeriodSelection, today: CalendarDay): string {
+    const day = (value: CalendarDay | null) => (value ? formatDay(value) : '')
+    return [selection.period, day(selection.from), day(selection.to), formatDay(today)].join('/')
 }
 
 /**
  * The period of the recap and the statistics, shared by both pages, the statistics of that period
  * and the recaps the profile shares with the other profiles. Days and hours are counted in the
- * time zone of the browser; the rolling periods end today.
+ * time zone of the browser; the server counts the days of the periods that end today and returns
+ * them with the statistics.
  */
 export const useRecapsStore = defineStore('recaps', () => {
     const session = useSessionStore()
@@ -52,16 +66,24 @@ export const useRecapsStore = defineStore('recaps', () => {
     let loadedKey: string | null = null
     let generation = 0
 
-    const range = computed(() => periodRange(period.value, today.value, custom.value))
+    /** The shown period; null for a custom period whose days are not valid. */
+    const selection = computed<PeriodSelection | null>(() => {
+        if (period.value !== RecapPeriodObject.Custom) {
+            return { period: period.value, from: null, to: null }
+        }
+
+        const days = customRange(custom.value)
+        return days ? { period: period.value, from: days.from, to: days.to } : null
+    })
 
     /** Loads the statistics of the period unless they are loaded or loading already. */
     async function load(force = false): Promise<void> {
-        // A new day moves the rolling periods; the same day keeps the range (and its watchers).
+        // A new day moves the periods that end today: their statistics are loaded again.
         const now = todayIn(timeZone)
         if (compareDays(now, today.value) !== 0) {
             today.value = now
         }
-        const current = range.value
+        const current = selection.value
         if (!current) {
             generation++
             loadedKey = null
@@ -70,7 +92,7 @@ export const useRecapsStore = defineStore('recaps', () => {
             return
         }
 
-        const key = keyOf(current)
+        const key = keyOf(current, today.value)
         if (!force && key === loadedKey && status.value !== 'error') {
             return
         }
@@ -79,7 +101,7 @@ export const useRecapsStore = defineStore('recaps', () => {
         loadedKey = key
         status.value = 'loading'
         try {
-            const result = await getStatistics({ from: current.from, to: current.to, timeZone })
+            const result = await getStatistics({ ...current, timeZone })
             if (run === generation) {
                 statistics.value = result ?? null
                 status.value = 'ready'
@@ -115,34 +137,33 @@ export const useRecapsStore = defineStore('recaps', () => {
         }
     }
 
-    /** The share of the shown period, if the profile shares it. */
+    /**
+     * The share of the shown period, if the profile shares it: the same period in the same time
+     * zone that ends on the same day (the last day the server counted, or the last day of a custom
+     * period, which also has to start on the same day).
+     */
     const currentShare = computed(() => {
-        const current = range.value
-        if (!current) {
+        const current = selection.value
+        const lastDay = current?.to ?? statistics.value?.to ?? null
+        if (!current || !lastDay) {
             return undefined
         }
         return ownShares.value.find(
             (share) =>
-                share.period === period.value &&
+                share.period === current.period &&
                 share.timeZone === timeZone &&
-                sameDay(share.from, current.from) &&
-                sameDay(share.to, current.to),
+                sameDay(share.to, lastDay as CalendarDay) &&
+                (current.period !== RecapPeriodObject.Custom || sameDay(share.from, current.from)),
         )
     })
 
     /** Shares the shown period with the other profiles, or changes the design of its share. */
     async function share(design: string): Promise<void> {
-        const current = range.value
+        const current = selection.value
         if (!current) {
             return
         }
-        const shared = await shareRecap({
-            period: period.value,
-            from: current.from,
-            to: current.to,
-            timeZone,
-            design,
-        })
+        const shared = await shareRecap({ ...current, timeZone, design })
         if (shared?.id) {
             ownShares.value = [shared, ...ownShares.value.filter((item) => item.id !== shared.id)]
         }
@@ -171,7 +192,7 @@ export const useRecapsStore = defineStore('recaps', () => {
         timeZone,
         period,
         custom,
-        range,
+        selection,
         statistics,
         status,
         load,

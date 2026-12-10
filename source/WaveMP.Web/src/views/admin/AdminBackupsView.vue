@@ -108,7 +108,7 @@ onMounted(async () => {
             <BackupStatus
                 v-if="store.job"
                 :job="store.job"
-                :backups="store.backups"
+                :summary="store.summary"
                 :starting="starting"
                 @create="create"
             />

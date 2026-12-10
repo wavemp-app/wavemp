@@ -356,7 +356,7 @@ describe('BackupStatus', () => {
             lastRun: null,
         })
 
-        const wrapper = await mountWithRouter(BackupStatus, { job, backups: [] })
+        const wrapper = await mountWithRouter(BackupStatus, { job, summary: null })
 
         expect(wrapper.find('[data-item="status"]').exists()).toBe(false)
         expect(wrapper.find('[data-part="badge"]').exists()).toBe(false)

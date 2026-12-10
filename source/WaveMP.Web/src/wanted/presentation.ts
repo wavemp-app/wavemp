@@ -1,14 +1,16 @@
-// Logic of the page of the wanted songs: its filters and sort orders, who wants a song in which
-// playlist, and the comparison of a wanted song with a possible match of the library.
+// Presentation of the page of the wanted songs: its filters and sort orders and the comparison of a
+// wanted song with a possible match of the library. The server groups the wishes by profile and
+// compares the songs; the app only shows the result.
 
 import {
+    FieldAgreementObject,
     WantedTrackSortObject,
     WantedTrackStateObject,
-    type LibrarySong,
+    type FieldAgreement,
     type WantedTrack,
+    type WantedTrackPossibleMatch,
     type WantedTrackSort,
     type WantedTrackState,
-    type WantedTrackWish,
 } from '@/api/generated/models'
 
 export interface WantedOption<T extends string> {
@@ -65,42 +67,16 @@ export function wantedStateOf(track: WantedTrack): string[] {
     ]
 }
 
-/** The playlists of one profile that want a song. */
-export interface WishGroup {
-    readonly userId: string
-    readonly userName: string
-    readonly playlists: readonly { readonly id: string; readonly name: string }[]
-}
-
-/** The wishes of a song grouped by profile, in the order the API lists them. */
-export function wishGroupsOf(wishes: readonly WantedTrackWish[] | null | undefined): WishGroup[] {
-    const groups = new Map<
-        string,
-        { userName: string; playlists: { id: string; name: string }[] }
-    >()
-    for (const wish of wishes ?? []) {
-        const userId = wish.userId ?? ''
-        const group = groups.get(userId) ?? { userName: wish.userName ?? '', playlists: [] }
-        if (wish.playlistId && !group.playlists.some((item) => item.id === wish.playlistId)) {
-            group.playlists.push({ id: wish.playlistId, name: wish.playlistName ?? '' })
-        }
-
-        groups.set(userId, group)
+/** The state of a line of the comparison: as the server compared the value; unknown without one. */
+function stateOf(agreement: FieldAgreement | null | undefined): ComparisonRow['state'] {
+    switch (agreement) {
+        case FieldAgreementObject.Same:
+            return 'same'
+        case FieldAgreementObject.Different:
+            return 'different'
+        default:
+            return 'unknown'
     }
-
-    return [...groups].map(([userId, group]) => ({ userId, ...group }))
-}
-
-/** Largest difference of two durations that still counts as the same song (as on the server). */
-const durationToleranceMilliseconds = 3000
-
-/** A name as the server compares it: lower case, without accents, only letters and digits. */
-export function nameKey(value: string | null | undefined): string {
-    return (value ?? '')
-        .normalize('NFKD')
-        .replace(/\p{M}/gu, '')
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}]/gu, '')
 }
 
 export type ComparisonField = 'title' | 'artist' | 'album' | 'duration'
@@ -110,62 +86,47 @@ export interface ComparisonRow {
     readonly field: ComparisonField
     readonly wanted: string | null
     readonly library: string | null
-    /** "same", "different" or "unknown" (one side has no value). */
+    /** "same", "different" or "unknown" (one side has no value), as the server compared them. */
     readonly state: 'same' | 'different' | 'unknown'
 }
 
-function compareTexts(wanted: string | null, library: string | null): ComparisonRow['state'] {
-    if (!wanted || !library) {
-        return 'unknown'
-    }
-
-    return nameKey(wanted) === nameKey(library) ? 'same' : 'different'
-}
-
 /**
- * The wanted song beside a possible match: title, artist, album and duration, each marked as the
- * same (compared like the server compares names), different or unknown.
+ * The wanted song beside a possible match: title, artist, album and duration with the states the
+ * server gives each of them (same, different or unknown). The app compares nothing itself.
  */
 export function comparisonOf(
     track: WantedTrack,
-    song: LibrarySong,
+    match: WantedTrackPossibleMatch,
     formatDuration: (milliseconds: number) => string,
 ): ComparisonRow[] {
-    const artists = (song.artists ?? []).join(', ') || null
+    const song = match.track
+    const comparison = match.comparison
     const wantedDuration = track.durationMilliseconds ?? null
-    const songDuration = song.durationMilliseconds ?? null
-    const songArtists = (song.artists ?? []).map(nameKey)
-    const artistState: ComparisonRow['state'] =
-        !track.artist || songArtists.length === 0
-            ? 'unknown'
-            : songArtists.includes(nameKey(track.artist)) ||
-                nameKey(track.artist) === nameKey(artists)
-              ? 'same'
-              : 'different'
+    const songDuration = song?.durationMilliseconds ?? null
     return [
         {
             field: 'title',
             wanted: track.title ?? null,
-            library: song.title ?? null,
-            state: compareTexts(track.title ?? null, song.title ?? null),
+            library: song?.title ?? null,
+            state: stateOf(comparison?.title),
         },
-        { field: 'artist', wanted: track.artist ?? null, library: artists, state: artistState },
+        {
+            field: 'artist',
+            wanted: track.artist ?? null,
+            library: (song?.artists ?? []).join(', ') || null,
+            state: stateOf(comparison?.artist),
+        },
         {
             field: 'album',
             wanted: track.album ?? null,
-            library: song.album ?? null,
-            state: compareTexts(track.album ?? null, song.album ?? null),
+            library: song?.album ?? null,
+            state: stateOf(comparison?.album),
         },
         {
             field: 'duration',
             wanted: wantedDuration === null ? null : formatDuration(wantedDuration),
             library: songDuration === null ? null : formatDuration(songDuration),
-            state:
-                wantedDuration === null || songDuration === null
-                    ? 'unknown'
-                    : Math.abs(wantedDuration - songDuration) <= durationToleranceMilliseconds
-                      ? 'same'
-                      : 'different',
+            state: stateOf(comparison?.duration),
         },
     ]
 }

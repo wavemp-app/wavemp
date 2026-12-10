@@ -1,6 +1,7 @@
-// Periods of the recap and the statistics: the days the client asks the API for. The rolling
-// periods end today in the time zone of the browser; "This year" starts on January 1, "All time"
-// with the first play (the API finds it). Pure functions over calendar days, without times.
+// Periods of the recap and the statistics. The server counts the days of every period that ends
+// today (the last month, three months and year, this year and all time) in the time zone of the
+// browser and returns them with the statistics; the app sends only the period. A custom period
+// takes the days of the date fields. Pure functions over calendar days, without times.
 
 import { RecapPeriodObject, type RecapPeriod } from '@/api/generated/models'
 
@@ -11,7 +12,7 @@ export interface CalendarDay {
     readonly day: number
 }
 
-/** The days of a period; without from the period starts with the first play. */
+/** The days of a custom period; without from the period starts with the first play. */
 export interface PeriodRange {
     readonly from: CalendarDay | null
     readonly to: CalendarDay
@@ -80,14 +81,6 @@ export function addDays(day: CalendarDay, days: number): CalendarDay {
     return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() }
 }
 
-/** The same day some months later or earlier; the 31st becomes the last day of a shorter month. */
-export function addMonths(day: CalendarDay, months: number): CalendarDay {
-    const index = day.year * 12 + (day.month - 1) + months
-    const year = Math.floor(index / 12)
-    const month = index - year * 12 + 1
-    return { year, month, day: Math.min(day.day, daysInMonth(year, month)) }
-}
-
 /** The day as a date at midnight UTC, for formatting it without a shift by the time zone. */
 export function dayToDate(day: CalendarDay): Date {
     return new Date(Date.UTC(day.year, day.month - 1, day.day))
@@ -115,42 +108,23 @@ export function browserTimeZone(): string {
 }
 
 /**
- * The days of a period that ends today: the last month, three months and year end today and
- * start the day after the same day of the earlier month or year (2026-10-21 to 2026-11-20). A
- * custom period needs two valid days within the limits of the API, the first not after the last;
- * otherwise the result is null.
+ * The days of a custom period as the date fields hold them: two valid days within the limits of
+ * the API, the first not after the last; otherwise null, and nothing is asked for.
  */
-export function periodRange(
-    period: RecapPeriod,
-    today: CalendarDay,
-    custom?: CustomRange,
-): PeriodRange | null {
-    switch (period) {
-        case RecapPeriodObject.LastMonth:
-            return { from: addDays(addMonths(today, -1), 1), to: today }
-        case RecapPeriodObject.LastThreeMonths:
-            return { from: addDays(addMonths(today, -3), 1), to: today }
-        case RecapPeriodObject.LastYear:
-            return { from: addDays(addMonths(today, -12), 1), to: today }
-        case RecapPeriodObject.CurrentYear:
-            return { from: { year: today.year, month: 1, day: 1 }, to: today }
-        case RecapPeriodObject.AllTime:
-            return { from: null, to: today }
-        default: {
-            const from = parseDay(custom?.from)
-            const to = parseDay(custom?.to)
-            if (
-                !from ||
-                !to ||
-                compareDays(from, to) > 0 ||
-                compareDays(from, firstDay) < 0 ||
-                compareDays(to, lastDay) > 0
-            ) {
-                return null
-            }
-            return { from, to }
-        }
+export function customRange(custom: CustomRange): PeriodRange | null {
+    const from = parseDay(custom.from)
+    const to = parseDay(custom.to)
+    if (
+        !from ||
+        !to ||
+        compareDays(from, to) > 0 ||
+        compareDays(from, firstDay) < 0 ||
+        compareDays(to, lastDay) > 0
+    ) {
+        return null
     }
+
+    return { from, to }
 }
 
 /** The default custom period: the last 30 days. */

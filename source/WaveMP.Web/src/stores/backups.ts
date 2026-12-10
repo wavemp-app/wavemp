@@ -1,7 +1,13 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiClient } from '@/api/client'
-import { JobIdObject, ProblemCodeObject, type Backup, type Job } from '@/api/generated/models'
+import {
+    JobIdObject,
+    ProblemCodeObject,
+    type Backup,
+    type BackupSummary,
+    type Job,
+} from '@/api/generated/models'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf } from '@/api/problems'
 import { isActive } from '@/admin/presentation'
@@ -11,12 +17,14 @@ export type BackupStartResult = 'started' | 'alreadyRunning' | 'error'
 export type BackupDeleteResult = 'deleted' | 'notFound' | 'error'
 
 /**
- * Exports of the database for the admin page: the job that creates them (last and next run) and
- * the list of the exports in the backup folder.
+ * Exports of the database for the admin page: the job that creates them (last and next run), the
+ * list of the exports in the backup folder and their number and total size as the server counts
+ * them.
  */
 export const useBackupsStore = defineStore('backups', () => {
     const job = ref<Job | null>(null)
     const backups = ref<Backup[]>([])
+    const summary = ref<BackupSummary | null>(null)
     const status = ref<BackupsStatus>('idle')
 
     /** Whether an export is queued or running. */
@@ -28,14 +36,16 @@ export const useBackupsStore = defineStore('backups', () => {
         }
 
         try {
-            const [loadedJob, loadedBackups] = await Promise.all([
+            const [loadedJob, loadedBackups, loadedSummary] = await Promise.all([
                 apiClient.api.v1.jobs.byId(JobIdObject.DatabaseBackup).get(),
                 fetchAllPages((offset, limit) =>
                     apiClient.api.v1.backups.get({ queryParameters: { offset, limit } }),
                 ),
+                apiClient.api.v1.backups.summary.get(),
             ])
             job.value = loadedJob ?? null
             backups.value = loadedBackups
+            summary.value = loadedSummary ?? null
             status.value = 'ready'
         } catch {
             status.value = 'error'
@@ -69,5 +79,5 @@ export const useBackupsStore = defineStore('backups', () => {
         return result
     }
 
-    return { job, backups, status, active, load, create, remove }
+    return { job, backups, summary, status, active, load, create, remove }
 })

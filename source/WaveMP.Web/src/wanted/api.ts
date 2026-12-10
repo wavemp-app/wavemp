@@ -13,6 +13,11 @@ export function listWantedTracks(query: WantedTrackQuery): Promise<WantedTrackPa
     return apiClient.api.v1.wantedTracks.get({ queryParameters: query })
 }
 
+/** A wanted song as the server describes it now. */
+export function getWantedTrack(id: string): Promise<WantedTrack | undefined> {
+    return apiClient.api.v1.wantedTracks.byId(id).get()
+}
+
 /** Marks a wanted song as "will not be added", or wanted again. */
 export function setWantedTrackDeclined(
     id: string,

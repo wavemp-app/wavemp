@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Backup, Job } from '@/api/generated/models'
+import type { BackupSummary, Job } from '@/api/generated/models'
 import {
     activityOf,
     dailyScheduleKey,
@@ -19,7 +19,8 @@ import { useFormat } from '@/composables/useFormat'
 const props = withDefaults(
     defineProps<{
         job: Job
-        backups: readonly Backup[]
+        /** Number and total size of the kept exports, as the server counts them. */
+        summary: BackupSummary | null
         /** Whether the start of an export is being requested. */
         starting?: boolean
     }>(),
@@ -72,14 +73,12 @@ const statistics = computed(() => [
     {
         id: 'backups',
         labelKey: 'adminBackups.stats.backups',
-        text: format.number(props.backups.length),
+        text: format.number(props.summary?.count ?? 0),
     },
     {
         id: 'size',
         labelKey: 'adminBackups.stats.size',
-        text: format.fileSize(
-            props.backups.reduce((sum, backup) => sum + (backup.sizeBytes ?? 0), 0),
-        ),
+        text: format.fileSize(props.summary?.totalSizeBytes ?? 0),
     },
 ])
 </script>

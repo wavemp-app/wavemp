@@ -4,6 +4,7 @@
 
 import {
     ArtistRoleObject,
+    LibraryIssueFixObject,
     LibraryIssueSeverityObject,
     LibraryIssueSortObject,
     LibraryIssueTypeObject,
@@ -227,57 +228,47 @@ export interface LibraryIssueAction {
     readonly to: RouteLocationRaw
 }
 
-/** Kinds of problem the metadata editor and the online search can fix. */
-const metadataFixes: readonly LibraryIssueType[] = [
-    LibraryIssueTypeObject.MissingTags,
-    LibraryIssueTypeObject.UnknownAlbum,
-    LibraryIssueTypeObject.MissingCover,
-    LibraryIssueTypeObject.PossibleDuplicate,
-    LibraryIssueTypeObject.PossibleMultipleArtists,
-]
-
-/** Kinds of problem the online search can fix (it finds tags, albums and covers). */
-const onlineFixes: readonly LibraryIssueType[] = [
-    LibraryIssueTypeObject.MissingTags,
-    LibraryIssueTypeObject.UnknownAlbum,
-    LibraryIssueTypeObject.MissingCover,
-]
-
 /**
- * Where the admin fixes the problem: the metadata editor and the online search on the page of the
- * song (only for songs with an audio file, the only files whose tags are written), and the files
- * of the song. Problems of a file without a song have no action.
+ * Where the admin fixes the problem, in the order of the fixes the server offers for it: the
+ * metadata editor and the online search on the page of the song, and the files of the song. The
+ * server decides which fixes apply (e.g. only songs with an audio file can take new tags).
  */
 export function issueActions(issue: LibraryIssue): LibraryIssueAction[] {
     const id = issue.track?.id
-    if (!id || !issue.type) {
+    if (!id) {
         return []
     }
 
-    const actions: LibraryIssueAction[] = []
-    const editable = issue.track?.hasAudio === true
-    if (editable && metadataFixes.includes(issue.type)) {
-        actions.push({
-            item: 'edit-metadata',
-            labelKey: 'adminChecks.actions.editMetadata',
-            to: { name: 'library-track', params: { id }, query: { edit: 'metadata' } },
-        })
-    }
-
-    if (editable && onlineFixes.includes(issue.type)) {
-        actions.push({
-            item: 'search-online',
-            labelKey: 'adminChecks.actions.searchOnline',
-            to: { name: 'library-track', params: { id }, query: { edit: 'online' } },
-        })
-    }
-
-    actions.push({
-        item: 'show-files',
-        labelKey: 'adminChecks.actions.showFiles',
-        to: { name: 'admin-track-files', params: { id } },
+    return (issue.fixes ?? []).flatMap((fix): LibraryIssueAction[] => {
+        switch (fix) {
+            case LibraryIssueFixObject.EditMetadata:
+                return [
+                    {
+                        item: 'edit-metadata',
+                        labelKey: 'adminChecks.actions.editMetadata',
+                        to: { name: 'library-track', params: { id }, query: { edit: 'metadata' } },
+                    },
+                ]
+            case LibraryIssueFixObject.SearchOnline:
+                return [
+                    {
+                        item: 'search-online',
+                        labelKey: 'adminChecks.actions.searchOnline',
+                        to: { name: 'library-track', params: { id }, query: { edit: 'online' } },
+                    },
+                ]
+            case LibraryIssueFixObject.ShowFiles:
+                return [
+                    {
+                        item: 'show-files',
+                        labelKey: 'adminChecks.actions.showFiles',
+                        to: { name: 'admin-track-files', params: { id } },
+                    },
+                ]
+            default:
+                return []
+        }
     })
-    return actions
 }
 
 /** How the admin answers the hint that the artist name of a song may stand for several artists. */
@@ -285,11 +276,11 @@ export type ArtistSplitAnswer = 'split' | 'keep'
 
 /**
  * The suggested artists of a song whose artist name may stand for several artists, each with its
- * role, e.g. "Simon" and "Garfunkel" for "Simon & Garfunkel"; empty for other kinds of problem.
- * Only songs with an audio file can take the answer, since only audio files are written.
+ * role, e.g. "Simon" and "Garfunkel" for "Simon & Garfunkel"; empty unless the server offers
+ * the fix SplitArtists for the problem.
  */
 export function suggestedArtists(issue: LibraryIssue): ArtistCredit[] {
-    if (issue.type !== LibraryIssueTypeObject.PossibleMultipleArtists || !issue.track?.hasAudio) {
+    if (!issue.fixes?.includes(LibraryIssueFixObject.SplitArtists)) {
         return []
     }
 

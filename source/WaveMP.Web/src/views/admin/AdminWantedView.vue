@@ -23,6 +23,7 @@ import { normalizeQuery } from '@/library/search'
 import {
     attachWantedTrack,
     dismissWantedTrackMatch,
+    getWantedTrack,
     listWantedTracks,
     setWantedTrackDeclined,
     type WantedTrackQuery,
@@ -156,14 +157,10 @@ function dismiss(id: string, trackId: string): void {
         id,
         async () => {
             await dismissWantedTrackMatch(id, trackId)
-            const item = list.items.value.find((entry) => entry.id === id)
-            if (item) {
-                replace(id, {
-                    ...item,
-                    possibleMatches: (item.possibleMatches ?? []).filter(
-                        (match) => match.track?.id !== trackId,
-                    ),
-                })
+            // The server tells which possible matches are left; the song keeps its place.
+            const updated = await getWantedTrack(id)
+            if (updated) {
+                replace(id, updated)
             }
         },
         'wantedTracks.errors.dismissFailed',

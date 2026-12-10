@@ -29,6 +29,7 @@ const duo: LibraryIssue = {
         { name: 'Simon', role: 'Main' },
         { name: 'Garfunkel', role: 'Main' },
     ],
+    fixes: ['EditMetadata', 'SplitArtists', 'ShowFiles'],
 }
 
 function mountList(items: LibraryIssue[] = [duo]) {
@@ -102,8 +103,10 @@ describe('LibraryIssueList', () => {
         expect(wrapper.get('[data-item="split-artists"]').attributes('disabled')).toBeUndefined()
     })
 
-    it('offers no answer for songs without an audio file', () => {
-        const wrapper = mountList([{ ...duo, track: { ...duo.track, hasAudio: false } }])
+    it('offers no answer where the server offers no split, e.g. for songs without an audio file', () => {
+        const wrapper = mountList([
+            { ...duo, track: { ...duo.track, hasAudio: false }, fixes: ['ShowFiles'] },
+        ])
 
         expect(wrapper.find('[data-part="artist-split"]').exists()).toBe(false)
         expect(wrapper.find('[data-item="split-artists"]').exists()).toBe(false)

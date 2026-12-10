@@ -57,6 +57,7 @@ const duplicate: LibraryIssue = {
     track: track('track-1', 'Band/Album'),
     relatedTrack: track('track-2', 'Band/Live'),
     missingTags: [],
+    fixes: ['EditMetadata', 'ShowFiles'],
 }
 
 const missingTags: LibraryIssue = {
@@ -65,6 +66,7 @@ const missingTags: LibraryIssue = {
     severity: 'Problem',
     track: { ...track('track-3', 'Loose'), title: 'Loose', album: null },
     missingTags: ['Artist', 'Album'],
+    fixes: ['EditMetadata', 'SearchOnline', 'ShowFiles'],
 }
 
 async function mountView() {

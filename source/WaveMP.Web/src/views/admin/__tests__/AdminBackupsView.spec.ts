@@ -52,6 +52,7 @@ async function mountView(current: { job: Job; backups: Backup[] } | null = { job
     const load = vi.spyOn(store, 'load').mockImplementation(async () => {
         store.job = current?.job ?? null
         store.backups = current?.backups ?? []
+        store.summary = current ? { count: 2, totalSizeBytes: 3_000_000 } : null
         store.status = current ? 'ready' : 'error'
     })
     const create = vi.spyOn(store, 'create')

@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
     setWantedTrackDeclined: vi.fn(),
     attachWantedTrack: vi.fn(),
     dismissWantedTrackMatch: vi.fn(),
+    getWantedTrack: vi.fn(),
 }))
 
 vi.mock('@/wanted/api', () => api)
@@ -50,6 +51,17 @@ function wanted(id: string, extra: Partial<WantedTrack> = {}): WantedTrack {
                 addedAt: since,
             },
         ],
+        profiles: [
+            {
+                userId: 'u1',
+                userName: 'Anna',
+                playlists: [
+                    { id: 'p1', name: 'Road Trip' },
+                    { id: 'p2', name: 'Car' },
+                ],
+            },
+            { userId: 'u2', userName: 'Ben', playlists: [{ id: 'p3', name: 'Mix' }] },
+        ],
         possibleMatches: [],
         ...extra,
     }
@@ -67,6 +79,12 @@ const withMatch = wanted('a', {
                 album: null,
                 durationMilliseconds: 216_000,
                 hasAudio: true,
+            },
+            comparison: {
+                title: 'Different',
+                artist: 'Same',
+                album: 'Unknown',
+                duration: 'Same',
             },
         },
     ],
@@ -152,14 +170,16 @@ describe('AdminWantedView', () => {
         wrapper.unmount()
     })
 
-    it('dismisses a possible match and keeps the song', async () => {
+    it('dismisses a possible match and shows the song as the server has it then', async () => {
         api.dismissWantedTrackMatch.mockResolvedValue(undefined)
+        api.getWantedTrack.mockResolvedValue(wanted('a'))
         const { wrapper } = await mountView()
 
         await wrapper.get('[data-item="dismiss-match"]').trigger('click')
         await flushPromises()
 
         expect(api.dismissWantedTrackMatch).toHaveBeenCalledWith('a', 'track-1')
+        expect(api.getWantedTrack).toHaveBeenCalledWith('a')
         expect(wrapper.findAll('[data-part="wanted-item"]')).toHaveLength(2)
         expect(wrapper.find('[data-part="wanted-match"]').exists()).toBe(false)
         wrapper.unmount()

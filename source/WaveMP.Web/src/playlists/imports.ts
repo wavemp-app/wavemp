@@ -40,16 +40,13 @@ export interface ImportCounts {
     readonly possibleMatches: number
 }
 
+/** The counts of a playlist of the preview, as the server counted them. */
 export function importCountsOf(playlist: PreviewedPlaylist): ImportCounts {
-    const songs = playlist.songs ?? []
-    const inLibrary = songs.filter((song) => songStateOf(song) === 'in-library').length
     return {
-        songs: songs.length,
-        inLibrary,
-        wanted: songs.length - inLibrary,
-        possibleMatches: songs.filter(
-            (song) => songStateOf(song) === 'wanted' && (song.possibleMatchCount ?? 0) > 0,
-        ).length,
+        songs: playlist.songCount ?? 0,
+        inLibrary: playlist.inLibraryCount ?? 0,
+        wanted: playlist.wantedCount ?? 0,
+        possibleMatches: playlist.possibleMatchCount ?? 0,
     }
 }
 

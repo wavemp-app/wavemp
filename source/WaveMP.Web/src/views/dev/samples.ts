@@ -369,6 +369,7 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
             detectedAt,
             track: track(2, 'Artist/Album', { album: null }),
             missingTags: ['Album', 'Year'],
+            fixes: ['EditMetadata', 'SearchOnline', 'ShowFiles'],
         },
         {
             id: 'sample-issue-duplicate',
@@ -378,6 +379,7 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
             track: track(3, 'Artist/Album'),
             missingTags: [],
             relatedTrack: track(3, 'Artist/Best Of'),
+            fixes: ['EditMetadata', 'ShowFiles'],
         },
         {
             id: 'sample-issue-unreadable',
@@ -394,6 +396,7 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
             },
             fileIssue: 'file.probe_failed',
             missingTags: [],
+            fixes: ['ShowFiles'],
         },
         {
             id: 'sample-issue-artists',
@@ -409,6 +412,7 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
                 { name: t('placeholders.artist', { number: 1 }), role: ArtistRoleObject.Main },
                 { name: t('placeholders.artist', { number: 2 }), role: ArtistRoleObject.Main },
             ],
+            fixes: ['EditMetadata', 'SplitArtists', 'ShowFiles'],
         },
         {
             id: 'sample-issue-hint',
@@ -417,6 +421,7 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
             detectedAt,
             track: track(5, 'Artist/Album'),
             missingTags: [],
+            fixes: ['ShowFiles'],
         },
     ]
 }
@@ -873,6 +878,22 @@ export function sampleWantedTracks(t: Translate): WantedTrack[] {
                     addedAt: since,
                 },
             ],
+            profiles: [
+                {
+                    userId: 'user-1',
+                    userName: t('dev.samples.profileName'),
+                    playlists: [
+                        { id: 'playlist-1', name: t('placeholders.playlist', { number: 1 }) },
+                    ],
+                },
+                {
+                    userId: 'user-2',
+                    userName: t('dev.samples.secondProfileName'),
+                    playlists: [
+                        { id: 'playlist-2', name: t('placeholders.playlist', { number: 2 }) },
+                    ],
+                },
+            ],
             possibleMatches: [
                 {
                     score: 82,
@@ -884,6 +905,12 @@ export function sampleWantedTracks(t: Translate): WantedTrack[] {
                         album: t('placeholders.album', { number: 3 }),
                         durationMilliseconds: 216_000,
                         hasAudio: true,
+                    },
+                    comparison: {
+                        title: 'Different',
+                        artist: 'Same',
+                        album: 'Different',
+                        duration: 'Same',
                     },
                 },
             ],
@@ -903,6 +930,15 @@ export function sampleWantedTracks(t: Translate): WantedTrack[] {
                     playlistId: 'playlist-1',
                     playlistName: t('placeholders.playlist', { number: 1 }),
                     addedAt: since,
+                },
+            ],
+            profiles: [
+                {
+                    userId: 'user-1',
+                    userName: t('dev.samples.profileName'),
+                    playlists: [
+                        { id: 'playlist-1', name: t('placeholders.playlist', { number: 1 }) },
+                    ],
                 },
             ],
             possibleMatches: [],
@@ -939,8 +975,19 @@ export function sampleImportPlaylists(t: Translate): PreviewedPlaylist[] {
                     possibleMatchCount: 0,
                 },
             ],
+            songCount: 3,
+            inLibraryCount: 1,
+            wantedCount: 2,
+            possibleMatchCount: 1,
         },
-        { name: t('placeholders.playlist', { number: 2 }), songs: [] },
+        {
+            name: t('placeholders.playlist', { number: 2 }),
+            songs: [],
+            songCount: 0,
+            inLibraryCount: 0,
+            wantedCount: 0,
+            possibleMatchCount: 0,
+        },
     ]
 }
 

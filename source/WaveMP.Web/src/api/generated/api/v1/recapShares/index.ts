@@ -27,7 +27,7 @@ export interface RecapSharesRequestBuilder extends BaseRequestBuilder<RecapShare
      */
      get(requestConfiguration?: RequestConfiguration<RecapSharesRequestBuilderGetQueryParameters> | undefined) : Promise<RecapSharePage | undefined>;
     /**
-     * Shares a recap of the current profile with the other profiles. The days of the period are fixed now; the statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the share and changes its design.
+     * Shares a recap of the current profile with the other profiles. The days of the period are fixed now: the server counts them from today in the time zone, for Custom they are from and to. The statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the share and changes its design.
      * @param body A recap to share with the other profiles. Sharing the same period (kind, days and time zone) again changes the design of the existing share.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<RecapShare>}
@@ -43,7 +43,7 @@ export interface RecapSharesRequestBuilder extends BaseRequestBuilder<RecapShare
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<RecapSharesRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
     /**
-     * Shares a recap of the current profile with the other profiles. The days of the period are fixed now; the statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the share and changes its design.
+     * Shares a recap of the current profile with the other profiles. The days of the period are fixed now: the server counts them from today in the time zone, for Custom they are from and to. The statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the share and changes its design.
      * @param body A recap to share with the other profiles. Sharing the same period (kind, days and time zone) again changes the design of the existing share.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}

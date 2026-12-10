@@ -97,7 +97,7 @@ function load(): void {
 }
 
 watch(
-    () => recaps.range,
+    () => recaps.selection,
     () => void recaps.load(),
     { deep: true },
 )
@@ -184,7 +184,7 @@ onActivated(load)
                         data-field="share-with-profiles"
                         :label="t('recap.shareWithProfiles')"
                         :hint="t('recap.shareWithProfilesHint')"
-                        :disabled="sharing || !recaps.range || recaps.sharesStatus !== 'ready'"
+                        :disabled="sharing || !recaps.selection || recaps.sharesStatus !== 'ready'"
                     />
                     <BaseAlert v-if="shareError" tone="error" :message="t('recap.shareFailed')" />
                 </section>

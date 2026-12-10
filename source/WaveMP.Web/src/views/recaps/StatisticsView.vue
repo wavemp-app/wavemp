@@ -225,7 +225,7 @@ const rankings = computed<Ranking[]>(() => {
 })
 
 watch(
-    () => recaps.range,
+    () => recaps.selection,
     () => void recaps.load(),
     { deep: true },
 )

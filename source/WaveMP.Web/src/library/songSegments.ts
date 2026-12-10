@@ -3,8 +3,8 @@
 // of the analysis and the parts a preview plays. Pure functions.
 
 import {
-    SongAnalysisStatusObject,
     SongSegmentMethodObject,
+    SongSegmentStateObject,
     type FileSongSegment,
 } from '@/api/generated/models'
 
@@ -85,33 +85,20 @@ export function stripPieces(file: FileSongSegment): StripPiece[] {
 export type SongSegmentState =
     'pending' | 'corrected' | 'whole-file' | 'sure' | 'unsure' | 'mismatch' | 'no-sound' | 'failed'
 
+const states: Readonly<Record<string, SongSegmentState>> = {
+    [SongSegmentStateObject.Pending]: 'pending',
+    [SongSegmentStateObject.Corrected]: 'corrected',
+    [SongSegmentStateObject.WholeFile]: 'whole-file',
+    [SongSegmentStateObject.Sure]: 'sure',
+    [SongSegmentStateObject.Unsure]: 'unsure',
+    [SongSegmentStateObject.Mismatch]: 'mismatch',
+    [SongSegmentStateObject.NoSound]: 'no-sound',
+    [SongSegmentStateObject.Failed]: 'failed',
+}
+
+/** The state of the server as token; a file without one waits for its analysis. */
 export function segmentState(file: FileSongSegment): SongSegmentState {
-    const effective = file.effective
-    if (effective?.manual) {
-        return 'corrected'
-    }
-
-    if (file.pending) {
-        return 'pending'
-    }
-
-    if (file.status === SongAnalysisStatusObject.NoSound) {
-        return 'no-sound'
-    }
-
-    if (file.status === SongAnalysisStatusObject.Failed) {
-        return 'failed'
-    }
-
-    if (effective?.mismatch) {
-        return 'mismatch'
-    }
-
-    if (effective?.method === SongSegmentMethodObject.WholeFile) {
-        return 'whole-file'
-    }
-
-    return effective?.confident ? 'sure' : 'unsure'
+    return (file.state && states[file.state]) || 'pending'
 }
 
 /** Message key of the method the analysis found the song with. */
