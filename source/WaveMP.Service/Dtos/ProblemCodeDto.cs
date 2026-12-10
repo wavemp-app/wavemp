@@ -506,9 +506,9 @@ public enum ProblemCodeDto
     LyricsFileNotWritable,
 
     /// <summary>
-    /// The lyrics file of the track that new lyrics would replace could not be copied into the data folder and checked
-    /// byte by byte, e.g. because the data folder is full or cannot be written, or it changed meanwhile; nothing was
-    /// changed (503).
+    /// The lyrics file of the track or its lyrics in the database that new lyrics would replace could not be copied
+    /// into the data folder and checked byte by byte, e.g. because the data folder is full or cannot be written, or the
+    /// file changed meanwhile; nothing was changed (503).
     /// </summary>
     [JsonStringEnumMemberName("lyrics.backup_failed")]
     LyricsBackupFailed,

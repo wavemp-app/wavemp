@@ -1,22 +1,26 @@
 using WaveMP.Core.Lyrics.Documents;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Lyrics.Versions;
 
 /// <summary>
-/// An earlier lyrics file of a song that an admin replaced, kept as a checked copy in the data folder.
+/// Earlier lyrics of a song that an admin replaced, kept as a checked copy in the data folder.
 /// </summary>
 /// <param name="Id">Id of the copy.</param>
-/// <param name="FileName">The name the file had in the media folder.</param>
+/// <param name="FileName">The name the file had in the media folder; for lyrics of the database the name the lyrics
+/// file of the song would have.</param>
+/// <param name="Origin">Where the lyrics were kept: in the lyrics file or in the database.</param>
 /// <param name="ReplacedAt">When it was replaced.</param>
 /// <param name="Size">Size in bytes.</param>
-/// <param name="IsCurrent">Whether the lyrics file of the song has the same content right now, e.g. after the copy was
-/// restored.</param>
+/// <param name="IsCurrent">Whether the lyrics of the song (its lyrics file, otherwise its lyrics in the database) have
+/// the same content right now, e.g. after the copy was restored.</param>
 /// <param name="Type">How its lyrics follow the music.</param>
 /// <param name="LineCount">Number of its lines with text.</param>
 /// <param name="Preview">Its first lines with text, without times.</param>
 public sealed record LyricsVersion(
     Guid Id,
     string FileName,
+    ReplacedLyricsOrigin Origin,
     DateTimeOffset ReplacedAt,
     long Size,
     bool IsCurrent,
@@ -55,7 +59,8 @@ public enum LyricsVersionRestoreStatus
     FileNotWritable,
 
     /// <summary>
-    /// The current lyrics file could not be copied into the data folder and checked first; nothing was changed.
+    /// The current lyrics (the lyrics file or the lyrics stored in the database) could not be copied into the data
+    /// folder and checked first; nothing was changed.
     /// </summary>
     BackupFailed,
 }

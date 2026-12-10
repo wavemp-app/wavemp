@@ -7,7 +7,8 @@ namespace WaveMP.Core.Metadata.Files;
 /// Checked copies of files of the media folder in a folder of the data folder, made before an explicit replacement
 /// changes the files: each call copies into a new folder <c>&lt;time&gt;-&lt;guid&gt;</c>, writes every copy as a new
 /// file, reads it back and compares it byte by byte with the original. Copies are only ever added; WaveMP never removes
-/// one that was recorded. The shared path of the replaced pictures and the replaced lyrics files.
+/// one that was recorded. The shared path of the replaced pictures and the replaced lyrics (files of the media folder
+/// and lyrics of the database, see <see cref="WriteAsync"/>).
 /// </summary>
 public static class VerifiedCopies
 {
@@ -27,10 +28,42 @@ public static class VerifiedCopies
     /// <param name="rootPath">The folder of the copies in the data folder.</param>
     /// <param name="now">The time of the replacement; it names the new folder.</param>
     /// <param name="files">The full paths of the files to copy.</param>
-    public static async Task<VerifiedCopyFolder> CopyAsync(
+    public static Task<VerifiedCopyFolder> CopyAsync(
         string rootPath,
         DateTimeOffset now,
         IReadOnlyList<string> files)
+    {
+        return CopyCheckedAsync(rootPath, now, files, file => File.ReadAllBytesAsync(file, CancellationToken.None));
+    }
+
+    /// <summary>
+    /// Writes content that is kept elsewhere than in a file, e.g. lyrics stored in the database, as a file into a new
+    /// folder of <paramref name="rootPath"/> and checks the copy byte by byte. If the copy cannot be written or
+    /// differs, the new folder is removed again and the exception is thrown.
+    /// </summary>
+    /// <param name="rootPath">The folder of the copies in the data folder.</param>
+    /// <param name="now">The time of the replacement; it names the new folder.</param>
+    /// <param name="fileName">The name of the copy, e.g. the name the file would have in the media folder.</param>
+    /// <param name="content">The content to keep.</param>
+    public static Task<VerifiedCopyFolder> WriteAsync(
+        string rootPath,
+        DateTimeOffset now,
+        string fileName,
+        ReadOnlyMemory<byte> content)
+    {
+        if (fileName.Length == 0 || !string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("The name of the copy must be a file name without folder.", nameof(fileName));
+        }
+
+        return CopyCheckedAsync(rootPath, now, [fileName], _ => Task.FromResult(content.ToArray()));
+    }
+
+    private static async Task<VerifiedCopyFolder> CopyCheckedAsync(
+        string rootPath,
+        DateTimeOffset now,
+        IReadOnlyList<string> files,
+        Func<string, Task<byte[]>> read)
     {
         string folderName = now.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture)
             + "-" + Guid.NewGuid().ToString("N");
@@ -43,7 +76,7 @@ public static class VerifiedCopies
             HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
             foreach (string file in files)
             {
-                byte[] original = await File.ReadAllBytesAsync(file, CancellationToken.None);
+                byte[] original = await read(file);
                 string fileName = Path.GetFileName(file);
 
                 // Two files whose names differ only in case (on a file system that tells them apart) both stay.
@@ -149,7 +182,7 @@ public static class VerifiedCopies
 /// <summary>
 /// A checked copy of a file of the media folder.
 /// </summary>
-/// <param name="OriginalPath">The full path of the original.</param>
+/// <param name="OriginalPath">The full path of the original; the file name for written content.</param>
 /// <param name="FileName">The name of the original.</param>
 /// <param name="CopyPath">The path of the copy relative to the folder of the copies, separated by <c>/</c>.</param>
 /// <param name="Size">Size in bytes.</param>
@@ -157,7 +190,8 @@ public static class VerifiedCopies
 public sealed record VerifiedCopy(string OriginalPath, string FileName, string CopyPath, long Size, string Sha256);
 
 /// <summary>
-/// The new folder of the copies of one call of <see cref="VerifiedCopies.CopyAsync"/>.
+/// The new folder of the copies of one call of <see cref="VerifiedCopies.CopyAsync"/> or
+/// <see cref="VerifiedCopies.WriteAsync"/>.
 /// </summary>
 /// <param name="Path">Full path of the folder.</param>
 /// <param name="Copies">The copies, in the order of the files.</param>

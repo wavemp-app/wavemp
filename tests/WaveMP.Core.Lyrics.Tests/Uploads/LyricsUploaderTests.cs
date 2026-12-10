@@ -27,6 +27,7 @@ public class LyricsUploaderTests
 
     private ILyricsRepository _repository = null!;
     private ILyricsFileStore _files = null!;
+    private ILyricsFileArchive _archive = null!;
     private ILrclibClient _lrclib = null!;
     private ISettingsSnapshot<LibrarySettings> _settings = null!;
     private LyricsUploader _uploader = null!;
@@ -42,6 +43,7 @@ public class LyricsUploaderTests
             .Returns(LyricsFileWriteStatus.Created);
         _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Created);
+        _archive = KeepingLyricsFileArchive.Create();
         _lrclib = Substitute.For<ILrclibClient>();
         _lrclib.PublishAsync(Arg.Any<LrclibPublication>(), Arg.Any<CancellationToken>())
             .Returns(new LrclibPublishResult(LrclibPublishStatus.Published));
@@ -52,6 +54,7 @@ public class LyricsUploaderTests
             new LyricsSaver(
                 _repository,
                 _files,
+                _archive,
                 Substitute.For<ILibraryScanner>(),
                 TimeProvider.System,
                 NullLogger<LyricsSaver>.Instance),
@@ -106,6 +109,64 @@ public class LyricsUploaderTests
             Arg.Is<LyricsDownload>(download =>
                 download.Status == LyricsDownloadStatus.Uploaded && download.Content == "Plain line"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task UploadAsync_LyricsInTheDatabase_KeepsThemBeforeTheyAreReplaced()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>())
+            .Returns(Row() with { Download = Stored(LyricsDownloadStatus.Uploaded, "Typed by hand") });
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
+            .Returns(LyricsFileWriteStatus.NotWritable);
+
+        LyricsUploadResult result = await _uploader.UploadAsync(_trackId, "New line", false);
+
+        result.Outcome.Should().Be(LyricsUploadOutcome.SavedToDatabase);
+        Received.InOrder(() =>
+        {
+            _archive.KeepStoredAsync(
+                Arg.Is(MediaSource.DefaultId),
+                Arg.Is("Band"),
+                Arg.Is("Song.lrc"),
+                Utf8Arg.Is("Typed by hand"));
+            _repository.SaveDownloadAsync(
+                Arg.Is<LyricsDownload>(download => download.Content == "New line"),
+                Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
+    public async Task UploadAsync_SameLyricsAsInTheDatabase_KeepsNoCopy()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>())
+            .Returns(Row() with { Download = Stored(LyricsDownloadStatus.Uploaded, "Same line") });
+        _files.CreateAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
+            .Returns(LyricsFileWriteStatus.NotWritable);
+
+        (await _uploader.UploadAsync(_trackId, "Same line", false)).Outcome
+            .Should().Be(LyricsUploadOutcome.SavedToDatabase);
+
+        await _archive.DidNotReceiveWithAnyArgs().KeepStoredAsync(default, default!, default!, default);
+    }
+
+    [Test]
+    public async Task UploadAsync_LyricsInTheDatabaseCannotBeKept_ReturnsBackupFailedAndChangesNothing()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>())
+            .Returns(Row() with { Download = Stored(LyricsDownloadStatus.SavedToDatabase, "Downloaded") });
+        _archive.KeepStoredAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<ReadOnlyMemory<byte>>())
+            .Returns((ReplacedLyricsFile?)null);
+
+        LyricsUploadResult result = await _uploader.UploadAsync(_trackId, "New line", true);
+
+        result.Outcome.Should().Be(LyricsUploadOutcome.BackupFailed);
+        await _files.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default, default);
+        await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+        await _lrclib.DidNotReceiveWithAnyArgs().PublishAsync(default!, default);
     }
 
     [TestCase("")]
@@ -236,5 +297,10 @@ public class LyricsUploaderTests
                 new LyricsArtistRow("Guest", ArtistRole.Featured),
             ],
         };
+    }
+
+    private static LyricsDownloadRow Stored(LyricsDownloadStatus status, string content)
+    {
+        return new LyricsDownloadRow(status, content, DateTimeOffset.UnixEpoch);
     }
 }

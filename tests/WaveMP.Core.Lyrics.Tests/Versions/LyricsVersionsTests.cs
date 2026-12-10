@@ -35,8 +35,11 @@ public class LyricsVersionsTests
     private LyricsOptions _options = null!;
     private LyricsFileArchive _archive = null!;
     private LyricsFileStore _store = null!;
+    private LyricsSaver _saver = null!;
     private LyricsVersions _versions = null!;
     private string? _lyricsFile;
+    private LyricsDownloadRow? _download;
+    private bool _writable;
 
     [SetUp]
     public void SetUp()
@@ -46,16 +49,26 @@ public class LyricsVersionsTests
         _media.CreateDirectory("Band");
         _replaced = new FakeReplacedLyricsFileRepository();
         _lyricsFile = "Band/Song.lrc";
+        _download = null;
+        _writable = true;
         _tracks = Substitute.For<ILyricsRepository>();
-        _tracks.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(_ => Row(_lyricsFile));
-        _tracks.SaveDownloadAsync(Arg.Any<LyricsDownload>(), Arg.Any<CancellationToken>()).Returns(true);
+        _tracks.FindTrackAsync(_trackId, Arg.Any<CancellationToken>())
+            .Returns(_ => Row(_lyricsFile) with { Download = _download });
+        _tracks.SaveDownloadAsync(Arg.Any<LyricsDownload>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                LyricsDownload saved = call.Arg<LyricsDownload>();
+                _download = new LyricsDownloadRow(saved.Status, saved.Content, saved.CheckedAt, saved.OtherVersion);
+                return true;
+            });
         _scanner = Substitute.For<ILibraryScanner>();
         _options = new LyricsOptions { RootPath = _data.Combine("lyrics") };
         IMediaFileLocator locator = Substitute.For<IMediaFileLocator>();
         locator.TryGetFullPath(MediaSource.DefaultId, Arg.Any<string>(), out Arg.Any<string>())
             .Returns(call =>
             {
-                call[2] = _media.Combine(call.ArgAt<string>(1));
+                // Without _writable the folder of the song is missing, so no lyrics file can be created there.
+                call[2] = _media.Combine((_writable ? "" : "read-only/") + call.ArgAt<string>(1));
                 return true;
             });
         _archive = new LyricsFileArchive(
@@ -69,8 +82,14 @@ public class LyricsVersionsTests
             Microsoft.Extensions.Options.Options.Create(_options),
             TimeProvider.System,
             NullLogger<LyricsFileStore>.Instance);
-        LyricsSaver saver = new(_tracks, _store, _scanner, TimeProvider.System, NullLogger<LyricsSaver>.Instance);
-        _versions = new LyricsVersions(_tracks, _replaced, _archive, _store, saver);
+        _saver = new LyricsSaver(
+            _tracks,
+            _store,
+            _archive,
+            _scanner,
+            TimeProvider.System,
+            NullLogger<LyricsSaver>.Instance);
+        _versions = new LyricsVersions(_tracks, _replaced, _archive, _store, _saver);
     }
 
     [TearDown]
@@ -252,6 +271,118 @@ public class LyricsVersionsTests
         (await File.ReadAllTextAsync(_media.Combine("Band/Song.lrc"))).Should().Be("Uploaded");
         Directory.GetFiles(_media.Combine("Band")).Should().ContainSingle();
         Directory.GetDirectories(_options.ReplacedPath).Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task ListAsync_LyricsOfTheDatabaseReplaced_ListsThemWithTheirOrigin()
+    {
+        UseLyricsOfTheDatabase("[00:01.00]Typed by hand\n[00:02.00]Grüße");
+
+        (await SaveAsync("New lyrics")).Should().Be(LyricsSaveOutcome.SavedToDatabase);
+
+        _download!.Content.Should().Be("New lyrics");
+        ReplacedLyricsFile kept = _replaced.Files.Single();
+        kept.Should().BeEquivalentTo(new
+        {
+            SourceId = MediaSource.DefaultId,
+            DirectoryPath = "Band",
+            FileName = "Song.lrc",
+            Origin = ReplacedLyricsOrigin.Database,
+        });
+        (await _archive.ReadAsync(kept)).Should().Equal(_utf8.GetBytes("[00:01.00]Typed by hand\n[00:02.00]Grüße"));
+        IReadOnlyList<LyricsVersion> versions = (await _versions.ListAsync(_trackId))!;
+        versions.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            kept.Id,
+            FileName = "Song.lrc",
+            Origin = ReplacedLyricsOrigin.Database,
+            Size = _utf8.GetByteCount("[00:01.00]Typed by hand\n[00:02.00]Grüße"),
+            IsCurrent = false,
+            Type = LyricsType.LineSynchronized,
+            LineCount = 2,
+            Preview = new[] { "Typed by hand", "Grüße" },
+        });
+    }
+
+    [Test]
+    public async Task SaveAsync_SameLyricsAsInTheDatabase_KeepsNoCopy()
+    {
+        UseLyricsOfTheDatabase("Typed by hand");
+
+        (await SaveAsync("Typed by hand")).Should().Be(LyricsSaveOutcome.SavedToDatabase);
+
+        _replaced.Files.Should().BeEmpty();
+        Directory.Exists(_options.ReplacedPath).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task SaveAsync_LyricsOfTheDatabaseCannotBeKept_ChangesNothing()
+    {
+        UseLyricsOfTheDatabase("Typed by hand");
+        _replaced.Fails = true;
+
+        (await SaveAsync("New lyrics")).Should().Be(LyricsSaveOutcome.BackupFailed);
+
+        _download!.Content.Should().Be("Typed by hand");
+        await _tracks.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+        Directory.GetDirectories(_options.ReplacedPath).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task RestoreAsync_LyricsOfTheDatabase_PutsThemBackAfterKeepingTheCurrentOnes()
+    {
+        UseLyricsOfTheDatabase("Typed by hand");
+        await SaveAsync("New lyrics");
+        Guid typed = _replaced.Files.Single().Id;
+
+        (await _versions.RestoreAsync(_trackId, typed)).Should().Be(LyricsVersionRestoreStatus.Restored);
+
+        _download.Should().BeEquivalentTo(new { Status = LyricsDownloadStatus.Uploaded, Content = "Typed by hand" });
+        _replaced.Files.Should().HaveCount(2);
+        _replaced.Files[1].Origin.Should().Be(ReplacedLyricsOrigin.Database);
+        (await _archive.ReadAsync(_replaced.Files[1])).Should().Equal(_utf8.GetBytes("New lyrics"));
+        IReadOnlyList<LyricsVersion> versions = (await _versions.ListAsync(_trackId))!;
+        versions.Select(version => (version.Id, version.IsCurrent)).Should().Equal(
+            (_replaced.Files[1].Id, false),
+            (typed, true));
+    }
+
+    [Test]
+    public async Task RestoreAsync_LyricsOfTheDatabaseOnceTheFolderIsWritable_CreatesTheLyricsFile()
+    {
+        UseLyricsOfTheDatabase("Typed by hand");
+        await SaveAsync("New lyrics");
+        Guid typed = _replaced.Files.Single().Id;
+        _writable = true;
+
+        (await _versions.RestoreAsync(_trackId, typed)).Should().Be(LyricsVersionRestoreStatus.Restored);
+
+        (await File.ReadAllTextAsync(_media.Combine("Band/Song.lrc"))).Should().Be("Typed by hand");
+        _download.Should().BeEquivalentTo(new { Status = LyricsDownloadStatus.Uploaded, Content = (string?)null });
+        _replaced.Files.Should().HaveCount(2);
+        (await _archive.ReadAsync(_replaced.Files[1])).Should().Equal(_utf8.GetBytes("New lyrics"));
+    }
+
+    /// <summary>
+    /// A song whose folder cannot be written, with lyrics an admin uploaded into the database.
+    /// </summary>
+    private void UseLyricsOfTheDatabase(string content)
+    {
+        _writable = false;
+        _lyricsFile = null;
+        _download = new LyricsDownloadRow(LyricsDownloadStatus.Uploaded, content, DateTimeOffset.UnixEpoch);
+    }
+
+    private async Task<LyricsSaveOutcome> SaveAsync(string text)
+    {
+        LyricsTrackRow track = (await _tracks.FindTrackAsync(_trackId))!;
+        return await _saver.SaveAsync(
+            track,
+            text,
+            LyricsOrigin.Upload,
+            otherVersion: false,
+            replace: true,
+            CancellationToken.None);
     }
 
     private async Task ReplaceAsync(string text)

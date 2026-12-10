@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using AwesomeAssertions;
 using NSubstitute;
 using WaveMP.Core.Lyrics.Downloads;
@@ -38,6 +39,11 @@ public class LyricsVersionsApiTests
     {
         _media = new TemporaryDirectory();
         Directory.CreateDirectory(_media.Combine("Band/Album"));
+        Directory.CreateDirectory(_media.Combine("Band/Stored"));
+        await TestMediaGenerator.CreateAudioAsync(
+            _media.Combine("Band/Stored/Stored.mp3"),
+            AudioFormat.Mp3,
+            new TestTags { Title = "Stored", Artist = "Band", Album = "Stored" });
         foreach (string title in (string[])["Hand", "Guarded", "Damaged"])
         {
             await TestMediaGenerator.CreateAudioAsync(
@@ -232,6 +238,59 @@ public class LyricsVersionsApiTests
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
 
         (await File.ReadAllTextAsync(lyricsFile)).Should().Be("Uploaded line");
+    }
+
+    [Test]
+    public async Task UploadingLyricsAgain_LyricsInTheDatabase_KeepsThemAndARestoreBringsThemBack()
+    {
+        string path = $"/api/v1/tracks/{Track("Stored").Id}/lyrics";
+
+        // The folder of the song is gone since the scan, so no lyrics file can be written: lyrics go to the database.
+        Directory.Move(_media.Combine("Band/Stored"), _media.Combine("Band/Stored.aside"));
+        try
+        {
+            foreach (string text in (string[])["[00:00.10]Typed by hand\n[00:00.40]Grüße", "Second upload"])
+            {
+                HttpResponseMessage uploaded = await _admin.SendJsonAsync(
+                    "PUT",
+                    path,
+                    JsonSerializer.Serialize(new { text }));
+                uploaded.StatusCode.Should().Be(HttpStatusCode.OK, await uploaded.Content.ReadAsStringAsync());
+            }
+
+            PageDto<LyricsVersionDto> versions =
+                await _admin.GetJsonAsync<PageDto<LyricsVersionDto>>($"{path}/versions");
+            LyricsVersionDto typed = versions.Items.Should().ContainSingle().Subject;
+            typed.Should().BeEquivalentTo(new
+            {
+                FileName = "Stored.lrc",
+                Origin = LyricsVersionOriginDto.Database,
+                IsCurrent = false,
+                Type = LyricsTypeDto.LineSynchronized,
+                LineCount = 2,
+                Preview = new[] { "Typed by hand", "Grüße" },
+            });
+            string copy = Directory.GetFiles(ReplacedPath, "Stored.lrc", SearchOption.AllDirectories)
+                .Should().ContainSingle().Subject;
+            (await File.ReadAllTextAsync(copy)).Should().Be("[00:00.10]Typed by hand\n[00:00.40]Grüße");
+
+            HttpResponseMessage restored = await _admin.PostAsync($"{path}/versions/{typed.Id}/restorations", null);
+
+            restored.StatusCode.Should().Be(HttpStatusCode.OK, await restored.Content.ReadAsStringAsync());
+            (await _admin.GetJsonAsync<LyricsDto>(path)).Lines.Select(line => line.Text)
+                .Should().Equal("Typed by hand", "Grüße");
+            PageDto<LyricsVersionDto> after = await _admin.GetJsonAsync<PageDto<LyricsVersionDto>>($"{path}/versions");
+            after.Items.Select(version => (version.Preview.FirstOrDefault(), version.Origin, version.IsCurrent))
+                .Should().Equal(
+                    ("Second upload", LyricsVersionOriginDto.Database, false),
+                    ("Typed by hand", LyricsVersionOriginDto.Database, true));
+        }
+        finally
+        {
+            Directory.Move(_media.Combine("Band/Stored.aside"), _media.Combine("Band/Stored"));
+        }
+
+        Directory.GetFiles(_media.Combine("Band/Stored")).Should().ContainSingle();
     }
 
     private TrackDto Track(string title)

@@ -69,6 +69,37 @@ public class VerifiedCopiesTests
     }
 
     [Test]
+    public async Task WriteAsync_Content_WritesItAsCheckedCopyIntoANewFolder()
+    {
+        byte[] content = "[00:01.00]Grüße"u8.ToArray();
+
+        VerifiedCopyFolder folder = await VerifiedCopies.WriteAsync(_data.Path, _now, "Song.lrc", content);
+
+        Path.GetFileName(folder.Path).Should().StartWith("20261207T101500-");
+        VerifiedCopy copy = folder.Copies.Should().ContainSingle().Subject;
+        copy.Should().BeEquivalentTo(new
+        {
+            FileName = "Song.lrc",
+            Size = (long)content.Length,
+            Sha256 = VerifiedCopies.HashOf(content),
+        });
+        copy.CopyPath.Should().Be(Path.GetFileName(folder.Path) + "/Song.lrc");
+        (await VerifiedCopies.ReadCheckedAsync(_data.Path, copy.CopyPath, copy.Size, copy.Sha256))
+            .Should().Equal(content);
+    }
+
+    [TestCase("")]
+    [TestCase("Band/Song.lrc")]
+    [TestCase("../Song.lrc")]
+    public async Task WriteAsync_NameWithFolder_WritesNothing(string fileName)
+    {
+        Func<Task> write = () => VerifiedCopies.WriteAsync(_data.Path, _now, fileName, new byte[] { 1 });
+
+        await write.Should().ThrowAsync<ArgumentException>();
+        Directory.GetFileSystemEntries(_data.Path).Should().BeEmpty();
+    }
+
+    [Test]
     public async Task Discard_RemovesOnlyTheFolderOfTheCall()
     {
         await File.WriteAllBytesAsync(_media.Combine("a.lrc"), [1]);

@@ -70,7 +70,9 @@ public sealed class LyricsController(
     /// If no track of LRCLIB fits the duration, the plain lyrics of another version of the song (same title and artist)
     /// are taken, marked with <c>fromOtherVersion</c>. The lyrics are saved as lyrics file with the base name of the
     /// track if its folder is writable, otherwise in the database. Lyrics of the tags or the database are replaced; a
-    /// lyrics file never is. Requests to LRCLIB are spaced, so the answer may take a moment.
+    /// lyrics file never is. Lyrics in the database that the download replaces, also when it finds none, are kept as a
+    /// checked copy in the data folder first (ListTrackLyricsVersions). Requests to LRCLIB are spaced, so the answer
+    /// may take a moment.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -80,8 +82,9 @@ public sealed class LyricsController(
     /// <response code="409">The download is switched off in the library settings (code
     /// <c>lyrics.download_disabled</c>) or the track has a lyrics file (code <c>lyrics.file_exists</c>).</response>
     /// <response code="503">LRCLIB cannot be reached, e.g. without an internet connection (code
-    /// <c>lyrics.service_unavailable</c>), or refuses requests for a while (code <c>lyrics.rate_limited</c>, with
-    /// Retry-After if LRCLIB names a time).</response>
+    /// <c>lyrics.service_unavailable</c>), refuses requests for a while (code <c>lyrics.rate_limited</c>, with
+    /// Retry-After if LRCLIB names a time), or the lyrics in the database to replace could not be copied into the data
+    /// folder and checked (code <c>lyrics.backup_failed</c>); nothing was changed.</response>
     [HttpPost("download", Name = "DownloadTrackLyrics")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<LyricsDto>(StatusCodes.Status200OK, "application/json")]
@@ -146,8 +149,8 @@ public sealed class LyricsController(
     /// Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the
     /// lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its
     /// base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit,
-    /// only its plain lyrics are kept, marked with <c>fromOtherVersion</c>. A lyrics file that is replaced is kept as a
-    /// checked copy in the data folder first (ListTrackLyricsVersions).
+    /// only its plain lyrics are kept, marked with <c>fromOtherVersion</c>. A lyrics file or lyrics in the database
+    /// that are replaced are kept as a checked copy in the data folder first (ListTrackLyricsVersions).
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="request">The chosen track of LRCLIB.</param>
@@ -160,9 +163,9 @@ public sealed class LyricsController(
     /// <c>lyrics.download_disabled</c>) or the lyrics file of the track cannot be replaced (code
     /// <c>lyrics.file_not_writable</c>).</response>
     /// <response code="503">LRCLIB cannot be reached (code <c>lyrics.service_unavailable</c>), refuses requests for a
-    /// while (code <c>lyrics.rate_limited</c>, with Retry-After if LRCLIB names a time), or the lyrics file to replace
-    /// could not be copied into the data folder and checked (code <c>lyrics.backup_failed</c>); nothing was
-    /// changed.</response>
+    /// while (code <c>lyrics.rate_limited</c>, with Retry-After if LRCLIB names a time), or the lyrics file or the
+    /// lyrics in the database to replace could not be copied into the data folder and checked (code
+    /// <c>lyrics.backup_failed</c>); nothing was changed.</response>
     [HttpPut("online-match", Name = "ChooseTrackLyricsOnlineMatch")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<LyricsDto>(StatusCodes.Status200OK, "application/json")]
@@ -186,11 +189,11 @@ public sealed class LyricsController(
     /// <summary>
     /// Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the
     /// track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name,
-    /// or in the database if its folder is not writable. A lyrics file that is replaced is kept as a checked copy in
-    /// the data folder first (ListTrackLyricsVersions). With <c>publish</c> they are then also published to LRCLIB
-    /// (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first
-    /// asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is
-    /// named in <c>publication</c>.
+    /// or in the database if its folder is not writable. A lyrics file or lyrics in the database that are replaced are
+    /// kept as a checked copy in the data folder first (ListTrackLyricsVersions). With <c>publish</c> they are then
+    /// also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the
+    /// track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the
+    /// saved lyrics and is named in <c>publication</c>.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="request">The lyrics.</param>
@@ -200,8 +203,8 @@ public sealed class LyricsController(
     /// <response code="404">The track does not exist (code <c>track.not_found</c>).</response>
     /// <response code="409">The lyrics file of the track cannot be replaced (code
     /// <c>lyrics.file_not_writable</c>).</response>
-    /// <response code="503">The lyrics file to replace could not be copied into the data folder and checked (code
-    /// <c>lyrics.backup_failed</c>); nothing was changed.</response>
+    /// <response code="503">The lyrics file or the lyrics in the database to replace could not be copied into the data
+    /// folder and checked (code <c>lyrics.backup_failed</c>); nothing was changed.</response>
     [HttpPut(Name = "UploadTrackLyrics")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<LyricsUploadDto>(StatusCodes.Status200OK, "application/json")]
@@ -245,10 +248,12 @@ public sealed class LyricsController(
     }
 
     /// <summary>
-    /// Lists the earlier lyrics files of a track, for admins only: the lyrics files with the base name of the track in
-    /// its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced,
-    /// the latest first. WaveMP copied each into its data folder and checked the copy byte by byte before it replaced
-    /// the file. Copies that are gone are left out; the one with the content of the current lyrics file is marked.
+    /// Lists the earlier lyrics of a track, for admins only: the lyrics files with the base name of the track in its
+    /// folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, and
+    /// the lyrics of the track stored in the database (its folder was not writable) that other lyrics or a download
+    /// replaced (<c>origin</c> <c>Database</c>), the latest first. WaveMP wrote each into its data folder and checked
+    /// the copy byte by byte before it replaced them. Copies that are gone are left out; the one with the content of
+    /// the current lyrics (the lyrics file, otherwise the lyrics in the database) is marked.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="offset">Number of earlier lyrics files to skip.</param>
@@ -281,11 +286,12 @@ public sealed class LyricsController(
     }
 
     /// <summary>
-    /// Restores an earlier lyrics file of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics
-    /// file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload:
-    /// the current lyrics file is copied into the data folder and checked first, so it shows up as an earlier lyrics
-    /// file and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the
-    /// track is no longer writable and it has no lyrics file, the lyrics are saved in the database.
+    /// Restores earlier lyrics of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for
+    /// admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current
+    /// lyrics file or the current lyrics in the database are copied into the data folder and checked first, so they
+    /// show up as earlier lyrics and can be restored in turn. The copy that is restored stays in the data folder. If
+    /// the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the
+    /// database.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="versionId">Id of the earlier lyrics file.</param>
@@ -298,8 +304,8 @@ public sealed class LyricsController(
     /// <c>lyrics.file_not_writable</c>).</response>
     /// <response code="422">The copy of the earlier lyrics file is damaged (code
     /// <c>lyrics.version_damaged</c>).</response>
-    /// <response code="503">The current lyrics file could not be copied into the data folder and checked (code
-    /// <c>lyrics.backup_failed</c>); nothing was changed.</response>
+    /// <response code="503">The current lyrics file or the current lyrics in the database could not be copied into the
+    /// data folder and checked (code <c>lyrics.backup_failed</c>); nothing was changed.</response>
     [HttpPost("versions/{versionId:guid}/restorations", Name = "RestoreTrackLyricsVersion")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [ProducesResponseType<LyricsDto>(StatusCodes.Status200OK, "application/json")]

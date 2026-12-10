@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 using WaveMP.Data.Entities;
-using WaveMP.Data.Repositories;
 using WaveMP.Testing.Databases;
 using WaveMP.Testing.Seeds;
 
@@ -46,7 +45,7 @@ public class AddReplacedLyricsFilesTests
 
         // A replaced lyrics file is recorded after the migration and changes nothing else.
         await using WaveMpDbContext dbContext = database.CreateDbContext();
-        await new ReplacedLyricsFileRepository(dbContext).AddAsync(Replaced());
+        await AddReplacedAsync(dbContext);
         (await dbContext.ReplacedLyricsFiles.CountAsync()).Should().Be(1);
         (await SnapshotAsync(database)).Where(table => table.Key != Table).Should().BeEquivalentTo(before);
     }
@@ -61,7 +60,7 @@ public class AddReplacedLyricsFilesTests
         await database.MigrateAsync(Migration);
         await using (WaveMpDbContext dbContext = database.CreateDbContext())
         {
-            await new ReplacedLyricsFileRepository(dbContext).AddAsync(Replaced());
+            await AddReplacedAsync(dbContext);
         }
 
         IReadOnlyDictionary<string, string> migrated = await SnapshotAsync(database);
@@ -121,7 +120,7 @@ public class AddReplacedLyricsFilesTests
         await database.MigrateAsync(Migration);
         await using (WaveMpDbContext dbContext = database.CreateDbContext())
         {
-            await new ReplacedLyricsFileRepository(dbContext).AddAsync(Replaced());
+            await AddReplacedAsync(dbContext);
         }
 
         await database.MigrateAsync(PreviousMigration);
@@ -208,18 +207,21 @@ public class AddReplacedLyricsFilesTests
         return snapshot;
     }
 
-    private static ReplacedLyricsFile Replaced()
+    /// <summary>
+    /// Records a replaced lyrics file in the table as this migration creates it; later migrations add columns that the
+    /// current model writes.
+    /// </summary>
+    private static async Task AddReplacedAsync(WaveMpDbContext dbContext)
     {
-        return new ReplacedLyricsFile
-        {
-            Id = Guid.CreateVersion7(_time),
-            SourceId = MediaSource.DefaultId,
-            DirectoryPath = "K.Flay/Solutions",
-            FileName = "Blood in the Cut.lrc",
-            CopyPath = "20261207T183000-def/Blood in the Cut.lrc",
-            Size = 42,
-            Sha256 = new string('b', 64),
-            ReplacedAt = _time.AddMinutes(30),
-        };
+        var id = Guid.CreateVersion7(_time);
+        string sha256 = new('b', 64);
+        DateTimeOffset replacedAt = _time.AddMinutes(30);
+        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO replaced_lyrics_files
+                (id, source_id, directory_path, file_name, copy_path, size, sha256, replaced_at)
+            VALUES ({id}, {MediaSource.DefaultId}, 'K.Flay/Solutions', 'Blood in the Cut.lrc',
+                '20261207T183000-def/Blood in the Cut.lrc', 42, {sha256}, {replacedAt})
+            """);
     }
 }

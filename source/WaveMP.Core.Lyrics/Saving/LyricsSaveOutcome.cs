@@ -26,8 +26,8 @@ public enum LyricsSaveOutcome
     FileNotWritable,
 
     /// <summary>
-    /// The lyrics file of the track could not be copied into the data folder and checked before it would be replaced;
-    /// it was not changed.
+    /// The lyrics file of the track, or its lyrics stored in the database, could not be copied into the data folder and
+    /// checked before they would be replaced; nothing was changed.
     /// </summary>
     BackupFailed,
 

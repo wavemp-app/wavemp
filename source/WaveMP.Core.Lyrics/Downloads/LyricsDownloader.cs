@@ -303,16 +303,22 @@ internal sealed class LyricsDownloader(
     }
 
     /// <summary>
-    /// Stores the result of the lookup with the track and returns the outcome, or
-    /// <see cref="LyricsDownloadOutcome.TrackNotFound"/> if the track is gone in the meantime.
+    /// Stores the result of the lookup with the track and returns the outcome;
+    /// <see cref="LyricsDownloadOutcome.BackupFailed"/> if lyrics stored in the database could not be kept before the
+    /// result replaces them, or <see cref="LyricsDownloadOutcome.TrackNotFound"/> if the track is gone in the meantime.
     /// </summary>
     private async Task<LyricsDownloadResult> SaveResultAsync(
         LyricsTrackRow track,
         LyricsDownloadStatus status,
         LyricsDownloadOutcome outcome)
     {
-        bool saved = await saver.SaveResultAsync(track, status, null, otherVersion: false, CancellationToken.None);
-        return new LyricsDownloadResult(saved ? outcome : LyricsDownloadOutcome.TrackNotFound);
+        LyricsSaveOutcome saved = await saver.SaveResultAsync(track, status, CancellationToken.None);
+        return new LyricsDownloadResult(saved switch
+        {
+            LyricsSaveOutcome.SavedToDatabase => outcome,
+            LyricsSaveOutcome.BackupFailed => LyricsDownloadOutcome.BackupFailed,
+            _ => LyricsDownloadOutcome.TrackNotFound,
+        });
     }
 
     /// <summary>

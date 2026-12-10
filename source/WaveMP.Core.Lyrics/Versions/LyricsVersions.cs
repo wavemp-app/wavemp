@@ -1,3 +1,4 @@
+using System.Text;
 using WaveMP.Core.Lyrics.Documents;
 using WaveMP.Core.Lyrics.Files;
 using WaveMP.Core.Lyrics.Parsers;
@@ -27,6 +28,8 @@ internal sealed class LyricsVersions(
     /// </summary>
     internal const int PreviewLineLength = 120;
 
+    private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
     public async Task<IReadOnlyList<LyricsVersion>?> ListAsync(
         Guid trackId,
         CancellationToken cancellationToken = default)
@@ -46,10 +49,7 @@ internal sealed class LyricsVersions(
             return [];
         }
 
-        string? current = track.LyricsFilePath is { } path
-            && await files.ReadContentAsync(track.SourceId, path, cancellationToken) is { } content
-                ? VerifiedCopies.HashOf(content)
-                : null;
+        string? current = await CurrentHashAsync(track, cancellationToken);
         List<LyricsVersion> versions = [];
         foreach (ReplacedLyricsFile file in kept)
         {
@@ -61,6 +61,7 @@ internal sealed class LyricsVersions(
             versions.Add(new LyricsVersion(
                 file.Id,
                 file.FileName,
+                file.Origin,
                 file.ReplacedAt,
                 file.Size,
                 string.Equals(file.Sha256, current, StringComparison.Ordinal),
@@ -112,6 +113,22 @@ internal sealed class LyricsVersions(
             LyricsSaveOutcome.TrackNotFound => LyricsVersionRestoreStatus.TrackNotFound,
             _ => LyricsVersionRestoreStatus.FileNotWritable,
         };
+    }
+
+    /// <summary>
+    /// The SHA-256 of the lyrics the song has now: of its lyrics file, otherwise of its lyrics stored in the database
+    /// as UTF-8, as they are kept when they are replaced; <c>null</c> without such lyrics.
+    /// </summary>
+    private async Task<string?> CurrentHashAsync(LyricsTrackRow track, CancellationToken cancellationToken)
+    {
+        if (track.LyricsFilePath is { } path)
+        {
+            return await files.ReadContentAsync(track.SourceId, path, cancellationToken) is { } content
+                ? VerifiedCopies.HashOf(content)
+                : null;
+        }
+
+        return LyricsSaver.StoredLyricsOf(track) is { } stored ? VerifiedCopies.HashOf(_utf8.GetBytes(stored)) : null;
     }
 
     /// <summary>

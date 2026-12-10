@@ -1,12 +1,13 @@
 namespace WaveMP.Data.Entities;
 
 /// <summary>
-/// A lyrics file of the media folder (<c>Song.lrc</c>) that an admin replaced explicitly: with lyrics chosen from the
-/// online search, with uploaded lyrics or by restoring an earlier version. Before WaveMP replaced the file, it copied
-/// it into the folder <c>lyrics/replaced</c> of the data folder and compared the copy byte by byte with the original.
-/// The entry remembers where the file was, so the admin can list the earlier lyrics of a song and restore one. Entries
-/// are never removed by WaveMP, and neither are the copies; the place is kept as source and path, not as a link to the
-/// song, which may change with the next scan.
+/// Lyrics of a song that an admin replaced explicitly: with lyrics chosen from the online search, with uploaded lyrics
+/// or by restoring an earlier version. They were the lyrics file of the media folder (<c>Song.lrc</c>) or, if the
+/// folder of the song could not be written, lyrics stored in the database (see <see cref="Origin"/>). Before WaveMP
+/// replaced them, it wrote them into the folder <c>lyrics/replaced</c> of the data folder and compared the copy byte by
+/// byte with the original. The entry remembers where the lyrics file is or would be, so the admin can list the earlier
+/// lyrics of a song and restore one. Entries are never removed by WaveMP, and neither are the copies; the place is kept
+/// as source and path, not as a link to the song, which may change with the next scan.
 /// </summary>
 public class ReplacedLyricsFile
 {
@@ -24,9 +25,15 @@ public class ReplacedLyricsFile
     public required string DirectoryPath { get; set; }
 
     /// <summary>
-    /// The name the file had in the media folder, e.g. <c>Song.lrc</c>.
+    /// The name the file had in the media folder, e.g. <c>Song.lrc</c>; for lyrics of the database the name the lyrics
+    /// file of the song would have.
     /// </summary>
     public required string FileName { get; set; }
+
+    /// <summary>
+    /// Where the lyrics were kept before they were replaced. Entries made before the origin was stored are files.
+    /// </summary>
+    public ReplacedLyricsOrigin Origin { get; set; } = ReplacedLyricsOrigin.File;
 
     /// <summary>
     /// The path of the copy relative to the folder <c>lyrics/replaced</c> of the data folder, separated by <c>/</c>,

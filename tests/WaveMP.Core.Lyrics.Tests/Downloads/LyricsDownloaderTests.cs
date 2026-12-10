@@ -37,6 +37,7 @@ public class LyricsDownloaderTests
     private ILyricsService _lyrics = null!;
     private ILrclibClient _lrclib = null!;
     private ILyricsFileStore _files = null!;
+    private ILyricsFileArchive _archive = null!;
     private ILibraryScanner _scanner = null!;
     private ISettingsSnapshot<LibrarySettings> _settings = null!;
     private LyricsDownloader _downloader = null!;
@@ -59,6 +60,7 @@ public class LyricsDownloaderTests
             .Returns(LyricsFileWriteStatus.Created);
         _files.ReplaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Utf8Arg.Any(), Arg.Any<CancellationToken>())
             .Returns(LyricsFileWriteStatus.Created);
+        _archive = KeepingLyricsFileArchive.Create();
         _scanner = Substitute.For<ILibraryScanner>();
         _settings = Substitute.For<ISettingsSnapshot<LibrarySettings>>();
         _settings.Current.Returns(new LibrarySettings { DownloadLyrics = true });
@@ -66,7 +68,13 @@ public class LyricsDownloaderTests
             _repository,
             _lyrics,
             _lrclib,
-            new LyricsSaver(_repository, _files, _scanner, TimeProvider.System, NullLogger<LyricsSaver>.Instance),
+            new LyricsSaver(
+                _repository,
+                _files,
+                _archive,
+                _scanner,
+                TimeProvider.System,
+                NullLogger<LyricsSaver>.Instance),
             _settings,
             NullLogger<LyricsDownloader>.Instance);
     }
@@ -681,6 +689,72 @@ public class LyricsDownloaderTests
             Utf8Arg.Is("[00:01.00]Synced"),
             Arg.Any<CancellationToken>());
         await _files.DidNotReceiveWithAnyArgs().ReplaceAsync(default, default!, default!, default);
+        await _archive.Received(1).KeepStoredAsync(
+            MediaSource.DefaultId,
+            "Band",
+            "Song.lrc",
+            Utf8Arg.Is("Plain"));
+    }
+
+    [Test]
+    public async Task DownloadAsync_ManualFindsNothingForLyricsInTheDatabase_KeepsThemBeforeRecordingTheLookup()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(
+            download: new LyricsDownloadRow(LyricsDownloadStatus.Uploaded, "Typed by hand", DateTimeOffset.UnixEpoch)));
+
+        LyricsDownloadResult result = await _downloader.DownloadAsync(_trackId, LyricsDownloadMode.Manual);
+
+        result.Outcome.Should().Be(LyricsDownloadOutcome.NotFound);
+        Received.InOrder(() =>
+        {
+            _archive.KeepStoredAsync(
+                Arg.Is(MediaSource.DefaultId),
+                Arg.Is("Band"),
+                Arg.Is("Song.lrc"),
+                Utf8Arg.Is("Typed by hand"));
+            _repository.SaveDownloadAsync(
+                Arg.Is<LyricsDownload>(download => download.Status == LyricsDownloadStatus.NotFound
+                    && download.Content == null),
+                Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
+    public async Task DownloadAsync_LyricsInTheDatabaseCannotBeKept_ReturnsBackupFailedAndChangesNothing()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(
+            download: new LyricsDownloadRow(
+                LyricsDownloadStatus.SavedToDatabase,
+                "Downloaded",
+                DateTimeOffset.UnixEpoch)));
+        _archive.KeepStoredAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<ReadOnlyMemory<byte>>())
+            .Returns((ReplacedLyricsFile?)null);
+
+        LyricsDownloadResult notFound = await _downloader.DownloadAsync(_trackId, LyricsDownloadMode.Manual);
+        _lrclib.GetAsync(Arg.Any<LrclibQuery>(), Arg.Any<CancellationToken>())
+            .Returns(LrclibResponse.Found([_synced]));
+        LyricsDownloadResult found = await _downloader.DownloadAsync(_trackId, LyricsDownloadMode.Manual);
+
+        notFound.Outcome.Should().Be(LyricsDownloadOutcome.BackupFailed);
+        found.Outcome.Should().Be(LyricsDownloadOutcome.BackupFailed);
+        await _files.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().SaveDownloadAsync(default!, default);
+    }
+
+    [Test]
+    public async Task DownloadAsync_AutomaticForTrackWithoutLyricsInTheDatabase_KeepsNoCopy()
+    {
+        _repository.FindTrackAsync(_trackId, Arg.Any<CancellationToken>()).Returns(Row(
+            download: new LyricsDownloadRow(LyricsDownloadStatus.NotFound, null, DateTimeOffset.UnixEpoch)));
+
+        (await _downloader.DownloadAsync(_trackId, LyricsDownloadMode.Automatic)).Outcome
+            .Should().Be(LyricsDownloadOutcome.NotFound);
+
+        await _archive.DidNotReceiveWithAnyArgs().KeepStoredAsync(default, default!, default!, default);
     }
 
     private static LyricsTrackRow Row(

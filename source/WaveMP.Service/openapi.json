@@ -6888,7 +6888,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions). With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.",
+        "summary": "Uploads lyrics of an admin for a track, as LRC text (with times) or plain text, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. A lyrics file or lyrics in the database that are replaced are kept as a checked copy in the data folder first (ListTrackLyricsVersions). With `publish` they are then also published to LRCLIB (while the download is switched on), with the title, artists, album and duration of the track; LRCLIB first asks for a proof of work, so the answer may take a while. A failed publication keeps the saved lyrics and is named in `publication`.",
         "operationId": "UploadTrackLyrics",
         "parameters": [
           {
@@ -6985,7 +6985,7 @@
             }
           },
           "503": {
-            "description": "The lyrics file to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
+            "description": "The lyrics file or the lyrics in the database to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7007,7 +7007,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Downloads the lyrics of a track from LRCLIB, for admins only, and returns the lyrics the track has afterwards. LRCLIB is asked by title, artist, album and duration, then searched by title and artist, by the title without additions such as \"(Remastered)\" or \"(Official Video)\" and the main artist, and by the free-text search; a track without artist takes artist and title from its file name (\"Artist - Title\"). Synchronized lyrics are preferred. If no track of LRCLIB fits the duration, the plain lyrics of another version of the song (same title and artist) are taken, marked with `fromOtherVersion`. The lyrics are saved as lyrics file with the base name of the track if its folder is writable, otherwise in the database. Lyrics of the tags or the database are replaced; a lyrics file never is. Requests to LRCLIB are spaced, so the answer may take a moment.",
+        "summary": "Downloads the lyrics of a track from LRCLIB, for admins only, and returns the lyrics the track has afterwards. LRCLIB is asked by title, artist, album and duration, then searched by title and artist, by the title without additions such as \"(Remastered)\" or \"(Official Video)\" and the main artist, and by the free-text search; a track without artist takes artist and title from its file name (\"Artist - Title\"). Synchronized lyrics are preferred. If no track of LRCLIB fits the duration, the plain lyrics of another version of the song (same title and artist) are taken, marked with `fromOtherVersion`. The lyrics are saved as lyrics file with the base name of the track if its folder is writable, otherwise in the database. Lyrics of the tags or the database are replaced; a lyrics file never is. Lyrics in the database that the download replaces, also when it finds none, are kept as a checked copy in the data folder first (ListTrackLyricsVersions). Requests to LRCLIB are spaced, so the answer may take a moment.",
         "operationId": "DownloadTrackLyrics",
         "parameters": [
           {
@@ -7073,7 +7073,7 @@
             }
           },
           "503": {
-            "description": "LRCLIB cannot be reached, e.g. without an internet connection (code `lyrics.service_unavailable`), or refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time).",
+            "description": "LRCLIB cannot be reached, e.g. without an internet connection (code `lyrics.service_unavailable`), refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time), or the lyrics in the database to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "headers": {
               "Retry-After": {
                 "description": "Only with code `lyrics.rate_limited`: whole seconds (rounded up) until LRCLIB may be asked again. Missing if LRCLIB names no wait.",
@@ -7219,7 +7219,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`. A lyrics file that is replaced is kept as a checked copy in the data folder first (ListTrackLyricsVersions).",
+        "summary": "Gives a track the lyrics of a track of LRCLIB an admin chose from the search, for admins only, and returns the lyrics the track has afterwards. They replace the lyrics file of the track, or are saved as lyrics file with its base name, or in the database if its folder is not writable. If the duration of the chosen track does not fit, only its plain lyrics are kept, marked with `fromOtherVersion`. A lyrics file or lyrics in the database that are replaced are kept as a checked copy in the data folder first (ListTrackLyricsVersions).",
         "operationId": "ChooseTrackLyricsOnlineMatch",
         "parameters": [
           {
@@ -7316,7 +7316,7 @@
             }
           },
           "503": {
-            "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`), refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time), or the lyrics file to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
+            "description": "LRCLIB cannot be reached (code `lyrics.service_unavailable`), refuses requests for a while (code `lyrics.rate_limited`, with Retry-After if LRCLIB names a time), or the lyrics file or the lyrics in the database to replace could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "headers": {
               "Retry-After": {
                 "description": "Only with code `lyrics.rate_limited`: whole seconds (rounded up) until LRCLIB may be asked again. Missing if LRCLIB names no wait.",
@@ -7348,7 +7348,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Lists the earlier lyrics files of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, the latest first. WaveMP copied each into its data folder and checked the copy byte by byte before it replaced the file. Copies that are gone are left out; the one with the content of the current lyrics file is marked.",
+        "summary": "Lists the earlier lyrics of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, and the lyrics of the track stored in the database (its folder was not writable) that other lyrics or a download replaced (`origin` `Database`), the latest first. WaveMP wrote each into its data folder and checked the copy byte by byte before it replaced them. Copies that are gone are left out; the one with the content of the current lyrics (the lyrics file, otherwise the lyrics in the database) is marked.",
         "operationId": "ListTrackLyricsVersions",
         "parameters": [
           {
@@ -7450,7 +7450,7 @@
         "tags": [
           "Lyrics"
         ],
-        "summary": "Restores an earlier lyrics file of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file is copied into the data folder and checked first, so it shows up as an earlier lyrics file and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.",
+        "summary": "Restores earlier lyrics of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file or the current lyrics in the database are copied into the data folder and checked first, so they show up as earlier lyrics and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.",
         "operationId": "RestoreTrackLyricsVersion",
         "parameters": [
           {
@@ -7536,7 +7536,7 @@
             }
           },
           "503": {
-            "description": "The current lyrics file could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
+            "description": "The current lyrics file or the current lyrics in the database could not be copied into the data folder and checked (code `lyrics.backup_failed`); nothing was changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -27485,6 +27485,7 @@
         "required": [
           "id",
           "fileName",
+          "origin",
           "replacedAt",
           "size",
           "isCurrent",
@@ -27496,26 +27497,30 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Id of the earlier lyrics file; RestoreTrackLyricsVersion puts it back.",
+            "description": "Id of the earlier lyrics; RestoreTrackLyricsVersion puts them back.",
             "format": "uuid"
           },
           "fileName": {
             "type": "string",
-            "description": "The name the file had in the media folder, e.g. `Song.lrc`."
+            "description": "The name the file had in the media folder, e.g. `Song.lrc`; for lyrics of the database the name the lyrics file of the song would have."
+          },
+          "origin": {
+            "description": "Where the lyrics were kept before they were replaced.",
+            "$ref": "#/components/schemas/LyricsVersionOrigin"
           },
           "replacedAt": {
             "type": "string",
-            "description": "When the file was replaced.",
+            "description": "When the lyrics were replaced.",
             "format": "date-time"
           },
           "size": {
             "type": "integer",
-            "description": "Size of the file in bytes.",
+            "description": "Size of the lyrics in bytes (UTF-8 for lyrics of the database).",
             "format": "int64"
           },
           "isCurrent": {
             "type": "boolean",
-            "description": "Whether the lyrics file of the song has the same content right now, e.g. after this one was restored."
+            "description": "Whether the lyrics of the song (its lyrics file, otherwise its lyrics in the database) have the same content right now, e.g. after these were restored."
           },
           "type": {
             "description": "How its lyrics follow the music.",
@@ -27531,10 +27536,18 @@
             "items": {
               "type": "string"
             },
-            "description": "Its first lines with text (at most 3), without times, as they are in the file."
+            "description": "Its first lines with text (at most 3), without times, as they are in the lyrics."
           }
         },
-        "description": "An earlier lyrics file of a song that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the file was replaced."
+        "description": "Earlier lyrics of a song that an admin replaced: a lyrics file of the media folder or lyrics stored in the database. WaveMP kept a copy in its data folder, checked byte by byte, before they were replaced."
+      },
+      "LyricsVersionOrigin": {
+        "enum": [
+          "File",
+          "Database"
+        ],
+        "type": "string",
+        "description": "Where earlier lyrics of a song were kept before they were replaced."
       },
       "LyricsVersionPage": {
         "required": [

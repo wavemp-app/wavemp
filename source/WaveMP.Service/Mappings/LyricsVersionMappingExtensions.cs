@@ -1,4 +1,5 @@
 using WaveMP.Core.Lyrics.Versions;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 
 namespace WaveMP.Service.Mappings;
@@ -11,12 +12,23 @@ public static class LyricsVersionMappingExtensions
         {
             Id = version.Id,
             FileName = version.FileName,
+            Origin = version.Origin.ToDto(),
             ReplacedAt = version.ReplacedAt,
             Size = version.Size,
             IsCurrent = version.IsCurrent,
             Type = version.Type.ToDto(),
             LineCount = version.LineCount,
             Preview = version.Preview,
+        };
+    }
+
+    public static LyricsVersionOriginDto ToDto(this ReplacedLyricsOrigin origin)
+    {
+        return origin switch
+        {
+            ReplacedLyricsOrigin.File => LyricsVersionOriginDto.File,
+            ReplacedLyricsOrigin.Database => LyricsVersionOriginDto.Database,
+            _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, "Unknown origin of replaced lyrics."),
         };
     }
 
