@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@microsoft/kiota-abstractions": "^1.0.0-preview.112",
-    "@microsoft/kiota-bundle": "^1.0.0-preview.112",
+    "@microsoft/kiota-bundle": "^1.0.0-preview.115",
     "@microsoft/kiota-http-fetchlibrary": "^1.0.0-preview.112",
     "@microsoft/kiota-serialization-json": "^1.0.0-preview.112",
     "@microsoft/signalr": "10.0.11",
