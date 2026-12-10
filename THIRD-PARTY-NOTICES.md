@@ -34,6 +34,7 @@ NuGet packages of the service and its libraries (`source/`), shipped in the imag
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | MIT | Session tokens; includes `Microsoft.IdentityModel.*` and `System.IdentityModel.Tokens.Jwt` (MIT) |
 | `Microsoft.AspNetCore.DataProtection.Abstractions` | MIT | Encrypts the credentials of the scrobbling services |
 | `Microsoft.AspNetCore.OpenApi` | MIT | OpenAPI document; includes `Microsoft.OpenApi` (MIT) |
+| `Microsoft.Bcl.Cryptography` | MIT | Cryptography of the session tokens; referenced directly to use a patched version |
 | `Microsoft.EntityFrameworkCore.Design` | MIT | Database migrations at development time (not shipped) |
 | `Microsoft.EntityFrameworkCore.Relational` | MIT | Database access; includes Entity Framework Core (MIT) |
 | `Microsoft.Extensions.ApiDescription.Server` | MIT | Writes `openapi.json` during the build (not shipped) |
