@@ -11,6 +11,8 @@ namespace WaveMP.Data.Repositories;
 /// <param name="Files">The moved files.</param>
 /// <param name="CreatedFolders">Folders the item created.</param>
 /// <param name="FinishedAt">When the item was done.</param>
+/// <param name="ReplacedFiles">The move the kept copies of replaced pictures and lyrics of the moved song or folder
+/// follow; <c>null</c> if the item moves none.</param>
 public sealed record TrackRelocation(
     Guid OperationId,
     Guid ItemId,
@@ -19,7 +21,8 @@ public sealed record TrackRelocation(
     string BaseName,
     IReadOnlyList<FileRelocation> Files,
     IReadOnlyList<string> CreatedFolders,
-    DateTimeOffset FinishedAt);
+    DateTimeOffset FinishedAt,
+    ReplacedFilesMove? ReplacedFiles = null);
 
 /// <summary>
 /// A moved file of a <see cref="TrackRelocation"/>.

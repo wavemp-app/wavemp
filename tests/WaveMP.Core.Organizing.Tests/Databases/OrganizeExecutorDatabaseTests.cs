@@ -489,6 +489,107 @@ public sealed class OrganizeExecutorDatabaseTests : OrganizingDatabaseTestBase
         artist.LocalPictureFile!.RelativePath.Should().Be("Band/artist.jpg");
     }
 
+    [Test]
+    public async Task Replaced_pictures_and_lyrics_follow_the_song_and_its_album_and_go_back_with_the_undo()
+    {
+        // WMP-218: the copies are found by the place of the replaced file, so they move with the files.
+        await AudioAsync("Messy/one.mp3", _record with { Title = "One", Track = "1" });
+        await TestMediaGenerator.CreateImageAsync(Media.Combine("Messy/cover.jpg"), 32, 32);
+        await ScanAsync();
+        await using (WaveMpDbContext db = CreateDbContext())
+        {
+            await db.ReplacedPictures.ExecuteDeleteAsync();
+            await db.ReplacedLyricsFiles.ExecuteDeleteAsync();
+        }
+
+        Guid lyrics = await AddReplacedLyricsAsync("Messy", "one.lrc");
+        Guid elsewhere = await AddReplacedLyricsAsync("Other", "one.lrc");
+        Guid songCover = await AddReplacedPictureAsync("Messy", "one.png");
+        Guid albumCover = await AddReplacedPictureAsync("Messy", "cover.png");
+        Guid removedCover = await AddReplacedPictureAsync("Messy", "Record.jpg");
+
+        OrganizeOperation preview = await LibraryPreviewAsync();
+        await ApplyAsync(preview.Id);
+        (await RunOrganizeJobAsync()).Single().Status.Should().Be(OrganizeOperationStatus.Completed);
+
+        File.Exists(Media.Combine("Band/Record/cover.jpg")).Should().BeTrue("the album cover follows its song");
+        (await ReplacedPlacesAsync()).Should().BeEquivalentTo(new Dictionary<Guid, string>
+        {
+            [lyrics] = "Band/Record/01 One.lrc",
+            [elsewhere] = "Other/one.lrc",
+            [songCover] = "Band/Record/01 One.png",
+            [albumCover] = "Band/Record/cover.png",
+            [removedCover] = "Band/Record/Record.jpg",
+        });
+
+        OrganizeOperation undo = await UndoPreviewAsync(preview.Id);
+        await ApplyAsync(undo.Id);
+        (await RunOrganizeJobAsync()).Single().Status.Should().Be(OrganizeOperationStatus.Completed);
+
+        (await ReplacedPlacesAsync()).Should().BeEquivalentTo(new Dictionary<Guid, string>
+        {
+            [lyrics] = "Messy/one.lrc",
+            [elsewhere] = "Other/one.lrc",
+            [songCover] = "Messy/one.png",
+            [albumCover] = "Messy/cover.png",
+            [removedCover] = "Messy/Record.jpg",
+        });
+    }
+
+    private async Task<Guid> AddReplacedLyricsAsync(string folder, string name)
+    {
+        await using WaveMpDbContext db = CreateDbContext();
+        ReplacedLyricsFile file = new()
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = MediaSource.DefaultId,
+            DirectoryPath = folder,
+            FileName = name,
+            CopyPath = Guid.NewGuid().ToString("N") + "/" + name,
+            Size = 10,
+            Sha256 = new string('c', 64),
+            ReplacedAt = Now,
+        };
+        db.ReplacedLyricsFiles.Add(file);
+        await db.SaveChangesAsync();
+        return file.Id;
+    }
+
+    private async Task<Guid> AddReplacedPictureAsync(string folder, string name)
+    {
+        await using WaveMpDbContext db = CreateDbContext();
+        ReplacedPicture picture = new()
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = MediaSource.DefaultId,
+            DirectoryPath = folder,
+            FileName = name,
+            CopyPath = Guid.NewGuid().ToString("N") + "/" + name,
+            Size = 10,
+            Sha256 = new string('d', 64),
+            ReplacedAt = Now,
+        };
+        db.ReplacedPictures.Add(picture);
+        await db.SaveChangesAsync();
+        return picture.Id;
+    }
+
+    /// <summary>
+    /// The place of every kept copy of a replaced picture or lyrics file, by its id.
+    /// </summary>
+    private async Task<Dictionary<Guid, string>> ReplacedPlacesAsync()
+    {
+        await using WaveMpDbContext db = CreateDbContext();
+        Dictionary<Guid, string> places = await db.ReplacedPictures
+            .ToDictionaryAsync(row => row.Id, row => row.DirectoryPath + "/" + row.FileName);
+        foreach (ReplacedLyricsFile file in await db.ReplacedLyricsFiles.ToListAsync())
+        {
+            places[file.Id] = file.DirectoryPath + "/" + file.FileName;
+        }
+
+        return places;
+    }
+
     private async Task<OrganizeApplyResult> ApplyAsync(Guid operationId, bool skipConflicts = false)
     {
         return await InScopeAsync(services =>

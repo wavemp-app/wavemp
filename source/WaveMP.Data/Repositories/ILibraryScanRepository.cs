@@ -134,6 +134,16 @@ public interface ILibraryScanRepository
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lets the kept copies of replaced pictures and lyrics follow songs or folders the scan found at a new place (see
+    /// <see cref="ReplacedFilesMove"/>), as tracked entities saved with <see cref="SaveChangesAsync"/>, in the same
+    /// transaction as the songs that moved. The entries of all moves are loaded at once; each entry follows at most
+    /// one move, the first of the list that concerns its place, and an entry changed since the last save stays.
+    /// </summary>
+    Task FollowReplacedFilesAsync(
+        IReadOnlyList<ReplacedFilesMove> moves,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Records that songs left an album for another one, with the number of songs per pair of albums: adds the count
     /// to the stored move of the pair or adds a new one. The moves are tracked entities saved with
     /// <see cref="SaveChangesAsync"/>, in the same transaction as the tracks that moved, so a move survives an

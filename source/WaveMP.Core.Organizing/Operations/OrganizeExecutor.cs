@@ -187,7 +187,8 @@ internal sealed class OrganizeExecutor(
                         item.ToBaseName,
                         [.. item.Moves.Select(move => new FileRelocation(move.Id, move.MediaFileId, move.ToPath))],
                         prepared.FoldersToCreate,
-                        Now()),
+                        Now(),
+                        ReplacedFilesOf(item)),
                     CancellationToken.None);
             }
             catch (Exception exception)
@@ -569,6 +570,33 @@ internal sealed class OrganizeExecutor(
 
         Check(mover.Move(fromFull, toFull), OrganizeConflict.TargetExists, move);
         progress.Moves.Add(move);
+    }
+
+    /// <summary>
+    /// The move the kept copies of replaced pictures and lyrics follow: those of the song for a song, those of the
+    /// folder (e.g. the earlier covers of its album) for the files of a folder that follow its songs; none for the
+    /// cover of an own album, which moves no file of the media folder. An undo is planned the other way round, so
+    /// the copies go back with the files.
+    /// </summary>
+    private static ReplacedFilesMove? ReplacedFilesOf(OrganizeItem item)
+    {
+        return item.Kind switch
+        {
+            OrganizeItemKind.Track when item.FromBaseName.Length > 0 && item.ToBaseName.Length > 0
+                => ReplacedFilesMove.ForSong(
+                    item.SourceId,
+                    item.FromDirectoryPath,
+                    item.FromBaseName,
+                    item.SourceId,
+                    item.ToDirectoryPath,
+                    item.ToBaseName),
+            OrganizeItemKind.FolderFiles => ReplacedFilesMove.ForFolder(
+                item.SourceId,
+                item.FromDirectoryPath,
+                item.SourceId,
+                item.ToDirectoryPath),
+            _ => null,
+        };
     }
 
     private static void Check(FileMoveResult result, OrganizeConflict taken, OrganizeFileMove move)

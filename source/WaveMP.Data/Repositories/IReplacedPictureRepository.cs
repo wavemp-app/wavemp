@@ -4,7 +4,8 @@ namespace WaveMP.Data.Repositories;
 
 /// <summary>
 /// The pictures of the media folder that admins replaced (see <see cref="ReplacedPicture"/>). Nothing is tracked.
-/// Entries are only ever added; WaveMP never removes them.
+/// Entries are only ever added; WaveMP never removes them, it only moves their place along with the files (see
+/// <see cref="ReplacedFilesMove"/>).
 /// </summary>
 public interface IReplacedPictureRepository
 {

@@ -758,6 +758,13 @@ internal sealed class OrganizeRepository(WaveMpDbContext dbContext) : IOrganizeR
                     cancellationToken);
         }
 
+        if (relocation.ReplacedFiles is { } replacedFiles)
+        {
+            // The kept copies of replaced pictures and lyrics stay listed at the new place; an undo takes them back.
+            await ReplacedFilesFollower.FollowAsync(dbContext, [replacedFiles], cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         List<string> createdFolders = [.. relocation.CreatedFolders];
         await dbContext.OrganizeItems
             .Where(item => item.Id == relocation.ItemId)

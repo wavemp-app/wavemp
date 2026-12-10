@@ -135,8 +135,9 @@ public interface IOrganizeRepository
 
     /// <summary>
     /// Writes the new place of the files of a done item in one transaction: the paths of its files (also in the file
-    /// selections) and the folder and base name of its song, the moves as moved, the item as done and the counter of
-    /// the operation. Ids of songs and files stay, so everything that refers to them stays valid.
+    /// selections) and the folder and base name of its song, the place of the kept copies of replaced pictures and
+    /// lyrics that follow it (see <see cref="ReplacedFilesMove"/>), the moves as moved, the item as done and the
+    /// counter of the operation. Ids of songs and files stay, so everything that refers to them stays valid.
     /// </summary>
     Task RelocateTrackAsync(TrackRelocation relocation, CancellationToken cancellationToken = default);
 

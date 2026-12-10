@@ -224,6 +224,13 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
         }
     }
 
+    public async Task FollowReplacedFilesAsync(
+        IReadOnlyList<ReplacedFilesMove> moves,
+        CancellationToken cancellationToken = default)
+    {
+        await ReplacedFilesFollower.FollowAsync(dbContext, moves, cancellationToken);
+    }
+
     public async Task RecordAlbumMovesAsync(
         IReadOnlyDictionary<(Guid FromAlbumId, Guid ToAlbumId), int> moves,
         DateTimeOffset now,

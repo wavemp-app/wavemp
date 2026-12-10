@@ -6,7 +6,8 @@ namespace WaveMP.Data.Entities;
 /// the data folder and compared the copy byte by byte with the original. The entry remembers where the picture was, so
 /// the admin can list the earlier pictures of an album, a song or an artist and restore one. Entries are never removed
 /// by WaveMP, and neither are the copies; the place is kept as source and path, not as a link to the album, song or
-/// artist, which may change with the next scan.
+/// artist, which may change with the next scan. The place follows the files when the organizer or a scan moves a song
+/// or a folder (see <see cref="Repositories.ReplacedFilesMove"/>).
 /// </summary>
 public class ReplacedPicture
 {
