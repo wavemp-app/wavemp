@@ -485,7 +485,7 @@ public class ApiIntegrationTests
         size["schema"]!["maximum"]!.GetValue<int>().Should().Be(4096);
         operation["responses"]!["400"]!["content"]!["application/problem+json"].Should().NotBeNull();
 
-        // 304 is part of the description only: Kiota would generate no body for an operation that lists it.
+        // 304 is part of the description only: a generator would type no body for an operation that lists it.
         operation["summary"]!.GetValue<string>().Should().Contain("If-None-Match returns 304");
         operation["responses"]!["304"].Should().BeNull();
     }

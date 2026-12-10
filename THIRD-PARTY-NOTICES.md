@@ -54,14 +54,11 @@ Packages bundled into the web app, which the image serves from `/app/wwwroot`.
 
 | Package | License | Use |
 |---|---|---|
-| `@microsoft/kiota-abstractions` | MIT | Generated API client |
-| `@microsoft/kiota-bundle` | MIT | Generated API client; includes the Kiota serializers (MIT), `@std-uritemplate/std-uritemplate` (Apache-2.0), `@opentelemetry/api` (Apache-2.0), `tinyduration` (MIT) and `tslib` (0BSD) |
-| `@microsoft/kiota-http-fetchlibrary` | MIT | Generated API client |
-| `@microsoft/kiota-serialization-json` | MIT | Generated API client: JSON deserializer, wrapped so that nullable objects of the API stay `null` |
 | `@microsoft/signalr` | MIT | Real-time connection of the devices (`asyncapi.yaml`); its dependencies for Node.js (`ws`, `node-fetch`, `fetch-cookie`, `eventsource`, `abort-controller`) are not part of the bundle |
 | `butterchurn` | MIT | Milkdrop visualization; includes `ecma-proposal-math-extensions`, `babel-runtime`, `core-js` and `regenerator-runtime` (all MIT). License text under `/licenses/butterchurn` |
 | `butterchurn-presets` | MIT | Milkdrop presets; license text under `/licenses/butterchurn-presets` |
 | `hls.js` | Apache-2.0 | Plays transcoded songs and videos (HLS) |
+| `openapi-fetch` | MIT | API client, typed by the types generated from the OpenAPI document; includes `openapi-typescript-helpers` (MIT) |
 | `pinia` | MIT | State of the web app |
 | `sortablejs` | MIT | Drag and drop in playlists |
 | `vue` | MIT | User interface; includes `@vue/*` (MIT) |
@@ -92,6 +89,7 @@ Packages for building, checking and testing the web app (not shipped):
 | `jiti` | MIT | Loads the TypeScript configuration of ESLint |
 | `jsdom` | MIT | Browser environment of the unit tests |
 | `npm-run-all2` | MIT | Runs npm scripts together |
+| `openapi-typescript` | MIT | Generates the types of the API client from the OpenAPI document (`npm run generate:api`) |
 | `oxlint` | MIT | Lint |
 | `prettier` | MIT | Formatting |
 | `svgo` | MIT | Optimizes the logo (`npm run logo:export`) |
@@ -129,7 +127,6 @@ Packages and tools for tests, code generation and the license check (not shipped
 | `YamlDotNet` | MIT | Reads `asyncapi.yaml` for the contract test of the real-time connection |
 | `@playwright/test` | Apache-2.0 | End-to-end tests and the screenshots of the README |
 | `dotnet-ef` | MIT | .NET tool: creates database migrations |
-| `microsoft.openapi.kiota` | MIT | .NET tool: generates the API client of the web app |
 | `nuget-license` | Apache-2.0 | .NET tool: license check of the NuGet packages |
 | `licensee` | Apache-2.0 | License check of the npm packages |
 | `spdx-expression-parse` | MIT | License check: reads license expressions |

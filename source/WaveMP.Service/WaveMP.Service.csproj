@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Build-time OpenAPI document">
-    <!-- Writes openapi.json next to this file on every non-Release build. Kiota generates the clients from it. -->
+    <!-- Writes openapi.json next to this file on every non-Release build. The clients generate their API code from it. -->
     <OpenApiGenerateDocuments Condition="'$(Configuration)' == 'Release'">false</OpenApiGenerateDocuments>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
