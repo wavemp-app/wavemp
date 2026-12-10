@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    ApiError,
     fieldErrorsOf,
     isUnauthorized,
     memberOf,
@@ -9,42 +10,83 @@ import {
     validationErrorsOf,
 } from '../problems'
 
-describe('retryAfterSecondsOf', () => {
-    it('reads the seconds of the Retry-After header', () => {
-        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['297'] } })).toBe(297)
-        expect(retryAfterSecondsOf({ responseHeaders: { 'Retry-After': '60' } })).toBe(60)
-        expect(
-            retryAfterSecondsOf({
-                code: 'lookup.rate_limited',
-                responseStatusCode: 503,
-                responseHeaders: { 'retry-after': [' 125 '] },
+describe('ApiError', () => {
+    it('carries status, headers and the members of the Problem Details of the answer', async () => {
+        const error = await ApiError.fromResponse(
+            new Response(JSON.stringify({ code: 'user.name_taken', status: 409, title: 'Taken' }), {
+                status: 409,
+                headers: { 'Content-Type': 'application/problem+json', 'X-Test': 'yes' },
             }),
-        ).toBe(125)
+        )
+
+        expect(error).toBeInstanceOf(Error)
+        expect(error.status).toBe(409)
+        expect(error.headers.get('X-Test')).toBe('yes')
+        expect(error.code).toBe('user.name_taken')
+        expect(error.title).toBe('Taken')
+        expect(problemCodeOf(error)).toBe('user.name_taken')
+        expect(statusOf(error)).toBe(409)
+    })
+
+    it('keeps its own status and headers over members of the body', async () => {
+        const error = await ApiError.fromResponse(
+            new Response(JSON.stringify({ status: 'nope', headers: 'nope', message: 'nope' }), {
+                status: 422,
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            }),
+        )
+
+        expect(error.status).toBe(422)
+        expect(error.headers).toBeInstanceOf(Headers)
+        expect(error.message).not.toBe('nope')
+    })
+
+    it('has no members without a JSON body', async () => {
+        const answers = [
+            new Response('<html>Bad gateway</html>', {
+                status: 502,
+                headers: { 'Content-Type': 'text/html' },
+            }),
+            new Response('{ broken', {
+                status: 500,
+                headers: { 'Content-Type': 'application/problem+json' },
+            }),
+            new Response(null, { status: 404 }),
+        ]
+
+        for (const answer of answers) {
+            const error = await ApiError.fromResponse(answer)
+            expect(error.status).toBe(answer.status)
+            expect(error.code).toBeUndefined()
+        }
+    })
+})
+
+describe('retryAfterSecondsOf', () => {
+    const withRetryAfter = (value: string) =>
+        new ApiError(503, new Headers({ 'Retry-After': value }), { code: 'lookup.rate_limited' })
+
+    it('reads the seconds of the Retry-After header', () => {
+        expect(retryAfterSecondsOf(withRetryAfter('297'))).toBe(297)
+        expect(retryAfterSecondsOf(withRetryAfter(' 125 '))).toBe(125)
+        expect(retryAfterSecondsOf({ headers: new Headers({ 'retry-after': '60' }) })).toBe(60)
     })
 
     it('is undefined without a usable header', () => {
         expect(retryAfterSecondsOf(undefined)).toBeUndefined()
         expect(retryAfterSecondsOf(new Error('offline'))).toBeUndefined()
-        expect(retryAfterSecondsOf({ responseHeaders: {} })).toBeUndefined()
-        expect(
-            retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['soon'] } }),
-        ).toBeUndefined()
-        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': [''] } })).toBeUndefined()
-        expect(retryAfterSecondsOf({ responseHeaders: { 'retry-after': ['-5'] } })).toBeUndefined()
-        expect(
-            retryAfterSecondsOf({
-                responseHeaders: { 'retry-after': ['Wed, 21 Oct 2026 07:28:00 GMT'] },
-            }),
-        ).toBeUndefined()
+        expect(retryAfterSecondsOf(new ApiError(503))).toBeUndefined()
+        expect(retryAfterSecondsOf({ headers: { 'retry-after': '60' } })).toBeUndefined()
+        for (const value of ['soon', '', '-5', '1.5', 'Wed, 21 Oct 2026 07:28:00 GMT']) {
+            expect(retryAfterSecondsOf(withRetryAfter(value))).toBeUndefined()
+        }
     })
 })
 
 describe('problemCodeOf', () => {
     it('returns known problem codes', () => {
         expect(problemCodeOf({ code: 'user.name_taken' })).toBe('user.name_taken')
-        expect(problemCodeOf({ code: 'auth.unauthorized', responseStatusCode: 401 })).toBe(
-            'auth.unauthorized',
-        )
+        expect(problemCodeOf({ code: 'auth.unauthorized', status: 401 })).toBe('auth.unauthorized')
     })
 
     it('returns undefined for anything else', () => {
@@ -58,7 +100,7 @@ describe('problemCodeOf', () => {
 
 describe('statusOf', () => {
     it('returns the status code of failed requests', () => {
-        expect(statusOf({ responseStatusCode: 409 })).toBe(409)
+        expect(statusOf({ status: 409 })).toBe(409)
     })
 
     it('returns undefined for network errors', () => {
@@ -69,12 +111,12 @@ describe('statusOf', () => {
 
 describe('isUnauthorized', () => {
     it('detects a rejected session token', () => {
-        expect(isUnauthorized({ responseStatusCode: 401 })).toBe(true)
+        expect(isUnauthorized({ status: 401 })).toBe(true)
         expect(isUnauthorized({ code: 'auth.unauthorized' })).toBe(true)
     })
 
     it('ignores other errors', () => {
-        expect(isUnauthorized({ responseStatusCode: 403, code: 'auth.forbidden' })).toBe(false)
+        expect(isUnauthorized({ status: 403, code: 'auth.forbidden' })).toBe(false)
         expect(isUnauthorized(new TypeError('Failed to fetch'))).toBe(false)
     })
 })

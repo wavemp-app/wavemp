@@ -2,12 +2,7 @@
 import { onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import {
-    ScrobbleServiceObject,
-    ScrobblingTestResultObject,
-    type ScrobbleService,
-    type ScrobblingService,
-} from '@/api/generated/models'
+import { type ScrobbleService, type ScrobblingService } from '@/api/generated/schema'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -50,7 +45,7 @@ function nameOf(item: ScrobblingService): string {
 function connect(item: ScrobblingService): void {
     message.value = null
     result.value = null
-    if (item.service === ScrobbleServiceObject.LastFm) {
+    if (item.service === 'LastFm') {
         if (!item.authorizationUrl) {
             message.value = { tone: 'error', text: t('scrobbling.errors.notConfigured') }
             return
@@ -80,9 +75,9 @@ async function saveToken(): Promise<void> {
         return
     }
 
-    busy.value = ScrobbleServiceObject.ListenBrainz
+    busy.value = 'ListenBrainz'
     try {
-        await scrobbling.connect(ScrobbleServiceObject.ListenBrainz, trimmed)
+        await scrobbling.connect('ListenBrainz', trimmed)
         tokenOpen.value = false
         token.value = ''
         message.value = {
@@ -132,7 +127,7 @@ async function test(item: ScrobblingService): Promise<void> {
         const tested = await scrobbling.test(service)
         result.value = {
             service,
-            tone: tested === ScrobblingTestResultObject.Working ? 'success' : 'error',
+            tone: tested === 'Working' ? 'success' : 'error',
             text: t(scrobbleTestResultKey(tested), { service: nameOf(item) }),
         }
     } catch (failure) {

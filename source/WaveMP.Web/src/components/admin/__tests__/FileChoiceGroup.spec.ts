@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FileChoiceGroup from '../FileChoiceGroup.vue'
 import { fileChoices } from '@/admin/fileSelections'
-import type { MediaFile } from '@/api/generated/models'
+import type { MediaFile } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const files: MediaFile[] = [
-    { id: 'flac', kind: 'Audio', relativePath: 'A/Song.flac', size: 10 },
-    { id: 'mp3', kind: 'Audio', relativePath: 'A/Song.mp3', size: 5 },
+    fixture({ id: 'flac', kind: 'Audio', relativePath: 'A/Song.flac', size: 10 }),
+    fixture({ id: 'mp3', kind: 'Audio', relativePath: 'A/Song.mp3', size: 5 }),
 ]
 
 function mountGroup(disabled = false) {

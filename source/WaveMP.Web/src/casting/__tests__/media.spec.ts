@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Track, TrackPlayback, TrackVideoPlayback } from '@/api/generated/models'
+import type { Track, TrackPlayback, TrackVideoPlayback } from '@/api/generated/schema'
 import {
     absoluteUrl,
     castMediaKind,
@@ -8,10 +8,11 @@ import {
     castVolumeOf,
     hlsContentType,
 } from '../media'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const origin = 'https://music.example'
 
-const track: Track = {
+const track: Track = fixture({
     id: 't1',
     title: 'Song',
     hasAudio: true,
@@ -19,11 +20,11 @@ const track: Track = {
     hasVideo: true,
     durationMilliseconds: 180_000,
     artist: { id: 'a', name: 'Band' },
-    album: { id: 'b', title: 'Album' },
-}
+    album: fixture({ id: 'b', title: 'Album' }),
+})
 
 function direct(extra: Partial<TrackPlayback> = {}): TrackPlayback {
-    return {
+    return fixture({
         trackId: 't1',
         method: 'DirectPlay',
         format: 'Flac',
@@ -32,7 +33,7 @@ function direct(extra: Partial<TrackPlayback> = {}): TrackPlayback {
         coverUrl: '/api/v1/tracks/t1/cover?size=1000&uid=u&exp=1&sig=y',
         durationMilliseconds: 200_000,
         ...extra,
-    }
+    })
 }
 
 describe('media for a casting device', () => {
@@ -47,7 +48,7 @@ describe('media for a casting device', () => {
         expect(castsSoundInstead({ hasAudio: false }, { hasAudio: true })).toBe(true)
         expect(castsSoundInstead({ hasAudio: true }, { hasAudio: true })).toBe(false)
         // Unknown: the video is assumed to have sound, as before.
-        expect(castsSoundInstead({}, { hasAudio: true })).toBe(false)
+        expect(castsSoundInstead(fixture({}), { hasAudio: true })).toBe(false)
         expect(castsSoundInstead({ hasAudio: false }, { hasAudio: false })).toBe(false)
     })
 
@@ -73,12 +74,12 @@ describe('media for a casting device', () => {
     })
 
     it('lowers a louder video to the loudness of the audio file and leaves a quieter one at full level', () => {
-        const video: TrackVideoPlayback = {
+        const video: TrackVideoPlayback = fixture({
             trackId: 't1',
             method: 'DirectPlay',
             streamUrl: '/api/v1/tracks/t1/video/stream?sig=z',
             loudnessMatchDb: -6,
-        }
+        })
 
         expect(castVolumeOf(video)).toBeCloseTo(10 ** (-6 / 20), 5)
         expect(castMediaOf(video, 'video', track, origin)?.volume).toBeCloseTo(0.501, 3)
@@ -101,13 +102,13 @@ describe('media for a casting device', () => {
     })
 
     it('casts a video with its HLS protocol', () => {
-        const video: TrackVideoPlayback = {
+        const video: TrackVideoPlayback = fixture({
             trackId: 't1',
             method: 'DirectPlay',
             protocol: 'Hls',
             streamUrl: '/api/v1/tracks/t1/video/hls/master.m3u8?sig=z',
             durationMilliseconds: 200_000,
-        }
+        })
 
         expect(castMediaOf(video, 'video', track, origin)).toMatchObject({
             kind: 'video',

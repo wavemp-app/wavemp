@@ -1,9 +1,10 @@
 // Simulated hub connection, timers and messages for the tests of the devices.
 
 import { HubConnectionState } from '@microsoft/signalr'
-import type { Device, Track } from '@/api/generated/models'
+import type { Device, Track } from '@/api/generated/schema'
 import type { HubConnectionLike } from '../connection'
 import type { DeviceQueue, LivePlayback, ReceivedCommand } from '../protocol'
+import { fixture } from '@/api/__tests__/fixtures'
 
 type Handler = (...args: unknown[]) => unknown
 
@@ -137,7 +138,7 @@ export class FakeTimers {
 }
 
 export function track(id: string, extra: Partial<Track> = {}): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
@@ -145,7 +146,7 @@ export function track(id: string, extra: Partial<Track> = {}): Track {
         durationMilliseconds: 200_000,
         artist: { id: 'ar', name: 'Band' },
         ...extra,
-    }
+    })
 }
 
 export function device(id: string, extra: Partial<Device> = {}): Device {
@@ -158,7 +159,7 @@ export function device(id: string, extra: Partial<Device> = {}): Device {
         online: true,
         remoteControl: false,
         active: false,
-        lastActiveAt: new Date('2026-11-25T10:00:00Z'),
+        lastActiveAt: '2026-11-25T10:00:00Z',
         ...extra,
     }
 }

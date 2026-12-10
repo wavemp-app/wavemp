@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { SongSegment, Track, TrackPlayback, TrackVideoPlayback } from '@/api/generated/models'
+import type { SongSegment, Track, TrackPlayback, TrackVideoPlayback } from '@/api/generated/schema'
 import { FakeCastLayer } from '@/casting/__tests__/fakes'
 import type { DeckSource, EngineEvents } from '@/player/engine'
 import { getLyrics } from '@/lyrics/api'
@@ -9,6 +9,7 @@ import { getPlayback, getVideoPlayback, recordPlay } from '@/player/api'
 import { castDependencies } from '../cast'
 import { playerDependencies, usePlayerStore, type PlayerEngine } from '../player'
 import { useSessionStore } from '../session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn(),
@@ -53,20 +54,20 @@ class FakeEngine implements PlayerEngine {
 const origin = 'https://music.example'
 
 function track(id: string, extra: Partial<Track> = {}): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         hasCover: true,
         durationMilliseconds: 200_000,
         artist: { id: 'ar', name: 'Band' },
-        album: { id: 'al', title: 'Album' },
+        album: fixture({ id: 'al', title: 'Album' }),
         ...extra,
-    }
+    })
 }
 
 function playbackOf(id: string, target?: string): TrackPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         format: 'Mp3',
@@ -75,11 +76,11 @@ function playbackOf(id: string, target?: string): TrackPlayback {
         coverUrl: target === 'Cast' ? `/cover/${id}` : null,
         durationMilliseconds: 200_000,
         replayGain: { trackGain: -6, trackPeak: 0.5 },
-    }
+    })
 }
 
 function videoOf(id: string): TrackVideoPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         protocol: 'File',
@@ -87,7 +88,7 @@ function videoOf(id: string): TrackVideoPlayback {
         streamUrl: `/cast-video/${id}`,
         coverUrl: `/cover/${id}`,
         durationMilliseconds: 200_000,
-    }
+    })
 }
 
 const abc = [track('a'), track('b'), track('c', { hasCover: false })]
@@ -268,7 +269,7 @@ describe('player store while casting', () => {
 
     describe('switching the view of a song with a video', () => {
         /** The song in the video: an intro of 10 s, the song of 180 s and an outro of 10 s. */
-        const segment: SongSegment = {
+        const segment: SongSegment = fixture({
             confident: true,
             method: 'Alignment',
             startMilliseconds: 10_000,
@@ -280,7 +281,7 @@ describe('player store while casting', () => {
                     durationMilliseconds: 180_000,
                 },
             ],
-        }
+        })
 
         /** Casts the song in the cover view and lets the device reach a position. */
         async function castingSong(song: Track, at: number) {
@@ -512,7 +513,7 @@ describe('player store while casting', () => {
 
     describe('moving a song whose device plays another file than the browser', () => {
         /** The song in the video: an intro of 10 s, the song of 180 s and an outro of 10 s. */
-        const segment: SongSegment = {
+        const segment: SongSegment = fixture({
             confident: true,
             method: 'Alignment',
             startMilliseconds: 10_000,
@@ -524,7 +525,7 @@ describe('player store while casting', () => {
                     durationMilliseconds: 180_000,
                 },
             ],
-        }
+        })
 
         beforeEach(() => {
             useSessionStore().playerViewMode = 'Video'

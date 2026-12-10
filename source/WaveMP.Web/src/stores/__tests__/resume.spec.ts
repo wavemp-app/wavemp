@@ -2,13 +2,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import {
-    PlaybackSourceKindObject,
-    RepeatModeObject,
     type PlaybackState,
     type Track,
     type TrackPlayback,
     type UpdatePlaybackState,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { EngineEvents } from '@/player/engine'
 import {
     clearPlaybackState,
@@ -22,6 +20,7 @@ import {
 import { playerDependencies, usePlayerStore, type PlayerEngine } from '../player'
 import { resumeDependencies, useResumeStore } from '../resume'
 import { useSessionStore } from '../session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn().mockResolvedValue(null),
@@ -67,18 +66,18 @@ class FakeEngine implements PlayerEngine {
 }
 
 function track(id: string): Track {
-    return { id, title: id.toUpperCase(), hasAudio: true, durationMilliseconds: 200_000 }
+    return fixture({ id, title: id.toUpperCase(), hasAudio: true, durationMilliseconds: 200_000 })
 }
 
 function direct(id: string): TrackPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         format: 'Mp3',
         contentType: 'audio/mpeg',
         streamUrl: `/stream/${id}`,
         durationMilliseconds: 200_000,
-    }
+    })
 }
 
 const abc = [track('a'), track('b'), track('c')]
@@ -90,16 +89,16 @@ function saved(extra: Partial<PlaybackState> = {}): PlaybackState {
         positionMilliseconds: 42_000,
         shuffle: false,
         originalOrder: [],
-        repeat: RepeatModeObject.All,
-        source: { kind: PlaybackSourceKindObject.Album, id: 'al1' },
+        repeat: 'All',
+        source: { kind: 'Album', id: 'al1' },
         device: { id: 'this-device', name: 'Firefox · Windows' },
-        changedAt: new Date('2026-11-19T10:00:00Z'),
+        changedAt: '2026-11-19T10:00:00Z',
         ...extra,
     }
 }
 
 function notFound(): Error {
-    return Object.assign(new Error('not found'), { responseStatusCode: 404 })
+    return Object.assign(new Error('not found'), { status: 404 })
 }
 
 /** The timers of the store, run by the tests. */
@@ -223,7 +222,7 @@ describe('resume store', () => {
         it('goes on with the radio of the saved state, which picks the songs after the queue', async () => {
             const { player } = await start(
                 saved({
-                    repeat: RepeatModeObject.Off,
+                    repeat: 'Off',
                     source: null,
                     radio: { station: { kind: 'Genre', seedId: 'g1' }, name: 'Rock' },
                 }),
@@ -305,7 +304,11 @@ describe('resume store', () => {
         it('loads the state of the next profile', async () => {
             const { session, player } = await start(saved())
             vi.mocked(getPlaybackState).mockResolvedValue(
-                saved({ items: [{ track: track('z') }], currentIndex: 0, positionMilliseconds: 0 }),
+                saved({
+                    items: [fixture({ track: track('z') })],
+                    currentIndex: 0,
+                    positionMilliseconds: 0,
+                }),
             )
 
             session.token = 'other'
@@ -330,8 +333,8 @@ describe('resume store', () => {
                     positionMilliseconds: 0,
                     shuffle: false,
                     originalOrder: [],
-                    repeat: RepeatModeObject.Off,
-                    source: { kind: PlaybackSourceKindObject.Playlist, id: 'p1' },
+                    repeat: 'Off',
+                    source: { kind: 'Playlist', id: 'p1' },
                     device: { id: 'this-device', name: 'Chrome · Linux' },
                 },
             ])
@@ -412,7 +415,7 @@ describe('resume store', () => {
             timers.runTimeouts()
             await flushPromises()
             expect(savedBodies()).toHaveLength(1)
-            expect(savedBodies()[0]).toMatchObject({ repeat: RepeatModeObject.All, shuffle: true })
+            expect(savedBodies()[0]).toMatchObject({ repeat: 'All', shuffle: true })
         })
 
         it('saves nothing before the saved state is loaded', async () => {
@@ -432,7 +435,7 @@ describe('resume store', () => {
     })
 
     describe('other devices', () => {
-        const outdated = () => Object.assign(new Error('outdated'), { responseStatusCode: 409 })
+        const outdated = () => Object.assign(new Error('outdated'), { status: 409 })
 
         it('takes over the newer state of another device when a save is too old', async () => {
             const { player, resume } = await start(notFound())
@@ -474,7 +477,7 @@ describe('resume store', () => {
                 device: { id: 'phone', name: 'Safari · iPhone' },
                 currentIndex: 2,
                 positionMilliseconds: 10_000,
-                changedAt: new Date('2026-11-19T11:00:00Z'),
+                changedAt: '2026-11-19T11:00:00Z',
             })
             vi.mocked(getPlaybackState).mockResolvedValue(phone)
 
@@ -494,7 +497,7 @@ describe('resume store', () => {
         it('ignores its own newer state', async () => {
             const { player, resume } = await start(saved())
             vi.mocked(getPlaybackState).mockResolvedValue(
-                saved({ currentIndex: 0, changedAt: new Date('2026-11-19T11:00:00Z') }),
+                saved({ currentIndex: 0, changedAt: '2026-11-19T11:00:00Z' }),
             )
 
             await resume.checkOtherDevices()
@@ -505,13 +508,13 @@ describe('resume store', () => {
     })
 
     describe('a restored song that cannot be loaded', () => {
-        const videoOnly: Track = {
+        const videoOnly: Track = fixture({
             id: 'v',
             title: 'V',
             hasAudio: false,
             hasVideo: true,
             durationMilliseconds: 200_000,
-        }
+        })
 
         /** The state of another device with a song that has only a video. */
         function otherDevice(): PlaybackState {
@@ -529,7 +532,7 @@ describe('resume store', () => {
         function failure(status?: number): Error {
             return status === undefined
                 ? new TypeError('Failed to fetch')
-                : Object.assign(new Error('failed'), { responseStatusCode: status })
+                : Object.assign(new Error('failed'), { status: status })
         }
 
         /** Answers the request of the first song with the given answer, all others as usual. */
@@ -547,11 +550,13 @@ describe('resume store', () => {
             [
                 'has no stream the browser plays',
                 () =>
-                    Promise.resolve<TrackPlayback>({
-                        trackId: 'a',
-                        method: 'Transcode',
-                        transcodeReason: 'format_unsupported',
-                    }),
+                    Promise.resolve(
+                        fixture<TrackPlayback>({
+                            trackId: 'a',
+                            method: 'Transcode',
+                            transcodeReason: 'format_unsupported',
+                        }),
+                    ),
             ],
         ])(
             'keeps the saved state when the request %s',

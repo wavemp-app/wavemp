@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onActivated, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RecapShareScopeObject, type RecapShare } from '@/api/generated/models'
+import { type RecapShare } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -27,9 +27,7 @@ async function load(): Promise<void> {
     status.value = 'loading'
     try {
         const [items] = await Promise.all([
-            fetchAllPages((offset, limit) =>
-                listRecapShares(RecapShareScopeObject.Received, offset, limit),
-            ),
+            fetchAllPages((offset, limit) => listRecapShares('Received', offset, limit)),
             recaps.loadOwnShares(),
         ])
         received.value = items

@@ -23,7 +23,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useOverhang } from '@/composables/useOverhang'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
-import { PlayerViewModeObject, type PlayerViewMode } from '@/api/generated/models'
+import { type PlayerViewMode } from '@/api/generated/schema'
 import type { VisualizationSettings } from '@/visualization/settings'
 import { castStatusText } from '@/casting/presentation'
 import { desktopMediaQuery } from '@/themes/breakpoints'
@@ -186,20 +186,20 @@ const mediaTokens = computed(() =>
 
 const viewOptions = computed<SegmentOption[]>(() => [
     {
-        value: PlayerViewModeObject.Cover,
+        value: 'Cover',
         item: 'cover',
         icon: 'view-cover',
         label: t('nowPlaying.viewCover'),
     },
     {
-        value: PlayerViewModeObject.Video,
+        value: 'Video',
         item: 'video',
         icon: 'view-video',
         label: t('nowPlaying.viewVideo'),
         disabled: !props.stage?.hasVideo,
     },
     {
-        value: PlayerViewModeObject.Visualization,
+        value: 'Visualization',
         item: 'visualization',
         icon: 'view-visualization',
         label: restingLabel(t('nowPlaying.viewVisualization'), {
@@ -210,9 +210,7 @@ const viewOptions = computed<SegmentOption[]>(() => [
     },
 ])
 
-const viewChoice = computed(() =>
-    props.stage ? transportViewChoice(props.stage) : PlayerViewModeObject.Cover,
-)
+const viewChoice = computed(() => (props.stage ? transportViewChoice(props.stage) : 'Cover'))
 
 function selectView(value: string): void {
     const option = viewOptions.value.find((item) => item.value === value)

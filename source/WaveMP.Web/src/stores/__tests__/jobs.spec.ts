@@ -7,21 +7,18 @@ const api = vi.hoisted(() => ({
     byId: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                jobs: {
-                    get: (config: unknown) => api.list(config),
-                    byId: (id: string) => {
-                        api.byId(id)
-                        return { runs: { post: () => api.run() } }
-                    },
-                },
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/jobs': (options) => api.list(options),
+            'POST /api/v1/jobs/{id}/runs': ({ params }) => {
+                api.byId(params?.path?.id)
+                return api.run()
             },
-        },
-    },
-}))
+        }),
+    }
+})
 
 const { useJobsStore } = await import('../jobs')
 
@@ -42,7 +39,7 @@ describe('jobs store', () => {
         expect(store.status).toBe('ready')
         expect(store.jobs).toEqual([{ id: 'library-scan', state: 'Running' }])
         expect(store.anyActive).toBe(true)
-        expect(api.list).toHaveBeenCalledWith({ queryParameters: { offset: 0, limit: 100 } })
+        expect(api.list).toHaveBeenCalledWith({ params: { query: { offset: 0, limit: 100 } } })
     })
 
     it('reports errors while loading', async () => {
@@ -57,8 +54,8 @@ describe('jobs store', () => {
     it('runs a job and reports a running one', async () => {
         const store = useJobsStore()
         api.run.mockResolvedValueOnce({ id: 'run' })
-        api.run.mockRejectedValueOnce({ responseStatusCode: 409, code: 'job.already_running' })
-        api.run.mockRejectedValueOnce({ responseStatusCode: 404, code: 'job.not_found' })
+        api.run.mockRejectedValueOnce({ status: 409, code: 'job.already_running' })
+        api.run.mockRejectedValueOnce({ status: 404, code: 'job.not_found' })
 
         expect(await store.run('library-scan')).toBe('started')
         expect(await store.run('library-scan')).toBe('alreadyRunning')

@@ -2,11 +2,7 @@
 // values of the form in seconds, the strip that shows where the song lies in the file, the status
 // of the analysis and the parts a preview plays. Pure functions.
 
-import {
-    SongSegmentMethodObject,
-    SongSegmentStateObject,
-    type FileSongSegment,
-} from '@/api/generated/models'
+import { type FileSongSegment } from '@/api/generated/schema'
 
 /** Earliest start of a song in milliseconds: the song may start up to 10 minutes before the file. */
 export const minSongStartMilliseconds = -600_000
@@ -86,14 +82,14 @@ export type SongSegmentState =
     'pending' | 'corrected' | 'whole-file' | 'sure' | 'unsure' | 'mismatch' | 'no-sound' | 'failed'
 
 const states: Readonly<Record<string, SongSegmentState>> = {
-    [SongSegmentStateObject.Pending]: 'pending',
-    [SongSegmentStateObject.Corrected]: 'corrected',
-    [SongSegmentStateObject.WholeFile]: 'whole-file',
-    [SongSegmentStateObject.Sure]: 'sure',
-    [SongSegmentStateObject.Unsure]: 'unsure',
-    [SongSegmentStateObject.Mismatch]: 'mismatch',
-    [SongSegmentStateObject.NoSound]: 'no-sound',
-    [SongSegmentStateObject.Failed]: 'failed',
+    Pending: 'pending',
+    Corrected: 'corrected',
+    WholeFile: 'whole-file',
+    Sure: 'sure',
+    Unsure: 'unsure',
+    Mismatch: 'mismatch',
+    NoSound: 'no-sound',
+    Failed: 'failed',
 }
 
 /** The state of the server as token; a file without one waits for its analysis. */
@@ -104,11 +100,11 @@ export function segmentState(file: FileSongSegment): SongSegmentState {
 /** Message key of the method the analysis found the song with. */
 export function methodLabelKey(file: FileSongSegment): string {
     switch (file.detected?.method) {
-        case SongSegmentMethodObject.Alignment:
+        case 'Alignment':
             return 'trackSongSegments.methods.alignment'
-        case SongSegmentMethodObject.Lyrics:
+        case 'Lyrics':
             return 'trackSongSegments.methods.lyrics'
-        case SongSegmentMethodObject.Structure:
+        case 'Structure':
             return 'trackSongSegments.methods.structure'
         default:
             return 'trackSongSegments.methods.wholeFile'

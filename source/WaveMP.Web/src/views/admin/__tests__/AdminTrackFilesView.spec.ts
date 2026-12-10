@@ -3,7 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { MediaFile, TrackFileSelection } from '@/api/generated/models'
+import type { MediaFile, TrackFileSelection } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listFileSelections: vi.fn(),
@@ -24,7 +25,7 @@ const { createWaveMpI18n } = await import('@/i18n')
 const { createRoutes } = await import('@/router/routes')
 
 const files: MediaFile[] = [
-    {
+    fixture({
         id: 'flac',
         kind: 'Audio',
         relativePath: 'Band/Song.flac',
@@ -32,9 +33,9 @@ const files: MediaFile[] = [
         codec: 'flac',
         isLossless: true,
         size: 1000,
-    },
-    { id: 'mp3', kind: 'Audio', relativePath: 'Band/Song.mp3', codec: 'mp3', size: 500 },
-    { id: 'jpg', kind: 'Image', relativePath: 'Band/Song.jpg', size: 100 },
+    }),
+    fixture({ id: 'mp3', kind: 'Audio', relativePath: 'Band/Song.mp3', codec: 'mp3', size: 500 }),
+    fixture({ id: 'jpg', kind: 'Image', relativePath: 'Band/Song.jpg', size: 100 }),
 ]
 
 function selection(overrides: Partial<TrackFileSelection> = {}): TrackFileSelection {
@@ -218,7 +219,7 @@ describe('AdminTrackFilesView', () => {
     })
 
     it('tells when the song does not exist', async () => {
-        library.getTrack.mockRejectedValue({ responseStatusCode: 404 })
+        library.getTrack.mockRejectedValue({ status: 404 })
         const { wrapper } = await mountView()
 
         expect(wrapper.get('[data-part="empty-state"]').text()).toContain('To the file selection')

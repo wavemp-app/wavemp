@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    LibraryIssueSortObject,
-    ProblemCodeObject,
-    type Job,
-    type LibraryIssueSort,
-    type LibraryIssueSummary,
-} from '@/api/generated/models'
+import { type Job, type LibraryIssueSort, type LibraryIssueSummary } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import { typeParameter, type LibraryIssueFilter } from '@/admin/libraryIssues'
 import {
@@ -47,7 +41,7 @@ const starting = ref(false)
 const message = ref<string | null>(null)
 
 const filter = ref<LibraryIssueFilter>('all')
-const sort = ref<LibraryIssueSort>(LibraryIssueSortObject.Path)
+const sort = ref<LibraryIssueSort>('Path')
 const search = ref('')
 const query = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -80,16 +74,16 @@ async function loadSummary(): Promise<void> {
 }
 
 /** When the check ran that found the problems the list shows. */
-let listedCheck: number | undefined
+let listedCheck: string | undefined
 
 function reloadList(): Promise<void> {
-    listedCheck = summary.value?.checkedAt?.getTime()
+    listedCheck = summary.value?.checkedAt ?? undefined
     return list.reload()
 }
 
 async function load(): Promise<void> {
     await Promise.all([loadSummary(), list.reload()])
-    listedCheck = summary.value?.checkedAt?.getTime()
+    listedCheck = summary.value?.checkedAt ?? undefined
     if (active.value) {
         polling.start()
     }
@@ -104,7 +98,10 @@ async function refresh(): Promise<void> {
     }
 
     polling.stop()
-    if (summaryStatus.value === 'ready' && summary.value?.checkedAt?.getTime() !== listedCheck) {
+    if (
+        summaryStatus.value === 'ready' &&
+        (summary.value?.checkedAt ?? undefined) !== listedCheck
+    ) {
         await reloadList()
     }
 }
@@ -119,7 +116,7 @@ async function run(): Promise<void> {
         await startLibraryCheck()
     } catch (error) {
         message.value =
-            problemCodeOf(error) === ProblemCodeObject.JobAlready_running
+            problemCodeOf(error) === 'job.already_running'
                 ? t('adminChecks.alreadyRunning')
                 : t('adminChecks.runError')
     } finally {

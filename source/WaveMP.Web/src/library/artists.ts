@@ -1,12 +1,7 @@
 // The artists of songs and albums: a song has one or more artists, each a main or a featured
 // artist, an album one or more album artists. Pure functions only.
 
-import {
-    ArtistRoleObject,
-    type ArtistCredit,
-    type ArtistReference,
-    type ArtistRole,
-} from '@/api/generated/models'
+import { type ArtistCredit, type ArtistReference, type ArtistRole } from '@/api/generated/schema'
 
 /** What the API tells about the artists of a song or album: all of them, and the first alone. */
 export interface ArtistSubject {
@@ -28,7 +23,7 @@ export const plainArtistSeparators: ArtistSeparators = { list: ', ', featuring: 
 
 /** One artist in the text of several artists, with the separator in front of it. */
 export interface ArtistPart {
-    readonly artist: ArtistCredit
+    readonly artist: ArtistEntry
     /** Null for the first artist; "featuring" before the first featured artist after a main one. */
     readonly separator: 'list' | 'featuring' | null
 }
@@ -44,18 +39,18 @@ export function artistsOf(subject: ArtistSubject | null | undefined): ArtistCred
     }
 
     const first = subject?.artist
-    return first?.name ? [{ id: first.id, name: first.name, role: ArtistRoleObject.Main }] : []
+    return first?.name ? [{ id: first.id, name: first.name, role: 'Main' }] : []
 }
 
 function isFeatured(artist: Pick<ArtistCredit, 'role'>): boolean {
-    return artist.role === ArtistRoleObject.Featured
+    return artist.role === 'Featured'
 }
 
 /**
  * The artists as a text shows them: the main artists first, then the featured ones, each group in
  * its order, with the separator in front of every artist.
  */
-export function artistParts(artists: readonly ArtistCredit[]): ArtistPart[] {
+export function artistParts(artists: readonly ArtistEntry[]): ArtistPart[] {
     const main = artists.filter((artist) => !isFeatured(artist))
     const featured = artists.filter(isFeatured)
     return [...main, ...featured].map((artist, index) => ({
@@ -66,7 +61,7 @@ export function artistParts(artists: readonly ArtistCredit[]): ArtistPart[] {
 }
 
 /** The artists as one text, e.g. "Simon & Garfunkel, AC/DC feat. K.Flay"; empty without artists. */
-export function artistText(artists: readonly ArtistCredit[], separators: ArtistSeparators): string {
+export function artistText(artists: readonly ArtistEntry[], separators: ArtistSeparators): string {
     return artistParts(artists)
         .map(({ artist, separator }) => (separator ? separators[separator] : '') + artist.name)
         .join('')

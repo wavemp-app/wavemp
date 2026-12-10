@@ -4,14 +4,11 @@
 // the audio file. Pure functions, so the rules are tested without a device.
 
 import {
-    PlaybackMethodObject,
-    PlayerViewModeObject,
-    StreamProtocolObject,
     type PlayerViewMode,
     type Track,
     type TrackPlayback,
     type TrackVideoPlayback,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { loudnessMatchFactor } from '@/player/songSegments'
 import type { CastMedia } from './types'
 
@@ -20,7 +17,7 @@ export const hlsContentType = 'application/vnd.apple.mpegurl'
 
 /** Whether a device plays the video or the sound of a track. */
 export function castMediaKind(mode: PlayerViewMode, hasVideo: boolean): CastMedia['kind'] {
-    return mode === PlayerViewModeObject.Video && hasVideo ? 'video' : 'audio'
+    return mode === 'Video' && hasVideo ? 'video' : 'audio'
 }
 
 /**
@@ -66,9 +63,7 @@ export function castMediaOf(
         return null
     }
 
-    const hls =
-        playback.method === PlaybackMethodObject.Transcode ||
-        playback.protocol === StreamProtocolObject.Hls
+    const hls = playback.method === 'Transcode' || playback.protocol === 'Hls'
     const fallbackType = hls ? hlsContentType : kind === 'video' ? 'video/mp4' : 'audio/mpeg'
     const duration = playback.durationMilliseconds ?? track.durationMilliseconds ?? 0
     const volume = castVolumeOf(playback)

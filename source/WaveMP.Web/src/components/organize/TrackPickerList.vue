@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 
 /**
  * Songs to pick for an own album, each a track-picker-item with a checkbox, its title and artist

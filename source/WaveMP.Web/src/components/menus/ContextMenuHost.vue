@@ -2,12 +2,7 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import {
-    PlayerViewModeObject,
-    type Playlist,
-    type SmartPlaylist,
-    type Track,
-} from '@/api/generated/models'
+import { type Playlist, type SmartPlaylist, type Track } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf, statusOf } from '@/api/problems'
 import BaseContextMenu, { type MenuItem } from '@/components/base/BaseContextMenu.vue'
@@ -138,7 +133,7 @@ const services: MenuServices = {
     },
     watchVideo(track) {
         player.playTracks([track], 0)
-        player.selectViewMode(PlayerViewModeObject.Video)
+        player.selectViewMode('Video')
         void router.push({ name: 'now-playing' })
     },
     tracksOf,

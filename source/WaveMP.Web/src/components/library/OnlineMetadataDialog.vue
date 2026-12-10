@@ -2,14 +2,11 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    OnlineCoverOutcomeObject,
-    ProblemCodeObject,
-    TrackMetadataStatusObject,
     type OnlineAlbumApplyResult,
     type OnlineCoverOutcome,
     type OnlineTrackApplyResult,
     type TrackMetadataStatus,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -106,9 +103,7 @@ const selected = computed(
 )
 const busy = computed(() => state.value === 'applying')
 const tagsWritable = computed(() =>
-    props.owner === 'album'
-        ? editableTrackCount.value > 0
-        : trackStatus.value === TrackMetadataStatusObject.Editable,
+    props.owner === 'album' ? editableTrackCount.value > 0 : trackStatus.value === 'Editable',
 )
 const writeHint = computed(() => {
     if (props.owner === 'album') {
@@ -122,10 +117,10 @@ const writeHint = computed(() => {
               })
             : t('onlineMetadata.albumNote')
     }
-    if (trackStatus.value === TrackMetadataStatusObject.NoAudio) {
+    if (trackStatus.value === 'NoAudio') {
         return `${t('trackMetadata.hints.noAudio')} ${t('onlineMetadata.coverOnly')}`
     }
-    if (trackStatus.value === TrackMetadataStatusObject.NotWritable) {
+    if (trackStatus.value === 'NotWritable') {
         return `${t('trackMetadata.hints.notWritable')} ${t('onlineMetadata.coverOnly')}`
     }
     return null
@@ -193,9 +188,7 @@ async function loadCover(releaseId: string | null | undefined): Promise<void> {
     } catch (failure) {
         if (currentCover === coverGeneration) {
             coverState.value =
-                problemCodeOf(failure) === ProblemCodeObject.LookupCover_not_found
-                    ? 'missing'
-                    : 'error'
+                problemCodeOf(failure) === 'lookup.cover_not_found' ? 'missing' : 'error'
         }
     }
 }
@@ -241,17 +234,14 @@ async function search(): Promise<void> {
             return
         }
         const code = problemCodeOf(failure)
-        if (code === ProblemCodeObject.LookupDisabled) {
+        if (code === 'lookup.disabled') {
             state.value = 'disabled'
-        } else if (code === ProblemCodeObject.LookupUnavailable) {
+        } else if (code === 'lookup.unavailable') {
             state.value = 'unavailable'
-        } else if (code === ProblemCodeObject.LookupRate_limited) {
+        } else if (code === 'lookup.rate_limited') {
             retryAfter.value = retryAfterSecondsOf(failure)
             state.value = 'rateLimited'
-        } else if (
-            code === ProblemCodeObject.TrackNot_found ||
-            code === ProblemCodeObject.AlbumNot_found
-        ) {
+        } else if (code === 'track.not_found' || code === 'album.not_found') {
             state.value = 'notFound'
         } else {
             state.value = 'error'
@@ -261,17 +251,17 @@ async function search(): Promise<void> {
 
 function coverMessage(outcome: OnlineCoverOutcome | null | undefined): string | null {
     switch (outcome) {
-        case OnlineCoverOutcomeObject.MediaFolder:
+        case 'MediaFolder':
             return t('onlineMetadata.results.coverMediaFolder')
-        case OnlineCoverOutcomeObject.DataFolder:
+        case 'DataFolder':
             // The cover of an album is always kept by WaveMP, so it never becomes the cover of
             // another album in the same folder.
             return props.owner === 'album'
                 ? t('onlineMetadata.results.coverAlbum')
                 : t('onlineMetadata.results.coverDataFolder')
-        case OnlineCoverOutcomeObject.NotSaved:
+        case 'NotSaved':
             return t('onlineMetadata.results.coverNotSaved')
-        case OnlineCoverOutcomeObject.BackupFailed:
+        case 'BackupFailed':
             return t('onlineMetadata.results.coverBackupFailed')
         default:
             return null
@@ -280,24 +270,24 @@ function coverMessage(outcome: OnlineCoverOutcome | null | undefined): string | 
 
 function applyFailure(failure: unknown): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.LookupUnavailable:
+        case 'lookup.unavailable':
             return t('onlineMetadata.errors.coverUnavailable')
-        case ProblemCodeObject.LookupRate_limited:
+        case 'lookup.rate_limited':
             return retryMessage(
                 'onlineMetadata.errors.coverRateLimited',
                 retryAfterSecondsOf(failure),
             )
-        case ProblemCodeObject.LookupCover_not_found:
+        case 'lookup.cover_not_found':
             return t('onlineMetadata.errors.coverNotFound')
-        case ProblemCodeObject.TrackNot_writable:
+        case 'track.not_writable':
             return t('onlineMetadata.errors.notWritable')
-        case ProblemCodeObject.TrackNo_audio:
+        case 'track.no_audio':
             return t('onlineMetadata.errors.noAudio')
-        case ProblemCodeObject.TrackNot_found:
+        case 'track.not_found':
             return t('onlineMetadata.notFoundTrack')
-        case ProblemCodeObject.AlbumNot_found:
+        case 'album.not_found':
             return t('onlineMetadata.notFoundAlbum')
-        case ProblemCodeObject.LookupDisabled:
+        case 'lookup.disabled':
             return t('onlineMetadata.disabled')
         default:
             return t('onlineMetadata.errors.applyFailed')
@@ -349,9 +339,7 @@ async function apply(): Promise<void> {
         if (coverText) {
             messages.push(coverText)
         }
-        const coverChanged =
-            cover === OnlineCoverOutcomeObject.MediaFolder ||
-            cover === OnlineCoverOutcomeObject.DataFolder
+        const coverChanged = cover === 'MediaFolder' || cover === 'DataFolder'
         // Written tags may move songs into other albums, which may show other covers.
         if (coverChanged || tags.value) {
             covers.invalidate()

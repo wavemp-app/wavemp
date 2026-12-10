@@ -1,7 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { Track, TrackPlayback, TrackVideoPlayback } from '@/api/generated/models'
+import type {
+    Track,
+    TrackPlayback,
+    TrackSongSegments,
+    TrackVideoPlayback,
+} from '@/api/generated/schema'
 import type { EngineEvents } from '@/player/engine'
 import { getLyrics } from '@/lyrics/api'
 import type { TrackLyrics } from '@/lyrics/timing'
@@ -19,6 +24,7 @@ import {
     type PlayerVideoFollower,
 } from '../player'
 import { useSessionStore } from '../session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn(),
@@ -96,18 +102,18 @@ class FakeFollower implements PlayerVideoFollower {
 }
 
 function track(id: string, extra: Partial<Track> = {}): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         durationMilliseconds: 200_000,
         artist: { id: 'ar', name: 'Band' },
         ...extra,
-    }
+    })
 }
 
 function direct(id: string, extra: Partial<TrackPlayback> = {}): TrackPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         format: 'Mp3',
@@ -116,20 +122,20 @@ function direct(id: string, extra: Partial<TrackPlayback> = {}): TrackPlayback {
         durationMilliseconds: 200_000,
         replayGain: { trackGain: -6, trackPeak: 0.5 },
         ...extra,
-    }
+    })
 }
 
 const abc = [track('a'), track('b'), track('c')]
 
 /** The video playback of a track with a video file the browser plays. */
 function video(id: string): TrackVideoPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         protocol: 'File',
         streamUrl: `/video/${id}`,
         durationMilliseconds: 200_000,
-    }
+    })
 }
 
 describe('player store', () => {
@@ -497,7 +503,11 @@ describe('player store', () => {
         vi.mocked(getPlayback).mockImplementation((id) =>
             Promise.resolve(
                 id === 'a'
-                    ? { trackId: id, method: 'Transcode', transcodeReason: 'format_unsupported' }
+                    ? fixture<TrackPlayback>({
+                          trackId: id,
+                          method: 'Transcode',
+                          transcodeReason: 'format_unsupported',
+                      })
                     : direct(id),
             ),
         )
@@ -513,13 +523,15 @@ describe('player store', () => {
 
     it('plays transcoded tracks as HLS', async () => {
         vi.mocked(getPlayback).mockImplementation((id) =>
-            Promise.resolve({
-                trackId: id,
-                method: 'Transcode',
-                transcodeReason: 'format_unsupported',
-                protocol: 'Hls',
-                streamUrl: `/hls/${id}/master.m3u8`,
-            }),
+            Promise.resolve(
+                fixture({
+                    trackId: id,
+                    method: 'Transcode',
+                    transcodeReason: 'format_unsupported',
+                    protocol: 'Hls',
+                    streamUrl: `/hls/${id}/master.m3u8`,
+                }),
+            ),
         )
         const player = usePlayerStore()
 
@@ -571,7 +583,7 @@ describe('player store', () => {
         it('plays the audio once and shows the muted video at the moment of the song', async () => {
             vi.mocked(getVideoPlayback).mockResolvedValue({
                 ...video('a'),
-                songSegment: {
+                songSegment: fixture({
                     confident: true,
                     pieces: [
                         {
@@ -580,7 +592,7 @@ describe('player store', () => {
                             durationMilliseconds: 198_500,
                         },
                     ],
-                },
+                }),
             })
             const player = usePlayerStore()
             player.attachVideo(element)
@@ -771,7 +783,7 @@ describe('player store', () => {
         })
 
         it('shows the cover when the video cannot be requested', async () => {
-            vi.mocked(getVideoPlayback).mockRejectedValue({ responseStatusCode: 404 })
+            vi.mocked(getVideoPlayback).mockRejectedValue({ status: 404 })
             const player = usePlayerStore()
             player.attachVideo(element)
 
@@ -816,7 +828,7 @@ describe('player store', () => {
             await flushPromises()
             const mapping = follower.load.mock.calls.at(-1)?.[1] as VideoMapping
             expect(mapping.toVideo(5)).toBe(5)
-            const segments = {
+            const segments: TrackSongSegments = fixture({
                 video: {
                     effective: {
                         confident: true,
@@ -829,7 +841,7 @@ describe('player store', () => {
                         ],
                     },
                 },
-            }
+            })
 
             follower.sync.mockClear()
             player.applySongSegments('c', segments)
@@ -850,7 +862,7 @@ describe('player store', () => {
                     streamUrl: `/video-sound/${id}`,
                     replayGain: { trackGain: -6 },
                     loudnessMatchDb: -2,
-                    songSegment: {
+                    songSegment: fixture({
                         confident: true,
                         method: 'Alignment',
                         startMilliseconds: 10_000,
@@ -862,7 +874,7 @@ describe('player store', () => {
                                 durationMilliseconds: 180_000,
                             },
                         ],
-                    },
+                    }),
                 })
 
             beforeEach(() => {
@@ -1144,7 +1156,7 @@ describe('player store', () => {
     })
 
     it('stops when no track of the queue can be played', async () => {
-        vi.mocked(getPlayback).mockRejectedValue({ responseStatusCode: 404 })
+        vi.mocked(getPlayback).mockRejectedValue({ status: 404 })
         const player = usePlayerStore()
 
         player.playTracks(abc, 0)
@@ -1310,9 +1322,9 @@ describe('player store', () => {
 
     describe('crossfade', () => {
         const albums = [
-            track('a', { album: { id: 'one' } }),
-            track('b', { album: { id: 'two' } }),
-            track('c', { album: { id: 'two' } }),
+            track('a', { album: fixture({ id: 'one' }) }),
+            track('b', { album: fixture({ id: 'two' }) }),
+            track('c', { album: fixture({ id: 'two' }) }),
         ]
 
         it('lets the current track fade into one of another album', async () => {

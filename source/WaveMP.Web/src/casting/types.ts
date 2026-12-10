@@ -2,7 +2,7 @@
 // the Google Cast Web Sender SDK (Chrome, Edge) or AirPlay through the playback target of WebKit
 // (Safari). The rest of the app only knows the layer (layer.ts) and these types.
 
-import type { AudioFormat } from '@/api/generated/models'
+import type { AudioFormat } from '@/api/generated/schema'
 import type { VideoFormats } from '@/player/videoFormats'
 
 /** The technique of the browser. */

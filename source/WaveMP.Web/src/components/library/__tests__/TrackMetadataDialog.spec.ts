@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import type { TrackMetadata, TrackSongSegments } from '@/api/generated/models'
+import type { TrackMetadata, TrackSongSegments } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getTrackMetadata: vi.fn(),
@@ -33,7 +34,7 @@ vi.mock('@/library/pictureVersionApi', () => versions)
 const TrackMetadataDialog = (await import('../TrackMetadataDialog.vue')).default
 const { useCoversStore } = await import('@/stores/covers')
 
-const metadata: TrackMetadata = {
+const metadata: TrackMetadata = fixture({
     trackId: 'song',
     status: 'Editable',
     audioFilePath: 'Band/Album/01 - Song.mp3',
@@ -45,7 +46,7 @@ const metadata: TrackMetadata = {
     trackNumber: 1,
     discNumber: null,
     genre: 'Rock',
-}
+})
 
 const wholeFile = {
     method: 'WholeFile' as const,
@@ -58,7 +59,11 @@ const wholeFile = {
 
 const songSegments: TrackSongSegments = {
     trackId: 'song',
-    audio: { durationMilliseconds: 200_000, detected: wholeFile, effective: wholeFile },
+    audio: fixture({
+        durationMilliseconds: 200_000,
+        detected: fixture(wholeFile),
+        effective: fixture(wholeFile),
+    }),
 }
 
 async function mountDialog() {
@@ -237,7 +242,7 @@ describe('TrackMetadataDialog', () => {
     it('greys the fields out when the file turns out not to be writable', async () => {
         api.updateTrackMetadata.mockRejectedValue({
             code: 'track.not_writable',
-            responseStatusCode: 409,
+            status: 409,
         })
         const wrapper = await mountDialog()
 
@@ -259,7 +264,7 @@ describe('TrackMetadataDialog', () => {
     it('marks the fields the server rejects', async () => {
         api.updateTrackMetadata.mockRejectedValue({
             code: 'request.invalid',
-            responseStatusCode: 400,
+            status: 400,
             errors: [
                 { field: 'title', code: 'max_length', max: 512 },
                 { field: 'year', code: 'invalid_format' },
@@ -371,9 +376,9 @@ describe('TrackMetadataDialog', () => {
         const corrected: TrackSongSegments = {
             trackId: 'song',
             audio: {
-                ...songSegments.audio,
+                ...songSegments.audio!,
                 manualStartMilliseconds: 1_500,
-                effective: { ...wholeFile, manual: true, startMilliseconds: 1_500 },
+                effective: fixture({ ...wholeFile, manual: true, startMilliseconds: 1_500 }),
             },
         }
         api.updateTrackMetadata.mockResolvedValue(metadata)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { TrackFileSummary } from '@/api/generated/models'
+import type { TrackFileSummary } from '@/api/generated/schema'
 import { categoryStateKey, summaryStates, summaryStateTokens } from '@/admin/fileSelections'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { useFormat } from '@/composables/useFormat'

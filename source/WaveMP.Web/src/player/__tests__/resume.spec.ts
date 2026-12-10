@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-    PlaybackSourceKindObject,
-    RepeatModeObject,
-    type PlaybackState,
-    type Track,
-} from '@/api/generated/models'
+import { type PlaybackState, type Track } from '@/api/generated/schema'
 import { playTracks, setShuffle, type Queue } from '../queue'
 import {
     fromSavedState,
@@ -14,9 +9,10 @@ import {
     toSavedState,
     type PlayerSnapshot,
 } from '../resume'
+import { fixture, type Fixture } from '@/api/__tests__/fixtures'
 
 function track(id: string, hasAudio = true): Track {
-    return { id, title: id.toUpperCase(), hasAudio }
+    return fixture({ id, title: id.toUpperCase(), hasAudio })
 }
 
 function ids(queue: Queue): string[] {
@@ -45,8 +41,8 @@ describe('toSavedState', () => {
             positionMilliseconds: 61235,
             shuffle: false,
             originalOrder: [],
-            repeat: RepeatModeObject.One,
-            source: { kind: PlaybackSourceKindObject.SmartPlaylist, id: 'p1' },
+            repeat: 'One',
+            source: { kind: 'SmartPlaylist', id: 'p1' },
         })
     })
 
@@ -136,19 +132,19 @@ describe('savedStateSignature', () => {
     })
 })
 
-function savedState(extra: Partial<PlaybackState> = {}): PlaybackState {
-    return {
+function savedState(extra: Fixture<PlaybackState> = {}): PlaybackState {
+    return fixture({
         items: abcd.map((value) => ({ track: value, autoplay: false })),
         currentIndex: 2,
         positionMilliseconds: 42_500,
         shuffle: false,
         originalOrder: [],
-        repeat: RepeatModeObject.All,
-        source: { kind: PlaybackSourceKindObject.Album, id: 'al1' },
+        repeat: 'All',
+        source: { kind: 'Album', id: 'al1' },
         device: { id: 'd1', name: 'Firefox · Windows' },
-        changedAt: new Date('2026-11-19T10:00:00Z'),
+        changedAt: '2026-11-19T10:00:00Z',
         ...extra,
-    }
+    })
 }
 
 describe('fromSavedState', () => {
@@ -259,12 +255,18 @@ describe('fromSavedState', () => {
     it('round-trips a saved state', () => {
         const queue = setShuffle(playTracks(abcd, 1, false), true, () => 0)
         const saved = toSavedState(snapshot(queue, { position: 30, repeat: 'all' }))
+        // The server answers with the saved state and the songs of its entries.
         const restored = fromSavedState({
-            ...saved,
-            items: saved.items?.map((item) => ({
+            items: (saved.items ?? []).map((item) => ({
                 track: abcd.find((value) => value.id === item.trackId),
                 autoplay: item.autoplay ?? false,
             })),
+            currentIndex: saved.currentIndex ?? -1,
+            positionMilliseconds: saved.positionMilliseconds ?? 0,
+            shuffle: saved.shuffle ?? false,
+            originalOrder: saved.originalOrder ?? [],
+            repeat: saved.repeat ?? 'Off',
+            source: saved.source,
         })
 
         expect(ids(restored.queue)).toEqual(ids(queue))
@@ -280,7 +282,7 @@ describe('fromSavedState', () => {
 
 describe('isFromOtherDevice', () => {
     const state = savedState()
-    const changedAt = state.changedAt!.getTime()
+    const changedAt = Date.parse(state.changedAt!)
 
     it('takes over a state of another device that is not known yet', () => {
         expect(isFromOtherDevice(state, 'd2', null)).toBe(true)
@@ -290,6 +292,5 @@ describe('isFromOtherDevice', () => {
     it('ignores the own state and a state already taken over', () => {
         expect(isFromOtherDevice(state, 'd1', null)).toBe(false)
         expect(isFromOtherDevice(state, 'd2', changedAt)).toBe(false)
-        expect(isFromOtherDevice({ ...state, device: null }, 'd2', null)).toBe(false)
     })
 })

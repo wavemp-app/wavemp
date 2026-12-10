@@ -1,7 +1,7 @@
 // The devices of the profile as the settings page lists them. Pure functions for
 // DeviceSettings.vue.
 
-import type { Device } from '@/api/generated/models'
+import type { Device } from '@/api/generated/schema'
 
 /** Longest name of a device (the server checks it as well). */
 export const nameMaxLength = 100
@@ -10,7 +10,7 @@ export const nameMaxLength = 100
 export type KnownDeviceMeta =
     | { readonly kind: 'current' }
     | { readonly kind: 'online' }
-    | { readonly kind: 'offline'; readonly lastActiveAt: Date | null }
+    | { readonly kind: 'offline'; readonly lastActiveAt: string | null }
 
 export function knownDeviceMeta(device: Device, deviceId: string): KnownDeviceMeta {
     if (device.online === true) {

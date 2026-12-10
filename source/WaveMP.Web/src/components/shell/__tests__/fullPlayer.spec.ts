@@ -4,7 +4,6 @@ import { createPinia } from 'pinia'
 import AppTransport from '../AppTransport.vue'
 import type { TransportStage, TransportState } from '../transport'
 import { createWaveMpI18n } from '@/i18n'
-import { PlayerViewModeObject } from '@/api/generated/models'
 
 const playing: TransportState = {
     playback: 'playing',
@@ -20,7 +19,7 @@ const playing: TransportState = {
 }
 
 const coverStage: TransportStage = {
-    mode: PlayerViewModeObject.Cover,
+    mode: 'Cover',
     view: 'cover',
     hasVideo: true,
     casting: false,
@@ -83,7 +82,7 @@ describe('full-screen player', () => {
         expect(segments[0]?.attributes('aria-checked')).toBe('true')
 
         await segments[1]?.trigger('click')
-        expect(player.emitted('selectView')).toEqual([[PlayerViewModeObject.Video]])
+        expect(player.emitted('selectView')).toEqual([['Video']])
     })
 
     it('disables the video without one and the visualization while casting', () => {
@@ -96,7 +95,7 @@ describe('full-screen player', () => {
     })
 
     it('shows the chosen video on the cover and hands its element to the player', async () => {
-        const player = mountFullPlayer({ ...coverStage, mode: PlayerViewModeObject.Video })
+        const player = mountFullPlayer({ ...coverStage, mode: 'Video' })
         await player.vm.$nextTick()
         const media = player.get('[data-part="player-media"]')
 
@@ -106,7 +105,7 @@ describe('full-screen player', () => {
         expect(player.emitted('attachVideo')).toHaveLength(1)
 
         await player.setProps({
-            stage: { ...coverStage, mode: PlayerViewModeObject.Video, view: 'video' },
+            stage: { ...coverStage, mode: 'Video', view: 'video' },
         })
         expect(media.attributes('data-state')).toBe('video')
 
@@ -119,7 +118,7 @@ describe('full-screen player', () => {
     it('lays the ambient light of the profile behind the video', async () => {
         const videoStage: TransportStage = {
             ...coverStage,
-            mode: PlayerViewModeObject.Video,
+            mode: 'Video',
             view: 'video',
         }
         const player = mountFullPlayer(videoStage)

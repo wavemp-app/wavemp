@@ -115,11 +115,11 @@ describe('TrackLyricsPanel', () => {
     it('tells a download that found nothing from a failure', async () => {
         api.getLyrics.mockResolvedValue(null)
         api.downloadLyrics.mockRejectedValueOnce({
-            responseStatusCode: 404,
+            status: 404,
             code: 'lyrics.download_not_found',
         })
         api.downloadLyrics.mockRejectedValueOnce({
-            responseStatusCode: 503,
+            status: 503,
             code: 'lyrics.service_unavailable',
         })
         const wrapper = await mountPanel()
@@ -145,12 +145,12 @@ describe('TrackLyricsPanel', () => {
     it('names the wait of LRCLIB when the server sends one with the limit', async () => {
         api.getLyrics.mockResolvedValue(null)
         api.downloadLyrics.mockRejectedValueOnce({
-            responseStatusCode: 503,
+            status: 503,
             code: 'lyrics.rate_limited',
-            responseHeaders: { 'retry-after': ['90'] },
+            headers: new Headers({ 'Retry-After': '90' }),
         })
         api.downloadLyrics.mockRejectedValueOnce({
-            responseStatusCode: 503,
+            status: 503,
             code: 'lyrics.rate_limited',
         })
         const wrapper = await mountPanel()
@@ -207,7 +207,7 @@ describe('TrackLyricsPanel', () => {
             isForgettable: true,
         })
         lookupApi.forgetLyricsLookup.mockRejectedValue({
-            responseStatusCode: 409,
+            status: 409,
             code: 'lyrics.lookup_found_lyrics',
         })
         const wrapper = await mountPanel()

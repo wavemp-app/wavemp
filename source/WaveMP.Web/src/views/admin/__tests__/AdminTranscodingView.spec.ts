@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { TranscodeJob, TranscodingSettings, TranscodingStatus } from '@/api/generated/models'
+import type { TranscodeJob, TranscodingSettings, TranscodingStatus } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     status: vi.fn(),
@@ -12,27 +13,19 @@ const api = vi.hoisted(() => ({
     patch: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                transcoding: {
-                    status: { get: () => api.status() },
-                    jobs: {
-                        get: (config: unknown) => api.jobs(config),
-                        byJobId: (id: string) => ({ delete: () => api.cancel(id) }),
-                    },
-                },
-                settings: {
-                    transcoding: {
-                        get: () => api.settings(),
-                        patch: (body: unknown) => api.patch(body),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/transcoding/status': () => api.status(),
+            'GET /api/v1/transcoding/jobs': (options) => api.jobs(options),
+            'DELETE /api/v1/transcoding/jobs/{jobId}': ({ params }) =>
+                api.cancel(params?.path?.jobId),
+            'GET /api/v1/settings/transcoding': () => api.settings(),
+            'PATCH /api/v1/settings/transcoding': ({ body }) => api.patch(body),
+        }),
+    }
+})
 
 const { default: AdminTranscodingView } = await import('../AdminTranscodingView.vue')
 const { createWaveMpI18n } = await import('@/i18n')
@@ -47,17 +40,17 @@ const status: TranscodingStatus = {
     hardware: { state: 'Active', accelerator: 'Qsv', device: '/dev/dri/renderD128' },
 }
 
-const job: TranscodeJob = {
+const job: TranscodeJob = fixture({
     id: 'job-1',
     trackId: 'track-1',
-    track: { id: 'track-1', title: 'Song', artist: { id: 'band', name: 'Band' } },
+    track: fixture({ id: 'track-1', title: 'Song', artist: { id: 'band', name: 'Band' } }),
     media: 'Video',
     accelerator: 'Qsv',
     startSegment: 0,
     completedSegments: 5,
     segmentCount: 20,
-    startedAt: new Date(Date.UTC(2026, 10, 12, 9, 30)),
-}
+    startedAt: new Date(Date.UTC(2026, 10, 12, 9, 30)).toISOString(),
+})
 
 const settings: TranscodingSettings = {
     hardwareAcceleration: 'Auto',
@@ -118,7 +111,7 @@ describe('AdminTranscodingView', () => {
         expect(item.attributes('data-state')).toBe('video')
         expect(item.get('[data-part="transcode-title"]').text()).toBe('Song – Band')
         expect(item.get('[data-part="progress"]').attributes('aria-valuenow')).toBe('25')
-        expect(api.jobs).toHaveBeenCalledWith({ queryParameters: { limit: 50 } })
+        expect(api.jobs).toHaveBeenCalledWith({ params: { query: { limit: 50 } } })
 
         expect(
             wrapper

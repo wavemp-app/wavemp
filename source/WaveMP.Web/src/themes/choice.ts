@@ -4,11 +4,10 @@
 // web app does not know (it then shows the default theme). Pure functions only.
 
 import {
-    ThemeAppearanceObject,
     type ThemeAppearance as ApiThemeAppearance,
     type ThemeSettings,
     type UpdateThemeSettings,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { defaultThemeAppearance, defaultThemeId, type ThemeAppearance } from './themes'
 
 export interface ThemeChoice {
@@ -40,9 +39,9 @@ export function isValidThemeId(value: unknown): value is string {
 }
 
 const appearances: Readonly<Record<ApiThemeAppearance, ThemeAppearance>> = {
-    [ThemeAppearanceObject.System]: 'system',
-    [ThemeAppearanceObject.Light]: 'light',
-    [ThemeAppearanceObject.Dark]: 'dark',
+    System: 'system',
+    Light: 'light',
+    Dark: 'dark',
 }
 
 export function isThemeAppearance(value: unknown): value is ThemeAppearance {
@@ -59,11 +58,11 @@ export function fromApiAppearance(value: unknown): ThemeAppearance | null {
 export function toApiAppearance(appearance: ThemeAppearance): ApiThemeAppearance {
     switch (appearance) {
         case 'light':
-            return ThemeAppearanceObject.Light
+            return 'Light'
         case 'dark':
-            return ThemeAppearanceObject.Dark
+            return 'Dark'
         default:
-            return ThemeAppearanceObject.System
+            return 'System'
     }
 }
 

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { ImportedPlaylist, Playlist } from '@/api/generated/models'
+import type { ImportedPlaylist, Playlist } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import TileList, { type Tile } from '@/components/library/TileList.vue'
 import PlaylistEditDialog from '@/components/playlists/PlaylistEditDialog.vue'

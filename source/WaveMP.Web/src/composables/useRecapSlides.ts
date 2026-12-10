@@ -1,6 +1,6 @@
 import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ListeningStatistics } from '@/api/generated/models'
+import type { ListeningStatistics } from '@/api/generated/schema'
 import { buildRecapSlides, type RecapSlide } from '@/recaps/slides'
 
 /** The sections of the recap story for statistics, in the language of the page. */

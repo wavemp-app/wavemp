@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AlbumCoverFallback, CoverPriority, LibrarySettings } from '@/api/generated/models'
+import type { AlbumCoverFallback, CoverPriority, LibrarySettings } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import { customIntervalKey, formatList, intervalOptions, parseList } from '@/admin/presentation'
 import { changedSettings } from '@/admin/settingsChanges'

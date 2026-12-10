@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { WantedTrack, WantedTrackPossibleMatch } from '@/api/generated/models'
+import type { WantedTrack, WantedTrackPossibleMatch } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'

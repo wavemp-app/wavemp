@@ -21,7 +21,7 @@
 
 import type { Butterchurn, ButterchurnRendererOptions } from 'butterchurn'
 import type { ButterchurnPresetPack } from 'butterchurn-presets'
-import { VisualizationModuleObject } from '@/api/generated/models'
+
 import { AudioFeatureTracker, type AudioFeatures } from '../analysis/features'
 import type {
     LoadedVisualizationModule,
@@ -506,7 +506,7 @@ export function createMilkdropModule(
     }
 
     return {
-        id: VisualizationModuleObject.Milkdrop,
+        id: 'Milkdrop',
         isSupported: () => (supported ??= environment.supported()),
         load: () => {
             loading ??= load().catch((error: unknown) => {

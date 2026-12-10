@@ -101,7 +101,7 @@ describe('CacheSettingsForm', () => {
     it('marks the field of a rejected limit', async () => {
         const { wrapper, update } = await mountForm()
         update.mockRejectedValue({
-            responseStatusCode: 400,
+            status: 400,
             code: 'request.invalid',
             errors: [{ field: 'maxSizeMegabytes', code: 'out_of_range', min: 100, max: 1_000_000 }],
         })

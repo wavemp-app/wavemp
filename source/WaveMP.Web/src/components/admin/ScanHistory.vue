@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { Scan } from '@/api/generated/models'
+import type { Scan } from '@/api/generated/schema'
 import {
     durationSeconds,
     errorLabelKey,

@@ -3,13 +3,12 @@
 // (vi.mock('@/lyrics/lookupApi')).
 
 import { apiClient } from '@/api/client'
-import { ProblemCodeObject } from '@/api/generated/models'
-import type { LyricsLookup, LyricsLookupSummary } from '@/api/generated/models'
+import type { LyricsLookup, LyricsLookupSummary } from '@/api/generated/schema'
 import { problemCodeOf, statusOf } from '@/api/problems'
 
 /** How many songs have a stored lookup that found no lyrics, and the wait before the next one. */
 export async function getLyricsLookupSummary(): Promise<LyricsLookupSummary> {
-    const summary = await apiClient.api.v1.lyricsLookups.summary.get()
+    const { data: summary } = await apiClient.GET('/api/v1/lyrics-lookups/summary')
     if (!summary) {
         throw new Error('The summary of the lyrics lookups is missing.')
     }
@@ -19,7 +18,7 @@ export async function getLyricsLookupSummary(): Promise<LyricsLookupSummary> {
 
 /** Forgets the lookups of all songs that found no lyrics. */
 export async function forgetLyricsLookups(): Promise<void> {
-    await apiClient.api.v1.lyricsLookups.delete()
+    await apiClient.DELETE('/api/v1/lyrics-lookups')
 }
 
 /**
@@ -28,12 +27,12 @@ export async function forgetLyricsLookups(): Promise<void> {
  */
 export async function getLyricsLookup(trackId: string): Promise<LyricsLookup | null> {
     try {
-        return (await apiClient.api.v1.tracks.byId(trackId).lyrics.lookup.get()) ?? null
+        const { data } = await apiClient.GET('/api/v1/tracks/{id}/lyrics/lookup', {
+            params: { path: { id: trackId } },
+        })
+        return data ?? null
     } catch (error) {
-        if (
-            statusOf(error) === 404 &&
-            problemCodeOf(error) === ProblemCodeObject.LyricsLookup_not_found
-        ) {
+        if (statusOf(error) === 404 && problemCodeOf(error) === 'lyrics.lookup_not_found') {
             return null
         }
 
@@ -46,5 +45,7 @@ export async function getLyricsLookup(trackId: string): Promise<LyricsLookup | n
  * lyrics.lookup_found_lyrics.
  */
 export async function forgetLyricsLookup(trackId: string): Promise<void> {
-    await apiClient.api.v1.tracks.byId(trackId).lyrics.lookup.delete()
+    await apiClient.DELETE('/api/v1/tracks/{id}/lyrics/lookup', {
+        params: { path: { id: trackId } },
+    })
 }

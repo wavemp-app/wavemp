@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Mood } from '@/api/generated/models'
+import type { Mood } from '@/api/generated/schema'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { useInView } from '@/composables/useInView'
 import { moodChipLimit, moodChipsOf } from '@/collection/genreChips'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LibraryImageStorageObject, ProblemCodeObject } from '@/api/generated/models'
+
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -91,16 +91,16 @@ function onChoose(file: File): void {
 
 function failureKey(failure: unknown): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.CoverUnsupported_format:
+        case 'cover.unsupported_format':
             return 'coverSource.errors.type'
-        case ProblemCodeObject.CoverToo_large:
+        case 'cover.too_large':
             return 'coverSource.errors.size'
-        case ProblemCodeObject.CoverUnreadable:
+        case 'cover.unreadable':
             return 'coverSource.errors.unreadable'
-        case ProblemCodeObject.PictureBackup_failed:
+        case 'picture.backup_failed':
             return 'coverSource.errors.backupFailed'
-        case ProblemCodeObject.AlbumNot_found:
-        case ProblemCodeObject.TrackNot_found:
+        case 'album.not_found':
+        case 'track.not_found':
             return 'coverSource.errors.notFound'
         default:
             return 'coverSource.errors.failed'
@@ -125,8 +125,7 @@ async function save(): Promise<CoverSourceResult> {
         )
         choose(null)
         covers.invalidate([...ruleCoverKinds])
-        result.value =
-            cover?.storage === LibraryImageStorageObject.DataFolder ? 'data-folder' : 'media-folder'
+        result.value = cover?.storage === 'DataFolder' ? 'data-folder' : 'media-folder'
         versionsKey.value++
         emit('saved')
     } catch (failure) {

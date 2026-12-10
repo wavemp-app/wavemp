@@ -3,11 +3,7 @@
 // checks everything again; the web app checks first, so most mistakes show without a request.
 
 import {
-    SmartPlaylistFieldObject,
-    SmartPlaylistMatchObject,
-    SmartPlaylistOperatorObject,
-    SmartPlaylistTrackSortObject,
-    SortDirectionObject,
+    smartPlaylistTrackSortValues,
     type SaveSmartPlaylist,
     type SaveSmartPlaylistRule,
     type SmartPlaylist,
@@ -18,7 +14,7 @@ import {
     type SmartPlaylistTemplate,
     type SmartPlaylistTrackSort,
     type SortDirection,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 export type FieldKind = 'text' | 'number' | 'duration' | 'days' | 'flag'
 
@@ -33,50 +29,44 @@ export const maxLimit = 10_000
 
 /** The fields in the order the editor offers them. */
 export const smartFields: readonly SmartPlaylistField[] = [
-    SmartPlaylistFieldObject.Artist,
-    SmartPlaylistFieldObject.Album,
-    SmartPlaylistFieldObject.Genre,
-    SmartPlaylistFieldObject.Year,
-    SmartPlaylistFieldObject.Rating,
-    SmartPlaylistFieldObject.Favorite,
-    SmartPlaylistFieldObject.Disliked,
-    SmartPlaylistFieldObject.PlayCount,
-    SmartPlaylistFieldObject.LastPlayed,
-    SmartPlaylistFieldObject.DateAdded,
-    SmartPlaylistFieldObject.Duration,
-    SmartPlaylistFieldObject.HasAudio,
-    SmartPlaylistFieldObject.HasVideo,
+    'Artist',
+    'Album',
+    'Genre',
+    'Year',
+    'Rating',
+    'Favorite',
+    'Disliked',
+    'PlayCount',
+    'LastPlayed',
+    'DateAdded',
+    'Duration',
+    'HasAudio',
+    'HasVideo',
 ]
 
 /** The sort keys in the order the editor offers them. */
 export const smartSorts: readonly SmartPlaylistTrackSort[] = Object.values(
-    SmartPlaylistTrackSortObject,
+    smartPlaylistTrackSortValues,
 )
 
 const textOperators: readonly SmartPlaylistOperator[] = [
-    SmartPlaylistOperatorObject.Contains,
-    SmartPlaylistOperatorObject.DoesNotContain,
-    SmartPlaylistOperatorObject.Is,
-    SmartPlaylistOperatorObject.IsNot,
+    'Contains',
+    'DoesNotContain',
+    'Is',
+    'IsNot',
 ]
 
 const numberOperators: readonly SmartPlaylistOperator[] = [
-    SmartPlaylistOperatorObject.Is,
-    SmartPlaylistOperatorObject.IsNot,
-    SmartPlaylistOperatorObject.AtLeast,
-    SmartPlaylistOperatorObject.AtMost,
-    SmartPlaylistOperatorObject.Between,
+    'Is',
+    'IsNot',
+    'AtLeast',
+    'AtMost',
+    'Between',
 ]
 
-const dayOperators: readonly SmartPlaylistOperator[] = [
-    SmartPlaylistOperatorObject.InLast,
-    SmartPlaylistOperatorObject.NotInLast,
-]
+const dayOperators: readonly SmartPlaylistOperator[] = ['InLast', 'NotInLast']
 
-const flagOperators: readonly SmartPlaylistOperator[] = [
-    SmartPlaylistOperatorObject.IsTrue,
-    SmartPlaylistOperatorObject.IsFalse,
-]
+const flagOperators: readonly SmartPlaylistOperator[] = ['IsTrue', 'IsFalse']
 
 /**
  * Whether a rule names an artist, album or genre that the server links by id: "is" and "is not"
@@ -84,9 +74,8 @@ const flagOperators: readonly SmartPlaylistOperator[] = [
  */
 export function canReference(rule: Pick<SmartPlaylistRule, 'field' | 'operator'>): boolean {
     return (
-        kindOf(rule.field ?? SmartPlaylistFieldObject.Year) === 'text' &&
-        (rule.operator === SmartPlaylistOperatorObject.Is ||
-            rule.operator === SmartPlaylistOperatorObject.IsNot)
+        kindOf(rule.field ?? 'Year') === 'text' &&
+        (rule.operator === 'Is' || rule.operator === 'IsNot')
     )
 }
 
@@ -106,19 +95,19 @@ export function referenceOf(
 
 export function kindOf(field: SmartPlaylistField): FieldKind {
     switch (field) {
-        case SmartPlaylistFieldObject.Artist:
-        case SmartPlaylistFieldObject.Album:
-        case SmartPlaylistFieldObject.Genre:
+        case 'Artist':
+        case 'Album':
+        case 'Genre':
             return 'text'
-        case SmartPlaylistFieldObject.Duration:
+        case 'Duration':
             return 'duration'
-        case SmartPlaylistFieldObject.LastPlayed:
-        case SmartPlaylistFieldObject.DateAdded:
+        case 'LastPlayed':
+        case 'DateAdded':
             return 'days'
-        case SmartPlaylistFieldObject.Favorite:
-        case SmartPlaylistFieldObject.Disliked:
-        case SmartPlaylistFieldObject.HasAudio:
-        case SmartPlaylistFieldObject.HasVideo:
+        case 'Favorite':
+        case 'Disliked':
+        case 'HasAudio':
+        case 'HasVideo':
             return 'flag'
         default:
             return 'number'
@@ -142,13 +131,13 @@ export function operatorsOf(field: SmartPlaylistField): readonly SmartPlaylistOp
 /** The allowed numbers of a field: seconds for the duration, days for the dates. */
 export function rangeOf(field: SmartPlaylistField): { min: number; max: number } {
     switch (field) {
-        case SmartPlaylistFieldObject.Year:
+        case 'Year':
             return { min: 0, max: 9999 }
-        case SmartPlaylistFieldObject.Rating:
+        case 'Rating':
             return { min: 0, max: 5 }
-        case SmartPlaylistFieldObject.PlayCount:
+        case 'PlayCount':
             return { min: 0, max: 1_000_000 }
-        case SmartPlaylistFieldObject.Duration:
+        case 'Duration':
             return { min: 0, max: 359_999 }
         default:
             return { min: 1, max: 36_500 }
@@ -192,19 +181,19 @@ function newKey(): number {
 /** Sensible first values, so a new rule is complete as far as possible. */
 function defaultNumber(field: SmartPlaylistField): string {
     switch (field) {
-        case SmartPlaylistFieldObject.Rating:
+        case 'Rating':
             return '4'
-        case SmartPlaylistFieldObject.PlayCount:
+        case 'PlayCount':
             return '1'
-        case SmartPlaylistFieldObject.LastPlayed:
-        case SmartPlaylistFieldObject.DateAdded:
+        case 'LastPlayed':
+        case 'DateAdded':
             return '30'
         default:
             return ''
     }
 }
 
-export function newRule(field: SmartPlaylistField = SmartPlaylistFieldObject.Artist): RuleDraft {
+export function newRule(field: SmartPlaylistField = 'Artist'): RuleDraft {
     return {
         key: newKey(),
         field,
@@ -228,11 +217,8 @@ export function withField(rule: RuleDraft, field: SmartPlaylistField): RuleDraft
         field,
         operator: operators.includes(rule.operator) ? rule.operator : operators[0]!,
         text: sameKind ? rule.text : '',
-        number:
-            sameKind && field !== SmartPlaylistFieldObject.Rating
-                ? rule.number
-                : defaultNumber(field),
-        numberTo: sameKind && field !== SmartPlaylistFieldObject.Rating ? rule.numberTo : '',
+        number: sameKind && field !== 'Rating' ? rule.number : defaultNumber(field),
+        numberTo: sameKind && field !== 'Rating' ? rule.numberTo : '',
     }
 }
 
@@ -291,7 +277,7 @@ export function valuesOf(
         return 'text'
     }
 
-    return rule.operator === SmartPlaylistOperatorObject.Between ? 'range' : 'number'
+    return rule.operator === 'Between' ? 'range' : 'number'
 }
 
 export type RuleProblem =
@@ -393,10 +379,10 @@ export function toRuleDraft(rule: SmartPlaylistRule): RuleDraft | undefined {
 export function emptyDraft(): SmartPlaylistDraft {
     return {
         name: '',
-        match: SmartPlaylistMatchObject.All,
+        match: 'All',
         rules: [newRule()],
-        sort: SmartPlaylistTrackSortObject.Artist,
-        direction: SortDirectionObject.Asc,
+        sort: 'Artist',
+        direction: 'Asc',
         limited: false,
         limit: '25',
     }
@@ -410,10 +396,10 @@ export function draftOf(
     const limit = source.limit ?? null
     return {
         name,
-        match: source.match ?? SmartPlaylistMatchObject.All,
+        match: source.match ?? 'All',
         rules: (source.rules ?? []).flatMap((rule) => toRuleDraft(rule) ?? []),
-        sort: source.sort ?? SmartPlaylistTrackSortObject.Artist,
-        direction: source.direction ?? SortDirectionObject.Asc,
+        sort: source.sort ?? 'Artist',
+        direction: source.direction ?? 'Asc',
         limited: limit !== null,
         limit: limit === null ? '25' : String(limit),
     }

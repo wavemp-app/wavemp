@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TranscodingStatus } from '@/api/generated/models'
+import type { TranscodingStatus } from '@/api/generated/schema'
 import { acceleratorKey, hardwareReasonKey, hardwareStatePresentation } from '@/admin/transcoding'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import { useFormat } from '@/composables/useFormat'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { PlaylistCover } from '@/api/generated/models'
+import type { PlaylistCover } from '@/api/generated/schema'
 import BaseCover from '@/components/base/BaseCover.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'

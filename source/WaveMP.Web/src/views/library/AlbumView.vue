@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { Album, Track } from '@/api/generated/models'
+import type { Album, Track } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { statusOf } from '@/api/problems'
 import BaseButton from '@/components/base/BaseButton.vue'

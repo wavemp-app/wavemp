@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { SpotifyPlayer } from '@/api/generated/models'
+import type { SpotifyPlayer } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import type { StreamingRow } from '@/streaming/presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getStreamingServices: vi.fn(),
@@ -37,13 +38,13 @@ const playing: SpotifyPlayer = {
     isActive: true,
     isPlaying: true,
     positionMilliseconds: 10_000,
-    device: {
+    device: fixture({
         id: 'kitchen',
         name: 'Kitchen',
         isActive: true,
         supportsVolume: true,
         volumePercent: 50,
-    },
+    }),
     track: {
         id: 't1',
         uri: 'spotify:track:t1',
@@ -51,6 +52,7 @@ const playing: SpotifyPlayer = {
         artists: ['Lumen Field'],
         durationMilliseconds: 200_000,
         image: { url: 'https://i.scdn.co/image/large', thumbnailUrl: 'https://i.scdn.co/image/s' },
+        isPlayable: true,
     },
 }
 

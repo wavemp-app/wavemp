@@ -1,11 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import {
-    PlaybackMethodObject,
-    PlaybackTargetObject,
-    PlayerViewModeObject,
-    StreamProtocolObject,
-    SoundSourceObject,
     type AudioFormat,
     type PlayerViewMode,
     type RadioStation,
@@ -15,7 +10,7 @@ import {
     type TrackPlayback,
     type TrackSongSegments,
     type TrackVideoPlayback,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { statusOf } from '@/api/problems'
 import { CastEngine } from '@/casting/engine'
 import type { CastLayer } from '@/casting/layer'
@@ -256,9 +251,7 @@ interface Loaded {
 
 /** The sound a playback plays: the audio file unless it says otherwise. */
 function soundOf(value: TrackPlayback | TrackVideoPlayback): SoundSource {
-    return 'sound' in value && value.sound === SoundSourceObject.Video
-        ? SoundSourceObject.Video
-        : SoundSourceObject.Audio
+    return 'sound' in value && value.sound === 'Video' ? 'Video' : 'Audio'
 }
 
 /** Where the song lies in the file of a playback; the whole file without an analysis. */
@@ -273,17 +266,14 @@ function segmentOf(
  * Positions in the same file need no mapping between the song segments.
  */
 function fileOf(value: Loaded): SoundSource {
-    return value.source.cast?.kind === 'video' ? SoundSourceObject.Video : soundOf(value.playback)
+    return value.source.cast?.kind === 'video' ? 'Video' : soundOf(value.playback)
 }
 
 /** Where the music plays: in the browser or on a casting device. */
 type Output = 'local' | 'cast'
 
 function isHls(value: TrackPlayback | TrackVideoPlayback): boolean {
-    return (
-        value.method === PlaybackMethodObject.Transcode ||
-        value.protocol === StreamProtocolObject.Hls
-    )
+    return value.method === 'Transcode' || value.protocol === 'Hls'
 }
 
 function seconds(milliseconds: number | null | undefined): number {
@@ -475,7 +465,7 @@ export const usePlayerStore = defineStore('player', () => {
         () =>
             videoElement.value !== null &&
             hasVideo.value &&
-            viewMode.value === PlayerViewModeObject.Video &&
+            viewMode.value === 'Video' &&
             (pageVisible.value || videoInOtherWindow.value || videoOwnControls.value) &&
             !casting.value &&
             !remote.value,
@@ -806,17 +796,10 @@ export const usePlayerStore = defineStore('player', () => {
         value: TrackPlayback | TrackVideoPlayback,
         wanted: SoundSource,
     ): boolean {
-        return (
-            wanted === SoundSourceObject.Audio &&
-            soundOf(value) === SoundSourceObject.Video &&
-            session.video.skipIntroAndOutro
-        )
+        return wanted === 'Audio' && soundOf(value) === 'Video' && session.video.skipIntroAndOutro
     }
 
-    function sourceOf(
-        value: TrackPlayback,
-        wanted: SoundSource = SoundSourceObject.Audio,
-    ): DeckSource | null {
+    function sourceOf(value: TrackPlayback, wanted: SoundSource = 'Audio'): DeckSource | null {
         if (!value.streamUrl) {
             return null
         }
@@ -871,9 +854,7 @@ export const usePlayerStore = defineStore('player', () => {
         // video view asks for the sound of the video when the song has both.
         const fits =
             !!known &&
-            (sound === SoundSourceObject.Audio ||
-                soundOf(known) === sound ||
-                item.track.hasAudio === false)
+            (sound === 'Audio' || soundOf(known) === sound || item.track.hasAudio === false)
         const result =
             fits && isPlaybackFresh(known, playerDependencies.now())
                 ? known
@@ -896,7 +877,7 @@ export const usePlayerStore = defineStore('player', () => {
         let kind = castMediaKind(viewMode.value, track.hasVideo === true)
         let result: TrackPlayback | TrackVideoPlayback | undefined
         if (kind === 'video') {
-            const video = await getVideoPlayback(id, formats.video, PlaybackTargetObject.Cast)
+            const video = await getVideoPlayback(id, formats.video, 'Cast')
             result = video
             if (video && castsSoundInstead(video, track)) {
                 kind = 'audio'
@@ -904,7 +885,7 @@ export const usePlayerStore = defineStore('player', () => {
         }
 
         if (kind === 'audio') {
-            result = await getPlayback(id, formats.audio, undefined, PlaybackTargetObject.Cast)
+            result = await getPlayback(id, formats.audio, undefined, 'Cast')
         }
 
         const media = result ? castMediaOf(result, kind, track, playerDependencies.origin()) : null
@@ -914,7 +895,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         const window =
             kind === 'audio'
-                ? skipWindow(segmentOf(result), skipsIntroAndOutro(result, SoundSourceObject.Audio))
+                ? skipWindow(segmentOf(result), skipsIntroAndOutro(result, 'Audio'))
                 : null
         return {
             key: item.key,
@@ -926,7 +907,7 @@ export const usePlayerStore = defineStore('player', () => {
                 ...(window && window.start > 0 ? { start: window.start } : {}),
                 ...(window?.end !== undefined ? { end: window.end } : {}),
             },
-            sound: kind === 'video' ? SoundSourceObject.Video : SoundSourceObject.Audio,
+            sound: kind === 'video' ? 'Video' : 'Audio',
         }
     }
 
@@ -1891,7 +1872,7 @@ export const usePlayerStore = defineStore('player', () => {
      * iPhone and iPad) allows the video of the stage to play from now on.
      */
     function selectViewMode(mode: PlayerViewMode): void {
-        if (mode === PlayerViewModeObject.Video) {
+        if (mode === 'Video') {
             follower?.allowPlayback()
         }
 
@@ -2017,7 +1998,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         const now = loaded
         if (now) {
-            const file = fileOf(now) === SoundSourceObject.Video ? segments.video : segments.audio
+            const file = fileOf(now) === 'Video' ? segments.video : segments.audio
             if (file?.effective) {
                 setLoaded({ ...now, playback: { ...now.playback, songSegment: file.effective } })
             }
@@ -2032,11 +2013,11 @@ export const usePlayerStore = defineStore('player', () => {
      */
     const videoMapping: VideoMapping = {
         toVideo: (position) =>
-            loaded && soundOf(loaded.playback) !== SoundSourceObject.Video
+            loaded && soundOf(loaded.playback) !== 'Video'
                 ? mapPosition(segmentOf(loaded.playback), videoSegment, position)
                 : position,
         toClock: (videoPosition) =>
-            loaded && soundOf(loaded.playback) !== SoundSourceObject.Video
+            loaded && soundOf(loaded.playback) !== 'Video'
                 ? mapPosition(videoSegment, segmentOf(loaded.playback), videoPosition)
                 : videoPosition,
     }

@@ -1,12 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import {
-    RecapPeriodObject,
-    RecapShareScopeObject,
-    type ListeningStatistics,
-    type RecapPeriod,
-    type RecapShare,
-} from '@/api/generated/models'
+import { type ListeningStatistics, type RecapPeriod, type RecapShare } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { getStatistics, listRecapShares, shareRecap, stopSharingRecap } from '@/recaps/api'
 import {
@@ -68,7 +62,7 @@ export const useRecapsStore = defineStore('recaps', () => {
 
     /** The shown period; null for a custom period whose days are not valid. */
     const selection = computed<PeriodSelection | null>(() => {
-        if (period.value !== RecapPeriodObject.Custom) {
+        if (period.value !== 'Custom') {
             return { period: period.value, from: null, to: null }
         }
 
@@ -129,7 +123,7 @@ export const useRecapsStore = defineStore('recaps', () => {
         sharesStatus.value = 'loading'
         try {
             ownShares.value = await fetchAllPages((offset, limit) =>
-                listRecapShares(RecapShareScopeObject.Own, offset, limit),
+                listRecapShares('Own', offset, limit),
             )
             sharesStatus.value = 'ready'
         } catch {
@@ -153,7 +147,7 @@ export const useRecapsStore = defineStore('recaps', () => {
                 share.period === current.period &&
                 share.timeZone === timeZone &&
                 sameDay(share.to, lastDay as CalendarDay) &&
-                (current.period !== RecapPeriodObject.Custom || sameDay(share.from, current.from)),
+                (current.period !== 'Custom' || sameDay(share.from, current.from)),
         )
     })
 

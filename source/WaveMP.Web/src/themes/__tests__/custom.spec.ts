@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Theme } from '@/api/generated/models'
+import type { Theme } from '@/api/generated/schema'
 import { shownTheme } from '@/composables/useThemeSync'
 import {
     customThemesStorageKey,
@@ -19,11 +19,12 @@ import {
     themePreview,
     themes,
 } from '../themes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const file = (id: string, digit: string, extension: string) =>
     `/api/v1/themes/${id}/files/${digit.repeat(32)}.${extension}`
 
-const aurora: Theme = {
+const aurora: Theme = fixture({
     id: 'aurora',
     name: 'Aurora',
     author: 'Someone',
@@ -36,7 +37,7 @@ const aurora: Theme = {
         { variant: 'Dark', url: file('aurora', 'c', 'svg') },
     ],
     sizeBytes: 1000,
-}
+})
 
 class MemoryStorage implements Storage {
     private values = new Map<string, string>()

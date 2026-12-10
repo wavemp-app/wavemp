@@ -1,11 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { AutoplayResult, Track, TrackPlayback } from '@/api/generated/models'
+import type { AutoplayResult, Track, TrackPlayback } from '@/api/generated/schema'
 import type { EngineEvents } from '@/player/engine'
 import { getAutoplayTracks, getPlayback, recordPlay, reportNowPlaying } from '@/player/api'
 import { playerDependencies, usePlayerStore, type PlayerEngine } from '../player'
 import { useSessionStore } from '../session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn().mockResolvedValue(null),
@@ -58,27 +59,27 @@ class FakeEngine implements PlayerEngine {
 const now = Date.parse('2026-11-19T20:00:00Z')
 
 function track(id: string, extra: Partial<Track> = {}): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         durationMilliseconds: 200_000,
         artist: { id: 'ar', name: 'Band' },
         ...extra,
-    }
+    })
 }
 
 function direct(id: string, extra: Partial<TrackPlayback> = {}): TrackPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         format: 'Mp3',
         contentType: 'audio/mpeg',
         streamUrl: `/stream/${id}`,
         durationMilliseconds: 200_000,
-        expiresAt: new Date(now + 3_600_000),
+        expiresAt: new Date(now + 3_600_000).toISOString(),
         ...extra,
-    }
+    })
 }
 
 /** An answer of autoplay with its own stream URLs, so tests see which playback was used. */
@@ -222,7 +223,10 @@ describe('player store: autoplay', () => {
         const player = usePlayerStore()
         vi.mocked(getAutoplayTracks).mockResolvedValue({
             items: [
-                { track: track('x'), playback: direct('x', { expiresAt: new Date(now + 30_000) }) },
+                {
+                    track: track('x'),
+                    playback: direct('x', { expiresAt: new Date(now + 30_000).toISOString() }),
+                },
             ],
         })
         player.playTracks(ab, 1)

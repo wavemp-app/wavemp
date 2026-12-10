@@ -31,13 +31,12 @@ const rawDevice = {
 }
 
 describe('decoding of hub messages', () => {
-    it('decodes songs like the REST answers, with dates', () => {
+    it('decodes songs like the REST answers, with dates as ISO strings', () => {
         const track = decodeTrack(rawTrack)
 
         expect(track?.title).toBe('Song')
         expect(track?.artist?.name).toBe('Band')
-        expect(track?.firstSeenAt).toBeInstanceOf(Date)
-        expect(track?.firstSeenAt?.toISOString()).toBe('2026-11-20T08:30:00.000Z')
+        expect(track?.firstSeenAt).toBe('2026-11-20T08:30:00+00:00')
         expect(decodeTrack(null)).toBeNull()
         expect(decodeTrack('x')).toBeNull()
     })
@@ -49,11 +48,11 @@ describe('decoding of hub messages', () => {
         expect(track?.artist).toBeNull()
     })
 
-    it('decodes devices with their last activity as a date', () => {
+    it('decodes devices and drops entries that are no devices', () => {
         const device = decodeDevice(rawDevice)
 
         expect(device).toMatchObject({ id: 'living-room', type: 'Desktop', remoteControl: true })
-        expect(device?.lastActiveAt).toBeInstanceOf(Date)
+        expect(device?.lastActiveAt).toBe('2026-11-25T10:00:00+00:00')
         expect(
             decodeDeviceList({ devices: [rawDevice as never, null as never] }).devices,
         ).toHaveLength(1)
@@ -65,7 +64,7 @@ describe('decoding of hub messages', () => {
             errors: [],
             snapshot: { deviceId: 'me', devices: [rawDevice as never], playback: {} as never },
         })
-        expect(registered.snapshot?.devices[0]?.lastActiveAt).toBeInstanceOf(Date)
+        expect(registered.snapshot?.devices[0]?.id).toBe('living-room')
         expect(
             decodeRegisterResult({ status: 'Invalid', errors: [], snapshot: null }).snapshot,
         ).toBeNull()
@@ -89,14 +88,14 @@ describe('decoding of hub messages', () => {
                 ],
             },
         })
-        expect(queue.queue?.items[0]?.track?.firstSeenAt).toBeInstanceOf(Date)
+        expect(queue.queue?.items[0]?.track?.title).toBe('Song')
         expect(queue.queue?.items[1]?.track).toBeNull()
         expect(decodeQueueResult({ status: 'NotRegistered', queue: null }).queue).toBeNull()
 
         const command = decodeReceivedCommand(
             received({ type: 'AddToQueue', tracks: [rawTrack as never] }),
         )
-        expect(command.tracks?.[0]?.firstSeenAt).toBeInstanceOf(Date)
+        expect(command.tracks?.[0]?.title).toBe('Song')
         expect(decodeReceivedCommand(received({ type: 'Play' })).tracks).toBeNull()
     })
 })

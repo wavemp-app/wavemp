@@ -1,7 +1,7 @@
 // Presentation of the library: message keys and data-state tokens for tracks, artists and files.
 // Pure functions only.
 
-import type { ArtistCredit, ArtistReference, Track } from '@/api/generated/models'
+import type { ArtistCredit, ArtistReference, Track } from '@/api/generated/schema'
 import { artistsOf, artistText, sameArtists, type ArtistSubject } from './artists'
 
 /**

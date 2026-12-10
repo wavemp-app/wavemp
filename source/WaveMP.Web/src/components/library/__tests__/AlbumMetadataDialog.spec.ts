@@ -208,7 +208,7 @@ describe('AlbumMetadataDialog', () => {
     })
 
     it('refuses a file that is no picture and shows why setting a cover failed', async () => {
-        api.setLibraryCover.mockRejectedValue({ responseStatusCode: 422, code: 'cover.unreadable' })
+        api.setLibraryCover.mockRejectedValue({ status: 422, code: 'cover.unreadable' })
         const wrapper = await mountDialog()
 
         await chooseCover(wrapper, new File(['x'], 'notes.txt', { type: 'text/plain' }))

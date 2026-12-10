@@ -11,29 +11,24 @@ const api = vi.hoisted(() => ({
     backupId: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                jobs: {
-                    byId: (id: string) => {
-                        api.jobId(id)
-                        return { get: () => api.getJob() }
-                    },
-                },
-                backups: {
-                    get: (config: unknown) => api.list(config),
-                    summary: { get: () => api.summary() },
-                    post: () => api.create(),
-                    byId: (id: string) => {
-                        api.backupId(id)
-                        return { delete: () => api.remove() }
-                    },
-                },
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/jobs/{id}': ({ params }) => {
+                api.jobId(params?.path?.id)
+                return api.getJob()
             },
-        },
-    },
-}))
+            'GET /api/v1/backups': (options) => api.list(options),
+            'GET /api/v1/backups/summary': () => api.summary(),
+            'POST /api/v1/backups': () => api.create(),
+            'DELETE /api/v1/backups/{id}': ({ params }) => {
+                api.backupId(params?.path?.id)
+                return api.remove()
+            },
+        }),
+    }
+})
 
 const { useBackupsStore } = await import('../backups')
 
@@ -90,7 +85,7 @@ describe('backups store', () => {
     it('starts an export and tells when one is already running', async () => {
         const store = useBackupsStore()
         api.create.mockResolvedValueOnce({ id: 'run' })
-        api.create.mockRejectedValueOnce({ responseStatusCode: 409, code: 'job.already_running' })
+        api.create.mockRejectedValueOnce({ status: 409, code: 'job.already_running' })
         api.create.mockRejectedValueOnce(new Error('offline'))
 
         expect(await store.create()).toBe('started')
@@ -111,7 +106,7 @@ describe('backups store', () => {
 
     it('tells when the export to delete is gone', async () => {
         const store = useBackupsStore()
-        api.remove.mockRejectedValue({ responseStatusCode: 404, code: 'backup.not_found' })
+        api.remove.mockRejectedValue({ status: 404, code: 'backup.not_found' })
 
         expect(await store.remove(backup.id)).toBe('notFound')
     })

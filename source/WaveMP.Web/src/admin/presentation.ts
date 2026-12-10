@@ -2,7 +2,7 @@
 // states, the intervals of the library scan, the lists of the settings form and the size limits of
 // the cache, and the exports of the database. Pure functions only.
 
-import type { ScanProgress } from '@/api/generated/models'
+import type { ScanProgress } from '@/api/generated/schema'
 
 /** Activity of a scan or job as data-state token. */
 export type Activity = 'idle' | 'queued' | 'running'

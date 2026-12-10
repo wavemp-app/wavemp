@@ -14,7 +14,7 @@ export interface UserListItem {
     readonly isBuiltIn: boolean
     /** Selecting the profile needs its PIN. */
     readonly hasPin: boolean
-    readonly createdAt: Date | null
+    readonly createdAt: string | null
     /** Version of the avatar; null without one. */
     readonly avatarVersion: string | null
     /** Id of the built-in avatar; null for an uploaded picture or none. */

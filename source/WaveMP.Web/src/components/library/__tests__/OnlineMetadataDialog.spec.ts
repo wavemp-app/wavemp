@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import type { OnlineAlbumMatches, OnlineTrackMatches } from '@/api/generated/models'
+import type { OnlineAlbumMatches, OnlineTrackMatches } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     searchTrackOnline: vi.fn(),
@@ -21,7 +22,7 @@ const OnlineMetadataDialog = (await import('../OnlineMetadataDialog.vue')).defau
 const { useCoversStore } = await import('@/stores/covers')
 
 const trackMatches: OnlineTrackMatches = {
-    current: {
+    current: fixture({
         trackId: 'song',
         status: 'Editable',
         title: 'Song',
@@ -32,7 +33,7 @@ const trackMatches: OnlineTrackMatches = {
         trackNumber: null,
         discNumber: null,
         genre: null,
-    },
+    }),
     matches: [
         {
             recordingId: 'rec-1',
@@ -73,7 +74,7 @@ function problem(code: string, retryAfter?: string): Error {
     return Object.assign(
         new Error(code),
         { code },
-        retryAfter === undefined ? {} : { responseHeaders: { 'retry-after': [retryAfter] } },
+        retryAfter === undefined ? {} : { headers: new Headers({ 'Retry-After': retryAfter }) },
     )
 }
 

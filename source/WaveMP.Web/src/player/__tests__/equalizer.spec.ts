@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Equalizer } from '@/api/generated/models'
+import type { Equalizer } from '@/api/generated/schema'
 import {
     clampGain,
     dbToGain,

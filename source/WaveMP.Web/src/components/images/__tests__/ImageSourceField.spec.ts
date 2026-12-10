@@ -104,7 +104,7 @@ describe('ImageSourceField', () => {
 
     it('shows one general message whatever went wrong with an address', async () => {
         download.downloadImage.mockRejectedValue({
-            responseStatusCode: 422,
+            status: 422,
             code: 'image.not_loaded',
         })
         const wrapper = mountField()

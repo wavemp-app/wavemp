@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    OrganizeItemFilterObject,
     type OrganizeItem,
     type OrganizeItemFilter,
     type OrganizeOperation,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
@@ -40,7 +39,7 @@ const emit = defineEmits<{
 }>()
 
 const filter = defineModel<OrganizeItemFilter>('filter', {
-    default: OrganizeItemFilterObject.All,
+    default: 'All',
 })
 const skipConflicts = defineModel<boolean>('skipConflicts', { default: false })
 
@@ -54,13 +53,13 @@ const isPreview = computed(() => props.mode === 'preview')
 
 const filterOptions = computed(() => [
     {
-        value: OrganizeItemFilterObject.All,
+        value: 'All',
         item: 'all',
         label: t('organize.preview.filters.all'),
         badge: { text: format.number(songs.value), state: 'count all' },
     },
     {
-        value: OrganizeItemFilterObject.Conflicts,
+        value: 'Conflicts',
         item: 'conflicts',
         label: t('organize.preview.filters.conflicts'),
         badge: {
@@ -69,7 +68,7 @@ const filterOptions = computed(() => [
         },
     },
     {
-        value: OrganizeItemFilterObject.Warnings,
+        value: 'Warnings',
         item: 'warnings',
         label: t('organize.preview.filters.warnings'),
         badge: {
@@ -119,7 +118,7 @@ const summaryState = computed(() =>
         <div v-else-if="!loading" data-part="empty-state">
             <p data-part="empty-state-text">
                 {{
-                    filter === OrganizeItemFilterObject.All
+                    filter === 'All'
                         ? t('organize.preview.empty')
                         : t('organize.preview.emptyFiltered')
                 }}

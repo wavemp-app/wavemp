@@ -98,7 +98,7 @@ describe('PlayHistoryTracker', () => {
     })
 
     it('drops reports the server rejects for good', async () => {
-        const report = vi.fn().mockRejectedValue({ responseStatusCode: 404 })
+        const report = vi.fn().mockRejectedValue({ status: 404 })
         const tracker = new PlayHistoryTracker(report, () => startedAt)
 
         tracker.start('t1')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ArtistPictureSettings } from '@/api/generated/models'
+import type { ArtistPictureSettings } from '@/api/generated/schema'
 import { changedSettings } from '@/admin/settingsChanges'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'

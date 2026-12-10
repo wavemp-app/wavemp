@@ -6,7 +6,7 @@ import type {
     AlbumCoverFallbackRule,
     CoverRule,
     CoverRuleOption,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { statusOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseCover from '@/components/base/BaseCover.vue'

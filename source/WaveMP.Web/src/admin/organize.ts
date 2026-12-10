@@ -3,17 +3,13 @@
 // segments with what changes), and the message keys of the codes the API sends.
 
 import {
-    OrganizeItemKindObject,
-    OrganizeItemStatusObject,
-    OrganizeOperationStatusObject,
-    SourceAvailabilityStatusObject,
     type LayoutTemplateSample,
     type OrganizeAvailability,
     type OrganizeItem,
     type OrganizeOperation,
     type OrganizeOperationStatus,
     type SourceAvailabilityStatus,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** A placeholder of the layout template and the text a click inserts. */
 export interface TemplatePlaceholder {
@@ -208,7 +204,7 @@ export function extensionOf(path: string | null | undefined): string {
  */
 export function itemRoute(item: OrganizeItem): Route {
     const moves = item.moves ?? []
-    if (item.kind === OrganizeItemKindObject.Track || (!item.kind && item.fromBaseName)) {
+    if (item.kind === 'Track' || (!item.kind && item.fromBaseName)) {
         return routeSegments(
             withFile(item.fromDirectoryPath, item.fromBaseName ?? ''),
             withFile(item.toDirectoryPath, item.toBaseName ?? ''),
@@ -239,7 +235,7 @@ export function itemExtensions(item: OrganizeItem): string[] {
 
 /** data-state tokens of an item: its status, and conflict or warning. */
 export function itemStates(item: OrganizeItem): string[] {
-    const states = [kebab(item.status ?? OrganizeItemStatusObject.Pending)]
+    const states = [kebab(item.status ?? 'Pending')]
     if (item.conflict) {
         states.push('conflict')
     }
@@ -257,11 +253,7 @@ export function warningKey(code: string | null | undefined): string {
     return code ? `organize.warnings.${camel(code)}` : 'organize.warnings.unknown'
 }
 
-const activeStatuses: readonly string[] = [
-    OrganizeOperationStatusObject.Planning,
-    OrganizeOperationStatusObject.Queued,
-    OrganizeOperationStatusObject.Running,
-]
+const activeStatuses: readonly string[] = ['Planning', 'Queued', 'Running']
 
 /** Whether an operation is computing its preview or moving files. */
 export function isOperationActive(status: OrganizeOperationStatus | null | undefined): boolean {
@@ -320,11 +312,7 @@ export function blockedReason(
         return sourceIds ? null : 'unavailable'
     }
 
-    const order: readonly SourceAvailabilityStatus[] = [
-        SourceAvailabilityStatusObject.ReadOnly,
-        SourceAvailabilityStatusObject.Missing,
-        SourceAvailabilityStatusObject.Inactive,
-    ]
+    const order: readonly SourceAvailabilityStatus[] = ['ReadOnly', 'Missing', 'Inactive']
     // Without chosen sources, organizing is possible while one source can be written.
     if (!sourceIds && sources.some((source) => source.status === 'Available')) {
         return null
@@ -344,11 +332,11 @@ export function availabilityReason(
     status: SourceAvailabilityStatus | null | undefined,
 ): BlockedReason | null {
     switch (status) {
-        case SourceAvailabilityStatusObject.ReadOnly:
+        case 'ReadOnly':
             return 'readOnly'
-        case SourceAvailabilityStatusObject.Missing:
+        case 'Missing':
             return 'missing'
-        case SourceAvailabilityStatusObject.Inactive:
+        case 'Inactive':
             return 'inactive'
         default:
             return null

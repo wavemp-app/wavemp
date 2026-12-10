@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import type { SubsonicAccess } from '@/api/generated/models'
+import type { SubsonicAccess } from '@/api/generated/schema'
 
 export type SubsonicLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -17,7 +17,7 @@ export const useSubsonicStore = defineStore('subsonic', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            access.value = (await apiClient.api.v1.me.subsonic.get()) ?? null
+            access.value = (await apiClient.GET('/api/v1/me/subsonic')).data ?? null
             status.value = 'ready'
         } catch {
             status.value = 'error'
@@ -25,18 +25,20 @@ export const useSubsonicStore = defineStore('subsonic', () => {
     }
 
     async function setEnabled(enabled: boolean): Promise<void> {
-        access.value = (await apiClient.api.v1.me.subsonic.patch({ enabled })) ?? access.value
+        access.value =
+            (await apiClient.PATCH('/api/v1/me/subsonic', { body: { enabled } })).data ??
+            access.value
     }
 
     /** Creates a new app password, which replaces the earlier one; returns it for showing once. */
     async function createPassword(): Promise<string> {
-        const created = await apiClient.api.v1.me.subsonic.password.post()
+        const { data: created } = await apiClient.POST('/api/v1/me/subsonic/password')
         access.value = created?.access ?? access.value
         return created?.password ?? ''
     }
 
     async function revokePassword(): Promise<void> {
-        await apiClient.api.v1.me.subsonic.password.delete()
+        await apiClient.DELETE('/api/v1/me/subsonic/password')
         if (access.value) {
             access.value = { ...access.value, hasPassword: false, passwordCreatedAt: null }
         }

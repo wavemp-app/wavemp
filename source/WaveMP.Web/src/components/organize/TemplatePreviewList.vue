@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LayoutTemplatePath } from '@/api/generated/models'
+import type { LayoutTemplatePath } from '@/api/generated/schema'
 import { routeSegments } from '@/admin/organize'
 import PathRoute from './PathRoute.vue'
 

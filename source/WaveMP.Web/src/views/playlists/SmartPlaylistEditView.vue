@@ -3,11 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-    SmartPlaylistMatchObject,
-    SortDirectionObject,
+    smartPlaylistMatchValues,
+    sortDirectionValues,
     type SmartPlaylist,
     type SmartPlaylistTemplate,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { statusOf, validationErrorsOf, type FieldError } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -72,7 +72,7 @@ let generation = 0
 const editing = computed(() => !!props.id)
 
 const matchOptions = computed(() =>
-    Object.values(SmartPlaylistMatchObject).map((match) => ({
+    smartPlaylistMatchValues.map((match) => ({
         value: match,
         label: t(`smartPlaylists.match.${messageKey(match)}`),
     })),
@@ -86,7 +86,7 @@ const sortOptions = computed(() =>
 )
 
 const directionOptions = computed(() =>
-    Object.values(SortDirectionObject).map((direction) => ({
+    sortDirectionValues.map((direction) => ({
         value: direction,
         label: t(`smartPlaylists.direction.${messageKey(direction)}`),
     })),

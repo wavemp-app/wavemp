@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { RadioResult, Track, TrackPlayback } from '@/api/generated/models'
+import type { RadioResult, Track, TrackPlayback } from '@/api/generated/schema'
 import type { EngineEvents } from '@/player/engine'
 import {
     getAutoplayTracks,
@@ -14,6 +14,7 @@ import {
 import { personalStation, stationOf } from '@/player/radio'
 import { playerDependencies, usePlayerStore, type PlayerEngine } from '../player'
 import { useSessionStore } from '../session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn().mockResolvedValue(null),
@@ -64,25 +65,25 @@ class FakeEngine implements PlayerEngine {
 const now = Date.parse('2026-12-01T20:00:00Z')
 
 function track(id: string): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         durationMilliseconds: 200_000,
         artist: { id: 'ar', name: 'Band' },
-    }
+    })
 }
 
 function direct(id: string, streamUrl = `/stream/${id}`): TrackPlayback {
-    return {
+    return fixture({
         trackId: id,
         method: 'DirectPlay',
         format: 'Mp3',
         contentType: 'audio/mpeg',
         streamUrl,
         durationMilliseconds: 200_000,
-        expiresAt: new Date(now + 3_600_000),
-    }
+        expiresAt: new Date(now + 3_600_000).toISOString(),
+    })
 }
 
 /** An answer of the radio with its own stream URLs, so tests see which playback was used. */

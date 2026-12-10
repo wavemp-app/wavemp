@@ -27,7 +27,8 @@ const admin = {
     color: '#1f6fd6',
     role: 'Admin' as const,
     isBuiltIn: true,
-    createdAt: new Date(Date.UTC(2026, 10, 1)),
+    hasPin: false,
+    createdAt: new Date(Date.UTC(2026, 10, 1)).toISOString(),
 }
 const anna = {
     id: 'anna',
@@ -36,7 +37,8 @@ const anna = {
     color: '#2e7d32',
     role: 'User' as const,
     isBuiltIn: false,
-    createdAt: new Date(Date.UTC(2026, 10, 2)),
+    hasPin: false,
+    createdAt: new Date(Date.UTC(2026, 10, 2)).toISOString(),
 }
 
 async function mountView(profileId = 'admin') {
@@ -193,7 +195,7 @@ describe('AdminUsersView', () => {
         await flushPromises()
         vi.spyOn(users, 'resetPin').mockRejectedValue({
             code: 'pin.managed_by_environment',
-            responseStatusCode: 409,
+            status: 409,
         })
 
         await wrapper

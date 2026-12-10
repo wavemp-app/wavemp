@@ -1,12 +1,7 @@
 // Lyrics as the player shows them: times in seconds and the pure rules that pick the current line
 // and word for a position of the music. The lyrics view (LyricsStage) only renders these results.
 
-import {
-    LyricsTypeObject,
-    type Lyrics,
-    type LyricsSource,
-    type LyricsType,
-} from '@/api/generated/models'
+import { type Lyrics, type LyricsSource, type LyricsType } from '@/api/generated/schema'
 
 /** A word or syllable of a word-synchronized line; its text keeps its spaces. */
 export interface LyricsWordTiming {
@@ -74,17 +69,14 @@ export function toTrackLyrics(trackId: string, lyrics: Lyrics): TrackLyrics | nu
     }
 
     const timed = lines.some((line) => line.start !== null)
-    const type =
-        !timed || !lyrics.type || lyrics.type === LyricsTypeObject.Static
-            ? LyricsTypeObject.Static
-            : lyrics.type
+    const type = !timed || !lyrics.type || lyrics.type === 'Static' ? 'Static' : lyrics.type
     return {
         trackId,
         type,
         source: lyrics.source ?? undefined,
         fromOtherVersion: lyrics.fromOtherVersion === true,
         lines:
-            type === LyricsTypeObject.Static
+            type === 'Static'
                 ? lines.map((line) => ({ ...line, start: null, end: null, words: [] }))
                 : lines,
     }
@@ -92,7 +84,7 @@ export function toTrackLyrics(trackId: string, lyrics: Lyrics): TrackLyrics | nu
 
 /** True if the lyrics follow the music. */
 export function isSynchronized(lyrics: TrackLyrics | null | undefined): boolean {
-    return lyrics !== null && lyrics !== undefined && lyrics.type !== LyricsTypeObject.Static
+    return lyrics !== null && lyrics !== undefined && lyrics.type !== 'Static'
 }
 
 /**

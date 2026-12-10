@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { moveTo, playTracks } from '../queue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function track(id: string): Track {
-    return { id, title: id, hasAudio: true }
+    return fixture({ id, title: id, hasAudio: true })
 }
 
 const tracks = ['a', 'b', 'c', 'd'].map(track)

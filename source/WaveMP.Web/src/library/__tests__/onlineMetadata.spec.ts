@@ -1,26 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
-import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary'
-
-const client = vi.hoisted(() => {
-    const get = vi.fn().mockResolvedValue(undefined)
-    const post = vi.fn().mockResolvedValue(undefined)
-    const item = { onlineMatches: { get }, onlineMetadata: { post } }
-    return {
-        get,
-        post,
-        apiClient: {
-            api: {
-                v1: {
-                    tracks: { byId: () => item },
-                    albums: { byId: () => item },
-                    onlineReleases: { byReleaseId: () => ({ cover: { get } }) },
-                },
-            },
-        },
-    }
-})
-
-vi.mock('@/api/client', () => ({ apiClient: client.apiClient }))
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { jsonAnswer, lineOf, problemAnswer, stubServer } from '@/api/__tests__/fakeApiClient'
+import { fixture } from '@/api/__tests__/fixtures'
 import {
     albumValues,
     defaultSelection,
@@ -171,11 +151,11 @@ describe('onlineMetadata', () => {
 
         it('reads an album match', () => {
             const match = fromAlbumMatch(
-                {
+                fixture({
                     release: { id: 'rel' },
-                    agreement: null,
+                    agreement: -5,
                     values: { album: 'Album', albumArtist: 'Band', year: 2001 },
-                },
+                }),
                 2,
             )
 
@@ -190,7 +170,7 @@ describe('onlineMetadata', () => {
         })
 
         it('reads the current values', () => {
-            expect(trackValues({ title: 'Song', year: 2001 })).toMatchObject({
+            expect(trackValues(fixture({ title: 'Song', year: 2001 }))).toMatchObject({
                 title: 'Song',
                 artist: null,
                 year: 2001,
@@ -206,36 +186,53 @@ describe('onlineMetadata', () => {
 
     describe('releaseYear', () => {
         it('reads the year of a full or partial date', () => {
-            expect(releaseYear({ date: '2001-03-04' })).toBe(2001)
-            expect(releaseYear({ date: '1999' })).toBe(1999)
-            expect(releaseYear({ date: '' })).toBeNull()
+            expect(releaseYear(fixture({ date: '2001-03-04' }))).toBe(2001)
+            expect(releaseYear(fixture({ date: '1999' }))).toBe(1999)
+            expect(releaseYear(fixture({ date: '' }))).toBeNull()
             expect(releaseYear(null)).toBeNull()
         })
     })
 
     describe('requests', () => {
-        it('never repeats an answer of the online search, the server already did', async () => {
-            await searchTrackOnline('song')
-            await searchAlbumOnline('album')
-            await fetchReleaseCover('release')
+        afterEach(() => {
+            vi.unstubAllGlobals()
+        })
+
+        it('take an answer of the online search as final, the server already waited', async () => {
+            const requests = stubServer(() => problemAnswer(503, 'lookup.unavailable'))
+
+            for (const search of [
+                () => searchTrackOnline('song'),
+                () => searchAlbumOnline('album'),
+                () => fetchReleaseCover('release'),
+            ]) {
+                await expect(search()).rejects.toMatchObject({
+                    status: 503,
+                    code: 'lookup.unavailable',
+                })
+            }
+
+            expect(requests.map(lineOf)).toEqual([
+                'GET /api/v1/tracks/song/online-matches',
+                'GET /api/v1/albums/album/online-matches',
+                'GET /api/v1/online-releases/release/cover?size=Large',
+            ])
+        })
+
+        it('send the chosen values and the release of the cover', async () => {
+            const requests = stubServer(() => jsonAnswer({}))
+
             await applyTrackOnline('song', { year: 2001 }, null)
             await applyAlbumOnline('album', null, 'release')
 
-            const configurations = [
-                ...client.get.mock.calls.map((call) => call[0]),
-                ...client.post.mock.calls.map((call) => call[1]),
-            ]
-            expect(configurations).toHaveLength(5)
-            for (const configuration of configurations) {
-                const retry = configuration.options[0]
-                expect(retry).toBeInstanceOf(RetryHandlerOptions)
-                expect(retry.maxRetries).toBe(0)
-            }
-            expect(client.post.mock.calls[0]![0]).toEqual({
-                tags: { year: 2001 },
-                coverReleaseId: null,
-            })
-            expect(client.get.mock.calls[2]![0].queryParameters).toEqual({ size: 'Large' })
+            expect(requests.map(lineOf)).toEqual([
+                'POST /api/v1/tracks/song/online-metadata',
+                'POST /api/v1/albums/album/online-metadata',
+            ])
+            expect(await Promise.all(requests.map((request) => request.json()))).toEqual([
+                { tags: { year: 2001 }, coverReleaseId: null },
+                { tags: null, coverReleaseId: 'release' },
+            ])
         })
     })
 })

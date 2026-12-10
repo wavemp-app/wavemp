@@ -6,20 +6,15 @@ const api = vi.hoisted(() => ({
     patch: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                settings: {
-                    cache: {
-                        get: () => api.get(),
-                        patch: (body: unknown) => api.patch(body),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/settings/cache': () => api.get(),
+            'PATCH /api/v1/settings/cache': ({ body }) => api.patch(body),
+        }),
+    }
+})
 
 const { useCacheSettingsStore } = await import('../cacheSettings')
 
@@ -61,7 +56,7 @@ describe('cache settings store', () => {
     })
 
     it('passes errors of changes on', async () => {
-        api.patch.mockRejectedValue({ responseStatusCode: 400, code: 'request.invalid' })
+        api.patch.mockRejectedValue({ status: 400, code: 'request.invalid' })
         const store = useCacheSettingsStore()
 
         await expect(store.update({ maxSizeMegabytes: 5 })).rejects.toMatchObject({

@@ -3,9 +3,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Component } from 'vue'
-import type { TrackReview } from '@/api/generated/models'
+import type { TrackReview } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listTrackReviews: vi.fn(),
@@ -42,19 +43,19 @@ async function mountWithRouter(
 }
 
 const items: TrackReview[] = [
-    {
+    fixture({
         trackId: 'a',
         title: 'First',
         artist: { id: 'artist', name: 'Artist' },
-        album: { id: 'album', title: 'Album' },
+        album: fixture({ id: 'album', title: 'Album' }),
         directoryPath: 'Artist/Album',
         baseName: '01 First',
         hasCover: false,
-        firstSeenAt: new Date(Date.UTC(2026, 10, 16)),
+        firstSeenAt: new Date(Date.UTC(2026, 10, 16)).toISOString(),
         missingTags: ['Year', 'Genre'],
         status: 'Unreviewed',
-    },
-    {
+    }),
+    fixture({
         trackId: 'b',
         title: 'Second',
         artist: null,
@@ -64,7 +65,7 @@ const items: TrackReview[] = [
         hasCover: false,
         missingTags: [],
         status: 'Unreviewed',
-    },
+    }),
 ]
 
 describe('ReviewInboxButton', () => {

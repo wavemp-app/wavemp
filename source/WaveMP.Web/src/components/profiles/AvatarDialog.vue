@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AvatarCropper from './AvatarCropper.vue'
 import AvatarPresetPicker from './AvatarPresetPicker.vue'
 import ProfileAvatar from './ProfileAvatar.vue'
-import { ProblemCodeObject } from '@/api/generated/models'
+
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -137,13 +137,13 @@ async function onChoose(file: File): Promise<void> {
 
 function failureMessage(failure: unknown): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.AvatarUnsupported_format:
+        case 'avatar.unsupported_format':
             return t('avatars.errors.type')
-        case ProblemCodeObject.AvatarToo_large:
+        case 'avatar.too_large':
             return t('avatars.errors.size')
-        case ProblemCodeObject.AvatarUnreadable:
+        case 'avatar.unreadable':
             return t('avatars.errors.unreadable')
-        case ProblemCodeObject.UserNot_found:
+        case 'user.not_found':
             return t('avatars.errors.notFound')
         default:
             return t('avatars.errors.saveFailed')

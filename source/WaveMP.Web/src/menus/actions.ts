@@ -2,13 +2,7 @@
 // entries and Now Playing. registerDefaultMenuActions adds them to the registry once; further
 // entries can be registered after them (registerMenuActions).
 
-import {
-    FavoriteTypeObject,
-    PlayerViewModeObject,
-    type FavoriteType,
-    type PlayerViewMode,
-    type Track,
-} from '@/api/generated/models'
+import { type FavoriteType, type PlayerViewMode, type Track } from '@/api/generated/schema'
 import { stationOf } from '@/player/radio'
 import type { IconSlotName } from '@/themes/iconSlots'
 import { registerMenuActions, type MenuAction } from './registry'
@@ -183,7 +177,7 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         enabled: (target) => idsOf(target.tracks).length > 0,
         run: (target, services) => services.addToPlaylist(idsOf(target.tracks)),
     },
-    favoriteAction<SongTarget>(FavoriteTypeObject.Track, 'collection', (target) => target.tracks),
+    favoriteAction<SongTarget>('Track', 'collection', (target) => target.tracks),
     dislikeAction,
     {
         id: 'rate',
@@ -371,7 +365,7 @@ export const albumActions: readonly MenuAction<AlbumTarget>[] = [
         run: async (target, services) =>
             services.addToPlaylist(idsOf(await services.tracksOf(albumSource(target)!))),
     },
-    favoriteAction<AlbumTarget>(FavoriteTypeObject.Album, 'collection', (target) => [target.album]),
+    favoriteAction<AlbumTarget>('Album', 'collection', (target) => [target.album]),
     {
         id: 'add-to-own-album',
         group: 'admin',
@@ -413,9 +407,7 @@ export const artistActions: readonly MenuAction<ArtistTarget>[] = [
                 name: target.artist.name ?? undefined,
             }),
     },
-    favoriteAction<ArtistTarget>(FavoriteTypeObject.Artist, 'collection', (target) => [
-        target.artist,
-    ]),
+    favoriteAction<ArtistTarget>('Artist', 'collection', (target) => [target.artist]),
 ]
 
 export const playlistActions: readonly MenuAction<PlaylistTarget>[] = [
@@ -531,25 +523,25 @@ const stageViews: readonly {
     icon: IconSlotName
 }[] = [
     {
-        mode: PlayerViewModeObject.Cover,
+        mode: 'Cover',
         id: 'view-cover',
         label: 'contextMenu.viewCover',
         icon: 'view-cover',
     },
     {
-        mode: PlayerViewModeObject.Video,
+        mode: 'Video',
         id: 'view-video',
         label: 'contextMenu.viewVideo',
         icon: 'view-video',
     },
     {
-        mode: PlayerViewModeObject.Visualization,
+        mode: 'Visualization',
         id: 'view-visualization',
         label: 'contextMenu.viewVisualization',
         icon: 'view-visualization',
     },
     {
-        mode: PlayerViewModeObject.Lyrics,
+        mode: 'Lyrics',
         id: 'view-lyrics',
         label: 'contextMenu.viewLyrics',
         icon: 'view-lyrics',

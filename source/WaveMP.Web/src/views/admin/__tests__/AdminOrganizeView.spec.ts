@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { OrganizeAvailability } from '@/api/generated/models'
+import type { OrganizeAvailability } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 

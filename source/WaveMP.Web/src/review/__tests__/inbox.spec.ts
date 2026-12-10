@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { TrackReview } from '@/api/generated/models'
+import type { TrackReview } from '@/api/generated/schema'
 import {
     isMissingTagsFilter,
     isReviewed,
@@ -12,9 +12,10 @@ import {
     selectionOf,
     toggled,
 } from '../inbox'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function item(trackId: string, status: 'Unreviewed' | 'Reviewed' = 'Unreviewed'): TrackReview {
-    return { trackId, title: trackId, status }
+    return fixture({ trackId, title: trackId, status })
 }
 
 describe('review inbox', () => {

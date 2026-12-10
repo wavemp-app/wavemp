@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { MediaFile } from '@/api/generated/models'
+import type { MediaFile } from '@/api/generated/schema'
 import { issueLabelKey } from '@/admin/presentation'
 import { useFileDetails } from '@/composables/useFileDetails'
 import { fileKindKey, fileKindToken } from '@/library/presentation'

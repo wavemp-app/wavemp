@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import type { SpotifyPlayer, StreamingServices } from '@/api/generated/models'
+import type { SpotifyPlayer, StreamingServices } from '@/api/generated/schema'
 import type { AppleMusicPlayer } from '@/streaming/musicKit'
 import { nothingPlaying, type StreamingNowPlaying } from '@/streaming/presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getStreamingServices: vi.fn(),
@@ -40,13 +41,13 @@ const playing: SpotifyPlayer = {
     isActive: true,
     isPlaying: true,
     positionMilliseconds: 10_000,
-    device: { id: 'kitchen', name: 'Kitchen', isActive: true },
-    track: {
+    device: fixture({ id: 'kitchen', name: 'Kitchen', isActive: true }),
+    track: fixture({
         id: 't1',
         uri: 'spotify:track:t1',
         name: 'Glass Harbour',
         durationMilliseconds: 200_000,
-    },
+    }),
 }
 
 function fakeAppleMusic(): AppleMusicPlayer & { now: StreamingNowPlaying } {
@@ -142,7 +143,7 @@ describe('streaming store', () => {
         api.getSpotifyPlayer.mockRejectedValueOnce({
             code: 'streaming.rate_limited',
             status: 503,
-            responseHeaders: { 'retry-after': ['60'] },
+            headers: new Headers({ 'Retry-After': '60' }),
         })
 
         await streaming.refreshSpotify()

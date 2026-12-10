@@ -8,7 +8,7 @@ import type { CommandStatus } from '@/devices/protocol'
 import type { DeviceRole } from '@/devices/roles'
 import type { PlaybackPath } from '@/player/backgroundAudio'
 import type { SleepTimerMode } from '@/player/sleepTimer'
-import { PlayerViewModeObject, type PlayerViewMode } from '@/api/generated/models'
+import { type PlayerViewMode } from '@/api/generated/schema'
 import type { StageView } from '@/player/videoSync'
 import type { IconSlotName } from '@/themes/iconSlots'
 import type { SwipePhase } from './swipe'
@@ -252,12 +252,12 @@ export function transportView(stage: TransportStage | null | undefined): Transpo
  */
 export function transportViewChoice(stage: TransportStage): PlayerViewMode {
     switch (stage.mode) {
-        case PlayerViewModeObject.Video:
-            return stage.hasVideo ? stage.mode : PlayerViewModeObject.Cover
-        case PlayerViewModeObject.Visualization:
-            return playsElsewhere(stage) ? PlayerViewModeObject.Cover : stage.mode
-        case PlayerViewModeObject.Lyrics:
-            return PlayerViewModeObject.Cover
+        case 'Video':
+            return stage.hasVideo ? stage.mode : 'Cover'
+        case 'Visualization':
+            return playsElsewhere(stage) ? 'Cover' : stage.mode
+        case 'Lyrics':
+            return 'Cover'
         default:
             return stage.mode
     }
@@ -269,15 +269,10 @@ export function transportViewChoice(stage: TransportStage): PlayerViewMode {
  * it is ready (view "video").
  */
 export function transportNeedsVideo(stage: TransportStage | null | undefined): boolean {
-    return (
-        !!stage &&
-        stage.mode === PlayerViewModeObject.Video &&
-        stage.hasVideo &&
-        !playsElsewhere(stage)
-    )
+    return !!stage && stage.mode === 'Video' && stage.hasVideo && !playsElsewhere(stage)
 }
 
 /** Whether the full-screen player draws the visualization: chosen and the music plays here. */
 export function transportNeedsVisualization(stage: TransportStage | null | undefined): boolean {
-    return !!stage && stage.mode === PlayerViewModeObject.Visualization && !playsElsewhere(stage)
+    return !!stage && stage.mode === 'Visualization' && !playsElsewhere(stage)
 }

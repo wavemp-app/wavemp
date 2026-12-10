@@ -1,11 +1,7 @@
 // Pure helpers of the playlists: the order of entries, what a cover made of track covers shows
 // and the checks of a picture before it is uploaded as cover; the messages of failed changes.
 
-import {
-    PlaylistCoverKindObject,
-    ProblemCodeObject,
-    type PlaylistCover,
-} from '@/api/generated/models'
+import { type PlaylistCover } from '@/api/generated/schema'
 
 /** Longest name of a playlist (the API checks it as well). */
 export const playlistNameMaxLength = 100
@@ -38,13 +34,13 @@ export function coverProblemKey(problem: CoverUploadProblem): string {
 /** i18n key of a failed upload of a cover, by the code of the problem the API returned. */
 export function coverFailureKey(code: string | null | undefined): string {
     switch (code) {
-        case ProblemCodeObject.CoverUnsupported_format:
+        case 'cover.unsupported_format':
             return 'playlists.errors.coverType'
-        case ProblemCodeObject.CoverToo_large:
+        case 'cover.too_large':
             return 'playlists.errors.coverSize'
-        case ProblemCodeObject.CoverUnreadable:
+        case 'cover.unreadable':
             return 'playlists.errors.coverUnreadable'
-        case ProblemCodeObject.PlaylistNot_found:
+        case 'playlist.not_found':
             return 'playlists.errors.notFound'
         default:
             return 'playlists.errors.coverFailed'
@@ -70,12 +66,12 @@ export type PlaylistCoverView =
     | { readonly kind: 'none' }
 
 export function coverViewOf(cover: PlaylistCover | null | undefined): PlaylistCoverView {
-    if (cover?.kind === PlaylistCoverKindObject.Custom && cover.version) {
+    if (cover?.kind === 'Custom' && cover.version) {
         return { kind: 'custom', version: cover.version }
     }
 
     const trackIds = (cover?.trackIds ?? []).filter((id): id is string => !!id)
-    return cover?.kind === PlaylistCoverKindObject.Tracks && trackIds.length > 0
+    return cover?.kind === 'Tracks' && trackIds.length > 0
         ? { kind: 'tracks', trackIds }
         : { kind: 'none' }
 }
@@ -83,11 +79,11 @@ export function coverViewOf(cover: PlaylistCover | null | undefined): PlaylistCo
 /** Message key of a failed conversion of a smart playlist into a normal playlist. */
 export function convertFailureKey(code: string | null | undefined): string {
     switch (code) {
-        case ProblemCodeObject.PlaylistFull:
+        case 'playlist.full':
             return 'smartPlaylists.errors.full'
-        case ProblemCodeObject.ServiceUnavailable:
+        case 'service.unavailable':
             return 'smartPlaylists.errors.libraryChanged'
-        case ProblemCodeObject.PlaylistSmart_not_found:
+        case 'playlist.smart_not_found':
             return 'smartPlaylists.errors.notFound'
         default:
             return 'smartPlaylists.errors.convertFailed'

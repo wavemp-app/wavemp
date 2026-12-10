@@ -2,7 +2,7 @@
 // functions that return a new queue, so the store can keep it as plain state and tests can check
 // every step. The same track may be in the queue more than once; each entry has its own key.
 
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import type { RepeatMode } from '@/components/shell/transport'
 
 export interface QueueItem {

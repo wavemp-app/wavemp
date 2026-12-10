@@ -1,14 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { AnonymousAuthenticationProvider } from '@microsoft/kiota-abstractions'
-import { createRequestAdapter } from '@/api/adapter'
-import {
-    createTrackSongSegmentsFromDiscriminatorValue,
-    type FileSongSegment,
-    type TrackSongSegments,
-} from '@/api/generated/models'
+import type { FileSongSegment, TrackSongSegments } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getTrackSongSegments: vi.fn(),
@@ -47,17 +42,17 @@ function videoFile(extra: Partial<FileSongSegment> = {}): FileSongSegment {
             },
         ],
     }
-    return {
+    return fixture({
         durationMilliseconds: 250_000,
         pending: false,
         status: 'Analyzed',
         state: 'Sure',
-        detected: segment,
-        effective: segment,
+        detected: fixture(segment),
+        effective: fixture(segment),
         manualStartMilliseconds: null,
         manualEndMilliseconds: null,
         ...extra,
-    }
+    })
 }
 
 function audioFile(): FileSongSegment {
@@ -69,13 +64,13 @@ function audioFile(): FileSongSegment {
         endMilliseconds: 200_000,
         pieces: [],
     }
-    return {
+    return fixture({
         durationMilliseconds: 200_000,
         status: 'Analyzed',
         state: 'WholeFile',
-        detected: whole,
-        effective: whole,
-    }
+        detected: fixture(whole),
+        effective: fixture(whole),
+    })
 }
 
 function segments(video: FileSongSegment = videoFile()): TrackSongSegments {
@@ -124,13 +119,7 @@ describe('SongSegmentFields', () => {
     it('shows no fields for a file the song does not have', async () => {
         // The API sends "video": null for a song without a video.
         const json = { trackId: 'song', audio: audioFile(), video: null }
-        const content = new TextEncoder().encode(JSON.stringify(json))
-        api.getTrackSongSegments.mockResolvedValue(
-            createRequestAdapter(new AnonymousAuthenticationProvider())
-                .getParseNodeFactory()
-                .getRootParseNode('application/json', content.buffer as ArrayBuffer)
-                .getObjectValue(createTrackSongSegmentsFromDiscriminatorValue),
-        )
+        api.getTrackSongSegments.mockResolvedValue(JSON.parse(JSON.stringify(json)))
 
         const wrapper = await mountFields()
 
@@ -168,8 +157,8 @@ describe('SongSegmentFields', () => {
         api.getTrackSongSegments.mockResolvedValue(
             segments(
                 videoFile({
-                    detected: { method: 'Structure', confidence: 0.41 },
-                    effective: { method: 'Structure', confidence: 0.41, confident: false },
+                    detected: fixture({ method: 'Structure', confidence: 0.41 }),
+                    effective: fixture({ method: 'Structure', confidence: 0.41, confident: false }),
                     state: 'Unsure',
                 }),
             ),
@@ -182,7 +171,7 @@ describe('SongSegmentFields', () => {
         wrapper.unmount()
 
         api.getTrackSongSegments.mockResolvedValue(
-            segments(videoFile({ effective: { mismatch: true }, state: 'Mismatch' })),
+            segments(videoFile({ effective: fixture({ mismatch: true }), state: 'Mismatch' })),
         )
         const mismatch = await mountFields()
         expect(mismatch.get('[data-kind="video"]').attributes('data-state')).toBe('mismatch')
@@ -194,7 +183,7 @@ describe('SongSegmentFields', () => {
             videoFile({
                 manualStartMilliseconds: 18_500,
                 manualEndMilliseconds: null,
-                effective: { manual: true, confident: true, startMilliseconds: 18_500 },
+                effective: fixture({ manual: true, confident: true, startMilliseconds: 18_500 }),
                 state: 'Corrected',
             }),
         )
@@ -228,7 +217,12 @@ describe('SongSegmentFields', () => {
 
     it('removes a correction when both fields are emptied', async () => {
         api.getTrackSongSegments.mockResolvedValue(
-            segments(videoFile({ manualStartMilliseconds: 18_500, effective: { manual: true } })),
+            segments(
+                videoFile({
+                    manualStartMilliseconds: 18_500,
+                    effective: fixture({ manual: true }),
+                }),
+            ),
         )
         api.resetTrackSongSegment.mockResolvedValue(segments())
         const wrapper = await mountFields()

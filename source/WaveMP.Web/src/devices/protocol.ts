@@ -1,9 +1,9 @@
 // Messages of the real-time connection of the devices (ASP.NET Core SignalR, JSON hub protocol).
-// The contract is asyncapi.yaml in the root of the repository; Kiota does not cover real-time
-// connections, so the types are written by hand with the names of its schemas and enums. Schemas
-// it takes from the REST API (Device, Track, PlaybackSource, ValidationError, ...) are the models of
-// the generated client: the connection decodes them with its deserializer (see wire.ts), so dates
-// are Date objects as in every REST answer. src/devices/__tests__/protocol.spec.ts compares the
+// The contract is asyncapi.yaml in the root of the repository; the OpenAPI document does not cover
+// real-time connections, so the types are written by hand with the names of its schemas and enums.
+// Schemas it takes from the REST API (Device, Track, PlaybackSource, ValidationError, ...) are the
+// types generated from the OpenAPI document: their JSON is the same as in every REST answer (see
+// wire.ts), e.g. dates as ISO strings. src/devices/__tests__/protocol.spec.ts compares the
 // enums and the methods with asyncapi.yaml.
 
 import type {
@@ -15,7 +15,7 @@ import type {
     RepeatMode,
     Track,
     ValidationError,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** Path of the hub, below the API of the same origin. */
 export const deviceHubPath = '/api/v1/hubs/devices'

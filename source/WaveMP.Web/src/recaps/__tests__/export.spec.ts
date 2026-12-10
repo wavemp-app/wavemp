@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { RecapPeriodObject } from '@/api/generated/models'
+
 import {
     defaultRecapDesign,
     findRecapDesign,
@@ -57,12 +57,10 @@ describe('recap designs', () => {
 
 describe('recap labels', () => {
     it('names the periods', () => {
-        expect(periodLabelKey(RecapPeriodObject.LastThreeMonths)).toBe(
-            'recap.periods.lastThreeMonths',
-        )
+        expect(periodLabelKey('LastThreeMonths')).toBe('recap.periods.lastThreeMonths')
         expect(periodLabelKey(null)).toBe('recap.periods.custom')
-        expect(periodItem(RecapPeriodObject.LastThreeMonths)).toBe('last-three-months')
-        expect(periodItem(RecapPeriodObject.AllTime)).toBe('all-time')
+        expect(periodItem('LastThreeMonths')).toBe('last-three-months')
+        expect(periodItem('AllTime')).toBe('all-time')
     })
 })
 

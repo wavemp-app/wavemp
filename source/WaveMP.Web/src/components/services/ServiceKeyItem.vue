@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    ProblemCodeObject,
-    type ExternalService,
-    type SaveServiceKey,
-    type ServiceKey,
-} from '@/api/generated/models'
+import { type ExternalService, type SaveServiceKey, type ServiceKey } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert, { type AlertTone } from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -170,10 +165,7 @@ async function save(): Promise<void> {
                 },
             }),
         )
-        if (
-            problemCodeOf(error) === ProblemCodeObject.RequestInvalid &&
-            Object.keys(messages).length > 0
-        ) {
+        if (problemCodeOf(error) === 'request.invalid' && Object.keys(messages).length > 0) {
             errors.value = messages
         } else {
             message.value = { tone: 'error', text: t(serviceKeyErrorKey(error, 'save')) }

@@ -2,7 +2,7 @@
 // limits (min, max); the web app translates them. Forms may replace the message of a code with a
 // text of their own that uses the same placeholders.
 
-import { ValidationErrorCodeObject, type ValidationErrorCode } from '@/api/generated/models'
+import { type ValidationErrorCode } from '@/api/generated/schema'
 import { memberOf, type FieldError } from '@/api/problems'
 
 /** Message key of every validation code. */
@@ -45,7 +45,7 @@ export function validationMessage(
 ): string {
     const limits = neededLimits[error.code] ?? []
     if (limits.some((limit) => error[limit] === undefined)) {
-        return translate(validationMessageKeys[ValidationErrorCodeObject.Invalid_value], {})
+        return translate(validationMessageKeys['invalid_value'], {})
     }
 
     const format = options.formatLimit ?? String

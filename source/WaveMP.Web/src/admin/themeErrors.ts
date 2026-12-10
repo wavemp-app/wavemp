@@ -4,10 +4,10 @@
 // Pure functions only.
 
 import {
-    ThemeErrorCodeObject,
+    themeErrorCodeValues,
     type ThemeErrorCode,
     type ThemeProblem,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 export interface ThemePackageError {
     /** The code, or null for a code this web app does not know. */
@@ -20,13 +20,10 @@ export interface ThemePackageError {
     readonly max?: number
 }
 
-const codes = new Set<string>(Object.values(ThemeErrorCodeObject))
+const codes = new Set<string>(themeErrorCodeValues)
 
 /** Codes whose limits are sizes in bytes. */
-const sizeLimits = new Set<string>([
-    ThemeErrorCodeObject.PackageToo_large,
-    ThemeErrorCodeObject.FileToo_large,
-])
+const sizeLimits = new Set<string>(['package.too_large', 'file.too_large'])
 
 function text(value: unknown): string | undefined {
     return typeof value === 'string' && value !== '' ? value : undefined

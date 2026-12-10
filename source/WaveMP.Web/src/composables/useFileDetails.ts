@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n'
-import type { MediaFile } from '@/api/generated/models'
+import type { MediaFile } from '@/api/generated/schema'
 import { useFormat } from '@/composables/useFormat'
 import { durationSeconds } from '@/library/presentation'
 

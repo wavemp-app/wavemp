@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Device } from '@/api/generated/models'
+import type { Device } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'

@@ -11,17 +11,16 @@ const api = vi.hoisted(() => ({
     getSettings: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                profiles: { get: () => api.listProfiles() },
-                sessions: { post: (body: unknown) => api.createSession(body) },
-                me: { settings: { get: () => api.getSettings() } },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/profiles': () => api.listProfiles(),
+            'POST /api/v1/sessions': ({ body }) => api.createSession(body),
+            'GET /api/v1/me/settings': () => api.getSettings(),
+        }),
+    }
+})
 
 const { default: ProfileSelectView } = await import('../ProfileSelectView.vue')
 const { useSessionStore } = await import('@/stores/session')
@@ -105,7 +104,7 @@ describe('ProfileSelectView', () => {
 
     it('reloads the profiles if the selected one no longer exists', async () => {
         api.listProfiles.mockResolvedValue({ items: [anna, admin], total: 2 })
-        api.createSession.mockRejectedValue({ code: 'profile.not_found', responseStatusCode: 404 })
+        api.createSession.mockRejectedValue({ code: 'profile.not_found', status: 404 })
         const { wrapper } = await mountView()
 
         await wrapper.findAll('[data-part="profile-tile"]')[0]?.trigger('click')
@@ -208,7 +207,7 @@ describe('ProfileSelectView with PINs', () => {
     it('reports a wrong PIN and lets the PIN be entered again', async () => {
         api.createSession.mockRejectedValue({
             code: 'profile.pin_invalid',
-            responseStatusCode: 401,
+            status: 401,
         })
         const { wrapper } = await mountView()
         await wrapper.findAll('[data-part="profile-tile"]')[1]?.trigger('click')
@@ -224,8 +223,8 @@ describe('ProfileSelectView with PINs', () => {
     it('reports a lockout with its minutes', async () => {
         api.createSession.mockRejectedValue({
             code: 'profile.pin_locked',
-            responseStatusCode: 429,
-            responseHeaders: { 'retry-after': ['241'] },
+            status: 429,
+            headers: new Headers({ 'Retry-After': '241' }),
         })
         const { wrapper } = await mountView()
         await wrapper.findAll('[data-part="profile-tile"]')[1]?.trigger('click')
@@ -240,7 +239,7 @@ describe('ProfileSelectView with PINs', () => {
     it('asks for a PIN that was set after the profiles were loaded', async () => {
         api.createSession.mockRejectedValue({
             code: 'profile.pin_required',
-            responseStatusCode: 401,
+            status: 401,
         })
         const { wrapper } = await mountView()
 

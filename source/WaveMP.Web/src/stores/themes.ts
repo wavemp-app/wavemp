@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import { ProblemCodeObject, type Theme } from '@/api/generated/models'
+import { fileBody } from '@/api/fileUpload'
+import { type Theme } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf } from '@/api/problems'
 import { themeErrorsOf, type ThemePackageError } from '@/admin/themeErrors'
@@ -28,15 +29,15 @@ export const themePackageAccept = '.zip,application/zip,application/x-zip-compre
 
 function uploadProblem(error: unknown): ThemeUploadResult {
     switch (problemCodeOf(error)) {
-        case ProblemCodeObject.ThemeInvalid:
+        case 'theme.invalid':
             return { status: 'invalid', errors: themeErrorsOf(error) }
-        case ProblemCodeObject.ThemeToo_large:
+        case 'theme.too_large':
             return { status: 'tooLarge' }
-        case ProblemCodeObject.ThemeUnsupported_format:
+        case 'theme.unsupported_format':
             return { status: 'unsupportedFormat' }
-        case ProblemCodeObject.ThemeAlready_installed:
+        case 'theme.already_installed':
             return { status: 'alreadyInstalled' }
-        case ProblemCodeObject.ThemeNot_found:
+        case 'theme.not_found':
             return { status: 'notFound' }
         default:
             return { status: 'error' }
@@ -72,9 +73,12 @@ export const useThemesStore = defineStore('themes', () => {
         }
 
         try {
-            const loaded = await fetchAllPages((offset, limit) =>
-                apiClient.api.v1.themes.get({ queryParameters: { offset, limit } }),
-            )
+            const loaded = await fetchAllPages(async (offset, limit) => {
+                const { data } = await apiClient.GET('/api/v1/themes', {
+                    params: { query: { offset, limit } },
+                })
+                return data
+            })
             if (current === generation) {
                 publish(loaded)
                 status.value = 'ready'
@@ -90,7 +94,9 @@ export const useThemesStore = defineStore('themes', () => {
     async function install(content: ArrayBuffer): Promise<ThemeUploadResult> {
         let result: ThemeUploadResult
         try {
-            const theme = await apiClient.api.v1.themes.post(content)
+            const { data: theme } = await apiClient.POST('/api/v1/themes', {
+                ...fileBody(content, 'application/zip'),
+            })
             result = theme ? { status: 'installed', theme } : { status: 'error' }
         } catch (error) {
             result = uploadProblem(error)
@@ -104,7 +110,10 @@ export const useThemesStore = defineStore('themes', () => {
     async function replace(id: string, content: ArrayBuffer): Promise<ThemeUploadResult> {
         let result: ThemeUploadResult
         try {
-            const theme = await apiClient.api.v1.themes.byId(id).put(content)
+            const { data: theme } = await apiClient.PUT('/api/v1/themes/{id}', {
+                params: { path: { id } },
+                ...fileBody(content, 'application/zip'),
+            })
             result = theme ? { status: 'replaced', theme } : { status: 'error' }
         } catch (error) {
             result = uploadProblem(error)
@@ -118,11 +127,10 @@ export const useThemesStore = defineStore('themes', () => {
     async function remove(id: string): Promise<ThemeDeleteResult> {
         let result: ThemeDeleteResult
         try {
-            await apiClient.api.v1.themes.byId(id).delete()
+            await apiClient.DELETE('/api/v1/themes/{id}', { params: { path: { id } } })
             result = 'deleted'
         } catch (error) {
-            result =
-                problemCodeOf(error) === ProblemCodeObject.ThemeNot_found ? 'notFound' : 'error'
+            result = problemCodeOf(error) === 'theme.not_found' ? 'notFound' : 'error'
         }
 
         await load()

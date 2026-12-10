@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    HardwareAccelerationModeObject,
-    type HardwareAccelerationMode,
-    type TranscodingSettings,
-} from '@/api/generated/models'
+import { type HardwareAccelerationMode, type TranscodingSettings } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import {
     audioBitrateOptions,
@@ -38,7 +34,7 @@ const { t } = useI18n()
 const format = useFormat()
 const store = useTranscodingStore()
 
-const hardware = ref<string>(HardwareAccelerationModeObject.Auto)
+const hardware = ref<string>('Auto')
 const maxParallelJobs = ref('')
 const maxVideoHeight = ref('')
 const audioBitrate = ref('')
@@ -54,7 +50,7 @@ function show(settings: TranscodingSettings | null): void {
         return
     }
 
-    hardware.value = settings.hardwareAcceleration ?? HardwareAccelerationModeObject.Auto
+    hardware.value = settings.hardwareAcceleration ?? 'Auto'
     maxParallelJobs.value = String(settings.maxParallelJobs ?? '')
     maxVideoHeight.value = String(settings.maxVideoHeight ?? '')
     audioBitrate.value = String(settings.audioBitrateKbps ?? '')
@@ -75,12 +71,12 @@ function optionsOf(values: readonly number[], current: string, label: (value: nu
 
 const hardwareOptions = computed<SegmentOption[]>(() => [
     {
-        value: HardwareAccelerationModeObject.Auto,
+        value: 'Auto',
         item: 'auto',
         label: t('adminTranscoding.hardwareModes.auto'),
     },
     {
-        value: HardwareAccelerationModeObject.Off,
+        value: 'Off',
         item: 'off',
         label: t('adminTranscoding.hardwareModes.off'),
     },

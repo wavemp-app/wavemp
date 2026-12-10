@@ -3,15 +3,12 @@
 // compares the songs; the app only shows the result.
 
 import {
-    FieldAgreementObject,
-    WantedTrackSortObject,
-    WantedTrackStateObject,
     type FieldAgreement,
     type WantedTrack,
     type WantedTrackPossibleMatch,
     type WantedTrackSort,
     type WantedTrackState,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 export interface WantedOption<T extends string> {
     readonly value: T
@@ -23,17 +20,17 @@ export interface WantedOption<T extends string> {
 /** Which songs the page lists; the API lists the wanted songs by default. */
 export const wantedStates: readonly WantedOption<WantedTrackState>[] = [
     {
-        value: WantedTrackStateObject.Wanted,
+        value: 'Wanted',
         item: 'wanted',
         labelKey: 'wantedTracks.states.wanted',
     },
     {
-        value: WantedTrackStateObject.PossibleMatches,
+        value: 'PossibleMatches',
         item: 'possible-matches',
         labelKey: 'wantedTracks.states.possibleMatches',
     },
     {
-        value: WantedTrackStateObject.Declined,
+        value: 'Declined',
         item: 'declined',
         labelKey: 'wantedTracks.states.declined',
     },
@@ -42,13 +39,13 @@ export const wantedStates: readonly WantedOption<WantedTrackState>[] = [
 /** Sort orders of the list; the API shows the songs wanted last first by default. */
 export const wantedSorts: readonly WantedOption<WantedTrackSort>[] = [
     {
-        value: WantedTrackSortObject.CreatedAt,
+        value: 'CreatedAt',
         item: 'created-at',
         labelKey: 'wantedTracks.sorts.createdAt',
     },
-    { value: WantedTrackSortObject.Wishes, item: 'wishes', labelKey: 'wantedTracks.sorts.wishes' },
-    { value: WantedTrackSortObject.Artist, item: 'artist', labelKey: 'wantedTracks.sorts.artist' },
-    { value: WantedTrackSortObject.Title, item: 'title', labelKey: 'wantedTracks.sorts.title' },
+    { value: 'Wishes', item: 'wishes', labelKey: 'wantedTracks.sorts.wishes' },
+    { value: 'Artist', item: 'artist', labelKey: 'wantedTracks.sorts.artist' },
+    { value: 'Title', item: 'title', labelKey: 'wantedTracks.sorts.title' },
 ]
 
 export function isWantedState(value: unknown): value is WantedTrackState {
@@ -70,9 +67,9 @@ export function wantedStateOf(track: WantedTrack): string[] {
 /** The state of a line of the comparison: as the server compared the value; unknown without one. */
 function stateOf(agreement: FieldAgreement | null | undefined): ComparisonRow['state'] {
     switch (agreement) {
-        case FieldAgreementObject.Same:
+        case 'Same':
             return 'same'
-        case FieldAgreementObject.Different:
+        case 'Different':
             return 'different'
         default:
             return 'unknown'

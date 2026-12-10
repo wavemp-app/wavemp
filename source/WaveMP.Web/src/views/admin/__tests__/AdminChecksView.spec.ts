@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Job, LibraryIssue, LibraryIssueSummary } from '@/api/generated/models'
+import type {
+    Job,
+    LibraryIssue,
+    LibraryIssueSummary,
+    LibraryIssueTrack,
+} from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listLibraryIssues: vi.fn(),
@@ -18,7 +24,7 @@ const { createWaveMpI18n } = await import('@/i18n')
 const { createRoutes } = await import('@/router/routes')
 const { searchDelay } = await import('@/composables/useSearchField')
 
-const checkedAt = new Date(Date.UTC(2026, 10, 19, 8, 0))
+const checkedAt = new Date(Date.UTC(2026, 10, 19, 8, 0)).toISOString()
 
 const summary: LibraryIssueSummary = {
     checkedAt,
@@ -38,17 +44,18 @@ const summary: LibraryIssueSummary = {
 
 const idle: Job = { id: 'library-check', state: 'Idle' }
 
-const track = (id: string, directoryPath: string) => ({
-    id,
-    title: 'Twin',
-    artist: { id: 'band', name: 'Band' },
-    album: { id: 'album', title: 'Album' },
-    directoryPath,
-    baseName: 'Twin',
-    durationMilliseconds: 125_000,
-    hasAudio: true,
-    hasVideo: false,
-})
+const track = (id: string, directoryPath: string): LibraryIssueTrack =>
+    fixture({
+        id,
+        title: 'Twin',
+        artist: { id: 'band', name: 'Band' },
+        album: { id: 'album', title: 'Album' },
+        directoryPath,
+        baseName: 'Twin',
+        durationMilliseconds: 125_000,
+        hasAudio: true,
+        hasVideo: false,
+    })
 
 const duplicate: LibraryIssue = {
     id: 'issue-1',
@@ -58,16 +65,17 @@ const duplicate: LibraryIssue = {
     relatedTrack: track('track-2', 'Band/Live'),
     missingTags: [],
     fixes: ['EditMetadata', 'ShowFiles'],
+    detectedAt: checkedAt,
 }
 
-const missingTags: LibraryIssue = {
+const missingTags: LibraryIssue = fixture({
     id: 'issue-2',
     type: 'MissingTags',
     severity: 'Problem',
-    track: { ...track('track-3', 'Loose'), title: 'Loose', album: null },
+    track: fixture({ ...track('track-3', 'Loose'), title: 'Loose', album: null }),
     missingTags: ['Artist', 'Album'],
     fixes: ['EditMetadata', 'SearchOnline', 'ShowFiles'],
-}
+})
 
 async function mountView() {
     const router = createRouter({ history: createMemoryHistory(), routes: createRoutes() })
@@ -218,7 +226,7 @@ describe('AdminChecksView', () => {
     it('starts a check, follows it and loads the new result when it ends', async () => {
         vi.useFakeTimers()
         const { wrapper } = await mountView()
-        const later = new Date(checkedAt.getTime() + 60_000)
+        const later = new Date(Date.parse(checkedAt) + 60_000).toISOString()
         api.getLibraryCheckJob.mockResolvedValue({ ...idle, state: 'Running' })
 
         await wrapper.get('[data-item="run-check"]').trigger('click')

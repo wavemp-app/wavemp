@@ -1,19 +1,9 @@
 // Decoding of the members of hub messages that use schemas of the REST API (Device, Track). The
-// SignalR client hands over plain JSON; the deserializer of the generated client turns them into
-// the same models a REST answer has (e.g. dates as Date objects), so the player and the views do
-// not tell where a song came from.
+// SignalR client hands over plain JSON, the same JSON a REST answer has (e.g. dates as ISO
+// strings, a missing album as null), so the player and the views do not tell where a song came
+// from. Decoding only drops what is no object where the schema expects one.
 
-import {
-    AnonymousAuthenticationProvider,
-    type ParseNodeFactory,
-} from '@microsoft/kiota-abstractions'
-import { createRequestAdapter } from '@/api/adapter'
-import {
-    createDeviceFromDiscriminatorValue,
-    createTrackFromDiscriminatorValue,
-    type Device,
-    type Track,
-} from '@/api/generated/models'
+import type { Device, Track } from '@/api/generated/schema'
 import type {
     DeviceList,
     DeviceQueueResult,
@@ -22,18 +12,8 @@ import type {
     RegisterResult,
 } from './protocol'
 
-const jsonContentType = 'application/json'
-let parsers: ParseNodeFactory | null = null
-
-function parseNodeFactory(): ParseNodeFactory {
-    // The adapter registers the JSON deserializer of the client; it never sends a request here.
-    parsers ??= createRequestAdapter(new AnonymousAuthenticationProvider()).getParseNodeFactory()
-    return parsers
-}
-
-function rootNode(value: unknown) {
-    const content = new TextEncoder().encode(JSON.stringify(value ?? null))
-    return parseNodeFactory().getRootParseNode(jsonContentType, content.buffer as ArrayBuffer)
+function isObject(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 function decodeList<T>(value: unknown, decode: (item: unknown) => T | null): T[] {
@@ -45,22 +25,14 @@ function decodeList<T>(value: unknown, decode: (item: unknown) => T | null): T[]
         : []
 }
 
-/** A song of a hub message as the generated client models it; null for anything else. */
+/** A song of a hub message as the REST API describes it; null for anything else. */
 export function decodeTrack(value: unknown): Track | null {
-    if (value === null || typeof value !== 'object') {
-        return null
-    }
-
-    return rootNode(value).getObjectValue<Track>(createTrackFromDiscriminatorValue) ?? null
+    return isObject(value) ? (value as unknown as Track) : null
 }
 
-/** A device of a hub message as the generated client models it; null for anything else. */
+/** A device of a hub message as the REST API describes it; null for anything else. */
 export function decodeDevice(value: unknown): Device | null {
-    if (value === null || typeof value !== 'object') {
-        return null
-    }
-
-    return rootNode(value).getObjectValue<Device>(createDeviceFromDiscriminatorValue) ?? null
+    return isObject(value) ? (value as unknown as Device) : null
 }
 
 export function decodeDeviceList(value: DeviceList): DeviceList {

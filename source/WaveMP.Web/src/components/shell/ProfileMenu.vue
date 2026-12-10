@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { RoleObject, type Role } from '@/api/generated/models'
+import { type Role } from '@/api/generated/schema'
 import BaseContextMenu, { type MenuItem } from '@/components/base/BaseContextMenu.vue'
 import ProfileAvatar from '@/components/profiles/ProfileAvatar.vue'
 import { useSessionStore } from '@/stores/session'
@@ -37,7 +37,7 @@ const menu = ref<InstanceType<typeof BaseContextMenu> | null>(null)
 const button = ref<HTMLButtonElement | null>(null)
 const open = computed(() => menu.value?.isOpen ?? false)
 
-const isAdmin = computed(() => props.profile.role === RoleObject.Admin)
+const isAdmin = computed(() => props.profile.role === 'Admin')
 
 const items = computed<MenuItem[]>(() => [
     { id: 'settings', label: t('profileMenu.settings'), icon: 'settings' },

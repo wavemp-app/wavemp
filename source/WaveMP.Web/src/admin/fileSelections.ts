@@ -2,9 +2,6 @@
 // states of a song and the choices of a category on the page of a song.
 
 import {
-    FileSelectionFilterObject,
-    FileSelectionSortObject,
-    FileSelectionStateObject,
     type FileSelection,
     type FileSelectionFilter,
     type FileSelectionSort,
@@ -13,7 +10,7 @@ import {
     type TrackFileSelection,
     type TrackFileSummary,
     type UpdateTrackFileSelection,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 export const fileCategories = ['audio', 'video', 'cover'] as const
 
@@ -28,34 +25,34 @@ export interface FileSelectionOption<T extends string> {
 
 /** Filters of the overview, in the order they are offered. */
 export const fileSelectionFilters: readonly FileSelectionOption<FileSelectionFilter>[] = [
-    { value: FileSelectionFilterObject.All, item: 'all', labelKey: 'adminFiles.filters.all' },
+    { value: 'All', item: 'all', labelKey: 'adminFiles.filters.all' },
     {
-        value: FileSelectionFilterObject.Choices,
+        value: 'Choices',
         item: 'choices',
         labelKey: 'adminFiles.filters.choices',
     },
     {
-        value: FileSelectionFilterObject.SeveralAudio,
+        value: 'SeveralAudio',
         item: 'several-audio',
         labelKey: 'adminFiles.filters.severalAudio',
     },
     {
-        value: FileSelectionFilterObject.SeveralVideo,
+        value: 'SeveralVideo',
         item: 'several-video',
         labelKey: 'adminFiles.filters.severalVideo',
     },
     {
-        value: FileSelectionFilterObject.SeveralCovers,
+        value: 'SeveralCovers',
         item: 'several-covers',
         labelKey: 'adminFiles.filters.severalCovers',
     },
     {
-        value: FileSelectionFilterObject.Selected,
+        value: 'Selected',
         item: 'selected',
         labelKey: 'adminFiles.filters.selected',
     },
     {
-        value: FileSelectionFilterObject.Missing,
+        value: 'Missing',
         item: 'missing',
         labelKey: 'adminFiles.filters.missing',
     },
@@ -63,10 +60,10 @@ export const fileSelectionFilters: readonly FileSelectionOption<FileSelectionFil
 
 /** Sort orders of the overview; the API sorts the number of files descending by default. */
 export const fileSelectionSorts: readonly FileSelectionOption<FileSelectionSort>[] = [
-    { value: FileSelectionSortObject.Path, item: 'path', labelKey: 'adminFiles.sorts.path' },
-    { value: FileSelectionSortObject.Title, item: 'title', labelKey: 'adminFiles.sorts.title' },
+    { value: 'Path', item: 'path', labelKey: 'adminFiles.sorts.path' },
+    { value: 'Title', item: 'title', labelKey: 'adminFiles.sorts.title' },
     {
-        value: FileSelectionSortObject.FileCount,
+        value: 'FileCount',
         item: 'file-count',
         labelKey: 'adminFiles.sorts.fileCount',
     },
@@ -81,7 +78,7 @@ export function isFileSelectionSort(value: unknown): value is FileSelectionSort 
 }
 
 function stateOf(state: FileSelectionState | null | undefined): FileSelectionState {
-    return state ?? FileSelectionStateObject.Automatic
+    return state ?? 'Automatic'
 }
 
 /** Message key of the state of a category, e.g. "Audio selected". */
@@ -95,7 +92,7 @@ export function summaryStates(
 ): { category: FileCategory; state: FileSelectionState }[] {
     return fileCategories
         .map((category) => ({ category, state: stateOf(summary[category]) }))
-        .filter(({ state }) => state !== FileSelectionStateObject.Automatic)
+        .filter(({ state }) => state !== 'Automatic')
 }
 
 /**
@@ -105,11 +102,11 @@ export function summaryStates(
 export function summaryStateTokens(summary: TrackFileSummary): string {
     const states = summaryStates(summary).map(({ state }) => state)
     const tokens: string[] = []
-    if (states.includes(FileSelectionStateObject.Selected)) {
+    if (states.includes('Selected')) {
         tokens.push('selected')
     }
 
-    if (states.includes(FileSelectionStateObject.Missing)) {
+    if (states.includes('Missing')) {
         tokens.push('missing')
     }
 
@@ -164,7 +161,7 @@ export function fileChoices(
             fileId: null,
             file: automatic ? (byId.get(automatic) ?? null) : null,
             path: null,
-            checked: state === FileSelectionStateObject.Automatic,
+            checked: state === 'Automatic',
             active: false,
             best: false,
         },
@@ -177,13 +174,13 @@ export function fileChoices(
             fileId: id,
             file: byId.get(id) ?? null,
             path: null,
-            checked: state === FileSelectionStateObject.Selected && id === selected,
+            checked: state === 'Selected' && id === selected,
             active: id === active,
             best: id === automatic,
         })
     }
 
-    if (state === FileSelectionStateObject.Missing && selected) {
+    if (state === 'Missing' && selected) {
         choices.push({
             key: 'missing',
             kind: 'missing',
@@ -240,7 +237,5 @@ export function changedSelection(
 
 /** Whether any category of the song uses a selection (also one whose file is gone). */
 export function hasSelection(selection: TrackFileSelection | null | undefined): boolean {
-    return fileCategories.some(
-        (category) => stateOf(selection?.[category]?.state) !== FileSelectionStateObject.Automatic,
-    )
+    return fileCategories.some((category) => stateOf(selection?.[category]?.state) !== 'Automatic')
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { ValidationErrorCodeObject } from '@/api/generated/models'
+import { validationErrorCodeValues } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import {
     validationMessage,
@@ -24,7 +24,7 @@ const de = translator('de')
 describe('validationMessageKeys', () => {
     it('have a message for every code of the API in every language', () => {
         expect(Object.keys(validationMessageKeys).sort()).toEqual(
-            Object.values(ValidationErrorCodeObject).sort(),
+            [...validationErrorCodeValues].sort(),
         )
         for (const locale of ['en', 'de']) {
             const messages = JSON.parse(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MusicBrainzArtistMatch } from '@/api/generated/models'
+import type { MusicBrainzArtistMatch } from '@/api/generated/schema'
 import { nextSegmentIndex, segmentTabStop } from '@/components/base/segmented'
 import { indicatorVariables, useIndicator } from '@/composables/useIndicator'
 import { lifeSpanOf } from '@/library/artistPictures'

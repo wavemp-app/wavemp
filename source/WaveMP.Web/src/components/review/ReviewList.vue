@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { SongSegmentNoticeObject, type TrackReview } from '@/api/generated/models'
+import { type TrackReview } from '@/api/generated/schema'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
@@ -58,13 +58,11 @@ function stateOf(item: TrackReview): string {
 
 /** Badge state of an unsure or mismatching song analysis. */
 function songSegmentState(item: TrackReview): string {
-    return item.songSegmentNotice === SongSegmentNoticeObject.Mismatch
-        ? 'song-segment-mismatch'
-        : 'song-segment-unsure'
+    return item.songSegmentNotice === 'Mismatch' ? 'song-segment-mismatch' : 'song-segment-unsure'
 }
 
 function songSegmentLabelKey(item: TrackReview): string {
-    return item.songSegmentNotice === SongSegmentNoticeObject.Mismatch
+    return item.songSegmentNotice === 'Mismatch'
         ? 'reviewInbox.songSegmentMismatch'
         : 'reviewInbox.songSegmentLowConfidence'
 }

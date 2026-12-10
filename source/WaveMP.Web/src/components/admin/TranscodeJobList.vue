@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { TranscodeJob } from '@/api/generated/models'
+import type { TranscodeJob } from '@/api/generated/schema'
 import { acceleratorKey, segmentRatio } from '@/admin/transcoding'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'

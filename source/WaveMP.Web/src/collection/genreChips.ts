@@ -2,7 +2,7 @@
 // pages. Pure functions only; src/components/collection/GenreChips.vue and MoodChips.vue load and
 // show them.
 
-import type { Genre, Mood } from '@/api/generated/models'
+import type { Genre, Mood } from '@/api/generated/schema'
 
 /** How many genres the row offers at most: the largest ones, by their number of songs. */
 export const genreChipLimit = 12

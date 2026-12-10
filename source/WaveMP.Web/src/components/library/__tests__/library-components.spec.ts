@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { groupTracksAsList, groupTracksByDisc, groupTracksByListGroup } from '@/library/grouping'
 import { createRoutes } from '@/router/routes'
@@ -11,6 +11,7 @@ import { getPlayback } from '@/player/api'
 import { playerDependencies, usePlayerStore } from '@/stores/player'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import { useSessionStore } from '@/stores/session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const covers = vi.hoisted(() => ({
     fetchAlbumCover: vi.fn(),
@@ -49,14 +50,20 @@ function groupsOfTheServer(items: readonly Track[]) {
         items.map((track) => ({
             ...track,
             group: track.album?.id
-                ? { key: `album:${track.album.id}`, kind: 'Album' as const, album: track.album }
+                ? {
+                      key: `album:${track.album.id}`,
+                      kind: 'Album' as const,
+                      album: track.album,
+                      hasCover: false,
+                  }
                 : track.artist?.id
                   ? {
                         key: `artist:${track.artist.id}`,
                         kind: 'Artist' as const,
                         artist: track.artist,
+                        hasCover: false,
                     }
-                  : { key: 'unknown', kind: 'Unknown' as const },
+                  : { key: 'unknown', kind: 'Unknown' as const, hasCover: false },
         })),
     )
 }
@@ -71,9 +78,15 @@ function menuEntries(): string[] {
 }
 
 const alpha = { id: 'alpha', name: 'Alpha Band' }
-const album = { id: 'first', title: 'First Album', artist: alpha, isCompilation: false }
+const album = {
+    id: 'first',
+    title: 'First Album',
+    artist: alpha,
+    artists: [],
+    isCompilation: false,
+}
 const tracks: Track[] = [
-    {
+    fixture({
         id: 'opening',
         title: 'Opening',
         artist: alpha,
@@ -85,8 +98,8 @@ const tracks: Track[] = [
         hasAudio: true,
         hasVideo: false,
         hasCover: false,
-    },
-    {
+    }),
+    fixture({
         id: 'closing',
         title: 'Closing',
         artist: alpha,
@@ -96,8 +109,8 @@ const tracks: Track[] = [
         hasAudio: true,
         hasVideo: true,
         hasCover: false,
-    },
-    { id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true, hasCover: false },
+    }),
+    fixture({ id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true, hasCover: false }),
 ]
 
 async function mountWith(component: unknown, props: Record<string, unknown>) {
@@ -137,12 +150,14 @@ describe('TrackGroupList', () => {
         setActivePinia(createPinia())
         vi.mocked(getPlayback).mockReset()
         vi.mocked(getPlayback).mockImplementation((id) =>
-            Promise.resolve({
-                trackId: id,
-                method: 'DirectPlay',
-                streamUrl: `/stream/${id}`,
-                replayGain: {},
-            }),
+            Promise.resolve(
+                fixture({
+                    trackId: id,
+                    method: 'DirectPlay',
+                    streamUrl: `/stream/${id}`,
+                    replayGain: {},
+                }),
+            ),
         )
         playerDependencies.createEngine = () => engine
         playerDependencies.audioFormats = () => ['Mp3']
@@ -272,7 +287,7 @@ describe('TrackGroupList', () => {
     })
 
     it('names the artists of the songs of a compilation below their titles', async () => {
-        const hits = { id: 'hits', title: 'Hits', artist: null, isCompilation: true }
+        const hits = { id: 'hits', title: 'Hits', artist: null, artists: [], isCompilation: true }
         const songs: Track[] = [
             { ...tracks[0]!, id: 'one', album: hits, artist: alpha },
             { ...tracks[0]!, id: 'two', album: hits, artist: { id: 'beta', name: 'Beta Singer' } },

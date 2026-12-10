@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ListGroup } from '@/api/generated/models'
+import type { ListGroup, Track } from '@/api/generated/schema'
 import { groupTracksByDisc } from '../grouping'
 import {
     discOverviewGroups,
@@ -11,6 +11,7 @@ import {
     overviewGroups,
     type OverviewGroup,
 } from '../groupOverview'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const album = { id: 'album-1', title: 'Blue', artist: { id: 'artist-1', name: 'Band' } }
 
@@ -22,7 +23,7 @@ describe('overviewGroups', () => {
                 kind: 'Album',
                 position: 0,
                 count: 12,
-                album,
+                album: fixture(album),
                 hasCover: true,
                 letter: 'B',
             },
@@ -33,8 +34,16 @@ describe('overviewGroups', () => {
                 count: 3,
                 artist: { id: 'artist-2', name: 'Solo' },
                 letter: 'S',
+                hasCover: false,
             },
-            { key: 'unknown', kind: 'Unknown', position: 15, count: 1, letter: '#' },
+            {
+                key: 'unknown',
+                kind: 'Unknown',
+                position: 15,
+                count: 1,
+                letter: '#',
+                hasCover: false,
+            },
         ]
 
         expect(overviewGroups(groups, 'album')).toEqual([
@@ -74,10 +83,11 @@ describe('overviewGroups', () => {
                 position: 0,
                 count: 2,
                 genre: { id: 'g', name: 'Pop' },
+                hasCover: false,
             },
-            { key: 'C', kind: 'Letter', position: 2, count: 4, letter: 'C' },
-            { key: 'year:1999', kind: 'Year', position: 6, count: 1, year: 1999 },
-            { key: 'unknown', kind: 'Unknown', position: 7, count: 5 },
+            { key: 'C', kind: 'Letter', position: 2, count: 4, letter: 'C', hasCover: false },
+            { key: 'year:1999', kind: 'Year', position: 6, count: 1, year: 1999, hasCover: false },
+            { key: 'unknown', kind: 'Unknown', position: 7, count: 5, hasCover: false },
         ]
 
         const byGenre = overviewGroups(groups, 'genre')
@@ -103,7 +113,7 @@ describe('discOverviewGroups', () => {
             { id: 'c', discNumber: 1 },
             { id: 'd', discNumber: 2 },
             { id: 'e', discNumber: 2 },
-        ]
+        ].map((track) => fixture<Track>(track))
 
         expect(
             discOverviewGroups(groupTracksByDisc(tracks, 'Album')).map((group) => [

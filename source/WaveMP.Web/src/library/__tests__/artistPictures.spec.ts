@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ProblemCodeObject, type ArtistPicture } from '@/api/generated/models'
+import { type ArtistPicture } from '@/api/generated/schema'
 import {
     artistPictureViewOf,
     creditPartsOf,
@@ -12,11 +12,12 @@ import {
     providerKey,
     takeOverCropOf,
 } from '../artistPictures'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('artistPictureViewOf', () => {
     it('shows the own picture of an artist with the version of the API', () => {
         for (const kind of ['Local', 'Uploaded', 'Online'] as const) {
-            expect(artistPictureViewOf({ kind, version: `${kind}-1` })).toEqual({
+            expect(artistPictureViewOf(fixture({ kind, version: `${kind}-1` }))).toEqual({
                 kind: 'picture',
                 version: `${kind}-1`,
             })
@@ -25,7 +26,9 @@ describe('artistPictureViewOf', () => {
 
     it('shows the covers of up to four albums without a picture', () => {
         expect(
-            artistPictureViewOf({ kind: 'Albums', albumIds: ['a', 'b', 'a', '', 'c', 'd', 'e'] }),
+            artistPictureViewOf(
+                fixture({ kind: 'Albums', albumIds: ['a', 'b', 'a', '', 'c', 'd', 'e'] }),
+            ),
         ).toEqual({ kind: 'albums', albumIds: ['a', 'b', 'c', 'd'] })
         expect(maxCollageCovers).toBe(4)
     })
@@ -33,9 +36,13 @@ describe('artistPictureViewOf', () => {
     it('shows the icon without a picture and album covers or for incomplete summaries', () => {
         expect(artistPictureViewOf(null)).toEqual({ kind: 'none' })
         expect(artistPictureViewOf(undefined)).toEqual({ kind: 'none' })
-        expect(artistPictureViewOf({ kind: 'None' })).toEqual({ kind: 'none' })
-        expect(artistPictureViewOf({ kind: 'Albums', albumIds: [] })).toEqual({ kind: 'none' })
-        expect(artistPictureViewOf({ kind: 'Uploaded', version: null })).toEqual({ kind: 'none' })
+        expect(artistPictureViewOf(fixture({ kind: 'None' }))).toEqual({ kind: 'none' })
+        expect(artistPictureViewOf(fixture({ kind: 'Albums', albumIds: [] }))).toEqual({
+            kind: 'none',
+        })
+        expect(artistPictureViewOf(fixture({ kind: 'Uploaded', version: null }))).toEqual({
+            kind: 'none',
+        })
     })
 })
 
@@ -50,13 +57,13 @@ describe('pictureSourceRows', () => {
     })
 
     it('marks the shown source and the stored ones it hides', () => {
-        const picture: ArtistPicture = {
+        const picture: ArtistPicture = fixture({
             kind: 'Local',
             version: 'l-1',
             hasLocalPicture: true,
             hasUploadedPicture: true,
             hasOnlinePicture: true,
-        }
+        })
         expect(pictureSourceRows(picture)).toEqual([
             { source: 'local', state: 'active', hiddenBy: null },
             { source: 'uploaded', state: 'available', hiddenBy: 'local' },
@@ -66,12 +73,14 @@ describe('pictureSourceRows', () => {
     })
 
     it('names the uploaded picture as the one that hides the online picture', () => {
-        const rows = pictureSourceRows({
-            kind: 'Uploaded',
-            version: 'u-1',
-            hasUploadedPicture: true,
-            hasOnlinePicture: true,
-        })
+        const rows = pictureSourceRows(
+            fixture({
+                kind: 'Uploaded',
+                version: 'u-1',
+                hasUploadedPicture: true,
+                hasOnlinePicture: true,
+            }),
+        )
         expect(rows.map((row) => [row.source, row.state, row.hiddenBy])).toEqual([
             ['local', 'missing', null],
             ['uploaded', 'active', null],
@@ -82,9 +91,9 @@ describe('pictureSourceRows', () => {
 
     it('shows the collage as active and nothing as missing without album covers', () => {
         expect(
-            pictureSourceRows({ kind: 'Albums', albumIds: ['a'] }).map((row) => row.state),
+            pictureSourceRows(fixture({ kind: 'Albums', albumIds: ['a'] })).map((row) => row.state),
         ).toEqual(['missing', 'missing', 'missing', 'active'])
-        expect(pictureSourceRows({ kind: 'None' }).map((row) => row.state)).toEqual([
+        expect(pictureSourceRows(fixture({ kind: 'None' })).map((row) => row.state)).toEqual([
             'missing',
             'missing',
             'missing',
@@ -204,47 +213,41 @@ describe('takeOverCropOf', () => {
 
 describe('lifeSpanOf', () => {
     it('gives the years of the life span', () => {
-        expect(lifeSpanOf({ lifeSpanBegin: '1991-03', lifeSpanEnd: '2004' })).toEqual({
+        expect(lifeSpanOf(fixture({ lifeSpanBegin: '1991-03', lifeSpanEnd: '2004' }))).toEqual({
             begin: '1991',
             end: '2004',
         })
-        expect(lifeSpanOf({ lifeSpanBegin: '1965' })).toEqual({ begin: '1965', end: null })
-        expect(lifeSpanOf({ lifeSpanEnd: '2004' })).toBeNull()
+        expect(lifeSpanOf(fixture({ lifeSpanBegin: '1965' }))).toEqual({ begin: '1965', end: null })
+        expect(lifeSpanOf(fixture({ lifeSpanEnd: '2004' }))).toBeNull()
     })
 })
 
 describe('pictureFailureKey', () => {
     it('translates the problem codes of the artist pictures', () => {
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_too_large)).toBe(
-            'artistPictures.errors.size',
-        )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_unsupported_format)).toBe(
+        expect(pictureFailureKey('artist.picture_too_large')).toBe('artistPictures.errors.size')
+        expect(pictureFailureKey('artist.picture_unsupported_format')).toBe(
             'artistPictures.errors.type',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_unreadable)).toBe(
+        expect(pictureFailureKey('artist.picture_unreadable')).toBe(
             'artistPictures.errors.unreadable',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistNot_found)).toBe(
-            'artistPictures.errors.artistNotFound',
-        )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_disabled)).toBe(
+        expect(pictureFailureKey('artist.not_found')).toBe('artistPictures.errors.artistNotFound')
+        expect(pictureFailureKey('artist.picture_lookup_disabled')).toBe(
             'artistPictures.online.disabled',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_unavailable)).toBe(
+        expect(pictureFailureKey('artist.picture_lookup_unavailable')).toBe(
             'artistPictures.errors.unavailable',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_rate_limited)).toBe(
+        expect(pictureFailureKey('artist.picture_lookup_rate_limited')).toBe(
             'artistPictures.errors.rateLimited',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_lookup_no_picture)).toBe(
+        expect(pictureFailureKey('artist.picture_lookup_no_picture')).toBe(
             'artistPictures.errors.noPicture',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ArtistPicture_candidate_not_found)).toBe(
+        expect(pictureFailureKey('artist.picture_candidate_not_found')).toBe(
             'artistPictures.errors.candidateExpired',
         )
-        expect(pictureFailureKey(ProblemCodeObject.ServiceUnavailable)).toBe(
-            'artistPictures.errors.processing',
-        )
+        expect(pictureFailureKey('service.unavailable')).toBe('artistPictures.errors.processing')
         expect(pictureFailureKey(undefined)).toBe('artistPictures.errors.saveFailed')
     })
 })
@@ -253,17 +256,12 @@ describe('previewExpired', () => {
     const now = new Date('2026-12-02T10:00:00Z')
 
     it('is true from the time the signed address names', () => {
-        expect(previewExpired({ previewUrlExpiresAt: new Date('2026-12-02T10:00:01Z') }, now)).toBe(
-            false,
-        )
-        expect(previewExpired({ previewUrlExpiresAt: now }, now)).toBe(true)
-        expect(previewExpired({ previewUrlExpiresAt: new Date('2026-12-02T09:45:00Z') }, now)).toBe(
-            true,
-        )
+        expect(previewExpired({ previewUrlExpiresAt: '2026-12-02T10:00:01Z' }, now)).toBe(false)
+        expect(previewExpired({ previewUrlExpiresAt: now.toISOString() }, now)).toBe(true)
+        expect(previewExpired({ previewUrlExpiresAt: '2026-12-02T09:45:00Z' }, now)).toBe(true)
     })
 
     it('is false without a time', () => {
-        expect(previewExpired({ previewUrlExpiresAt: null }, now)).toBe(false)
-        expect(previewExpired({}, now)).toBe(false)
+        expect(previewExpired(fixture({}), now)).toBe(false)
     })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { AutoplayEntry } from '@/player/autoplay'
 import { personalStation, stationOf, type RadioChoice } from '@/player/radio'
@@ -9,11 +9,12 @@ import type { QueueItem } from '@/player/queue'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import AutoplayList from '../AutoplayList.vue'
 import PlayQueue from '../PlayQueue.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
 
 function track(id: string, extra: Partial<Track> = {}): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
@@ -21,7 +22,7 @@ function track(id: string, extra: Partial<Track> = {}): Track {
         durationMilliseconds: 185_000,
         artist: { id: 'band', name: 'Band' },
         ...extra,
-    }
+    })
 }
 
 const entries: AutoplayEntry[] = [

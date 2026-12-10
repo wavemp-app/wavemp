@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { ArtistPictureSettings } from '@/api/generated/models'
+import type { ArtistPictureSettings } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 
 const api = vi.hoisted(() => ({

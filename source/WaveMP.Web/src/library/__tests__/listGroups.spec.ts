@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ListItemGroup } from '@/api/generated/models'
+import type { ListItemGroup } from '@/api/generated/schema'
 import { groupKindOf, groupRuns, otherGroupLetter } from '../listGroups'
 
 interface Item {
@@ -7,7 +7,12 @@ interface Item {
     readonly group?: ListItemGroup | null
 }
 
-const letter = (key: string): ListItemGroup => ({ key, kind: 'Letter', letter: key })
+const letter = (key: string): ListItemGroup => ({
+    key,
+    kind: 'Letter',
+    letter: key,
+    hasCover: false,
+})
 
 describe('groupRuns', () => {
     it('puts consecutive entries with the same key of the server under one group', () => {

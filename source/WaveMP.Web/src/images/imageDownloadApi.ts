@@ -19,11 +19,11 @@ export class ImageNotLoadedError extends Error {
  * Every failure of the address is the same problem (image.not_loaded).
  */
 export async function downloadImage(url: string, playlistId?: string | null): Promise<File> {
-    const buffer = await apiClient.api.v1.imageDownloads.post({
-        url,
-        playlistId: playlistId ?? undefined,
+    const { data } = await apiClient.POST('/api/v1/image-downloads', {
+        body: { url, playlistId: playlistId ?? undefined },
+        parseAs: 'arrayBuffer',
     })
-    const bytes = new Uint8Array(buffer ?? new ArrayBuffer(0))
+    const bytes = new Uint8Array(data ?? new ArrayBuffer(0))
     const type = imageTypeOf(bytes)
     if (!type) {
         throw new ImageNotLoadedError()

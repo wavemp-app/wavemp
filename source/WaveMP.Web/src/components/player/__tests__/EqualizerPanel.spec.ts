@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import EqualizerPanel from '../EqualizerPanel.vue'
-import type { EqualizerPreset } from '@/api/generated/models'
+import type { EqualizerPreset } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { fallbackEqualizerBands } from '@/player/equalizer'
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onMounted, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { StatisticsTotals } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import RecapNav from '@/components/recaps/RecapNav.vue'
 import RecapPeriodPicker from '@/components/recaps/RecapPeriodPicker.vue'
@@ -51,7 +52,7 @@ function listeningTime(milliseconds: number | null | undefined): string {
 }
 
 const totals = computed(() => {
-    const value = statistics.value?.totals ?? {}
+    const value: Partial<StatisticsTotals> = statistics.value?.totals ?? {}
     return [
         {
             id: 'listening-time',

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ExternalServiceObject, type ServiceKey } from '@/api/generated/models'
+import { type ServiceKey } from '@/api/generated/schema'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
@@ -40,9 +40,7 @@ const redirectUri = computed(() =>
 )
 const redirectAccepted = computed(() => isAcceptedRedirectUri(redirectUri.value))
 const values = computed(() => ({ 'spotify-redirect': redirectUri.value }))
-const spotifyKey = computed(() =>
-    keys.value.find((key) => key.service === ExternalServiceObject.Spotify),
-)
+const spotifyKey = computed(() => keys.value.find((key) => key.service === 'Spotify'))
 const state = computed(() => streaming.spotifyState)
 const connection = computed(() => streaming.spotifyConnection)
 const connectedAt = computed(() =>
@@ -137,7 +135,7 @@ onMounted(() => {
     <BaseAlert v-if="keysStatus === 'error'" tone="error" :message="t('services.loadError')" />
     <ul v-else data-part="service-list" :aria-label="t('streaming.settingsList')">
         <ServiceKeyItem
-            :service="ExternalServiceObject.Spotify"
+            :service="'Spotify'"
             :service-key="spotifyKey"
             :values="values"
             :disabled="keysStatus !== 'ready'"

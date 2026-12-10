@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArtistPictureKindObject, type Album, type Artist } from '@/api/generated/models'
+import { type Album, type Artist } from '@/api/generated/schema'
 import { statusOf } from '@/api/problems'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
@@ -89,9 +89,7 @@ async function onPictureChanged(changed?: Artist): Promise<void> {
     }
 }
 
-const showsOnlinePicture = computed(
-    () => artist.value?.picture?.kind === ArtistPictureKindObject.Online,
-)
+const showsOnlinePicture = computed(() => artist.value?.picture?.kind === 'Online')
 
 function fetchAlbums(offset: number, limit: number) {
     return listArtistAlbums(props.id, { offset, limit, sort: 'Year' })

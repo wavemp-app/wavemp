@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LyricsSourceObject, LyricsTypeObject } from '@/api/generated/models'
+
 import {
     activeLineIndex,
     activeWordIndex,
@@ -12,6 +12,7 @@ import {
     wordEnd,
     type LyricsLineTiming,
 } from '../timing'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const first: LyricsLineTiming = { start: 1, end: 4, text: 'First', words: [] }
 const last: LyricsLineTiming = { start: 9, end: null, text: 'Last', words: [] }
@@ -19,26 +20,29 @@ const lines: LyricsLineTiming[] = [first, { start: 4, end: 9, text: '', words: [
 
 describe('toTrackLyrics', () => {
     it('converts the milliseconds of the API into seconds', () => {
-        const lyrics = toTrackLyrics('track-1', {
-            type: LyricsTypeObject.WordSynchronized,
-            source: LyricsSourceObject.File,
-            lines: [
-                {
-                    startMilliseconds: 1000,
-                    endMilliseconds: 2500,
-                    text: 'Hello world',
-                    words: [
-                        { startMilliseconds: 1000, endMilliseconds: 1400, text: 'Hello ' },
-                        { startMilliseconds: 1400, endMilliseconds: null, text: 'world' },
-                    ],
-                },
-            ],
-        })
+        const lyrics = toTrackLyrics(
+            'track-1',
+            fixture({
+                type: 'WordSynchronized',
+                source: 'File',
+                lines: [
+                    {
+                        startMilliseconds: 1000,
+                        endMilliseconds: 2500,
+                        text: 'Hello world',
+                        words: [
+                            { startMilliseconds: 1000, endMilliseconds: 1400, text: 'Hello ' },
+                            { startMilliseconds: 1400, endMilliseconds: null, text: 'world' },
+                        ],
+                    },
+                ],
+            }),
+        )
 
         expect(lyrics).toEqual({
             trackId: 'track-1',
-            type: LyricsTypeObject.WordSynchronized,
-            source: LyricsSourceObject.File,
+            type: 'WordSynchronized',
+            source: 'File',
             lines: [
                 {
                     start: 1,
@@ -56,24 +60,27 @@ describe('toTrackLyrics', () => {
     })
 
     it('treats lyrics without times as static and drops empty answers', () => {
-        const lyrics = toTrackLyrics('track-1', {
-            type: LyricsTypeObject.LineSynchronized,
-            lines: [{ text: 'Plain' }],
-        })
+        const lyrics = toTrackLyrics(
+            'track-1',
+            fixture({
+                type: 'LineSynchronized',
+                lines: [fixture({ text: 'Plain' })],
+            }),
+        )
 
-        expect(lyrics?.type).toBe(LyricsTypeObject.Static)
+        expect(lyrics?.type).toBe('Static')
         expect(lyrics?.lines).toEqual([{ start: null, end: null, text: 'Plain', words: [] }])
         expect(isSynchronized(lyrics)).toBe(false)
         expect(isSynchronized(null)).toBe(false)
-        expect(toTrackLyrics('track-1', { type: LyricsTypeObject.Static, lines: [] })).toBeNull()
+        expect(toTrackLyrics('track-1', fixture({ type: 'Static', lines: [] }))).toBeNull()
     })
 
     it('keeps the mark of lyrics of another version of the song', () => {
         const lyrics = toTrackLyrics('track-1', {
-            type: LyricsTypeObject.Static,
-            source: LyricsSourceObject.Download,
+            type: 'Static',
+            source: 'Download',
             fromOtherVersion: true,
-            lines: [{ text: 'Plain' }],
+            lines: [fixture({ text: 'Plain' })],
         })
 
         expect(lyrics?.fromOtherVersion).toBe(true)

@@ -2,12 +2,8 @@
 // The page (RecapStory.vue) and the pictures and videos (canvas.ts) show the same view models, so
 // a picture says exactly what the page says. Sections without data are left out.
 
-import {
-    TimelineGranularityObject,
-    type ListeningStatistics,
-    type TimelineGranularity,
-} from '@/api/generated/models'
-import { dayToDate, type CalendarDay } from './periods'
+import { type ListeningStatistics, type TimelineGranularity } from '@/api/generated/schema'
+import { dayToDate, parseDay, type CalendarDay } from './periods'
 
 export type RecapSlideKind =
     | 'intro'
@@ -131,9 +127,9 @@ export function timelineLabel(
     start: CalendarDay,
 ): string {
     switch (granularity) {
-        case TimelineGranularityObject.Year:
+        case 'Year':
             return day(texts, start, { year: 'numeric' })
-        case TimelineGranularityObject.Month:
+        case 'Month':
             return day(texts, start, { month: 'short', year: 'numeric' })
         default:
             return day(texts, start, { month: 'short', day: 'numeric' })
@@ -175,16 +171,6 @@ export function toBars(
     }))
 }
 
-/** The day of a DateOnly of the API, or null. */
-export function dayOf(value: unknown): CalendarDay | null {
-    const candidate = value as Partial<CalendarDay> | null | undefined
-    return typeof candidate?.year === 'number' &&
-        typeof candidate.month === 'number' &&
-        typeof candidate.day === 'number'
-        ? { year: candidate.year, month: candidate.month, day: candidate.day }
-        : null
-}
-
 /** Labels at most about six bars of the axis. */
 function labelStep(count: number): number {
     return Math.max(1, Math.ceil(count / 6))
@@ -194,7 +180,7 @@ function labelStep(count: number): number {
 export function timelineBars(texts: RecapTexts, statistics: ListeningStatistics): RecapBar[] {
     const granularity = statistics.timeline?.granularity
     const sources = (statistics.timeline?.buckets ?? []).flatMap((bucket) => {
-        const start = dayOf(bucket.start)
+        const start = parseDay(bucket.start)
         return start
             ? [
                   {
@@ -229,8 +215,8 @@ export function buildRecapSlides(
 ): RecapSlide[] {
     const { t } = texts
     const totals = statistics.totals ?? {}
-    const from = dayOf(statistics.from)
-    const to = dayOf(statistics.to)
+    const from = parseDay(statistics.from)
+    const to = parseDay(statistics.to)
     const range = from && to ? formatRange(texts, from, to) : ''
     const intro: RecapSlide = {
         kind: 'intro',
@@ -352,7 +338,7 @@ export function buildRecapSlides(
     const timeline = timelineBars(texts, statistics)
     const busiest = timeline.find((bar) => bar.peak)
     if (timeline.length > 1 && busiest) {
-        const granularity = statistics.timeline?.granularity ?? TimelineGranularityObject.Day
+        const granularity = statistics.timeline?.granularity ?? 'Day'
         slides.push({
             kind: 'timeline',
             title: t('recap.slides.timeline.title'),
@@ -392,7 +378,7 @@ export function buildRecapSlides(
                     ? t('recap.firstPlayed', {
                           date: new Intl.DateTimeFormat(texts.locale, {
                               dateStyle: 'medium',
-                          }).format(entry.firstPlayedAt),
+                          }).format(new Date(entry.firstPlayedAt)),
                       })
                     : '',
                 value: plays(texts, entry.plays),

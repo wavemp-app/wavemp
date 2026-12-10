@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ArtistPicture } from '@/api/generated/models'
+import type { ArtistPicture } from '@/api/generated/schema'
 import BaseCover from '@/components/base/BaseCover.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { artistPictureViewOf } from '@/library/artistPictures'

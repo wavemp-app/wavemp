@@ -24,6 +24,7 @@ import {
     usageRatio,
 } from '../presentation'
 import { formatDate } from '@/i18n/format'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('presentation of the administration', () => {
     it('offers intervals the server accepts, in ascending order', () => {
@@ -43,18 +44,24 @@ describe('presentation of the administration', () => {
 
     it('computes the progress of a scan', () => {
         expect(progressRatio(null)).toBeNull()
-        expect(progressRatio({ phase: 'Discovering', filesFound: 10 })).toBeNull()
-        expect(progressRatio({ phase: 'Processing', filesToRead: 40, filesRead: 10 })).toBe(0.25)
+        expect(progressRatio(fixture({ phase: 'Discovering', filesFound: 10 }))).toBeNull()
         expect(
-            progressRatio({
-                phase: 'Processing',
-                filesToRead: 0,
-                directoriesToProcess: 4,
-                directoriesProcessed: 3,
-            }),
+            progressRatio(fixture({ phase: 'Processing', filesToRead: 40, filesRead: 10 })),
+        ).toBe(0.25)
+        expect(
+            progressRatio(
+                fixture({
+                    phase: 'Processing',
+                    filesToRead: 0,
+                    directoriesToProcess: 4,
+                    directoriesProcessed: 3,
+                }),
+            ),
         ).toBe(0.75)
-        expect(progressRatio({ phase: 'Processing', filesToRead: 2, filesRead: 5 })).toBe(1)
-        expect(progressRatio({ phase: 'CleaningUp' })).toBe(1)
+        expect(progressRatio(fixture({ phase: 'Processing', filesToRead: 2, filesRead: 5 }))).toBe(
+            1,
+        )
+        expect(progressRatio(fixture({ phase: 'CleaningUp' }))).toBe(1)
     })
 
     it('maps the status of runs to activities, labels and badge tokens', () => {

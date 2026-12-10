@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { OrganizeAvailability, OrganizeItem } from '@/api/generated/models'
+import type { OrganizeAvailability, OrganizeItem } from '@/api/generated/schema'
 import {
     blockedReason,
     conflictKey,
@@ -20,6 +20,7 @@ import {
     templateSamples,
     warningKey,
 } from '../organize'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('layout template', () => {
     it('knows the presets, also with spaces around them', () => {
@@ -117,18 +118,21 @@ describe('routes of files', () => {
     })
 
     it('builds the route of a song from its folders and base names', () => {
-        const item: OrganizeItem = {
+        const item: OrganizeItem = fixture({
             kind: 'Track',
             fromDirectoryPath: 'Downloads',
             fromBaseName: 'Song',
             toDirectoryPath: 'Artist/Album',
             toBaseName: '01 Song',
             moves: [
-                { fromPath: 'Downloads/Song.flac', toPath: 'Artist/Album/01 Song.flac' },
-                { fromPath: 'Downloads/Song.mkv', toPath: 'Artist/Album/01 Song.mkv' },
-                { fromPath: 'Downloads/Song.FLAC.lrc', toPath: 'Artist/Album/01 Song.lrc' },
+                fixture({ fromPath: 'Downloads/Song.flac', toPath: 'Artist/Album/01 Song.flac' }),
+                fixture({ fromPath: 'Downloads/Song.mkv', toPath: 'Artist/Album/01 Song.mkv' }),
+                fixture({
+                    fromPath: 'Downloads/Song.FLAC.lrc',
+                    toPath: 'Artist/Album/01 Song.lrc',
+                }),
             ],
-        }
+        })
 
         expect(itemRoute(item).to?.map((segment) => segment.name)).toEqual([
             'Artist',
@@ -139,10 +143,10 @@ describe('routes of files', () => {
     })
 
     it('builds the route of a cover from its single move', () => {
-        const item: OrganizeItem = {
+        const item: OrganizeItem = fixture({
             kind: 'AlbumCover',
-            moves: [{ toPath: 'Artist/Album/cover.jpg' }],
-        }
+            moves: [fixture({ toPath: 'Artist/Album/cover.jpg' })],
+        })
 
         const route = itemRoute(item)
         expect(route.from).toBeNull()
@@ -152,9 +156,11 @@ describe('routes of files', () => {
 
 describe('states and messages of operations', () => {
     it('gives every item its status with conflict and warning', () => {
-        expect(itemStates({ status: 'RolledBack' })).toEqual(['rolled-back'])
-        expect(itemStates({ status: 'Conflict', conflict: 'target_exists' })).toEqual(['conflict'])
-        expect(itemStates({ status: 'Pending', warnings: ['album_merges'] })).toEqual([
+        expect(itemStates(fixture({ status: 'RolledBack' }))).toEqual(['rolled-back'])
+        expect(itemStates(fixture({ status: 'Conflict', conflict: 'target_exists' }))).toEqual([
+            'conflict',
+        ])
+        expect(itemStates(fixture({ status: 'Pending', warnings: ['album_merges'] }))).toEqual([
             'pending',
             'warning',
         ])
@@ -177,8 +183,10 @@ describe('states and messages of operations', () => {
     })
 
     it('computes the progress of a run, and none without items', () => {
-        expect(operationProgress({ status: 'Running', totalItems: 8, doneItems: 2 })).toBe(0.25)
-        expect(operationProgress({ status: 'Planning', totalItems: 0 })).toBeNull()
+        expect(operationProgress(fixture({ status: 'Running', totalItems: 8, doneItems: 2 }))).toBe(
+            0.25,
+        )
+        expect(operationProgress(fixture({ status: 'Planning', totalItems: 0 }))).toBeNull()
     })
 
     it('translates the problems of organizing and keeps the fallback for others', () => {

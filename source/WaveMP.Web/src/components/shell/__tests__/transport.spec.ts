@@ -17,7 +17,6 @@ import {
     type TransportState,
 } from '../transport'
 import { createWaveMpI18n } from '@/i18n'
-import { PlayerViewModeObject } from '@/api/generated/models'
 
 const idle: TransportState = {
     playback: 'idle',
@@ -83,7 +82,7 @@ describe('transport logic', () => {
 
     it('chooses the view of the full-screen player like the stage', () => {
         const stage = (patch: Partial<TransportStage>): TransportStage => ({
-            mode: PlayerViewModeObject.Cover,
+            mode: 'Cover',
             view: 'cover',
             hasVideo: true,
             casting: false,
@@ -96,17 +95,13 @@ describe('transport logic', () => {
         // The lyrics stay on Now Playing.
         expect(transportView(stage({ view: 'lyrics' }))).toBe('cover')
 
-        const video = stage({ mode: PlayerViewModeObject.Video })
-        expect(transportViewChoice(video)).toBe(PlayerViewModeObject.Video)
-        expect(transportViewChoice({ ...video, hasVideo: false })).toBe(PlayerViewModeObject.Cover)
-        const visualization = stage({ mode: PlayerViewModeObject.Visualization })
-        expect(transportViewChoice(visualization)).toBe(PlayerViewModeObject.Visualization)
-        expect(transportViewChoice({ ...visualization, casting: true })).toBe(
-            PlayerViewModeObject.Cover,
-        )
-        expect(transportViewChoice(stage({ mode: PlayerViewModeObject.Lyrics }))).toBe(
-            PlayerViewModeObject.Cover,
-        )
+        const video = stage({ mode: 'Video' })
+        expect(transportViewChoice(video)).toBe('Video')
+        expect(transportViewChoice({ ...video, hasVideo: false })).toBe('Cover')
+        const visualization = stage({ mode: 'Visualization' })
+        expect(transportViewChoice(visualization)).toBe('Visualization')
+        expect(transportViewChoice({ ...visualization, casting: true })).toBe('Cover')
+        expect(transportViewChoice(stage({ mode: 'Lyrics' }))).toBe('Cover')
 
         expect(transportNeedsVideo(video)).toBe(true)
         expect(transportNeedsVideo({ ...video, hasVideo: false })).toBe(false)

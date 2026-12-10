@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { DateOnly } from '@microsoft/kiota-abstractions'
-import type { ListeningStatistics } from '@/api/generated/models'
+import type { ListeningStatistics } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import RecapView from '../RecapView.vue'
 import StatisticsView from '../StatisticsView.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getStatistics: vi.fn(),
@@ -19,17 +19,31 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/recaps/api', () => api)
 
-const statistics: ListeningStatistics = {
-    from: new DateOnly({ year: 2026, month: 10, day: 21 }),
-    to: new DateOnly({ year: 2026, month: 11, day: 20 }),
-    totals: { plays: 3, tracks: 2, artists: 1, listeningMilliseconds: 360_000, activeDays: 1 },
+const statistics: ListeningStatistics = fixture({
+    from: '2026-10-21',
+    to: '2026-11-20',
+    totals: fixture({
+        plays: 3,
+        tracks: 2,
+        artists: 1,
+        listeningMilliseconds: 360_000,
+        activeDays: 1,
+    }),
     topTracks: [
-        { plays: 2, track: { id: 't1', title: 'First Song', artist: { id: 'a', name: 'Nova' } } },
-        { plays: 1, track: { id: 't2', title: 'Second Song', artist: { id: 'a', name: 'Nova' } } },
+        fixture({
+            plays: 2,
+            track: fixture({ id: 't1', title: 'First Song', artist: { id: 'a', name: 'Nova' } }),
+        }),
+        fixture({
+            plays: 1,
+            track: fixture({ id: 't2', title: 'Second Song', artist: { id: 'a', name: 'Nova' } }),
+        }),
     ],
-    topArtists: [{ plays: 3, tracks: 2, artist: { id: 'a', name: 'Nova' } }],
-    hours: [{ hour: 20, plays: 3 }],
-}
+    topArtists: [
+        { plays: 3, tracks: 2, artist: { id: 'a', name: 'Nova' }, listeningMilliseconds: 0 },
+    ],
+    hours: [{ hour: 20, plays: 3, listeningMilliseconds: 0 }],
+})
 
 async function mountView(path: string, component: Component) {
     const router = createRouter({ history: createMemoryHistory(), routes: createRoutes([]) })

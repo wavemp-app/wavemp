@@ -9,6 +9,7 @@ import {
     toThemeChoice,
     toUpdateThemeSettings,
 } from '../choice'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('theme choice', () => {
     it('starts with Midnight and the mode of the device', () => {
@@ -50,7 +51,7 @@ describe('theme choice', () => {
             appearance: 'dark',
         })
         expect(toThemeChoice({ id: 'uploaded-1', appearance: 'System' })?.id).toBe('uploaded-1')
-        expect(toThemeChoice({ id: 'accent' })).toBeNull()
+        expect(toThemeChoice(fixture({ id: 'accent' }))).toBeNull()
         expect(toThemeChoice({ id: 'Bad Id', appearance: 'Dark' })).toBeNull()
         expect(toThemeChoice(null)).toBeNull()
     })

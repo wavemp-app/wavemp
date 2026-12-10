@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { AnonymousAuthenticationProvider } from '@microsoft/kiota-abstractions'
-import { createRequestAdapter } from '@/api/adapter'
 import AdminNav from '../AdminNav.vue'
 import BackupStatus from '../BackupStatus.vue'
 import JobList from '../JobList.vue'
 import ScanHistory from '../ScanHistory.vue'
 import ScanPanel from '../ScanPanel.vue'
 import ScanSummary from '../ScanSummary.vue'
-import { createJobFromDiscriminatorValue, type Job, type Scan } from '@/api/generated/models'
+import type { Job, Scan } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
-const time = new Date(Date.UTC(2026, 10, 11, 9, 30))
+const time = new Date(Date.UTC(2026, 10, 11, 9, 30)).toISOString()
 
 async function mountWithRouter<T>(
     component: T,
@@ -26,13 +25,9 @@ async function mountWithRouter<T>(
     return mount(component as any, { props, global: { plugins: [router, createWaveMpI18n('en')] } })
 }
 
-/** A job as the generated client reads it from a JSON answer of the API. */
+/** A job as the API client reads it from a JSON answer of the API: the JSON as it is. */
 function decodeJob(json: unknown): Job {
-    const content = new TextEncoder().encode(JSON.stringify(json))
-    const node = createRequestAdapter(new AnonymousAuthenticationProvider())
-        .getParseNodeFactory()
-        .getRootParseNode('application/json', content.buffer as ArrayBuffer)
-    return node.getObjectValue<Job>(createJobFromDiscriminatorValue)!
+    return JSON.parse(JSON.stringify(json)) as Job
 }
 
 describe('AdminNav', () => {
@@ -93,16 +88,16 @@ describe('ScanPanel', () => {
     })
 
     it('shows the progress of a running scan and blocks a second one', async () => {
-        const scan: Scan = {
+        const scan: Scan = fixture({
             id: 'run',
             status: 'Running',
-            progress: {
+            progress: fixture({
                 phase: 'Processing',
                 filesToRead: 40,
                 filesRead: 10,
                 directoriesToProcess: 2,
-            },
-        }
+            }),
+        })
 
         const wrapper = await mountWithRouter(ScanPanel, { scan, activity: 'running' })
 
@@ -115,10 +110,10 @@ describe('ScanPanel', () => {
     })
 
     it('shows an indeterminate progress while looking for files', async () => {
-        const scan: Scan = {
+        const scan: Scan = fixture({
             status: 'Running',
-            progress: { phase: 'Discovering', filesFound: 1200, directoriesFound: 30 },
-        }
+            progress: fixture({ phase: 'Discovering', filesFound: 1200, directoriesFound: 30 }),
+        })
 
         const wrapper = await mountWithRouter(ScanPanel, { scan, activity: 'running' })
 
@@ -130,7 +125,7 @@ describe('ScanPanel', () => {
 
 describe('ScanSummary', () => {
     it('shows state, statistics, error and the files with problems', async () => {
-        const scan: Scan = {
+        const scan: Scan = fixture({
             id: 'done',
             status: 'Failed',
             trigger: 'Schedule',
@@ -138,9 +133,14 @@ describe('ScanSummary', () => {
             startedAt: time,
             durationMilliseconds: 65_000,
             errorCode: 'scan.media_folder_empty',
-            statistics: { filesFound: 1500, filesAdded: 3, tracksTotal: 99, filesFailed: 60 },
+            statistics: fixture({
+                filesFound: 1500,
+                filesAdded: 3,
+                tracksTotal: 99,
+                filesFailed: 60,
+            }),
             issues: [{ path: 'a/broken.mp3', code: 'file.probe_failed' }],
-        }
+        })
 
         const wrapper = await mountWithRouter(ScanSummary, { scan })
 
@@ -171,20 +171,20 @@ describe('ScanSummary', () => {
 describe('ScanHistory', () => {
     it('lists the scans with status, trigger and changes and loads more', async () => {
         const scans: Scan[] = [
-            {
+            fixture({
                 id: 'one',
                 status: 'Succeeded',
                 trigger: 'FileWatcher',
                 queuedAt: time,
-                statistics: { filesAdded: 2, filesUpdated: 1, filesRemoved: 0 },
-            },
-            {
+                statistics: fixture({ filesAdded: 2, filesUpdated: 1, filesRemoved: 0 }),
+            }),
+            fixture({
                 id: 'two',
                 status: 'Interrupted',
                 trigger: 'Schedule',
                 queuedAt: time,
                 errorCode: 'job.interrupted',
-            },
+            }),
         ]
 
         const wrapper = await mountWithRouter(ScanHistory, { scans, hasMore: true })
@@ -214,7 +214,11 @@ describe('JobList', () => {
                 state: 'Idle',
                 intervalMinutes: 360,
                 nextRunAt: time,
-                lastRun: { status: 'Succeeded', startedAt: time, durationMilliseconds: 3_000 },
+                lastRun: fixture({
+                    status: 'Succeeded',
+                    startedAt: time,
+                    durationMilliseconds: 3_000,
+                }),
             },
         ]
 
@@ -313,7 +317,7 @@ describe('JobList', () => {
                     jobId: 'lyrics-download',
                     trigger: 'LibraryScan',
                     status: 'Queued',
-                    queuedAt: time.toISOString(),
+                    queuedAt: time,
                 },
             }),
         ]

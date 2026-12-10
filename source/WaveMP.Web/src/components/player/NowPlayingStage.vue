@@ -18,7 +18,7 @@ import VisualizationControls from './VisualizationControls.vue'
 import ArtistNames from '@/components/library/ArtistNames.vue'
 import { artistsOf } from '@/library/artists'
 import type { TrackLyrics } from '@/lyrics/timing'
-import { PlayerViewModeObject, type PlayerViewMode, type Track } from '@/api/generated/models'
+import { type PlayerViewMode, type Track } from '@/api/generated/schema'
 import type { StageView, VideoState } from '@/player/videoSync'
 import {
     defaultVisualizationSettings,
@@ -76,7 +76,7 @@ const props = withDefaults(
     }>(),
     {
         track: undefined,
-        mode: PlayerViewModeObject.Video,
+        mode: 'Video',
         view: 'cover',
         videoState: 'idle',
         audio: null,
@@ -129,10 +129,7 @@ const videoViewState = computed(() => {
 })
 
 const videoFailed = computed(
-    () =>
-        hasVideo.value &&
-        props.mode === PlayerViewModeObject.Video &&
-        props.videoState === 'failed',
+    () => hasVideo.value && props.mode === 'Video' && props.videoState === 'failed',
 )
 
 /** Whether the music plays elsewhere: on a casting device or on another device of the profile. */
@@ -144,35 +141,33 @@ const elsewhere = computed(() => props.casting || !!props.remoteNotice)
  * stays until the video is ready.
  */
 const selected = computed<PlayerViewMode>(() => {
-    if (props.mode === PlayerViewModeObject.Video && (!hasVideo.value || videoFailed.value)) {
-        return PlayerViewModeObject.Cover
+    if (props.mode === 'Video' && (!hasVideo.value || videoFailed.value)) {
+        return 'Cover'
     }
 
-    if (props.mode === PlayerViewModeObject.Visualization && elsewhere.value) {
-        return PlayerViewModeObject.Cover
+    if (props.mode === 'Visualization' && elsewhere.value) {
+        return 'Cover'
     }
 
-    return props.mode === PlayerViewModeObject.Lyrics && !hasLyrics.value
-        ? PlayerViewModeObject.Cover
-        : props.mode
+    return props.mode === 'Lyrics' && !hasLyrics.value ? 'Cover' : props.mode
 })
 
 const viewOptions = computed<SegmentOption[]>(() => [
     {
-        value: PlayerViewModeObject.Cover,
+        value: 'Cover',
         item: 'cover',
         icon: 'view-cover',
         label: t('nowPlaying.viewCover'),
     },
     {
-        value: PlayerViewModeObject.Video,
+        value: 'Video',
         item: 'video',
         icon: 'view-video',
         label: t('nowPlaying.viewVideo'),
         disabled: !hasVideo.value,
     },
     {
-        value: PlayerViewModeObject.Visualization,
+        value: 'Visualization',
         item: 'visualization',
         icon: 'view-visualization',
         // While another device plays, the notice of the stage right above names it; a longer
@@ -184,7 +179,7 @@ const viewOptions = computed<SegmentOption[]>(() => [
         disabled: elsewhere.value,
     },
     {
-        value: PlayerViewModeObject.Lyrics,
+        value: 'Lyrics',
         item: 'lyrics',
         icon: 'view-lyrics',
         label: t('nowPlaying.viewLyrics'),

@@ -2,12 +2,7 @@
 import { computed, onActivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import {
-    PlaylistCoverKindObject,
-    ProblemCodeObject,
-    type Playlist,
-    type PlaylistEntry,
-} from '@/api/generated/models'
+import { type Playlist, type PlaylistEntry } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf, statusOf } from '@/api/problems'
 import { createRequestQueue } from '@/api/requestQueue'
@@ -90,7 +85,7 @@ const rows = computed<PlaylistTrackRow[]>(() =>
 const tracks = computed(() => rows.value.flatMap((row) => (row.track ? [row.track] : [])))
 const hasAudio = computed(() => tracks.value.some((track) => track.hasAudio))
 const duration = computed(() => durationSeconds(playlist.value?.durationMilliseconds))
-const hasOwnCover = computed(() => playlist.value?.cover?.kind === PlaylistCoverKindObject.Custom)
+const hasOwnCover = computed(() => playlist.value?.cover?.kind === 'Custom')
 
 function setPlaylist(value: Playlist | undefined): void {
     if (value) {
@@ -164,7 +159,7 @@ function change(action: () => Promise<unknown>, failureKey: string): Promise<voi
         } catch (failure) {
             failures++
             const message =
-                problemCodeOf(failure) === ProblemCodeObject.PlaylistNot_found
+                problemCodeOf(failure) === 'playlist.not_found'
                     ? t('playlists.errors.notFound')
                     : t(failureKey)
             // Loading again clears the error of the page, so the reason is shown afterwards.

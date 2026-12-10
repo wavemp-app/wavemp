@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { OrganizeItem, OrganizeOperation, Track } from '@/api/generated/models'
+import type { OrganizeItem, OrganizeOperation, Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listOrganizeItems: vi.fn(),
@@ -209,16 +210,16 @@ describe('OrganizingSettingsForm', () => {
 })
 
 describe('OrganizePreviewDialog', () => {
-    const preview: OrganizeOperation = {
+    const preview: OrganizeOperation = fixture({
         id: 'op',
         kind: 'Library',
         status: 'Previewed',
         totalItems: 3,
         conflictItems: 1,
         warningItems: 1,
-    }
+    })
     const items: OrganizeItem[] = [
-        {
+        fixture({
             id: 'a',
             kind: 'Track',
             status: 'Pending',
@@ -227,9 +228,11 @@ describe('OrganizePreviewDialog', () => {
             fromBaseName: 'Song A',
             toDirectoryPath: 'Artist/Album',
             toBaseName: '01 Song A',
-            moves: [{ fromPath: 'Inbox/Song A.flac', toPath: 'Artist/Album/01 Song A.flac' }],
-        },
-        {
+            moves: [
+                fixture({ fromPath: 'Inbox/Song A.flac', toPath: 'Artist/Album/01 Song A.flac' }),
+            ],
+        }),
+        fixture({
             id: 'b',
             kind: 'Track',
             status: 'Conflict',
@@ -239,7 +242,7 @@ describe('OrganizePreviewDialog', () => {
             fromBaseName: 'Song B',
             toDirectoryPath: 'Artist/Album',
             toBaseName: '02 Song B',
-        },
+        }),
     ]
 
     function mountDialog(props: Record<string, unknown> = {}) {
@@ -381,13 +384,15 @@ describe('PathRoute', () => {
 })
 
 describe('OwnAlbumTrackList', () => {
-    const tracks: Track[] = ['one', 'two', 'three'].map((id) => ({
-        id,
-        title: `Song ${id}`,
-        hasAudio: id !== 'three',
-        artist: { name: 'Artist' },
-        album: { title: 'Album' },
-    }))
+    const tracks: Track[] = ['one', 'two', 'three'].map((id) =>
+        fixture({
+            id,
+            title: `Song ${id}`,
+            hasAudio: id !== 'three',
+            artist: { name: 'Artist' },
+            album: { title: 'Album' },
+        }),
+    )
 
     it('numbers the songs and moves them with the buttons', async () => {
         const wrapper = await mountWith(OwnAlbumTrackList, { tracks })
@@ -449,9 +454,9 @@ describe('OwnAlbumTrackList', () => {
 describe('TrackPickerList', () => {
     it('greys out songs without audio and songs already in the album', async () => {
         const tracks: Track[] = [
-            { id: 'a', title: 'A', hasAudio: true },
-            { id: 'b', title: 'B', hasAudio: false },
-            { id: 'c', title: 'C', hasAudio: true },
+            fixture({ id: 'a', title: 'A', hasAudio: true }),
+            fixture({ id: 'b', title: 'B', hasAudio: false }),
+            fixture({ id: 'c', title: 'C', hasAudio: true }),
         ]
         const wrapper = await mountWith(TrackPickerList, {
             tracks,

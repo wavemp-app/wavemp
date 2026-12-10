@@ -8,7 +8,7 @@ import type {
     ArtistReference,
     GenreReference,
     ListGroup,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { TrackGroup } from './grouping'
 import { groupKindOf, type GroupKind, type UnknownGroupKind } from './listGroups'
 

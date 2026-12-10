@@ -3,7 +3,7 @@
 // keeps the chosen songs waiting below the queue and moves the first one into the queue when it is
 // due. Pure functions, so the store and its tests share the rules.
 
-import type { AutoplayTrack, Track, TrackPlayback } from '@/api/generated/models'
+import type { AutoplayTrack, Track, TrackPlayback } from '@/api/generated/schema'
 import type { Queue, QueueItem } from './queue'
 
 /** The autoplay settings of a profile. */

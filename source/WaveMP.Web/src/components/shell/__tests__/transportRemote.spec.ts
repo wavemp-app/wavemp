@@ -12,7 +12,6 @@ import {
     type TransportState,
 } from '../transport'
 import { createWaveMpI18n } from '@/i18n'
-import { PlayerViewModeObject } from '@/api/generated/models'
 
 const playing: TransportState = {
     playback: 'playing',
@@ -84,18 +83,16 @@ describe('transport of a remote', () => {
 
     it('shows the cover instead of the video and the visualization of another device', () => {
         const stage: TransportStage = {
-            mode: PlayerViewModeObject.Visualization,
+            mode: 'Visualization',
             view: 'cover',
             hasVideo: true,
             casting: false,
             remote: true,
         }
-        expect(transportViewChoice(stage)).toBe(PlayerViewModeObject.Cover)
+        expect(transportViewChoice(stage)).toBe('Cover')
         expect(transportNeedsVisualization(stage)).toBe(false)
-        expect(transportNeedsVideo({ ...stage, mode: PlayerViewModeObject.Video })).toBe(false)
-        expect(
-            transportNeedsVideo({ ...stage, mode: PlayerViewModeObject.Video, remote: false }),
-        ).toBe(true)
+        expect(transportNeedsVideo({ ...stage, mode: 'Video' })).toBe(false)
+        expect(transportNeedsVideo({ ...stage, mode: 'Video', remote: false })).toBe(true)
     })
 
     it('names the device that plays below the artist', () => {
@@ -110,7 +107,7 @@ describe('transport of a remote', () => {
 
     it('greys out the equalizer, the sleep timer and the visualization of the device that plays', () => {
         const view = mountTransport({}, devices, {
-            mode: PlayerViewModeObject.Cover,
+            mode: 'Cover',
             view: 'cover',
             hasVideo: false,
             casting: false,

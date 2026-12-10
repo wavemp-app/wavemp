@@ -17,7 +17,7 @@ import type {
     TrackPlayback,
     TrackVideoPlayback,
     UpdatePlaybackState,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { VideoFormats } from './videoFormats'
 
 /**
@@ -25,53 +25,67 @@ import type { VideoFormats } from './videoFormats'
  * the formats are those of a casting device; the URLs then stay valid longer and the cover is
  * signed as well. With the sound Video, the sound of the video plays (the audio file without one).
  */
-export function getPlayback(
+export async function getPlayback(
     trackId: string,
     audioFormats: readonly AudioFormat[],
     sound?: SoundSource,
     target?: PlaybackTarget,
 ): Promise<TrackPlayback | undefined> {
-    return apiClient.api.v1.tracks.byId(trackId).playback.get({
-        queryParameters: {
-            audioFormats: [...audioFormats],
-            ...(target ? { target } : {}),
-            ...(sound ? { sound } : {}),
-        },
-    })
+    return (
+        await apiClient.GET('/api/v1/tracks/{id}/playback', {
+            params: {
+                path: { id: trackId },
+                query: {
+                    audioFormats: [...audioFormats],
+                    ...(target ? { target } : {}),
+                    ...(sound ? { sound } : {}),
+                },
+            },
+        })
+    ).data
 }
 
 /** How the client (or a casting device) plays the video of a track: the file or an HLS stream. */
-export function getVideoPlayback(
+export async function getVideoPlayback(
     trackId: string,
     formats: VideoFormats,
     target?: PlaybackTarget,
 ): Promise<TrackVideoPlayback | undefined> {
-    return apiClient.api.v1.tracks.byId(trackId).video.playback.get({
-        queryParameters: {
-            videoContainers: [...formats.containers],
-            videoCodecs: [...formats.videoCodecs],
-            audioCodecs: [...formats.audioCodecs],
-            ...(target ? { target } : {}),
-        },
-    })
+    return (
+        await apiClient.GET('/api/v1/tracks/{id}/video/playback', {
+            params: {
+                path: { id: trackId },
+                query: {
+                    videoContainers: [...formats.containers],
+                    videoCodecs: [...formats.videoCodecs],
+                    audioCodecs: [...formats.audioCodecs],
+                    ...(target ? { target } : {}),
+                },
+            },
+        })
+    ).data
 }
 
 /**
  * The songs autoplay plays after a list: chosen by the server from the songs of the list, without
  * the excluded ones, each with its playback for the formats of the browser.
  */
-export function getAutoplayTracks(
+export async function getAutoplayTracks(
     trackIds: readonly string[],
     excludedTrackIds: readonly string[],
     audioFormats: readonly AudioFormat[],
     count: number,
 ): Promise<AutoplayResult | undefined> {
-    return apiClient.api.v1.me.autoplay.next.post({
-        trackIds: [...trackIds],
-        excludedTrackIds: [...excludedTrackIds],
-        audioFormats: [...audioFormats],
-        count,
-    })
+    return (
+        await apiClient.POST('/api/v1/me/autoplay/next', {
+            body: {
+                trackIds: [...trackIds],
+                excludedTrackIds: [...excludedTrackIds],
+                audioFormats: [...audioFormats],
+                count,
+            },
+        })
+    ).data
 }
 
 /** What the player sends along when it asks for the next songs of a radio. */
@@ -91,62 +105,77 @@ export interface RadioTracksRequest {
  * The next songs of a radio, chosen by the server from the library and the listening of the
  * profile, each with its playback for the formats of the browser.
  */
-export function getRadioTracks(request: RadioTracksRequest): Promise<RadioResult | undefined> {
-    return apiClient.api.v1.me.radio.next.post({
-        station: request.station,
-        playedTrackIds: [...request.playedTrackIds],
-        skippedTrackIds: [...request.skippedTrackIds],
-        excludedTrackIds: [...request.excludedTrackIds],
-        audioFormats: [...request.audioFormats],
-        count: request.count,
-    })
+export async function getRadioTracks(
+    request: RadioTracksRequest,
+): Promise<RadioResult | undefined> {
+    return (
+        await apiClient.POST('/api/v1/me/radio/next', {
+            body: {
+                station: request.station,
+                playedTrackIds: [...request.playedTrackIds],
+                skippedTrackIds: [...request.skippedTrackIds],
+                excludedTrackIds: [...request.excludedTrackIds],
+                audioFormats: [...request.audioFormats],
+                count: request.count,
+            },
+        })
+    ).data
 }
 
 /** The radios the home page offers the current profile: genres, moods and artists. */
-export function listRadioStations(): Promise<RadioStations | undefined> {
-    return apiClient.api.v1.me.radio.stations.get()
+export async function listRadioStations(): Promise<RadioStations | undefined> {
+    return (await apiClient.GET('/api/v1/me/radio/stations')).data
 }
 
 /**
  * Records that the current profile skipped a song: it moved on before the play counted. Songs it
  * skips often come less often on its radios.
  */
-export function recordSkip(trackId: string, skippedAt: Date): Promise<void> {
-    return apiClient.api.v1.me.skips.post({ trackId, skippedAt })
+export async function recordSkip(trackId: string, skippedAt: Date): Promise<void> {
+    await apiClient.POST('/api/v1/me/skips', {
+        body: { trackId, skippedAt: skippedAt.toISOString() },
+    })
 }
 
 /**
  * Tells the scrobbling services of the current profile which track is playing now. The server
  * answers 204 even if no service is connected.
  */
-export function reportNowPlaying(trackId: string): Promise<void> {
-    return apiClient.api.v1.me.nowPlaying.put({ trackId })
+export async function reportNowPlaying(trackId: string): Promise<void> {
+    await apiClient.PUT('/api/v1/me/now-playing', { body: { trackId } })
 }
 
 /** Records a play in the history of the current profile. */
-export function recordPlay(trackId: string, playedAt: Date): Promise<PlayHistoryEntry | undefined> {
-    return apiClient.api.v1.me.history.post({ trackId, playedAt })
+export async function recordPlay(
+    trackId: string,
+    playedAt: Date,
+): Promise<PlayHistoryEntry | undefined> {
+    return (
+        await apiClient.POST('/api/v1/me/history', {
+            body: { trackId, playedAt: playedAt.toISOString() },
+        })
+    ).data
 }
 
 /** The equalizer of the server: bands, limits and the curves of the presets. */
-export function getEqualizer(): Promise<Equalizer | undefined> {
-    return apiClient.api.v1.equalizer.get()
+export async function getEqualizer(): Promise<Equalizer | undefined> {
+    return (await apiClient.GET('/api/v1/equalizer')).data
 }
 
 /** The saved playback state of the current profile; the request fails with 404 before the first save. */
-export function getPlaybackState(): Promise<PlaybackState | undefined> {
-    return apiClient.api.v1.me.playbackState.get()
+export async function getPlaybackState(): Promise<PlaybackState | undefined> {
+    return (await apiClient.GET('/api/v1/me/playback-state')).data
 }
 
 /**
  * Saves the playback state of this device for the current profile. A state of another device that
  * changed later stays; the request then fails with 409 (playback.state_outdated).
  */
-export function savePlaybackState(state: UpdatePlaybackState): Promise<void> {
-    return apiClient.api.v1.me.playbackState.put(state)
+export async function savePlaybackState(state: UpdatePlaybackState): Promise<void> {
+    await apiClient.PUT('/api/v1/me/playback-state', { body: state })
 }
 
 /** Clears the saved playback state of the current profile; succeeds also without one. */
-export function clearPlaybackState(): Promise<void> {
-    return apiClient.api.v1.me.playbackState.delete()
+export async function clearPlaybackState(): Promise<void> {
+    await apiClient.DELETE('/api/v1/me/playback-state')
 }

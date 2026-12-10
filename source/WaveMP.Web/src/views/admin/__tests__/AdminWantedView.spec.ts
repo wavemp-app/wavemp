@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
-import type { WantedTrack } from '@/api/generated/models'
+import type { WantedTrack } from '@/api/generated/schema'
 
 const api = vi.hoisted(() => ({
     listWantedTracks: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock('@/wanted/api', () => api)
 const { createWaveMpI18n } = await import('@/i18n')
 const { createRoutes } = await import('@/router/routes')
 
-const since = new Date(Date.UTC(2026, 11, 1, 18, 0))
+const since = new Date(Date.UTC(2026, 11, 1, 18, 0)).toISOString()
 
 function wanted(id: string, extra: Partial<WantedTrack> = {}): WantedTrack {
     return {
@@ -91,7 +91,7 @@ const withMatch = wanted('a', {
 })
 
 function problem(code: string, status: number): Error {
-    return Object.assign(new Error(code), { code, responseStatusCode: status })
+    return Object.assign(new Error(code), { code, status: status })
 }
 
 async function mountView(path = '/admin/wanted') {
@@ -187,7 +187,7 @@ describe('AdminWantedView', () => {
 
     it('marks a song as "will not be added" and wanted again', async () => {
         api.setWantedTrackDeclined.mockImplementation(async (id: string, declined: boolean) =>
-            wanted(id, { declinedAt: declined ? new Date() : null }),
+            wanted(id, { declinedAt: declined ? new Date().toISOString() : null }),
         )
         const { wrapper } = await mountView()
         const second = () => wrapper.findAll('[data-part="wanted-item"]')[1]!

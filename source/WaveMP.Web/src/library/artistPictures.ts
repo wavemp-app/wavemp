@@ -4,16 +4,13 @@
 // picture. Pure functions only.
 
 import {
-    ArtistPictureKindObject,
-    ArtistPictureProviderObject,
-    ProblemCodeObject,
     type ArtistPicture,
     type ArtistPictureCandidate,
     type ArtistPictureCredit,
     type ArtistPictureCrop,
     type ArtistPictureProvider,
     type MusicBrainzArtistMatch,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { AvatarCrop, PictureSize } from '@/profiles/avatarCrop'
 import { cropRectangle } from '@/profiles/avatarCrop'
 
@@ -33,13 +30,13 @@ export type ArtistPictureView =
  */
 export function artistPictureViewOf(picture: ArtistPicture | null | undefined): ArtistPictureView {
     switch (picture?.kind) {
-        case ArtistPictureKindObject.Local:
-        case ArtistPictureKindObject.Uploaded:
-        case ArtistPictureKindObject.Online:
+        case 'Local':
+        case 'Uploaded':
+        case 'Online':
             return picture.version
                 ? { kind: 'picture', version: picture.version }
                 : { kind: 'none' }
-        case ArtistPictureKindObject.Albums: {
+        case 'Albums': {
             const albumIds = [
                 ...new Set((picture.albumIds ?? []).filter((id): id is string => !!id)),
             ]
@@ -72,13 +69,13 @@ export interface PictureSourceRow {
 
 function activeSource(picture: ArtistPicture | null | undefined): PictureSource | null {
     switch (picture?.kind) {
-        case ArtistPictureKindObject.Local:
+        case 'Local':
             return 'local'
-        case ArtistPictureKindObject.Uploaded:
+        case 'Uploaded':
             return 'uploaded'
-        case ArtistPictureKindObject.Online:
+        case 'Online':
             return 'online'
-        case ArtistPictureKindObject.Albums:
+        case 'Albums':
             return 'albums'
         default:
             return null
@@ -96,7 +93,7 @@ function isStored(picture: ArtistPicture | null | undefined, source: PictureSour
         default:
             // The collage needs no picture of its own; it is missing only when the artist has no
             // album with a cover (kind None).
-            return picture?.kind !== ArtistPictureKindObject.None
+            return picture?.kind !== 'None'
     }
 }
 
@@ -143,7 +140,7 @@ function textOf(value: string | null | undefined): string | null {
 
 /** Message key of the name of a service that online pictures come from. */
 export function providerKey(provider: ArtistPictureProvider | null | undefined): string {
-    return provider === ArtistPictureProviderObject.FanartTv
+    return provider === 'FanartTv'
         ? 'artistPictures.providers.fanartTv'
         : 'artistPictures.providers.wikimedia'
 }
@@ -228,33 +225,33 @@ export function previewExpired(
     now: Date,
 ): boolean {
     const expiresAt = candidate.previewUrlExpiresAt
-    return !!expiresAt && expiresAt.getTime() <= now.getTime()
+    return !!expiresAt && Date.parse(expiresAt) <= now.getTime()
 }
 
 /** Message key of a failed action of the artist picture dialog by the problem code. */
 export function pictureFailureKey(code: string | null | undefined): string {
     switch (code) {
-        case ProblemCodeObject.ArtistPicture_too_large:
+        case 'artist.picture_too_large':
             return 'artistPictures.errors.size'
-        case ProblemCodeObject.ArtistPicture_unsupported_format:
+        case 'artist.picture_unsupported_format':
             return 'artistPictures.errors.type'
-        case ProblemCodeObject.ArtistPicture_unreadable:
+        case 'artist.picture_unreadable':
             return 'artistPictures.errors.unreadable'
-        case ProblemCodeObject.ArtistNot_found:
+        case 'artist.not_found':
             return 'artistPictures.errors.artistNotFound'
-        case ProblemCodeObject.ArtistPicture_lookup_disabled:
+        case 'artist.picture_lookup_disabled':
             return 'artistPictures.online.disabled'
-        case ProblemCodeObject.ArtistPicture_lookup_unavailable:
+        case 'artist.picture_lookup_unavailable':
             return 'artistPictures.errors.unavailable'
-        case ProblemCodeObject.ArtistPicture_lookup_rate_limited:
+        case 'artist.picture_lookup_rate_limited':
             return 'artistPictures.errors.rateLimited'
-        case ProblemCodeObject.ArtistPicture_lookup_no_picture:
+        case 'artist.picture_lookup_no_picture':
             return 'artistPictures.errors.noPicture'
-        case ProblemCodeObject.ArtistPicture_candidate_not_found:
+        case 'artist.picture_candidate_not_found':
             return 'artistPictures.errors.candidateExpired'
-        case ProblemCodeObject.ServiceUnavailable:
+        case 'service.unavailable':
             return 'artistPictures.errors.processing'
-        case ProblemCodeObject.PictureBackup_failed:
+        case 'picture.backup_failed':
             return 'artistPictures.errors.backupFailed'
         default:
             return 'artistPictures.errors.saveFailed'

@@ -9,21 +9,16 @@ const api = vi.hoisted(() => ({
     remove: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                me: {
-                    pin: {
-                        get: () => api.get(),
-                        put: (body: unknown) => api.put(body),
-                        delete: () => api.remove(),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/me/pin': () => api.get(),
+            'PUT /api/v1/me/pin': ({ body }) => api.put(body),
+            'DELETE /api/v1/me/pin': () => api.remove(),
+        }),
+    }
+})
 
 const { default: PinSettingsView } = await import('../PinSettingsView.vue')
 const { useSessionStore } = await import('@/stores/session')

@@ -3,7 +3,7 @@
 // (vi.mock('@/lyrics/versionApi')).
 
 import { apiClient } from '@/api/client'
-import type { LyricsVersionPage } from '@/api/generated/models'
+import type { LyricsVersionPage } from '@/api/generated/schema'
 import { toTrackLyrics, type TrackLyrics } from './timing'
 
 /** Versions per page. */
@@ -16,14 +16,16 @@ export const lyricsVersionPageSize = 12
  * keeps them as verified copies in its data folder; the one that equals the lyrics of the song
  * now is marked as current.
  */
-export function listLyricsVersions(
+export async function listLyricsVersions(
     trackId: string,
     offset = 0,
     limit = lyricsVersionPageSize,
 ): Promise<LyricsVersionPage | undefined> {
-    return apiClient.api.v1.tracks
-        .byId(trackId)
-        .lyrics.versions.get({ queryParameters: { offset, limit } })
+    return (
+        await apiClient.GET('/api/v1/tracks/{id}/lyrics/versions', {
+            params: { path: { id: trackId }, query: { offset, limit } },
+        })
+    ).data
 }
 
 /**
@@ -35,9 +37,9 @@ export async function restoreLyricsVersion(
     trackId: string,
     versionId: string,
 ): Promise<TrackLyrics | null> {
-    const lyrics = await apiClient.api.v1.tracks
-        .byId(trackId)
-        .lyrics.versions.byVersionId(versionId)
-        .restorations.post()
+    const { data: lyrics } = await apiClient.POST(
+        '/api/v1/tracks/{id}/lyrics/versions/{versionId}/restorations',
+        { params: { path: { id: trackId, versionId } } },
+    )
     return lyrics ? toTrackLyrics(trackId, lyrics) : null
 }

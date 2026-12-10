@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Genre } from '@/api/generated/models'
+import type { Genre } from '@/api/generated/schema'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { useInView } from '@/composables/useInView'
 import { genreChipLimit, genreChipsOf } from '@/collection/genreChips'

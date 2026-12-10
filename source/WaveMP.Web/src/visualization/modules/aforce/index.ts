@@ -3,7 +3,6 @@
 // rings, warp streaks, ridges, a helix); its color schemes are chosen apart from them. The renderer
 // (WebGL 2) loads on demand in a chunk of its own.
 
-import { VisualizationModuleObject } from '@/api/generated/models'
 import type {
     LoadedVisualizationModule,
     VisualizationModule,
@@ -64,7 +63,7 @@ export function createAForceModule(
     }
 
     return {
-        id: VisualizationModuleObject.AForce,
+        id: 'AForce',
         isSupported: () => (supported ??= environment.supported()),
         load: () => {
             loading ??= load().catch((error: unknown) => {

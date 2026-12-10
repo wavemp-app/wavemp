@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import type { Device } from '@/api/generated/models'
+import type { Device } from '@/api/generated/schema'
 import DeviceSettings from '../DeviceSettings.vue'
 import KnownDeviceList from '../KnownDeviceList.vue'
 import { forgetDevice, listDevices, renameDevice } from '@/devices/api'
 import { createWaveMpI18n } from '@/i18n'
 import { useDevicesStore } from '@/stores/devices'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/devices/api', () => ({
     createHubTicket: vi.fn(),
@@ -26,7 +27,7 @@ function device(id: string, extra: Partial<Device> = {}): Device {
         online: true,
         remoteControl: false,
         active: false,
-        lastActiveAt: new Date('2026-11-20T08:00:00Z'),
+        lastActiveAt: '2026-11-20T08:00:00Z',
         ...extra,
     }
 }
@@ -46,7 +47,7 @@ afterEach(() => {
 })
 
 async function mountSettings(devices: Device[]) {
-    vi.mocked(listDevices).mockResolvedValue({ items: devices, total: devices.length })
+    vi.mocked(listDevices).mockResolvedValue(fixture({ items: devices, total: devices.length }))
     wrapper = mount(DeviceSettings, {
         global: { plugins: [createWaveMpI18n('en')] },
         attachTo: document.body,
@@ -118,7 +119,7 @@ describe('DeviceSettings', () => {
         await flushPromises()
         expect(wrapper.find('[data-part="alert"]').text()).toBe('The devices could not be loaded.')
 
-        vi.mocked(listDevices).mockResolvedValue({ items: [device('tv')], total: 1 })
+        vi.mocked(listDevices).mockResolvedValue(fixture({ items: [device('tv')], total: 1 }))
         await wrapper.find('[data-item="retry"]').trigger('click')
         await flushPromises()
         expect(rows(wrapper)).toHaveLength(1)
@@ -154,7 +155,7 @@ describe('DeviceSettings', () => {
         const view = await mountSettings([device('pc'), device('tv')])
         vi.mocked(renameDevice).mockRejectedValueOnce({
             code: 'request.invalid',
-            responseStatusCode: 400,
+            status: 400,
             errors: [{ field: 'name', code: 'max_length', max: 100 }],
         })
         await rename(view, 0, 'x'.repeat(10))
@@ -162,10 +163,10 @@ describe('DeviceSettings', () => {
             'This text is too long (maximum length: 100).',
         )
 
-        vi.mocked(listDevices).mockResolvedValue({ items: [device('pc')], total: 1 })
+        vi.mocked(listDevices).mockResolvedValue(fixture({ items: [device('pc')], total: 1 }))
         vi.mocked(renameDevice).mockRejectedValueOnce({
             code: 'device.not_found',
-            responseStatusCode: 404,
+            status: 404,
         })
         await rename(view, 1, 'Kitchen')
         expect(view.find('[data-part="alert"]').text()).toBe('This device is gone already.')
@@ -191,7 +192,7 @@ describe('DeviceSettings', () => {
         await rows(view)[0]!.find('[data-item="forget-device"]').trigger('click')
         vi.mocked(forgetDevice).mockRejectedValueOnce({
             code: 'device.online',
-            responseStatusCode: 409,
+            status: 409,
         })
         await view.find('[data-item="confirm-forget-device"]').trigger('click')
         await flushPromises()

@@ -3,9 +3,14 @@ import { createPinia, setActivePinia } from 'pinia'
 
 const get = vi.fn()
 
-vi.mock('@/api/client', () => ({
-    apiClient: { api: { v1: { profiles: { get: (config: unknown) => get(config) } } } },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/profiles': (options) => get(options),
+        }),
+    }
+})
 
 const { useProfilesStore } = await import('../profiles')
 
@@ -23,8 +28,8 @@ describe('profiles store', () => {
     })
 
     it('loads all pages of profiles', async () => {
-        get.mockImplementation(async ({ queryParameters }) => ({
-            items: queryParameters.offset === 0 ? [{ id: 'a' }] : [],
+        get.mockImplementation(async ({ params }) => ({
+            items: params.query.offset === 0 ? [{ id: 'a' }] : [],
             total: 1,
         }))
         const store = useProfilesStore()
@@ -35,7 +40,7 @@ describe('profiles store', () => {
 
         expect(store.status).toBe('ready')
         expect(store.profiles).toEqual([{ id: 'a' }])
-        expect(get).toHaveBeenCalledWith({ queryParameters: { offset: 0, limit: 100 } })
+        expect(get).toHaveBeenCalledWith({ params: { query: { offset: 0, limit: 100 } } })
     })
 
     it('reports errors', async () => {

@@ -10,6 +10,7 @@ import {
     trackListState,
     trackRowState,
 } from '../presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('artistLabelKey', () => {
     it('is null for artists with a name', () => {
@@ -60,19 +61,21 @@ describe('namesTrackArtist', () => {
     const album = { artist: alpha, isCompilation: false }
 
     it('leaves out the artist of the album', () => {
-        expect(namesTrackArtist({ artist: alpha }, album)).toBe(false)
-        expect(namesTrackArtist({ artist: { name: 'alpha band ' } }, album)).toBe(false)
-        expect(namesTrackArtist({ artist: null }, { artist: null, isCompilation: false })).toBe(
+        expect(namesTrackArtist(fixture({ artist: alpha }), album)).toBe(false)
+        expect(namesTrackArtist(fixture({ artist: fixture({ name: 'alpha band ' }) }), album)).toBe(
             false,
         )
+        expect(
+            namesTrackArtist(fixture({ artist: null }), { artist: null, isCompilation: false }),
+        ).toBe(false)
     })
 
     it('names other artists than the one of the album', () => {
-        expect(namesTrackArtist({ artist: beta }, album)).toBe(true)
-        expect(namesTrackArtist({ artist: { id: 'alpha-2', name: 'Alpha Band' } }, album)).toBe(
-            true,
-        )
-        expect(namesTrackArtist({ artist: null }, album)).toBe(true)
+        expect(namesTrackArtist(fixture({ artist: beta }), album)).toBe(true)
+        expect(
+            namesTrackArtist(fixture({ artist: { id: 'alpha-2', name: 'Alpha Band' } }), album),
+        ).toBe(true)
+        expect(namesTrackArtist(fixture({ artist: null }), album)).toBe(true)
     })
 
     it('names the artists of a song with a guest or with other album artists', () => {
@@ -95,23 +98,27 @@ describe('namesTrackArtist', () => {
             }),
         ).toBe(false)
         expect(
-            namesTrackArtist(
-                { artist: alpha },
-                { artist: alpha, artists: [alpha, beta], isCompilation: false },
-            ),
+            namesTrackArtist(fixture({ artist: alpha }), {
+                artist: alpha,
+                artists: [fixture(alpha), fixture(beta)],
+                isCompilation: false,
+            }),
         ).toBe(true)
     })
 
     it('names every artist of a compilation and of a plain list', () => {
-        expect(namesTrackArtist({ artist: alpha }, { artist: alpha, isCompilation: true })).toBe(
-            true,
-        )
-        expect(namesTrackArtist({ artist: null }, { artist: null, isCompilation: true })).toBe(true)
         expect(
-            namesTrackArtist(
-                { artist: alpha },
-                { artist: null, isCompilation: false, untitled: true },
-            ),
+            namesTrackArtist(fixture({ artist: alpha }), { artist: alpha, isCompilation: true }),
+        ).toBe(true)
+        expect(
+            namesTrackArtist(fixture({ artist: null }), { artist: null, isCompilation: true }),
+        ).toBe(true)
+        expect(
+            namesTrackArtist(fixture({ artist: alpha }), {
+                artist: null,
+                isCompilation: false,
+                untitled: true,
+            }),
         ).toBe(true)
     })
 })

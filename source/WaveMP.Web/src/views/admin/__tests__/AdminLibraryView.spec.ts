@@ -4,13 +4,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AdminJobsView from '../AdminJobsView.vue'
 import AdminLibraryView from '../AdminLibraryView.vue'
-import type { Scan } from '@/api/generated/models'
+import type { Scan } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { useJobsStore } from '@/stores/jobs'
 import { useLibrarySettingsStore } from '@/stores/librarySettings'
 import { useMediaSourcesStore } from '@/stores/mediaSources'
 import { useScansStore } from '@/stores/scans'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/lookupApi', () => ({
     getLyricsLookupSummary: vi.fn().mockResolvedValue({
@@ -47,28 +48,32 @@ vi.mock('@/admin/organizeApi', () => ({
     updateOrganizingSettings: vi.fn(),
 }))
 
-const finished: Scan = {
+const finished: Scan = fixture({
     id: 'done',
     status: 'Succeeded',
     trigger: 'Manual',
-    queuedAt: new Date(Date.UTC(2026, 10, 11, 9, 30)),
-    statistics: { filesFound: 12, tracksTotal: 4 },
+    queuedAt: new Date(Date.UTC(2026, 10, 11, 9, 30)).toISOString(),
+    statistics: fixture({ filesFound: 12, tracksTotal: 4 }),
     issues: [],
-}
-const running: Scan = { id: 'run', status: 'Running', progress: { phase: 'Discovering' } }
+})
+const running: Scan = fixture({
+    id: 'run',
+    status: 'Running',
+    progress: fixture({ phase: 'Discovering' }),
+})
 
 async function mountView(component: unknown, path: string) {
     const router = createRouter({ history: createMemoryHistory(), routes: createRoutes() })
     await router.push(path)
     const settings = useLibrarySettingsStore()
     vi.spyOn(settings, 'load').mockImplementation(async () => {
-        settings.settings = { scanIntervalMinutes: 360, fileWatcherEnabled: true }
+        settings.settings = fixture({ scanIntervalMinutes: 360, fileWatcherEnabled: true })
         settings.status = 'ready'
     })
     const sources = useMediaSourcesStore()
     vi.spyOn(sources, 'load').mockImplementation(async () => {
         sources.sources = [
-            {
+            fixture({
                 id: 'media',
                 name: 'Media',
                 path: '/media',
@@ -78,7 +83,7 @@ async function mountView(component: unknown, path: string) {
                 isWatched: true,
                 trackCount: 4,
                 fileCount: 12,
-            },
+            }),
         ]
         sources.status = 'ready'
     })
@@ -177,11 +182,13 @@ describe('AdminLibraryView', () => {
         const loadCurrent = vi.spyOn(scans, 'loadCurrent').mockResolvedValue(null)
         vi.spyOn(scans, 'loadHistory').mockResolvedValue()
         const sources = useMediaSourcesStore()
-        const update = vi.spyOn(sources, 'update').mockResolvedValue({
-            id: 'media',
-            name: 'Media',
-            isActive: false,
-        })
+        const update = vi.spyOn(sources, 'update').mockResolvedValue(
+            fixture({
+                id: 'media',
+                name: 'Media',
+                isActive: false,
+            }),
+        )
         const wrapper = await mountView(AdminLibraryView, '/admin/library')
 
         await wrapper.get('[data-part="source-actions"] [data-item="toggle"]').trigger('click')

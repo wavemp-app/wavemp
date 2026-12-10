@@ -3,13 +3,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AdminBackupsView from '../AdminBackupsView.vue'
-import type { Backup, Job } from '@/api/generated/models'
+import type { Backup, Job } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { useBackupsStore } from '@/stores/backups'
 import { useBackupSettingsStore } from '@/stores/backupSettings'
 
-const time = new Date('2026-11-16T03:00:00Z')
+const time = '2026-11-16T03:00:00Z'
 
 const job: Job = {
     id: 'database-backup',
@@ -17,7 +17,7 @@ const job: Job = {
     intervalMinutes: 1440,
     dailyAt: '03:00',
     timeZone: 'UTC',
-    nextRunAt: new Date('2026-11-17T03:00:00Z'),
+    nextRunAt: '2026-11-17T03:00:00Z',
     lastRun: {
         id: 'run',
         jobId: 'database-backup',
@@ -39,7 +39,7 @@ const backups: Backup[] = [
     {
         id: 'wavemp-20261115T120000Z-migration',
         fileName: 'wavemp-20261115T120000Z-migration.dump',
-        createdAt: new Date('2026-11-15T12:00:00Z'),
+        createdAt: '2026-11-15T12:00:00Z',
         sizeBytes: 1_000_000,
         trigger: 'Migration',
     },
@@ -167,7 +167,7 @@ describe('AdminBackupsView', () => {
             job: {
                 ...job,
                 state: 'Running',
-                lastRun: { ...job.lastRun, status: 'Failed', errorCode: 'backup.failed' },
+                lastRun: { ...job.lastRun!, status: 'Failed', errorCode: 'backup.failed' },
             },
             backups,
         })
@@ -238,7 +238,7 @@ describe('AdminBackupsView', () => {
     it('shows the field errors of the server', async () => {
         const { wrapper, update } = await mountView()
         update.mockRejectedValue({
-            responseStatusCode: 400,
+            status: 400,
             code: 'request.invalid',
             errors: [{ field: 'retentionCount', code: 'out_of_range', min: 1, max: 100 }],
         })

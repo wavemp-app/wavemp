@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import type { RadioStations } from '@/api/generated/models'
+import type { RadioStations } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { emptyQueue } from '@/player/queue'
 import { personalStation, stationOf, type RadioChoice } from '@/player/radio'

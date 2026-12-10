@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { Artist } from '@/api/generated/models'
+import type { Artist } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { ArtistEntry } from '@/library/artists'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({ listArtists: vi.fn() }))
 
@@ -11,8 +12,8 @@ vi.mock('@/library/api', () => api)
 const ArtistTokenField = (await import('../ArtistTokenField.vue')).default
 
 const library: Artist[] = [
-    { id: 'kflay', name: 'K.Flay' },
-    { id: 'kda', name: 'K/DA' },
+    fixture({ id: 'kflay', name: 'K.Flay' }),
+    fixture({ id: 'kda', name: 'K/DA' }),
 ]
 
 function mountField(entries: ArtistEntry[] = [], props: Record<string, unknown> = {}) {

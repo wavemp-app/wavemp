@@ -2,12 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    OrganizeItemFilterObject,
-    OrganizeOperationStatusObject,
     type OrganizeItem,
     type OrganizeItemFilter,
     type OrganizeOperation,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import { organizeProblemKey, type BlockedReason } from '@/admin/organize'
 import { listOrganizeItems } from '@/admin/organizeApi'
@@ -48,7 +46,7 @@ const pageSize = 100
 const { t } = useI18n()
 const organize = useOrganizeStore()
 
-const filter = ref<OrganizeItemFilter>(OrganizeItemFilterObject.All)
+const filter = ref<OrganizeItemFilter>('All')
 const items = ref<OrganizeItem[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -63,7 +61,7 @@ let applied = false
 const conflicts = computed(() => props.operation.conflictItems ?? 0)
 const songs = computed(() => props.operation.totalItems ?? 0)
 const isPreview = computed(() => props.mode === 'preview')
-const expired = computed(() => props.operation.status === OrganizeOperationStatusObject.Expired)
+const expired = computed(() => props.operation.status === 'Expired')
 const nothingToDo = computed(
     () => songs.value === 0 || (skipConflicts.value && conflicts.value >= songs.value),
 )
@@ -85,7 +83,7 @@ const applyBlockedKey = computed(() => {
 const canApply = computed(
     () =>
         isPreview.value &&
-        props.operation.status === OrganizeOperationStatusObject.Previewed &&
+        props.operation.status === 'Previewed' &&
         !applyBlockedKey.value &&
         !nothingToDo.value &&
         !applying.value,
@@ -127,7 +125,7 @@ watch(
     () => [open.value, props.operation.id] as const,
     ([isOpen]) => {
         if (isOpen) {
-            filter.value = OrganizeItemFilterObject.All
+            filter.value = 'All'
             skipConflicts.value = false
             error.value = null
             applied = false
@@ -175,7 +173,7 @@ watch(open, async (isOpen, wasOpen) => {
         id &&
         !applying.value &&
         !applied &&
-        props.operation.status === OrganizeOperationStatusObject.Previewed
+        props.operation.status === 'Previewed'
     ) {
         await organize.discard(id).catch(() => {})
         emit('discarded')

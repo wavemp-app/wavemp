@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    ArtistRoleObject,
-    ArtistSortObject,
-    SortDirectionObject,
-    type Artist,
-} from '@/api/generated/models'
+import { type Artist } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { useSortableList } from '@/composables/useSortableList'
@@ -92,11 +87,11 @@ const options = computed<Option[]>(() => {
         .filter((artist) => !!artist.name)
         .map((artist) => ({
             kind: 'known' as const,
-            entry: { name: artist.name!, role: ArtistRoleObject.Main, id: artist.id ?? undefined },
+            entry: { name: artist.name!, role: 'Main' as const, id: artist.id ?? undefined },
         }))
         .filter((option) => !hasArtist(entries.value, option.entry))
     const key = nameKey(typed.value)
-    const candidate: ArtistEntry = { name: typed.value, role: ArtistRoleObject.Main }
+    const candidate: ArtistEntry = { name: typed.value, role: 'Main' }
     const sameName = matches.value.some((artist) => nameKey(artist.name ?? '') === key)
     const fresh: Option[] =
         key !== '' && !sameName && !hasArtist(entries.value, candidate)
@@ -141,7 +136,7 @@ useSortableList(listElement, {
 })
 
 function roleOf(entry: ArtistEntry): 'main' | 'featured' {
-    return props.roles && entry.role === ArtistRoleObject.Featured ? 'featured' : 'main'
+    return props.roles && entry.role === 'Featured' ? 'featured' : 'main'
 }
 
 async function search(): Promise<void> {
@@ -159,8 +154,8 @@ async function search(): Promise<void> {
         const page = await listArtists({
             q: query,
             limit: matchLimit,
-            sort: ArtistSortObject.Relevance,
-            direction: SortDirectionObject.Desc,
+            sort: 'Relevance',
+            direction: 'Desc',
         })
         if (current === generation) {
             matches.value = page?.items ?? []
@@ -204,8 +199,8 @@ function choice(): ArtistEntry | null {
 
     const match = matches.value.find((artist) => nameKey(artist.name ?? '') === key)
     return match?.name
-        ? { name: match.name, role: ArtistRoleObject.Main, id: match.id ?? undefined }
-        : { name: typed.value, role: ArtistRoleObject.Main }
+        ? { name: match.name, role: 'Main', id: match.id ?? undefined }
+        : { name: typed.value, role: 'Main' }
 }
 
 function step(offset: 1 | -1): void {
@@ -344,8 +339,8 @@ function toggleRole(index: number): void {
         return
     }
 
-    const featured = entry.role !== ArtistRoleObject.Featured
-    const role = featured ? ArtistRoleObject.Featured : ArtistRoleObject.Main
+    const featured = entry.role !== 'Featured'
+    const role = featured ? 'Featured' : 'Main'
     entries.value = entries.value.map((current, position) =>
         position === index ? { ...current, role } : current,
     )
@@ -403,7 +398,7 @@ function onBlur(): void {
                         part="artist-role"
                         :label="t('artistTokens.featured')"
                         :aria-label="t('artistTokens.featuredNamed', { name: entry.name })"
-                        :pressed="entry.role === ArtistRoleObject.Featured"
+                        :pressed="entry.role === 'Featured'"
                         :disabled="disabled"
                         @click="toggleRole(index)"
                     />

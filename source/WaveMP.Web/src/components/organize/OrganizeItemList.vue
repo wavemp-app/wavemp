@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    OrganizeTagFieldObject,
     type OrganizeItem,
     type OrganizeTagField,
     type OrganizeTagValues,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import {
     conflictKey,
     itemExtensions,
@@ -42,30 +41,30 @@ interface TagRow {
 }
 
 const fieldOrder: readonly OrganizeTagField[] = [
-    OrganizeTagFieldObject.Album,
-    OrganizeTagFieldObject.AlbumArtist,
-    OrganizeTagFieldObject.TrackNumber,
-    OrganizeTagFieldObject.TrackCount,
-    OrganizeTagFieldObject.DiscNumber,
-    OrganizeTagFieldObject.Year,
-    OrganizeTagFieldObject.Genre,
+    'Album',
+    'AlbumArtist',
+    'TrackNumber',
+    'TrackCount',
+    'DiscNumber',
+    'Year',
+    'Genre',
 ]
 
 function tagValue(values: OrganizeTagValues, field: OrganizeTagField): string | null {
     switch (field) {
-        case OrganizeTagFieldObject.Album:
+        case 'Album':
             return values.album ?? null
-        case OrganizeTagFieldObject.AlbumArtist:
+        case 'AlbumArtist':
             return values.albumArtists?.length ? values.albumArtists.join(', ') : null
-        case OrganizeTagFieldObject.TrackNumber:
+        case 'TrackNumber':
             return values.trackNumber ? String(values.trackNumber) : null
-        case OrganizeTagFieldObject.TrackCount:
+        case 'TrackCount':
             return values.trackCount ? String(values.trackCount) : null
-        case OrganizeTagFieldObject.DiscNumber:
+        case 'DiscNumber':
             return values.discNumber ? String(values.discNumber) : null
-        case OrganizeTagFieldObject.Year:
+        case 'Year':
             return values.year ? String(values.year) : null
-        case OrganizeTagFieldObject.Genre:
+        case 'Genre':
             return values.genres?.length ? values.genres.join(', ') : null
         default:
             return null

@@ -21,7 +21,7 @@ export function useFormat() {
         number: (value: number, options?: Intl.NumberFormatOptions) =>
             formatNumber(value, locale.value, options),
         percent: (ratio: number) => formatPercent(ratio, locale.value),
-        date: (date: Date | number, options?: Intl.DateTimeFormatOptions) =>
+        date: (date: Date | number | string, options?: Intl.DateTimeFormatOptions) =>
             formatDate(date, locale.value, options),
         fileSize: (bytes: number) => formatFileSize(bytes, locale.value),
         decibels: (value: number) => formatDecibels(value, locale.value),

@@ -2,7 +2,7 @@
 // album page and the plain list. Pure functions only; the views translate the texts (unknown
 // album, discs).
 
-import type { Album, ArtistCredit, ArtistReference, Track } from '@/api/generated/models'
+import type { Album, ArtistCredit, ArtistReference, Track } from '@/api/generated/schema'
 import { artistsOf } from './artists'
 import { groupKindOf, groupRuns, type GroupKind, type UnknownGroupKind } from './listGroups'
 

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { OrganizeOperationStatusObject, type OrganizeOperation } from '@/api/generated/models'
+import { type OrganizeOperation } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import { availabilityReason, isOperationActive, organizeProblemKey } from '@/admin/organize'
 import { getOrganizingSettings } from '@/admin/organizeApi'
@@ -98,7 +98,7 @@ async function previewLibrary(): Promise<void> {
     try {
         const operation = await organize.previewLibrary(sourceId.value || undefined)
         waitingFor.value = operation?.id ?? null
-        if (operation?.status === OrganizeOperationStatusObject.Previewed) {
+        if (operation?.status === 'Previewed') {
             waitingFor.value = null
             openDialog(operation, 'preview')
         }
@@ -124,9 +124,9 @@ watch(
         }
 
         waitingFor.value = null
-        if (operation.status === OrganizeOperationStatusObject.Previewed) {
+        if (operation.status === 'Previewed') {
             openDialog(operation, 'preview')
-        } else if (operation.status === OrganizeOperationStatusObject.Failed) {
+        } else if (operation.status === 'Failed') {
             message.value = t('organize.problems.previewFailed')
         }
     },
@@ -147,10 +147,7 @@ async function stop(operation: OrganizeOperation): Promise<void> {
 }
 
 function show(operation: OrganizeOperation): void {
-    openDialog(
-        operation,
-        operation.status === OrganizeOperationStatusObject.Previewed ? 'preview' : 'changes',
-    )
+    openDialog(operation, operation.status === 'Previewed' ? 'preview' : 'changes')
 }
 
 async function undo(operation: OrganizeOperation): Promise<void> {

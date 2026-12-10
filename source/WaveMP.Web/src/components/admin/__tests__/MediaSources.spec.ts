@@ -6,11 +6,12 @@ import MediaSourceDialog from '../MediaSourceDialog.vue'
 import MediaSourceList from '../MediaSourceList.vue'
 import MediaSourcesPanel from '../MediaSourcesPanel.vue'
 import ScanIssues from '../ScanIssues.vue'
-import type { MediaSource } from '@/api/generated/models'
+import type { MediaSource } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { useMediaSourcesStore } from '@/stores/mediaSources'
+import { fixture } from '@/api/__tests__/fixtures'
 
-const media: MediaSource = {
+const media: MediaSource = fixture({
     id: 'media',
     name: 'Media',
     path: '/media',
@@ -20,9 +21,9 @@ const media: MediaSource = {
     isWatched: true,
     trackCount: 1200,
     fileCount: 2500,
-}
+})
 
-const videos: MediaSource = {
+const videos: MediaSource = fixture({
     id: 'videos',
     name: 'Music videos',
     path: '/media-videos',
@@ -32,7 +33,7 @@ const videos: MediaSource = {
     isWatched: false,
     trackCount: 3,
     fileCount: 3,
-}
+})
 
 const i18n = () => createWaveMpI18n('en')
 
@@ -115,7 +116,9 @@ describe('MediaSourceDialog', () => {
 
     it('adds a folder with the entered values', async () => {
         const store = useMediaSourcesStore()
-        const create = vi.spyOn(store, 'create').mockResolvedValue({ id: 'new', name: 'Clips' })
+        const create = vi
+            .spyOn(store, 'create')
+            .mockResolvedValue(fixture({ id: 'new', name: 'Clips' }))
         const wrapper = await mountDialog(null)
 
         expect(wrapper.get('[data-part="dialog-title"]').text()).toBe('Add media folder')
@@ -174,7 +177,7 @@ describe('MediaSourceDialog', () => {
         ],
     ])('shows the problem %s at its field', async (code, status, message) => {
         const store = useMediaSourcesStore()
-        vi.spyOn(store, 'create').mockRejectedValue({ code, responseStatusCode: status })
+        vi.spyOn(store, 'create').mockRejectedValue({ code, status: status })
         const wrapper = await mountDialog(null)
 
         await fill(wrapper, 'Clips', '/media/clips')
@@ -188,7 +191,7 @@ describe('MediaSourceDialog', () => {
     it('asks for an absolute path when the server rejects the path', async () => {
         const store = useMediaSourcesStore()
         vi.spyOn(store, 'create').mockRejectedValue({
-            responseStatusCode: 400,
+            status: 400,
             code: 'request.invalid',
             errors: [{ field: 'path', code: 'invalid_format' }],
         })
@@ -206,7 +209,7 @@ describe('MediaSourceDialog', () => {
         const store = useMediaSourcesStore()
         vi.spyOn(store, 'update').mockRejectedValue({
             code: 'scan.already_running',
-            responseStatusCode: 409,
+            status: 409,
         })
         const wrapper = await mountDialog(videos)
 
@@ -278,7 +281,7 @@ describe('MediaSourcesPanel', () => {
         })
         vi.spyOn(store, 'remove').mockRejectedValue({
             code: 'scan.already_running',
-            responseStatusCode: 409,
+            status: 409,
         })
         const wrapper = mount(MediaSourcesPanel, {
             global: { plugins: [i18n()] },

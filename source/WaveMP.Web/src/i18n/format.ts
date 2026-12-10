@@ -73,13 +73,18 @@ export function formatPercent(ratio: number, locale: string): string {
     )
 }
 
-/** Formats a date, by default in the medium style of the language. */
+/**
+ * Formats a date, by default in the medium style of the language. Dates of the API come as ISO
+ * strings (date-time).
+ */
 export function formatDate(
-    date: Date | number,
+    date: Date | number | string,
     locale: string,
     options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
 ): string {
-    return new Intl.DateTimeFormat(locale, options).format(date)
+    return new Intl.DateTimeFormat(locale, options).format(
+        typeof date === 'string' ? new Date(date) : date,
+    )
 }
 
 const sizeUnits = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const

@@ -1,111 +1,109 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Middleware } from '@microsoft/kiota-http-fetchlibrary'
-import { SessionAccessTokenProvider, UnauthorizedHandler, type SessionTokens } from '../auth'
+import type { SessionTokens } from '../auth'
+import { createApiClient } from '../client'
+import { ApiError } from '../problems'
+
+const baseUrl = 'http://localhost:8081'
 
 function tokens(current: string | null = null): SessionTokens {
     return { current, onUnauthorized: vi.fn() }
 }
 
-function respondingWith(status: number, onRequest?: () => void): Middleware {
-    return {
-        next: undefined,
-        execute: vi.fn(async () => {
-            onRequest?.()
-            return new Response(null, { status })
-        }),
-    }
+/** A client whose server answers every request with the status, recording what it was sent. */
+function clientAnswering(state: SessionTokens, status = 200, onRequest?: () => void) {
+    const requests: Request[] = []
+    const fetch = vi.fn(async (request: Request) => {
+        requests.push(request)
+        onRequest?.()
+        return new Response(status === 200 ? '{}' : null, {
+            status,
+            headers: { 'Content-Type': 'application/json' },
+        })
+    })
+    const client = createApiClient({ baseUrl, tokens: state, fetch, retries: 0 })
+    return { client, requests, fetch }
 }
 
-function handler(state: SessionTokens, next: Middleware): UnauthorizedHandler {
-    const result = new UnauthorizedHandler(state)
-    result.next = next
-    return result
-}
-
-function request(token?: string): RequestInit {
-    return { headers: token ? { Authorization: `Bearer ${token}` } : {} }
-}
-
-describe('SessionAccessTokenProvider', () => {
-    it('provides the current token for the own origin', async () => {
+describe('the session token', () => {
+    it('is sent as bearer token of the current session', async () => {
         const state = tokens('abc')
-        const provider = new SessionAccessTokenProvider('http://localhost:8081', state)
+        const { client, requests } = clientAnswering(state)
 
-        expect(await provider.getAuthorizationToken('http://localhost:8081/api/v1/users')).toBe(
-            'abc',
-        )
-
+        await client.GET('/api/v1/users')
         state.current = 'def'
-        expect(await provider.getAuthorizationToken('http://localhost:8081/api/v1/users')).toBe(
-            'def',
-        )
+        await client.GET('/api/v1/users')
+
+        expect(requests.map((request) => request.headers.get('Authorization'))).toEqual([
+            'Bearer abc',
+            'Bearer def',
+        ])
     })
 
-    it('provides no token without a session', async () => {
-        const provider = new SessionAccessTokenProvider('http://localhost:8081', tokens())
+    it('is not sent without a session', async () => {
+        const { client, requests } = clientAnswering(tokens())
 
-        expect(await provider.getAuthorizationToken('http://localhost:8081/api/v1/users')).toBe('')
+        await client.GET('/api/v1/users')
+
+        expect(requests[0]!.headers.has('Authorization')).toBe(false)
     })
 
-    it('never sends the token to another origin', async () => {
-        const provider = new SessionAccessTokenProvider('http://localhost:8081', tokens('abc'))
+    it('is never sent to another origin', async () => {
+        const { client, requests } = clientAnswering(tokens('abc'))
 
-        expect(await provider.getAuthorizationToken('http://example.com/api/v1/users')).toBe('')
-        expect(await provider.getAuthorizationToken('http://localhost:9999/api/v1/users')).toBe('')
-        expect(await provider.getAuthorizationToken('https://localhost:8081/api/v1/users')).toBe('')
-        expect(await provider.getAuthorizationToken(undefined)).toBe('')
-    })
+        for (const other of [
+            'http://example.com',
+            'http://localhost:9999',
+            'https://localhost:8081',
+        ]) {
+            await client.GET('/api/v1/users', { baseUrl: other })
+        }
 
-    it('allows only the host of the API', () => {
-        const provider = new SessionAccessTokenProvider('http://wavemp.local:8081', tokens())
-
-        expect(provider.getAllowedHostsValidator().getAllowedHosts()).toEqual(['wavemp.local'])
+        expect(requests.map((request) => request.headers.has('Authorization'))).toEqual([
+            false,
+            false,
+            false,
+        ])
     })
 })
 
-describe('UnauthorizedHandler', () => {
-    it('reports a 401 answer to the current token', async () => {
+describe('a 401 answer', () => {
+    it('ends the current session', async () => {
         const state = tokens('abc')
+        const { client } = clientAnswering(state, 401)
 
-        await handler(state, respondingWith(401)).execute('/api/v1/users', request('abc'))
+        await expect(client.GET('/api/v1/users')).rejects.toBeInstanceOf(ApiError)
 
         expect(state.onUnauthorized).toHaveBeenCalledOnce()
     })
 
-    it('ignores a 401 answer to an older token', async () => {
+    it('to an older token is ignored', async () => {
         const state = tokens('old')
-        const next = respondingWith(401, () => {
+        const { client } = clientAnswering(state, 401, () => {
             state.current = 'new'
         })
 
-        await handler(state, next).execute('/api/v1/users', request('old'))
+        await expect(client.GET('/api/v1/users')).rejects.toMatchObject({ status: 401 })
 
         expect(state.onUnauthorized).not.toHaveBeenCalled()
     })
 
-    it('ignores a 401 answer to a request without token', async () => {
-        const state = tokens('abc')
+    it('to a request without token is ignored', async () => {
+        const state = tokens()
+        const { client } = clientAnswering(state, 401)
 
-        await handler(state, respondingWith(401)).execute('/api/v1/users', request())
+        await expect(client.GET('/api/v1/users')).rejects.toMatchObject({ status: 401 })
 
         expect(state.onUnauthorized).not.toHaveBeenCalled()
     })
 
-    it('ignores other status codes', async () => {
+    it('is the only status that ends the session', async () => {
         const state = tokens('abc')
 
-        for (const status of [200, 403, 404, 500]) {
-            const response = await handler(state, respondingWith(status)).execute(
-                '/api/v1/users',
-                request('abc'),
-            )
-            expect(response.status).toBe(status)
+        for (const status of [403, 404, 500]) {
+            const { client } = clientAnswering(state, status)
+            await expect(client.GET('/api/v1/users')).rejects.toMatchObject({ status })
         }
 
         expect(state.onUnauthorized).not.toHaveBeenCalled()
-    })
-
-    it('needs a next middleware', async () => {
-        await expect(new UnauthorizedHandler(tokens()).execute('/', request())).rejects.toThrow()
     })
 })

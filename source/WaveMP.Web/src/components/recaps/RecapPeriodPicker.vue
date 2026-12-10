@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RecapPeriodObject, type RecapPeriod } from '@/api/generated/models'
+import { type RecapPeriod } from '@/api/generated/schema'
 import BaseSegmentedControl from '@/components/base/BaseSegmentedControl.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import { recapPeriods, type CustomRange } from '@/recaps/periods'
@@ -52,11 +52,7 @@ const error = computed(() => (props.invalid ? t('recap.customInvalid') : undefin
             :options="options"
             :label="t('recap.period')"
         />
-        <div
-            v-if="period === RecapPeriodObject.Custom"
-            data-part="field-row"
-            data-item="custom-period"
-        >
+        <div v-if="period === 'Custom'" data-part="field-row" data-item="custom-period">
             <BaseTextField
                 v-model="from"
                 data-field="from"

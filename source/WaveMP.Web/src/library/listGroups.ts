@@ -4,7 +4,7 @@
 // only shows them: it puts the loaded entries of one group under one heading and computes no sort
 // keys, letters or groups of its own. Pure functions only; the views translate the texts.
 
-import type { ListGroupKind, ListItemGroup } from '@/api/generated/models'
+import type { ListGroupKind, ListItemGroup } from '@/api/generated/schema'
 
 /** The group of the names without any letter or digit; always the last group of a list. */
 export const otherGroupLetter = '#'

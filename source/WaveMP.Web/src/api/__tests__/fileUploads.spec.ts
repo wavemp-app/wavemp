@@ -5,14 +5,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Every file the web app uploads, sent through the real generated client to a fake fetch: the
-// request has to carry the content type of the file (the client sends application/octet-stream
-// when a request configuration does not follow the content type, see fileUpload.ts).
+// request has to carry the file itself with its content type (the client serializes every body as
+// JSON unless the request names its own serializer, see fileUpload.ts).
 
 const baseUrl = 'https://wavemp.test'
 
 vi.mock('@/api/client', async () => {
     const actual = await vi.importActual<typeof import('../client')>('../client')
-    return { apiClient: actual.createApiClient(baseUrl) }
+    return { apiClient: actual.createApiClient({ baseUrl }) }
 })
 
 const { setLibraryCover } = await import('@/library/api')
@@ -36,16 +36,6 @@ const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2
 
 let sent: SentRequest[] = []
 
-function bytesOf(body: unknown): Uint8Array {
-    if (body instanceof ArrayBuffer) {
-        return new Uint8Array(body)
-    }
-    if (ArrayBuffer.isView(body)) {
-        return new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
-    }
-    return typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(0)
-}
-
 /** Answers like the API: JSON for most requests, an MP4 video for a recap video. */
 function answer(method: string, requestPath: string): Response {
     if (requestPath === '/api/v1/me/recap-videos') {
@@ -65,16 +55,15 @@ function answer(method: string, requestPath: string): Response {
     })
 }
 
-async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const url = new URL(String(input instanceof Request ? input.url : input))
-    const method = (init?.method ?? 'GET').toUpperCase()
+async function fakeFetch(request: Request): Promise<Response> {
+    const url = new URL(request.url)
     sent.push({
-        method,
+        method: request.method,
         path: url.pathname,
-        contentType: new Headers(init?.headers).get('content-type'),
-        body: bytesOf(init?.body),
+        contentType: request.headers.get('content-type'),
+        body: new Uint8Array(await request.arrayBuffer()),
     })
-    return answer(method, url.pathname)
+    return answer(request.method, url.pathname)
 }
 
 /** The one request of the upload (the themes store also loads the list again afterwards). */

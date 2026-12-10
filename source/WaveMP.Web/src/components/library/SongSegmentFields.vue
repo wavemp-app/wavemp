@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    SoundSourceObject,
-    type FileSongSegment,
-    type TrackSongSegments,
-} from '@/api/generated/models'
+import { type FileSongSegment, type TrackSongSegments } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -325,7 +321,7 @@ async function togglePreview(kind: SongSegmentKind, edge: Edge): Promise<void> {
         value.end ?? file.effective?.endMilliseconds ?? null,
         file.durationMilliseconds ?? 0,
     )
-    const sound = kind === 'video' ? SoundSourceObject.Video : SoundSourceObject.Audio
+    const sound = kind === 'video' ? 'Video' : 'Audio'
     preview.value = { kind, edge, position: range.from }
     const request = generation
     try {

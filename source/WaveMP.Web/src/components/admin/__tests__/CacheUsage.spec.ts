@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CacheClearDialog from '../CacheClearDialog.vue'
 import CacheUsage from '../CacheUsage.vue'
-import type { CacheUsage as CacheUsageData } from '@/api/generated/models'
+import type { CacheUsage as CacheUsageData } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 
 const usage: CacheUsageData = {

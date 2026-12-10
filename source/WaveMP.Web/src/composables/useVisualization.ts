@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch, type Ref } from 'vue'
-import { VisualizationIntensityObject } from '@/api/generated/models'
+
 import { useInView } from '@/composables/useInView'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import {
@@ -47,9 +47,7 @@ export function useVisualization(
     const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
     /** The intensity the visualization draws with: reduced by the profile or by the device. */
     const intensity = computed<VisualizationIntensityLevel>(() =>
-        reducedMotion.value || input.settings().intensity === VisualizationIntensityObject.Reduced
-            ? 'reduced'
-            : 'normal',
+        reducedMotion.value || input.settings().intensity === 'Reduced' ? 'reduced' : 'normal',
     )
     const pageVisible = ref(
         typeof document === 'undefined' || document.visibilityState !== 'hidden',

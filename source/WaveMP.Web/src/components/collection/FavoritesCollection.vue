@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Album, Artist, Favorite, FavoriteType, Track } from '@/api/generated/models'
+import type { Album, Artist, Favorite, FavoriteType, Track } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import LoadMore from '@/components/library/LoadMore.vue'
 import TileList from '@/components/library/TileList.vue'

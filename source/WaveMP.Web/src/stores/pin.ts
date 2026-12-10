@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import type { PinStatus } from '@/api/generated/models'
+import type { PinStatus } from '@/api/generated/schema'
 
 export type PinLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -22,7 +22,7 @@ export const usePinStore = defineStore('pin', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            apply(await apiClient.api.v1.me.pin.get())
+            apply((await apiClient.GET('/api/v1/me/pin')).data)
             status.value = 'ready'
         } catch {
             status.value = 'error'
@@ -31,12 +31,12 @@ export const usePinStore = defineStore('pin', () => {
 
     /** Sets or changes the PIN; other devices of the profile have to enter it afterwards. */
     async function set(pin: string): Promise<void> {
-        apply(await apiClient.api.v1.me.pin.put({ pin }))
+        apply((await apiClient.PUT('/api/v1/me/pin', { body: { pin } })).data)
         status.value = 'ready'
     }
 
     async function remove(): Promise<void> {
-        await apiClient.api.v1.me.pin.delete()
+        await apiClient.DELETE('/api/v1/me/pin')
         isSet.value = false
     }
 

@@ -3,7 +3,7 @@
 // source of truth and refreshes the snapshot on start. Storage can be unavailable (private mode,
 // blocked site data), so every access is guarded and invalid or expired data counts as no session.
 
-import { RoleObject, type Role } from '@/api/generated/models'
+import { roleValues, type Role } from '@/api/generated/schema'
 import { canonicalLocale } from '@/i18n/locales'
 import { parseThemeChoice, type ThemeChoice } from '@/themes/choice'
 
@@ -40,7 +40,7 @@ export interface StoredSession {
 /** Key in localStorage; the version changes if the stored format changes. */
 export const sessionStorageKey = 'wavemp.session.v1'
 
-const roles = new Set<string>(Object.values(RoleObject))
+const roles = new Set<string>(roleValues)
 
 function defaultStorage(): Storage | null {
     try {

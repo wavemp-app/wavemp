@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { OwnAlbum } from '@/api/generated/models'
+import type { OwnAlbum } from '@/api/generated/schema'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { useFormat } from '@/composables/useFormat'
 import OwnAlbumCover from './OwnAlbumCover.vue'
@@ -33,7 +33,7 @@ function statusKey(status: string | null | undefined): string {
             <OwnAlbumCover
                 :id="album.id"
                 :has-cover="!!album.hasCover"
-                :version="album.coverUpdatedAt?.toISOString() ?? null"
+                :version="album.coverUpdatedAt ?? null"
             />
             <span data-part="own-album-info">
                 <BaseLink

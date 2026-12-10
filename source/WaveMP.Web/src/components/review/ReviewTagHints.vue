@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MetadataTag } from '@/api/generated/models'
+import type { MetadataTag } from '@/api/generated/schema'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { missingTagHints } from '@/review/inbox'
 

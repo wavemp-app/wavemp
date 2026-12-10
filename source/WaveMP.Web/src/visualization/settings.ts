@@ -1,13 +1,13 @@
 // The visualization settings of a profile. Pure functions.
 
 import {
-    VisualizationIntensityObject,
-    VisualizationModuleObject,
-    VisualizationQualityObject,
+    visualizationIntensityValues,
+    visualizationModuleValues,
+    visualizationQualityValues,
     type VisualizationIntensity,
     type VisualizationModule,
     type VisualizationQuality,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** Shortest interval of the automatic change in seconds, as the API allows it. */
 export const minAutoChangeSeconds = 5
@@ -56,21 +56,21 @@ export interface VisualizationSettings {
 }
 
 export const defaultVisualizationSettings: VisualizationSettings = {
-    module: VisualizationModuleObject.Milkdrop,
+    module: 'Milkdrop',
     preset: null,
     autoChange: true,
     autoChangeSeconds: 30,
-    quality: VisualizationQualityObject.Auto,
+    quality: 'Auto',
     colorScheme: null,
-    intensity: VisualizationIntensityObject.Normal,
+    intensity: 'Normal',
     milkdropSpeed: defaultMilkdropSpeed,
 }
 
-const modules = new Set<string>(Object.values(VisualizationModuleObject))
+const modules = new Set<string>(visualizationModuleValues)
 
-const qualities = new Set<string>(Object.values(VisualizationQualityObject))
+const qualities = new Set<string>(visualizationQualityValues)
 
-const intensities = new Set<string>(Object.values(VisualizationIntensityObject))
+const intensities = new Set<string>(visualizationIntensityValues)
 
 /** Whether a speed of the Milkdrop presets lies within the range the API allows. */
 export function isValidMilkdropSpeed(value: unknown): value is number {

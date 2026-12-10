@@ -3,7 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { TrackFileSummary } from '@/api/generated/models'
+import type { TrackFileSummary } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listFileSelections: vi.fn(),
@@ -23,7 +24,7 @@ const song: TrackFileSummary = {
     trackId: 'track-1',
     title: 'Song',
     artist: { id: 'band', name: 'Band' },
-    album: { id: 'album', title: 'Album' },
+    album: fixture({ id: 'album', title: 'Album' }),
     directoryPath: 'Band/Album',
     baseName: '01 Song',
     audioCount: 2,

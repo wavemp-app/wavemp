@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { WantedTrackSort, WantedTrackState } from '@/api/generated/models'
+import type { WantedTrackSort, WantedTrackState } from '@/api/generated/schema'
 import BaseSearchField from '@/components/base/BaseSearchField.vue'
 import BaseSegmentedControl from '@/components/base/BaseSegmentedControl.vue'
 import { isWantedSort, isWantedState, wantedSorts, wantedStates } from '@/wanted/presentation'

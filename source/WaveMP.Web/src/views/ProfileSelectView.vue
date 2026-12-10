@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ProblemCodeObject } from '@/api/generated/models'
+
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import ProfileSelect from '@/components/profiles/ProfileSelect.vue'
 import type { ProfileTileData } from '@/components/profiles/ProfileTile.vue'
@@ -66,15 +66,15 @@ async function selectProfile(profile: ProfileTileData, pin?: string): Promise<vo
         await router.replace(safeRedirect(route.query.redirect))
     } catch (failure) {
         switch (problemCodeOf(failure)) {
-            case ProblemCodeObject.ProfilePin_required:
+            case 'profile.pin_required':
                 // The PIN was set after the profiles were loaded.
                 askForPin(profile)
                 void profilesStore.load()
                 break
-            case ProblemCodeObject.ProfilePin_invalid:
+            case 'profile.pin_invalid':
                 askForPin(profile, t('pin.wrong'))
                 break
-            case ProblemCodeObject.ProfilePin_locked:
+            case 'profile.pin_locked':
                 askForPin(
                     profile,
                     t('pin.locked', {
@@ -82,7 +82,7 @@ async function selectProfile(profile: ProfileTileData, pin?: string): Promise<vo
                     }),
                 )
                 break
-            case ProblemCodeObject.ProfileNot_found:
+            case 'profile.not_found':
                 closePin()
                 error.value = t('profiles.profileGone')
                 void profilesStore.load()

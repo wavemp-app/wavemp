@@ -5,7 +5,7 @@
 // Only addresses of theme files of the server itself are taken, from the API and from storage.
 // Themes the server blocked (they break a security rule of its version) are not taken.
 
-import { ThemeStatusObject, ThemeVariantObject, type Theme } from '@/api/generated/models'
+import { type Theme } from '@/api/generated/schema'
 import { isValidThemeId } from './choice'
 import { themes as shippedThemes, type ThemeDefinition, type ThemeVariant } from './themes'
 
@@ -58,11 +58,11 @@ function toVariants(values: readonly unknown[]): readonly [ThemeVariant, ...Them
 }
 
 function fromApiVariant(value: unknown): ThemeVariant | null {
-    if (value === ThemeVariantObject.Light) {
+    if (value === 'Light') {
         return 'light'
     }
 
-    return value === ThemeVariantObject.Dark ? 'dark' : null
+    return value === 'Dark' ? 'dark' : null
 }
 
 /**
@@ -127,7 +127,7 @@ export function toThemeDefinition(theme: Theme): ThemeDefinition | null {
 
 /** Whether the server blocked the theme because it breaks a security rule; it serves no files then. */
 export function isBlockedTheme(theme: Theme): boolean {
-    return theme.status === ThemeStatusObject.Blocked
+    return theme.status === 'Blocked'
 }
 
 /**

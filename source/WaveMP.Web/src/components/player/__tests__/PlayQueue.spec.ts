@@ -2,22 +2,23 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { useContextMenuStore } from '@/stores/contextMenu'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { QueueItem } from '@/player/queue'
 import PlayQueue from '../PlayQueue.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
 
 const items: QueueItem[] = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({
     key: `k-${id}`,
-    track: {
+    track: fixture<Track>({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         hasCover: id !== 'g',
         artist: { id: 'band', name: 'Band' },
-    } satisfies Track,
+    }),
 }))
 
 function mountQueue(currentIndex: number) {

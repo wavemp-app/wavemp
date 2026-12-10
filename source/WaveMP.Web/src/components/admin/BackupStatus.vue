@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { BackupSummary, Job } from '@/api/generated/models'
+import type { BackupSummary, Job } from '@/api/generated/schema'
 import {
     activityOf,
     dailyScheduleKey,
@@ -47,7 +47,7 @@ const errorKey = computed(() =>
     activity.value === 'idle' ? errorLabelKey(lastRun.value?.errorCode) : null,
 )
 
-function dateTime(date: Date | null | undefined): string {
+function dateTime(date: string | null | undefined): string {
     return date ? format.date(date, runDateTimeFormat) : t('adminBackups.none')
 }
 

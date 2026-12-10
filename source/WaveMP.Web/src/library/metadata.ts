@@ -2,11 +2,7 @@
 // lists, the request contains only the fields the admin changed. Empty fields remove the value
 // from the tags (null), an empty list of artists removes the artists.
 
-import {
-    ArtistRoleObject,
-    type TrackMetadata,
-    type UpdateTrackMetadata,
-} from '@/api/generated/models'
+import { type TrackMetadata, type UpdateTrackMetadata } from '@/api/generated/schema'
 import type { ArtistEntry } from './artists'
 
 export type MetadataTextField = 'title' | 'album' | 'genre' | 'mood'
@@ -90,21 +86,21 @@ export function toMetadataForm(metadata: TrackMetadata): MetadataForm {
 function artistEntries(metadata: TrackMetadata): ArtistEntry[] {
     const artists = (metadata.artists ?? [])
         .filter((artist) => !!artist.name)
-        .map((artist) => ({ name: artist.name!, role: artist.role ?? ArtistRoleObject.Main }))
+        .map((artist) => ({ name: artist.name!, role: artist.role ?? 'Main' }))
     if (artists.length > 0) {
         return artists
     }
 
-    return metadata.artist ? [{ name: metadata.artist, role: ArtistRoleObject.Main }] : []
+    return metadata.artist ? [{ name: metadata.artist, role: 'Main' }] : []
 }
 
 function albumArtistEntries(metadata: TrackMetadata): ArtistEntry[] {
     const names = (metadata.albumArtists ?? []).filter((name) => !!name)
     if (names.length > 0) {
-        return names.map((name) => ({ name, role: ArtistRoleObject.Main }))
+        return names.map((name) => ({ name, role: 'Main' }))
     }
 
-    return metadata.albumArtist ? [{ name: metadata.albumArtist, role: ArtistRoleObject.Main }] : []
+    return metadata.albumArtist ? [{ name: metadata.albumArtist, role: 'Main' }] : []
 }
 
 /** Whether two lists name the same artists in the same order, with the same roles. */

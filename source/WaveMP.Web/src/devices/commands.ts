@@ -2,7 +2,7 @@
 // what the active device does with a command it received (runCommand), through the same functions
 // its own user uses. Pure functions, so the stores and their tests share the rules.
 
-import type { RepeatMode as ApiRepeatMode, Track } from '@/api/generated/models'
+import type { RepeatMode as ApiRepeatMode, Track } from '@/api/generated/schema'
 import { nextRepeatMode, type RepeatMode } from '@/components/shell/transport'
 import type { AutoplayEntry } from '@/player/autoplay'
 import type { Queue } from '@/player/queue'

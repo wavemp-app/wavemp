@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject } from '@/api/generated/models'
+
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -98,17 +98,17 @@ async function search(withNames: boolean): Promise<void> {
         }
 
         switch (problemCodeOf(failure)) {
-            case ProblemCodeObject.LyricsDownload_disabled:
+            case 'lyrics.download_disabled':
                 state.value = 'disabled'
                 break
-            case ProblemCodeObject.LyricsService_unavailable:
+            case 'lyrics.service_unavailable':
                 state.value = 'unavailable'
                 break
-            case ProblemCodeObject.LyricsRate_limited:
+            case 'lyrics.rate_limited':
                 retryAfter.value = retryAfterSecondsOf(failure)
                 state.value = 'rateLimited'
                 break
-            case ProblemCodeObject.TrackNot_found:
+            case 'track.not_found':
                 state.value = 'notFound'
                 break
             default:

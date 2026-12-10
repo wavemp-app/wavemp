@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { PreviewedPlaylist, PreviewedSong } from '@/api/generated/models'
+import type { PreviewedPlaylist, PreviewedSong } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'

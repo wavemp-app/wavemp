@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { Equalizer, UpdateEqualizerSettings } from '@/api/generated/models'
+import type { Equalizer, UpdateEqualizerSettings } from '@/api/generated/schema'
 import { getEqualizer } from '@/player/api'
 import { fallbackEqualizerBands } from '@/player/equalizer'
 import { equalizerSaveDelay, useEqualizerStore } from '../equalizer'

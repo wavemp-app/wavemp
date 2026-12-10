@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
-import type { ArtistPictureCandidate, ArtistPictureCredit } from '@/api/generated/models'
+import type { ArtistPictureCandidate, ArtistPictureCredit } from '@/api/generated/schema'
 import { creditPartsOf } from '@/library/artistPictures'
 
 /**

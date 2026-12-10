@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type PictureVersion } from '@/api/generated/models'
+import { type PictureVersion } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -155,15 +155,15 @@ function details(version: PictureVersion): string {
 
 function failureKey(failure: unknown): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.PictureVersion_not_found:
+        case 'picture.version_not_found':
             return 'pictureVersions.errors.notFound'
-        case ProblemCodeObject.PictureVersion_damaged:
+        case 'picture.version_damaged':
             return 'pictureVersions.errors.damaged'
-        case ProblemCodeObject.PictureBackup_failed:
+        case 'picture.backup_failed':
             return 'pictureVersions.errors.backupFailed'
-        case ProblemCodeObject.AlbumNot_found:
-        case ProblemCodeObject.TrackNot_found:
-        case ProblemCodeObject.ArtistNot_found:
+        case 'album.not_found':
+        case 'track.not_found':
+        case 'artist.not_found':
             return 'pictureVersions.errors.ownerNotFound'
         default:
             return 'pictureVersions.errors.failed'

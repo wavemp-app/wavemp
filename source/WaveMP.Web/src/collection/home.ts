@@ -1,6 +1,6 @@
 // Rows of the home page: pure functions that turn the answer of the API into tiles.
 
-import type { Album, Artist, Favorite, Track } from '@/api/generated/models'
+import type { Album, Artist, Favorite, Track } from '@/api/generated/schema'
 import type { Tile } from '@/components/library/TileList.vue'
 import { favoriteItem } from './presentation'
 

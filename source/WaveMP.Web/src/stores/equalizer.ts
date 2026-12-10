@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { EqualizerPreset, UpdateEqualizerSettings } from '@/api/generated/models'
+import type { EqualizerPreset, UpdateEqualizerSettings } from '@/api/generated/schema'
 import { getEqualizer } from '@/player/api'
 import {
     equalizerOutput,

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import type { BackupSettings, UpdateBackupSettings } from '@/api/generated/models'
+import type { BackupSettings, UpdateBackupSettings } from '@/api/generated/schema'
 
 export type BackupSettingsStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -13,7 +13,7 @@ export const useBackupSettingsStore = defineStore('backupSettings', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            settings.value = (await apiClient.api.v1.settings.backup.get()) ?? null
+            settings.value = (await apiClient.GET('/api/v1/settings/backup')).data ?? null
             status.value = 'ready'
         } catch {
             status.value = 'error'
@@ -21,7 +21,8 @@ export const useBackupSettingsStore = defineStore('backupSettings', () => {
     }
 
     async function update(changes: UpdateBackupSettings): Promise<BackupSettings | null> {
-        const saved = (await apiClient.api.v1.settings.backup.patch(changes)) ?? null
+        const saved =
+            (await apiClient.PATCH('/api/v1/settings/backup', { body: changes })).data ?? null
         if (saved) {
             settings.value = saved
         }

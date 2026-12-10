@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ArtistPictureCandidate } from '@/api/generated/models'
+import type { ArtistPictureCandidate } from '@/api/generated/schema'
 import { nextSegmentIndex, segmentTabStop } from '@/components/base/segmented'
 import { useFormat } from '@/composables/useFormat'
 import { indicatorVariables, useIndicator } from '@/composables/useIndicator'

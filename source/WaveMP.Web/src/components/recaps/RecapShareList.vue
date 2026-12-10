@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import type { RecapShare } from '@/api/generated/models'
+import type { RecapShare } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { useFormat } from '@/composables/useFormat'
 import { periodLabelKey } from '@/recaps/labels'

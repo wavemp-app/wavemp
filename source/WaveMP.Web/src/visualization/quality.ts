@@ -2,7 +2,7 @@
 // controller measures the frame rate and steps down while the device cannot draw about 60 frames
 // per second, and back up after a while of smooth drawing. Pure.
 
-import { VisualizationQualityObject, type VisualizationQuality } from '@/api/generated/models'
+import { type VisualizationQuality } from '@/api/generated/schema'
 
 /** A level of detail a renderer draws with. */
 export type QualityLevel = 'low' | 'medium' | 'high'
@@ -13,11 +13,11 @@ export const qualityLevels: readonly QualityLevel[] = ['low', 'medium', 'high']
 /** The level of a fixed setting of the profile, or null for Auto. */
 export function fixedQualityLevel(quality: VisualizationQuality): QualityLevel | null {
     switch (quality) {
-        case VisualizationQualityObject.Low:
+        case 'Low':
             return 'low'
-        case VisualizationQualityObject.Medium:
+        case 'Medium':
             return 'medium'
-        case VisualizationQualityObject.High:
+        case 'High':
             return 'high'
         default:
             return null

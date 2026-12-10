@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import type { ListItemGroup, Track } from '@/api/generated/models'
+import type { ListItemGroup, Track } from '@/api/generated/schema'
 import { groupTracksAsList, groupTracksByDisc, groupTracksByListGroup } from '../grouping'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const alpha = { id: 'alpha', name: 'Alpha Band' }
 const beta = { id: 'beta', name: 'Beta Singer' }
-const first = { id: 'first', title: 'First Album', artist: alpha, isCompilation: false }
-const hits = { id: 'hits', title: 'Hits', artist: null, isCompilation: true }
+const first = {
+    id: 'first',
+    title: 'First Album',
+    artist: alpha,
+    artists: [],
+    isCompilation: false,
+}
+const hits = { id: 'hits', title: 'Hits', artist: null, artists: [], isCompilation: true }
 
 function track(id: string, values: Partial<Track> = {}): Track {
-    return { id, title: id, hasAudio: true, hasVideo: false, hasCover: false, ...values }
+    return fixture({ id, title: id, hasAudio: true, hasVideo: false, hasCover: false, ...values })
 }
 
 const firstGroup: ListItemGroup = {
@@ -18,8 +25,19 @@ const firstGroup: ListItemGroup = {
     letter: 'A',
     hasCover: true,
 }
-const hitsGroup: ListItemGroup = { key: 'album:hits', kind: 'Album', album: hits, letter: '#' }
-const betaGroup: ListItemGroup = { key: 'artist:beta', kind: 'Artist', artist: beta, letter: 'B' }
+const hitsGroup: ListItemGroup = {
+    key: 'album:hits',
+    kind: 'Album',
+    album: hits,
+    letter: '#',
+    hasCover: false,
+}
+const betaGroup: ListItemGroup = fixture({
+    key: 'artist:beta',
+    kind: 'Artist',
+    artist: beta,
+    letter: 'B',
+})
 
 describe('groupTracksByListGroup', () => {
     it('puts consecutive tracks of one group of the server under one heading', () => {
@@ -67,15 +85,27 @@ describe('groupTracksByListGroup', () => {
     })
 
     it('takes letter, genre and year of their groups as the server gives them', () => {
-        const letter = (key: string): ListItemGroup => ({ key, kind: 'Letter', letter: key })
+        const letter = (key: string): ListItemGroup => ({
+            key,
+            kind: 'Letter',
+            letter: key,
+            hasCover: false,
+        })
         const groups = groupTracksByListGroup([
             track('\ud83c\udfb5 Chillout', { group: letter('C') }),
             track('Celine', { group: letter('C') }),
             track('!!!', { group: letter('#') }),
             track('rock', {
-                group: { key: 'genre:1', kind: 'Genre', genre: { id: '1', name: 'Rock' } },
+                group: {
+                    key: 'genre:1',
+                    kind: 'Genre',
+                    genre: { id: '1', name: 'Rock' },
+                    hasCover: false,
+                },
             }),
-            track('old', { group: { key: 'year:1999', kind: 'Year', year: 1999 } }),
+            track('old', {
+                group: { key: 'year:1999', kind: 'Year', year: 1999, hasCover: false },
+            }),
         ])
 
         expect(groups.map((group) => [group.id, group.kind, group.tracks.length])).toEqual([
@@ -90,7 +120,7 @@ describe('groupTracksByListGroup', () => {
     })
 
     it('tells what an unknown group misses after the sort order', () => {
-        const unknown: ListItemGroup = { key: 'unknown', kind: 'Unknown', letter: '#' }
+        const unknown: ListItemGroup = fixture({ key: 'unknown', kind: 'Unknown', letter: '#' })
 
         expect(groupTracksByListGroup([track('loose', { group: unknown })])[0]).toMatchObject({
             kind: 'unknown',
@@ -212,7 +242,11 @@ describe('groupTracksAsList', () => {
         const page = (start: number) =>
             Array.from({ length: 100 }, (_, index) =>
                 track(`song-${start + index}`, {
-                    album: { ...first, id: `album-${Math.floor((start + index) / 10)}` },
+                    album: {
+                        ...first,
+                        id: `album-${Math.floor((start + index) / 10)}`,
+                        artists: [],
+                    },
                 }),
             )
 

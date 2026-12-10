@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LyricsLookup } from '@/api/generated/models'
+import type { LyricsLookup } from '@/api/generated/schema'
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'

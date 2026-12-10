@@ -4,14 +4,7 @@
 // time of the song is the time of the audio file, which synchronized lyrics follow. A file without
 // pieces is the song as a whole. Pure functions; positions in seconds.
 
-import {
-    PlayerViewModeObject,
-    SongSegmentMethodObject,
-    SoundSourceObject,
-    type PlayerViewMode,
-    type SongSegment,
-    type SoundSource,
-} from '@/api/generated/models'
+import { type PlayerViewMode, type SongSegment, type SoundSource } from '@/api/generated/schema'
 
 /** A piece of a file that belongs to the song, in seconds. */
 interface Piece {
@@ -131,7 +124,7 @@ export function skipWindow(
         return null
     }
 
-    if (segment.method === SongSegmentMethodObject.WholeFile && !segment.manual) {
+    if (segment.method === 'WholeFile' && !segment.manual) {
         return null
     }
 
@@ -146,9 +139,7 @@ export function skipWindow(
  * audio file otherwise. The server plays the other one when the wanted one is missing.
  */
 export function soundForView(viewMode: PlayerViewMode, hasVideo: boolean): SoundSource {
-    return viewMode === PlayerViewModeObject.Video && hasVideo
-        ? SoundSourceObject.Video
-        : SoundSourceObject.Audio
+    return viewMode === 'Video' && hasVideo ? 'Video' : 'Audio'
 }
 
 /** The factor of a gain in dB; 1 without one. */

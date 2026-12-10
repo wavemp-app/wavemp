@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    TrackReviewSortObject,
-    type TrackReview,
-    type TrackReviewSort,
-} from '@/api/generated/models'
+import { type TrackReview, type TrackReviewSort } from '@/api/generated/schema'
 import type { PageLike } from '@/api/paging'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -41,7 +37,7 @@ const titleId = useId()
 const review = useReviewStore()
 
 const filter = ref<MissingTagsFilter>('all')
-const sort = ref<TrackReviewSort>(TrackReviewSortObject.FirstSeenAt)
+const sort = ref<TrackReviewSort>('FirstSeenAt')
 const search = ref('')
 const query = ref('')
 const selected = shallowRef<ReadonlySet<string>>(new Set())

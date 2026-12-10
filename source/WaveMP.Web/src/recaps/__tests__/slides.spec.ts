@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DateOnly } from '@microsoft/kiota-abstractions'
-import { TimelineGranularityObject, type ListeningStatistics } from '@/api/generated/models'
+import type { ListeningStatistics, Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { coverTrackIdsOf } from '../covers'
 import {
@@ -12,6 +11,7 @@ import {
     toBars,
     type RecapTexts,
 } from '../slides'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function textsIn(locale: 'en' | 'de'): RecapTexts {
     const i18n = createWaveMpI18n(locale)
@@ -24,12 +24,12 @@ function textsIn(locale: 'en' | 'de'): RecapTexts {
 const english = textsIn('en')
 const subject = { owner: 'Ada', periodLabel: 'Last month' }
 
-function day(year: number, month: number, dayOfMonth: number): DateOnly {
-    return new DateOnly({ year, month, day: dayOfMonth })
+function day(year: number, month: number, dayOfMonth: number): string {
+    return `${year}-${String(month).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`
 }
 
-function track(id: string, title: string, artist: string, hasCover = true) {
-    return { id, title, hasCover, artist: { id: `artist-${artist}`, name: artist } }
+function track(id: string, title: string, artist: string, hasCover = true): Track {
+    return fixture({ id, title, hasCover, artist: { id: `artist-${artist}`, name: artist } })
 }
 
 const statistics: ListeningStatistics = {
@@ -47,40 +47,54 @@ const statistics: ListeningStatistics = {
         listeningMilliseconds: 125 * 60_000 + 59_000,
     },
     topTracks: [
-        { plays: 10, track: track('t1', 'First Song', 'Nova') },
-        { plays: 7, track: track('t2', 'Second Song', 'Lumen', false) },
+        { plays: 10, track: track('t1', 'First Song', 'Nova'), listeningMilliseconds: 0 },
+        { plays: 7, track: track('t2', 'Second Song', 'Lumen', false), listeningMilliseconds: 0 },
     ],
     topArtists: [
-        { plays: 17, tracks: 1, coverTrackId: 't1', artist: { id: 'a1', name: 'Nova' } },
-        { plays: 9, tracks: 3, coverTrackId: null, artist: { id: 'a2', name: 'Lumen' } },
-    ],
-    topAlbums: [
         {
-            plays: 12,
+            plays: 17,
+            tracks: 1,
             coverTrackId: 't1',
-            album: { id: 'b1', title: 'Mixed', isCompilation: true, artist: null },
+            artist: { id: 'a1', name: 'Nova' },
+            listeningMilliseconds: 0,
+        },
+        {
+            plays: 9,
+            tracks: 3,
+            coverTrackId: null,
+            artist: { id: 'a2', name: 'Lumen' },
+            listeningMilliseconds: 0,
         },
     ],
-    topGenres: [{ name: 'Synthpop', plays: 20, tracks: 4, coverTrackId: 't2' }],
+    topAlbums: [
+        fixture({
+            plays: 12,
+            coverTrackId: 't1',
+            album: { id: 'b1', title: 'Mixed', isCompilation: true, artist: null, artists: [] },
+        }),
+    ],
+    topGenres: [
+        { name: 'Synthpop', plays: 20, tracks: 4, coverTrackId: 't2', listeningMilliseconds: 0 },
+    ],
     timeline: {
-        granularity: TimelineGranularityObject.Week,
+        granularity: 'Week',
         buckets: [
-            { start: day(2026, 10, 19), plays: 4 },
-            { start: day(2026, 10, 26), plays: 20 },
-            { start: day(2026, 11, 2), plays: 8 },
+            { start: day(2026, 10, 19), plays: 4, listeningMilliseconds: 0 },
+            { start: day(2026, 10, 26), plays: 20, listeningMilliseconds: 0 },
+            { start: day(2026, 11, 2), plays: 8, listeningMilliseconds: 0 },
         ],
     },
     hours: [
-        { hour: 8, plays: 5 },
-        { hour: 21, plays: 30 },
+        { hour: 8, plays: 5, listeningMilliseconds: 0 },
+        { hour: 21, plays: 30, listeningMilliseconds: 0 },
     ],
     newArtists: [
-        {
+        fixture({
             plays: 3,
             coverTrackId: 't2',
-            firstPlayedAt: new Date(Date.UTC(2026, 10, 2, 12)),
+            firstPlayedAt: new Date(Date.UTC(2026, 10, 2, 12)).toISOString(),
             artist: { id: 'a2', name: 'Lumen' },
-        },
+        }),
     ],
 }
 
@@ -167,7 +181,7 @@ describe('recap slides', () => {
 
     it('has only the intro and a note without plays', () => {
         const slides = buildRecapSlides(
-            { ...statistics, totals: { plays: 0 }, topTracks: [] },
+            { ...statistics, totals: fixture({ plays: 0 }), topTracks: [] },
             subject,
             english,
         )
@@ -179,7 +193,10 @@ describe('recap slides', () => {
             {
                 ...statistics,
                 topTracks: statistics.topTracks?.slice(0, 1),
-                timeline: { granularity: 'Day', buckets: [{ start: day(2026, 11, 1), plays: 3 }] },
+                timeline: {
+                    granularity: 'Day',
+                    buckets: [{ start: day(2026, 11, 1), plays: 3, listeningMilliseconds: 0 }],
+                },
             },
             subject,
             english,
@@ -231,7 +248,12 @@ describe('recap numbers', () => {
 
     it('builds the bars of the timeline and of the hours', () => {
         expect(timelineBars(english, statistics)).toHaveLength(3)
-        expect(timelineBars(english, { ...statistics, timeline: null })).toEqual([])
+        expect(
+            timelineBars(english, {
+                ...statistics,
+                timeline: { ...statistics.timeline, buckets: [] },
+            }),
+        ).toEqual([])
         const hours = hourBars(english, statistics)
         expect(hours.filter((bar) => bar.labelled).map((bar) => bar.key)).toEqual([
             '0',

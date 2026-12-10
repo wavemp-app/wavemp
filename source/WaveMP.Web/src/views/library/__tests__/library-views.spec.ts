@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
@@ -10,6 +10,7 @@ import { useMediaSourcesStore } from '@/stores/mediaSources'
 import { usePageTitleStore } from '@/stores/pageTitle'
 import { usePlayerStore } from '@/stores/player'
 import { useSessionStore } from '@/stores/session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listTracks: vi.fn(),
@@ -60,10 +61,24 @@ const TrackView = (await import('../TrackView.vue')).default
 const MoodView = (await import('../MoodView.vue')).default
 
 const alpha = { id: 'alpha', name: 'Alpha Band' }
-const album = { id: 'first', title: 'First Album', artist: alpha, isCompilation: false }
+const album = {
+    id: 'first',
+    title: 'First Album',
+    artist: alpha,
+    artists: [],
+    isCompilation: false,
+}
 
 function track(id: string, values: Partial<Track> = {}): Track {
-    return { id, title: id, artist: alpha, album, hasAudio: true, hasVideo: false, ...values }
+    return fixture({
+        id,
+        title: id,
+        artist: alpha,
+        album,
+        hasAudio: true,
+        hasVideo: false,
+        ...values,
+    })
 }
 
 async function mountView(component: unknown, path: string, props: Record<string, unknown> = {}) {
@@ -88,7 +103,7 @@ describe('LibraryView', () => {
     })
 
     it('shows the songs under the groups of the server with the sort order of the route', async () => {
-        const group = { key: 'O', kind: 'Letter' as const, letter: 'O' }
+        const group = { key: 'O', kind: 'Letter' as const, letter: 'O', hasCover: false }
         api.listTracks.mockResolvedValue({
             items: [
                 track('Opening', { trackNumber: 1, group }),
@@ -496,8 +511,8 @@ describe('AlbumView', () => {
     })
 
     it('tells when the album no longer exists', async () => {
-        api.getAlbum.mockRejectedValue({ responseStatusCode: 404, code: 'album.not_found' })
-        api.listAlbumTracks.mockRejectedValue({ responseStatusCode: 404 })
+        api.getAlbum.mockRejectedValue({ status: 404, code: 'album.not_found' })
+        api.listAlbumTracks.mockRejectedValue({ status: 404 })
 
         const { wrapper } = await mountView(AlbumView, '/library/albums/gone', { id: 'gone' })
 

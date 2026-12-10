@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PlayerViewModeObject, type Track } from '@/api/generated/models'
+import { type Track } from '@/api/generated/schema'
 import { registerDefaultMenuActions, resetDefaultMenuActions } from '../actions'
 import {
     clearMenuActions,
@@ -9,20 +9,28 @@ import {
     type ResolvedMenuEntry,
 } from '../registry'
 import type { MenuServices, MenuTarget, NowPlayingTarget, SongTarget } from '../targets'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const album = { id: 'album-1', title: 'First Album' }
 const artist = { id: 'artist-1', name: 'Alpha Band' }
-const song: Track = {
+const song: Track = fixture({
     id: 'song',
     title: 'Song',
-    album,
+    album: fixture(album),
     artist,
     hasAudio: true,
     hasVideo: true,
     rating: 3,
-}
-const plain: Track = { id: 'plain', title: 'Plain', album, artist, hasAudio: true, rating: 3 }
-const clip: Track = { id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true }
+})
+const plain: Track = fixture({
+    id: 'plain',
+    title: 'Plain',
+    album: fixture(album),
+    artist,
+    hasAudio: true,
+    rating: 3,
+})
+const clip: Track = fixture({ id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true })
 
 function fakeServices(overrides: Partial<MenuServices> = {}): MenuServices {
     const favorites = new Set<string>()
@@ -94,7 +102,7 @@ describe('registry', () => {
         ])
 
         const entries = resolveMenu(
-            { type: 'artist', artist: { ...artist, trackCount: 2 } },
+            { type: 'artist', artist: fixture({ ...artist, trackCount: 2 }) },
             fakeServices(),
         )
         expect(summary(entries)).toEqual([
@@ -354,7 +362,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
         const services = fakeServices()
         const target: MenuTarget = {
             type: 'album',
-            album: { ...album, artist, trackCount: 3 },
+            album: fixture({ ...album, artist, trackCount: 3 }),
         }
 
         expect(summary(resolveMenu(target, services))).toEqual([
@@ -392,7 +400,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
 
     it('greys out playing an empty album and the artist of an album without one', () => {
         const entries = resolveMenu(
-            { type: 'album', album: { id: 'empty', trackCount: 0 } },
+            { type: 'album', album: fixture({ id: 'empty', trackCount: 0 }) },
             fakeServices(),
         )
 
@@ -415,12 +423,12 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
         await runMenuAction({ type: 'song', tracks: [song] }, 'start-radio', services)
         await runMenuAction({ type: 'song', tracks: [clip] }, 'start-radio', services)
         await runMenuAction(
-            { type: 'album', album: { ...album, trackCount: 3 } },
+            { type: 'album', album: fixture({ ...album, trackCount: 3 }) },
             'start-radio',
             services,
         )
         await runMenuAction(
-            { type: 'artist', artist: { ...artist, trackCount: 3 } },
+            { type: 'artist', artist: fixture({ ...artist, trackCount: 3 }) },
             'start-radio',
             services,
         )
@@ -438,7 +446,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
 
     it('plays and marks an artist', async () => {
         const services = fakeServices()
-        const target: MenuTarget = { type: 'artist', artist: { ...artist, trackCount: 3 } }
+        const target: MenuTarget = { type: 'artist', artist: fixture({ ...artist, trackCount: 3 }) }
 
         await runMenuAction(target, 'shuffle', services)
         await runMenuAction(target, 'favorite', services)
@@ -454,7 +462,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
     it('plays, renames, changes the cover of and deletes a playlist', async () => {
         const services = fakeServices()
         const playlist = { id: 'list', name: 'Mix', trackCount: 2 }
-        const target: MenuTarget = { type: 'playlist', playlist }
+        const target: MenuTarget = { type: 'playlist', playlist: fixture(playlist) }
 
         expect(summary(resolveMenu(target, services))).toEqual([
             'play',
@@ -479,7 +487,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
 
     it('greys out playing an empty playlist', () => {
         const entries = resolveMenu(
-            { type: 'playlist', playlist: { id: 'list', trackCount: 0 } },
+            { type: 'playlist', playlist: fixture({ id: 'list', trackCount: 0 }) },
             fakeServices(),
         )
 
@@ -489,7 +497,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
     it('plays, edits, converts and deletes a smart playlist', async () => {
         const services = fakeServices()
         const smartPlaylist = { id: 'smart', name: 'Good', trackCount: 3 }
-        const target: MenuTarget = { type: 'smart-playlist', smartPlaylist }
+        const target: MenuTarget = { type: 'smart-playlist', smartPlaylist: fixture(smartPlaylist) }
 
         expect(summary(resolveMenu(target, services))).toEqual([
             'play',
@@ -521,7 +529,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
 
     it('greys out playing a smart playlist without songs', () => {
         const entries = resolveMenu(
-            { type: 'smart-playlist', smartPlaylist: { id: 'smart', trackCount: 0 } },
+            { type: 'smart-playlist', smartPlaylist: fixture({ id: 'smart', trackCount: 0 }) },
             fakeServices(),
         )
 
@@ -587,12 +595,12 @@ describe('menu of Now Playing', () => {
         return {
             type: 'now-playing',
             views: [
-                { mode: PlayerViewModeObject.Cover, available: true },
-                { mode: PlayerViewModeObject.Video, available: false },
-                { mode: PlayerViewModeObject.Visualization, available: true },
-                { mode: PlayerViewModeObject.Lyrics, available: false },
+                { mode: 'Cover', available: true },
+                { mode: 'Video', available: false },
+                { mode: 'Visualization', available: true },
+                { mode: 'Lyrics', available: false },
             ],
-            selected: PlayerViewModeObject.Visualization,
+            selected: 'Visualization',
             selectView: vi.fn(),
             fullscreen: { available: true, active: false, toggle: vi.fn() },
             ...overrides,

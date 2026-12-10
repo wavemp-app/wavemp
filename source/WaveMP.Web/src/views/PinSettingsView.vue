@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject } from '@/api/generated/models'
+
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -54,9 +54,9 @@ const statusText = computed(() => {
 
 function failureText(failure: unknown, fallback: string): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.PinManaged_by_environment:
+        case 'pin.managed_by_environment':
             return t('pinSettings.statusManaged')
-        case ProblemCodeObject.RequestInvalid:
+        case 'request.invalid':
             return t('pinSettings.invalid')
         default:
             return fallback

@@ -8,7 +8,7 @@ import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
 import { useKeepInView } from '@/composables/useKeepInView'
 import { artistLine, durationSeconds } from '@/library/presentation'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { visibleQueueEntries, type QueueItem } from '@/player/queue'
 import { useContextMenuStore } from '@/stores/contextMenu'
 

@@ -3,38 +3,34 @@
 // of the web app that calls these endpoints, so components and tests can replace it as a whole
 // (vi.mock('@/collection/api')).
 
-import { apiClient } from '@/api/client'
-import type { FavoritesRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/me/favorites'
-import type { RandomTracksRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/me/randomTracks'
-import type { FavoritePage, FavoriteType, Home, TrackPage } from '@/api/generated/models'
+import { apiClient, type QueryOf } from '@/api/client'
+import type { FavoritePage, FavoriteType, Home, TrackPage } from '@/api/generated/schema'
 
-export type FavoriteQuery = FavoritesRequestBuilderGetQueryParameters
-export type RandomTrackQuery = RandomTracksRequestBuilderGetQueryParameters
+export type FavoriteQuery = QueryOf<'ListMyFavorites'>
+export type RandomTrackQuery = QueryOf<'ListMyRandomTracks'>
 
-function favoritesOf(type: FavoriteType) {
-    const favorites = apiClient.api.v1.me.favorites
-    switch (type) {
-        case 'Album':
-            return favorites.albums
-        case 'Artist':
-            return favorites.artists
-        default:
-            return favorites.tracks
-    }
+const favoritePaths = {
+    Album: '/api/v1/me/favorites/albums/{id}',
+    Artist: '/api/v1/me/favorites/artists/{id}',
+    Track: '/api/v1/me/favorites/tracks/{id}',
+} as const
+
+function favoritePathOf(type: FavoriteType) {
+    return type === 'Album' || type === 'Artist' ? favoritePaths[type] : favoritePaths.Track
 }
 
-export function listFavorites(query: FavoriteQuery): Promise<FavoritePage | undefined> {
-    return apiClient.api.v1.me.favorites.get({ queryParameters: query })
+export async function listFavorites(query: FavoriteQuery): Promise<FavoritePage | undefined> {
+    return (await apiClient.GET('/api/v1/me/favorites', { params: { query } })).data
 }
 
 /** Marks a track, album or artist as favorite; marking it again changes nothing. */
 export async function addFavorite(type: FavoriteType, id: string): Promise<void> {
-    await favoritesOf(type).byId(id).put()
+    await apiClient.PUT(favoritePathOf(type), { params: { path: { id } } })
 }
 
 /** Removes a favorite; removing one that is no favorite succeeds as well. */
 export async function removeFavorite(type: FavoriteType, id: string): Promise<void> {
-    await favoritesOf(type).byId(id).delete()
+    await apiClient.DELETE(favoritePathOf(type), { params: { path: { id } } })
 }
 
 /**
@@ -42,28 +38,31 @@ export async function removeFavorite(type: FavoriteType, id: string): Promise<vo
  * Giving it again changes nothing.
  */
 export async function addDislike(id: string): Promise<void> {
-    await apiClient.api.v1.me.dislikes.tracks.byId(id).put()
+    await apiClient.PUT('/api/v1/me/dislikes/tracks/{id}', { params: { path: { id } } })
 }
 
 /** Takes back the thumbs down of a song; also succeeds for a song without one. */
 export async function removeDislike(id: string): Promise<void> {
-    await apiClient.api.v1.me.dislikes.tracks.byId(id).delete()
+    await apiClient.DELETE('/api/v1/me/dislikes/tracks/{id}', { params: { path: { id } } })
 }
 
 /**
  * Songs drawn at random for the profile ("shuffle all"), in the order of the draw: never a song
  * with its thumbs down, songs with more stars more often.
  */
-export function listRandomTracks(query: RandomTrackQuery): Promise<TrackPage | undefined> {
-    return apiClient.api.v1.me.randomTracks.get({ queryParameters: query })
+export async function listRandomTracks(query: RandomTrackQuery): Promise<TrackPage | undefined> {
+    return (await apiClient.GET('/api/v1/me/random-tracks', { params: { query } })).data
 }
 
 /** Rates a track with 1 to 5 stars; 0 removes the rating. */
 export async function setTrackRating(id: string, rating: number): Promise<void> {
-    await apiClient.api.v1.tracks.byId(id).rating.put({ rating })
+    await apiClient.PUT('/api/v1/tracks/{id}/rating', {
+        params: { path: { id } },
+        body: { rating },
+    })
 }
 
 /** The rows of the home page, each with up to limit items. */
-export function getHome(limit: number): Promise<Home | undefined> {
-    return apiClient.api.v1.me.home.get({ queryParameters: { limit } })
+export async function getHome(limit: number): Promise<Home | undefined> {
+    return (await apiClient.GET('/api/v1/me/home', { params: { query: { limit } } })).data
 }

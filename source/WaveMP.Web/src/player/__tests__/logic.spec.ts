@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AudioFormatObject, ReplayGainModeObject } from '@/api/generated/models'
+import { audioFormatValues } from '@/api/generated/schema'
 import { audioFormatProbes, supportedAudioFormats } from '../formats'
 import { maxReplayGainFactor, replayGainFactor } from '../replayGain'
 import {
@@ -20,9 +20,7 @@ import {
 
 describe('formats', () => {
     it('has a probe for every format of the API', () => {
-        expect(Object.keys(audioFormatProbes).sort()).toEqual(
-            Object.values(AudioFormatObject).sort(),
-        )
+        expect(Object.keys(audioFormatProbes).sort()).toEqual([...audioFormatValues].sort())
     })
 
     it('lists the formats the browser can play, "maybe" included', () => {
@@ -33,9 +31,9 @@ describe('formats', () => {
         }
 
         expect(supportedAudioFormats((type) => answers[type] ?? '')).toEqual([
-            AudioFormatObject.Mp3,
-            AudioFormatObject.Flac,
-            AudioFormatObject.OggOpus,
+            'Mp3',
+            'Flac',
+            'OggOpus',
         ])
     })
 })
@@ -44,32 +42,24 @@ describe('replayGainFactor', () => {
     const values = { trackGain: -6, trackPeak: 0.5, albumGain: -12, albumPeak: 0.9 }
 
     it('leaves the volume when off or without tags', () => {
-        expect(replayGainFactor(ReplayGainModeObject.Off, values)).toBe(1)
-        expect(replayGainFactor(ReplayGainModeObject.Track, null)).toBe(1)
-        expect(replayGainFactor(ReplayGainModeObject.Track, {})).toBe(1)
+        expect(replayGainFactor('Off', values)).toBe(1)
+        expect(replayGainFactor('Track', null)).toBe(1)
+        expect(replayGainFactor('Track', {})).toBe(1)
     })
 
     it('uses the gain of the track or of the album', () => {
-        expect(replayGainFactor(ReplayGainModeObject.Track, values)).toBeCloseTo(10 ** (-6 / 20))
-        expect(replayGainFactor(ReplayGainModeObject.Album, values)).toBeCloseTo(10 ** (-12 / 20))
+        expect(replayGainFactor('Track', values)).toBeCloseTo(10 ** (-6 / 20))
+        expect(replayGainFactor('Album', values)).toBeCloseTo(10 ** (-12 / 20))
     })
 
     it('falls back to the other gain', () => {
-        expect(replayGainFactor(ReplayGainModeObject.Album, { trackGain: -3 })).toBeCloseTo(
-            10 ** (-3 / 20),
-        )
-        expect(replayGainFactor(ReplayGainModeObject.Track, { albumGain: -9 })).toBeCloseTo(
-            10 ** (-9 / 20),
-        )
+        expect(replayGainFactor('Album', { trackGain: -3 })).toBeCloseTo(10 ** (-3 / 20))
+        expect(replayGainFactor('Track', { albumGain: -9 })).toBeCloseTo(10 ** (-9 / 20))
     })
 
     it('keeps a positive gain below clipping and within the limit', () => {
-        expect(replayGainFactor(ReplayGainModeObject.Track, { trackGain: 6, trackPeak: 0.8 })).toBe(
-            1 / 0.8,
-        )
-        expect(replayGainFactor(ReplayGainModeObject.Track, { trackGain: 40 })).toBe(
-            maxReplayGainFactor,
-        )
+        expect(replayGainFactor('Track', { trackGain: 6, trackPeak: 0.8 })).toBe(1 / 0.8)
+        expect(replayGainFactor('Track', { trackGain: 40 })).toBe(maxReplayGainFactor)
     })
 })
 

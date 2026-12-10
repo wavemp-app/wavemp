@@ -7,21 +7,16 @@ const api = vi.hoisted(() => ({
     remove: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                me: {
-                    pin: {
-                        get: () => api.get(),
-                        put: (body: unknown) => api.put(body),
-                        delete: () => api.remove(),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/me/pin': () => api.get(),
+            'PUT /api/v1/me/pin': ({ body }) => api.put(body),
+            'DELETE /api/v1/me/pin': () => api.remove(),
+        }),
+    }
+})
 
 const { usePinStore } = await import('../pin')
 
@@ -80,7 +75,7 @@ describe('pin store', () => {
         api.get.mockResolvedValue({ isSet: true, isManagedByEnvironment: true })
         api.remove.mockRejectedValue({
             code: 'pin.managed_by_environment',
-            responseStatusCode: 409,
+            status: 409,
         })
         const store = usePinStore()
         await store.load()

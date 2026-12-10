@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    FileSelectionStateObject,
-    type MediaFile,
-    type Track,
-    type TrackFileSelection,
-} from '@/api/generated/models'
+import { type MediaFile, type Track, type TrackFileSelection } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { statusOf, validationErrorsOf } from '@/api/problems'
 import {
@@ -206,7 +201,7 @@ function reset(): void {
                     {{ t(`adminFiles.categories.${group.category}`) }}
                 </h2>
                 <BaseAlert
-                    v-if="group.selection?.state === FileSelectionStateObject.Missing"
+                    v-if="group.selection?.state === 'Missing'"
                     tone="info"
                     :message="
                         t('adminFiles.missingAlert', { path: group.selection.selectedPath ?? '' })

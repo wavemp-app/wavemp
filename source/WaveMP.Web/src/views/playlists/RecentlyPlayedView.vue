@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RecentlyPlayedTrack } from '@/api/generated/models'
+import type { RecentlyPlayedTrack } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import BaseButton from '@/components/base/BaseButton.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'

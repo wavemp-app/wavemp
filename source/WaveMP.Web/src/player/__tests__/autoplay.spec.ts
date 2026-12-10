@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Track } from '@/api/generated/models'
+import type { Track, TrackPlayback } from '@/api/generated/schema'
 import {
     applyAutoplayChange,
     autoplayContext,
@@ -15,9 +15,10 @@ import {
     type AutoplayEntry,
 } from '../autoplay'
 import { emptyQueue, type Queue, type QueueItem } from '../queue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function track(id: string): Track {
-    return { id, title: id.toUpperCase(), hasAudio: true }
+    return fixture({ id, title: id.toUpperCase(), hasAudio: true })
 }
 
 function item(id: string, autoplay = false): QueueItem {
@@ -87,12 +88,12 @@ describe('autoplay list', () => {
     it('takes new songs from an answer, without songs it knows', () => {
         const entries = toAutoplayEntries(
             [
-                { track: track('x'), playback: { trackId: 'x', streamUrl: '/x' } },
-                { track: track('y') },
-                { track: track('y') },
-                { track: track('known') },
-                { track: { title: 'No id' } },
-                {},
+                { track: track('x'), playback: fixture({ trackId: 'x', streamUrl: '/x' }) },
+                fixture({ track: track('y') }),
+                fixture({ track: track('y') }),
+                fixture({ track: track('known') }),
+                fixture({ track: fixture({ title: 'No id' }) }),
+                fixture({}),
             ],
             ['known'],
         )
@@ -149,16 +150,17 @@ describe('autoplay in the queue', () => {
 
     it('uses a stream URL autoplay brought only while it stays valid a while', () => {
         const now = Date.parse('2026-11-19T20:00:00Z')
-        const playback = (expiresAt: Date | null, streamUrl: string | null = '/x') => ({
-            trackId: 'x',
-            streamUrl,
-            expiresAt,
-        })
+        const playback = (expiresAt: number | null, streamUrl: string | null = '/x') =>
+            fixture<TrackPlayback>({
+                trackId: 'x',
+                streamUrl,
+                expiresAt: expiresAt === null ? null : new Date(expiresAt).toISOString(),
+            })
 
-        expect(isPlaybackFresh(playback(new Date(now + 600_000)), now)).toBe(true)
-        expect(isPlaybackFresh(playback(new Date(now + 30_000)), now)).toBe(false)
+        expect(isPlaybackFresh(playback(now + 600_000), now)).toBe(true)
+        expect(isPlaybackFresh(playback(now + 30_000), now)).toBe(false)
         expect(isPlaybackFresh(playback(null), now)).toBe(false)
-        expect(isPlaybackFresh(playback(new Date(now + 600_000), null), now)).toBe(false)
+        expect(isPlaybackFresh(playback(now + 600_000, null), now)).toBe(false)
         expect(isPlaybackFresh(undefined, now)).toBe(false)
     })
 })

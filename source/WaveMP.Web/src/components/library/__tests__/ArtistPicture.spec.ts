@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { ArtistPicture as ArtistPictureModel } from '@/api/generated/models'
+import type { ArtistPicture as ArtistPictureModel } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const libraryApi = vi.hoisted(() => ({
     fetchAlbumCover: vi.fn(),
@@ -116,7 +117,7 @@ describe('ArtistPicture', () => {
         const albumIds = ['a', 'b', 'c', 'd'].slice(0, count)
         const wrapper = await mountWith(ArtistPicture, {
             id: 'alpha',
-            picture: { kind: 'Albums', albumIds } satisfies ArtistPictureModel,
+            picture: fixture<ArtistPictureModel>({ kind: 'Albums', albumIds }),
         })
 
         const collage = wrapper.get('[data-part="artist-collage"]')

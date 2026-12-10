@@ -4,15 +4,12 @@
 // result, so native apps can import the same way.
 
 import {
-    ImportSongStatusObject,
-    PlaylistFileFormatObject,
-    ProblemCodeObject,
     type ImportPlaylists,
     type PlaylistFileFormat,
     type PlaylistImportPreview,
     type PreviewedPlaylist,
     type PreviewedSong,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { playlistNameMaxLength } from './presentation'
 
 /** File types of the file dialog: M3U and M3U8, CSV of export tools and the music library XML. */
@@ -28,7 +25,7 @@ export const previewSongLimit = 50
 export type ImportSongState = 'in-library' | 'wanted'
 
 export function songStateOf(song: PreviewedSong): ImportSongState {
-    return song.status === ImportSongStatusObject.InLibrary ? 'in-library' : 'wanted'
+    return song.status === 'InLibrary' ? 'in-library' : 'wanted'
 }
 
 /** The songs a playlist of the preview takes from the library, and those it keeps as wanted. */
@@ -58,9 +55,9 @@ export function artistsText(song: PreviewedSong): string {
 /** Message key of the format the server recognized. */
 export function formatLabelKey(format: PlaylistFileFormat | null | undefined): string {
     switch (format) {
-        case PlaylistFileFormatObject.Csv:
+        case 'Csv':
             return 'playlistImport.formats.csv'
-        case PlaylistFileFormatObject.AppleMusicLibrary:
+        case 'AppleMusicLibrary':
             return 'playlistImport.formats.musicLibrary'
         default:
             return 'playlistImport.formats.m3u'
@@ -129,11 +126,11 @@ export function importBodyOf(
 /** Message key of a file the server cannot read. */
 export function previewFailureKey(code: string | null | undefined): string {
     switch (code) {
-        case ProblemCodeObject.PlaylistImport_unrecognized:
+        case 'playlist.import_unrecognized':
             return 'playlistImport.errors.unrecognized'
-        case ProblemCodeObject.PlaylistImport_empty:
+        case 'playlist.import_empty':
             return 'playlistImport.errors.empty'
-        case ProblemCodeObject.PlaylistImport_too_large:
+        case 'playlist.import_too_large':
             return 'playlistImport.errors.tooLarge'
         default:
             return 'playlistImport.errors.previewFailed'
@@ -143,9 +140,9 @@ export function previewFailureKey(code: string | null | undefined): string {
 /** Message key of an import the server refused. */
 export function importFailureKey(code: string | null | undefined): string {
     switch (code) {
-        case ProblemCodeObject.PlaylistFull:
+        case 'playlist.full':
             return 'playlistImport.errors.full'
-        case ProblemCodeObject.PlaylistImport_too_large:
+        case 'playlist.import_too_large':
             return 'playlistImport.errors.tooLarge'
         default:
             return 'playlistImport.errors.importFailed'

@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import type { ListGroup, ListGroupPage } from '@/api/generated/models'
+import type { ListGroup, ListGroupPage } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 
 /** Groups loaded per request; the most the group endpoints return. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import {
     applyCrossfadeChange,
     crossfadeDuration,
@@ -7,12 +7,13 @@ import {
     toCrossfadeSettings,
     type CrossfadeSettings,
 } from '../crossfade'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function track(album: string | null, seconds: number | null = 300): Track {
-    return {
+    return fixture({
         album: album ? { id: album } : null,
         durationMilliseconds: seconds === null ? null : seconds * 1000,
-    }
+    })
 }
 
 const on: CrossfadeSettings = { enabled: true, seconds: 6, albumsGapless: true }

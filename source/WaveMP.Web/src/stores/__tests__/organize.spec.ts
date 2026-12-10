@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope } from 'vue'
-import type { OrganizeOperation } from '@/api/generated/models'
+import type { OrganizeOperation } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getOrganizeAvailability: vi.fn(),
@@ -32,8 +33,11 @@ vi.mock('@/admin/ownAlbumApi', () => ({
 
 const { organizePollIntervalMs, useOrganizeStore } = await import('../organize')
 
-function operation(status: OrganizeOperation['status'], extra: OrganizeOperation = {}) {
-    return { id: 'op', kind: 'Library', status, ...extra } as OrganizeOperation
+function operation(
+    status: OrganizeOperation['status'],
+    extra: Partial<OrganizeOperation> = {},
+): OrganizeOperation {
+    return fixture({ id: 'op', kind: 'Library', status, ...extra })
 }
 
 describe('organize store', () => {
@@ -65,8 +69,8 @@ describe('organize store', () => {
         const organize = store()
         api.createOrganizePreview.mockResolvedValue(operation('Planning'))
         api.getOrganizeOperation
-            .mockResolvedValueOnce(operation('Planning', { totalItems: 4 }))
-            .mockResolvedValueOnce(operation('Previewed', { totalItems: 4 }))
+            .mockResolvedValueOnce(operation('Planning', fixture({ totalItems: 4 })))
+            .mockResolvedValueOnce(operation('Previewed', fixture({ totalItems: 4 })))
 
         await organize.previewLibrary('s')
 
@@ -95,7 +99,9 @@ describe('organize store', () => {
         expect(organize.blocked).toBeNull()
 
         api.applyOrganizeOperation.mockResolvedValue(operation('Queued'))
-        api.getOrganizeOperation.mockResolvedValue(operation('Completed', { doneItems: 3 }))
+        api.getOrganizeOperation.mockResolvedValue(
+            operation('Completed', fixture({ doneItems: 3 })),
+        )
 
         await organize.apply('op', true)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import {
     append,
     clearUpcoming,
@@ -19,9 +19,10 @@ import {
     visibleQueueEntries,
     type Queue,
 } from '../queue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function track(id: string, hasAudio = true): Track {
-    return { id, title: id.toUpperCase(), hasAudio }
+    return fixture({ id, title: id.toUpperCase(), hasAudio })
 }
 
 function ids(queue: Queue): string[] {
@@ -268,7 +269,7 @@ describe('visibleQueueEntries', () => {
 
 describe('queueSummary', () => {
     function timed(id: string, durationMilliseconds: number | null | undefined): Track {
-        return { id, title: id, hasAudio: true, durationMilliseconds }
+        return fixture({ id, title: id, hasAudio: true, durationMilliseconds })
     }
 
     it('is zero for an empty queue', () => {

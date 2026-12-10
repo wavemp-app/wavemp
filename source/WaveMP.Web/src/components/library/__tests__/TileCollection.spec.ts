@@ -3,12 +3,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Artist, ListGroupPage } from '@/api/generated/models'
+import type { Artist, ListGroupPage } from '@/api/generated/schema'
 import type { PageLike } from '@/api/paging'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { contentAreaId } from '@/router/scroll'
 import type { Tile } from '../TileList.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
 
@@ -22,15 +23,19 @@ const { default: TileGroupList } = await import('../TileGroupList.vue')
 function artistAt(index: number): Artist {
     if (index >= 676) {
         const name = '\u2605'.repeat(1 + (index % 3))
-        return { id: `artist-${index}`, name, group: { key: '#', kind: 'Letter', letter: '#' } }
+        return fixture({
+            id: `artist-${index}`,
+            name,
+            group: { key: '#', kind: 'Letter', letter: '#', hasCover: false },
+        })
     }
 
     const letter = String.fromCharCode(65 + Math.floor(index / 26))
-    return {
+    return fixture({
         id: `artist-${index}`,
         name: `${letter}rtist ${index}`,
-        group: { key: letter, kind: 'Letter', letter },
-    }
+        group: { key: letter, kind: 'Letter', letter, hasCover: false },
+    })
 }
 
 const groupOf = (artist: Artist) => artist.group
@@ -100,8 +105,8 @@ describe('TileCollection', () => {
             fetchPage: () =>
                 Promise.resolve({
                     items: [
-                        { id: 'a', name: 'Alpha' },
-                        { id: 'b', name: 'Beta' },
+                        fixture({ id: 'a', name: 'Alpha' }),
+                        fixture({ id: 'b', name: 'Beta' }),
                     ],
                     total: 2,
                 }),
@@ -114,14 +119,26 @@ describe('TileCollection', () => {
 
     it('puts every tile under the group of the server and computes none itself', async () => {
         const items: Artist[] = [
-            {
+            fixture({
                 id: 'e',
                 name: '\ud83c\udfb5 Chill',
-                group: { key: 'C', kind: 'Letter', letter: 'C' },
-            },
-            { id: 'c', name: 'Celine', group: { key: 'C', kind: 'Letter', letter: 'C' } },
-            { id: 'd', name: '2 Unlimited', group: { key: '2', kind: 'Letter', letter: '2' } },
-            { id: 'x', name: '!!!', group: { key: '#', kind: 'Letter', letter: '#' } },
+                group: { key: 'C', kind: 'Letter', letter: 'C', hasCover: false },
+            }),
+            fixture({
+                id: 'c',
+                name: 'Celine',
+                group: { key: 'C', kind: 'Letter', letter: 'C', hasCover: false },
+            }),
+            fixture({
+                id: 'd',
+                name: '2 Unlimited',
+                group: { key: '2', kind: 'Letter', letter: '2', hasCover: false },
+            }),
+            fixture({
+                id: 'x',
+                name: '!!!',
+                group: { key: '#', kind: 'Letter', letter: '#', hasCover: false },
+            }),
         ]
         const wrapper = await mountCollection({
             groupOf,
@@ -268,10 +285,11 @@ describe('quick jump of TileCollection', () => {
         return Promise.resolve({
             items: letters.slice(offset, offset + limit).map((letter, index) => ({
                 key: letter,
-                kind: 'Letter',
+                kind: 'Letter' as const,
                 letter,
                 position: (offset + index) * 26,
                 count: 26,
+                hasCover: false,
             })),
             offset,
             limit,
@@ -354,31 +372,37 @@ describe('TileGroupList', () => {
                             key: 'artist:a',
                             kind: 'Artist',
                             artist: { id: 'a', name: 'Alpha Band' },
+                            hasCover: false,
                         },
                         position: 0,
                         items: [tile('one')],
                     },
                     {
                         id: 'unknown',
-                        group: { key: 'unknown', kind: 'Unknown', letter: '#' },
+                        group: { key: 'unknown', kind: 'Unknown', letter: '#', hasCover: false },
                         position: 1,
                         items: [tile('two')],
                     },
                     {
                         id: 'year:2001',
-                        group: { key: 'year:2001', kind: 'Year', year: 2001 },
+                        group: { key: 'year:2001', kind: 'Year', year: 2001, hasCover: false },
                         position: 2,
                         items: [tile('x')],
                     },
                     {
                         id: 'genre:g',
-                        group: { key: 'genre:g', kind: 'Genre', genre: { id: 'g', name: 'Pop' } },
+                        group: {
+                            key: 'genre:g',
+                            kind: 'Genre',
+                            genre: { id: 'g', name: 'Pop' },
+                            hasCover: false,
+                        },
                         position: 3,
                         items: [tile('y')],
                     },
                     {
                         id: '#',
-                        group: { key: '#', kind: 'Letter', letter: '#' },
+                        group: { key: '#', kind: 'Letter', letter: '#', hasCover: false },
                         position: 4,
                         items: [tile('z')],
                     },

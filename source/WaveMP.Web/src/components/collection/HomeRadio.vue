@@ -2,11 +2,10 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    RadioStationKindObject,
     type RadioStation,
     type RadioStationOption,
     type RadioStations,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { listRadioStations } from '@/player/api'
@@ -58,7 +57,7 @@ const groups = computed<StationGroup[]>(() => {
 })
 
 function stationOfOption(option: RadioStationOption): RadioStation {
-    return stationOf(option.kind ?? RadioStationKindObject.Genre, option.id ?? '')
+    return stationOf(option.kind ?? 'Genre', option.id ?? '')
 }
 
 function stateOf(station: RadioStation): RadioState {

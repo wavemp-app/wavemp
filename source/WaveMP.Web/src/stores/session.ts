@@ -5,16 +5,15 @@ import { apiClient } from '@/api/client'
 import { createLatestValueSender } from '@/api/latestValue'
 import { createRequestQueue } from '@/api/requestQueue'
 import {
-    PlayerViewModeObject,
-    ReplayGainModeObject,
-    RoleObject,
+    playerViewModeValues,
+    replayGainModeValues,
     type PlayerViewMode,
     type ReplayGainMode,
     type Session,
     type UpdateEqualizerSettings,
     type UpdateUserSettings,
     type UserSettings,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { isUnauthorized } from '@/api/problems'
 import { canonicalLocale } from '@/i18n/locales'
 import {
@@ -77,14 +76,14 @@ import {
     type VisualizationSettingsChange,
 } from '@/visualization/settings'
 
-const replayGainModes = new Set<string>(Object.values(ReplayGainModeObject))
+const replayGainModes = new Set<string>(replayGainModeValues)
 
 function toReplayGain(settings: UserSettings | null | undefined): ReplayGainMode | null {
     const mode = settings?.replayGain
     return mode && replayGainModes.has(mode) ? mode : null
 }
 
-const playerViewModes = new Set<string>(Object.values(PlayerViewModeObject))
+const playerViewModes = new Set<string>(playerViewModeValues)
 
 function toPlayerViewMode(settings: UserSettings | null | undefined): PlayerViewMode | null {
     const mode = settings?.playerViewMode
@@ -111,9 +110,9 @@ export const useSessionStore = defineStore('session', () => {
     /** Theme of the profile; the remembered one, otherwise the default theme until loaded. */
     const theme = ref<ThemeChoice>(defaultThemeChoice)
     /** ReplayGain mode of the profile; Off until the settings are loaded. */
-    const replayGain = ref<ReplayGainMode>(ReplayGainModeObject.Off)
+    const replayGain = ref<ReplayGainMode>('Off')
     /** What Now Playing shows for the profile; the video until the settings are loaded. */
-    const playerViewMode = ref<PlayerViewMode>(PlayerViewModeObject.Video)
+    const playerViewMode = ref<PlayerViewMode>('Video')
     /** Whether the desktop sidebar of the profile shows only its icons; expanded until loaded. */
     const sidebarCollapsed = ref(false)
     /** Equalizer of the profile; off until the settings are loaded. */
@@ -137,7 +136,9 @@ export const useSessionStore = defineStore('session', () => {
     const settingsQueue = createRequestQueue()
 
     function patchSettings(body: UpdateUserSettings): Promise<UserSettings | undefined> {
-        return settingsQueue.run(() => apiClient.api.v1.me.settings.patch(body))
+        return settingsQueue.run(
+            async () => (await apiClient.PATCH('/api/v1/me/settings', { body })).data,
+        )
     }
 
     /**
@@ -251,9 +252,7 @@ export const useSessionStore = defineStore('session', () => {
             expiresAt.value !== null &&
             Date.parse(expiresAt.value) > Date.now(),
     )
-    const isAdmin = computed(
-        () => isAuthenticated.value && profile.value?.role === RoleObject.Admin,
-    )
+    const isAdmin = computed(() => isAuthenticated.value && profile.value?.role === 'Admin')
     const isBuiltInAdmin = computed(() => isAuthenticated.value && !!profile.value?.isBuiltIn)
 
     function apply(session: StoredSession | null): void {
@@ -273,8 +272,8 @@ export const useSessionStore = defineStore('session', () => {
      * language) is dropped.
      */
     function resetProfileSettings(): void {
-        replayGain.value = ReplayGainModeObject.Off
-        playerViewMode.value = PlayerViewModeObject.Video
+        replayGain.value = 'Off'
+        playerViewMode.value = 'Video'
         sidebarCollapsed.value = false
         theme.value = defaultThemeChoice
         languageSaver.reset()
@@ -345,7 +344,7 @@ export const useSessionStore = defineStore('session', () => {
         }
 
         sessionId.value = session.id
-        expiresAt.value = session.expiresAt.toISOString()
+        expiresAt.value = session.expiresAt
         profile.value = snapshot
         return true
     }
@@ -364,9 +363,9 @@ export const useSessionStore = defineStore('session', () => {
             await signOut()
         }
 
-        const created = await apiClient.api.v1.sessions.post(
-            pin ? { profileId, pin } : { profileId },
-        )
+        const { data: created } = await apiClient.POST('/api/v1/sessions', {
+            body: pin ? { profileId, pin } : { profileId },
+        })
         if (!created?.token) {
             throw new Error('The server returned no session token.')
         }
@@ -382,11 +381,11 @@ export const useSessionStore = defineStore('session', () => {
         }
 
         try {
-            const settings = await apiClient.api.v1.me.settings.get()
+            const { data: settings } = await apiClient.GET('/api/v1/me/settings')
             language.value = toLocale(settings?.language)
             theme.value = toThemeChoice(settings?.theme) ?? defaultThemeChoice
-            replayGain.value = toReplayGain(settings) ?? ReplayGainModeObject.Off
-            playerViewMode.value = toPlayerViewMode(settings) ?? PlayerViewModeObject.Video
+            replayGain.value = toReplayGain(settings) ?? 'Off'
+            playerViewMode.value = toPlayerViewMode(settings) ?? 'Video'
             sidebarCollapsed.value = settings?.sidebarCollapsed ?? false
             applyPlaybackSettings(settings)
         } catch {
@@ -448,8 +447,8 @@ export const useSessionStore = defineStore('session', () => {
         const takeOverSettings = startSettingsRefresh()
         try {
             const [session, settings] = await Promise.all([
-                apiClient.api.v1.sessions.current.get(),
-                apiClient.api.v1.me.settings.get(),
+                apiClient.GET('/api/v1/sessions/current').then(({ data }) => data),
+                apiClient.GET('/api/v1/me/settings').then(({ data }) => data),
             ])
             if (token.value !== requestToken) {
                 return
@@ -609,7 +608,7 @@ export const useSessionStore = defineStore('session', () => {
     async function signOut(): Promise<void> {
         if (token.value) {
             try {
-                await apiClient.api.v1.sessions.current.delete()
+                await apiClient.DELETE('/api/v1/sessions/current')
             } catch {
                 // Offline or already ended: forgetting the token is enough.
             }

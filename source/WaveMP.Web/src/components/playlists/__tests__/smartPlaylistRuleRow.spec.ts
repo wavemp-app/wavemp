@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { SmartPlaylistFieldObject, SmartPlaylistOperatorObject } from '@/api/generated/models'
+
 import { createWaveMpI18n } from '@/i18n'
 import { newRule, type RuleDraft } from '@/playlists/smartRules'
 import SmartPlaylistRuleRow from '../SmartPlaylistRuleRow.vue'
 
 function mountRow(change: Partial<RuleDraft>) {
     const rule: RuleDraft = {
-        ...newRule(SmartPlaylistFieldObject.Artist),
-        operator: SmartPlaylistOperatorObject.Is,
+        ...newRule('Artist'),
+        operator: 'Is',
         text: 'K.Flay',
         ...change,
     }

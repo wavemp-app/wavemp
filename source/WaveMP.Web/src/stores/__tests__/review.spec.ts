@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import type { TrackReview } from '@/api/generated/models'
+import type { TrackReview } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listTrackReviews: vi.fn(),
@@ -17,7 +18,7 @@ const { useReviewStore } = await import('../review')
 const { useSessionStore } = await import('../session')
 
 function item(trackId: string): TrackReview {
-    return { trackId, title: trackId, status: 'Unreviewed' }
+    return fixture({ trackId, title: trackId, status: 'Unreviewed' })
 }
 
 describe('review store', () => {

@@ -5,7 +5,7 @@
 // to the stage, the controller or the settings (besides a value of the API enum
 // VisualizationModule).
 
-import type { VisualizationModule as VisualizationModuleId } from '@/api/generated/models'
+import type { VisualizationModule as VisualizationModuleId } from '@/api/generated/schema'
 import type { QualityLevel } from './quality'
 
 export type { VisualizationModuleId }

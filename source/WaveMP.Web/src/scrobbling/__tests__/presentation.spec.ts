@@ -6,23 +6,30 @@ import {
     scrobbleState,
     scrobbleStateKey,
 } from '../presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('scrobbleState', () => {
     it('follows the status of the connection', () => {
-        expect(scrobbleState({ service: 'LastFm', isAvailable: true, status: 'Connected' })).toBe(
-            'connected',
-        )
         expect(
-            scrobbleState({ service: 'LastFm', isAvailable: true, status: 'AuthorizationFailed' }),
+            scrobbleState(fixture({ service: 'LastFm', isAvailable: true, status: 'Connected' })),
+        ).toBe('connected')
+        expect(
+            scrobbleState(
+                fixture({ service: 'LastFm', isAvailable: true, status: 'AuthorizationFailed' }),
+            ),
         ).toBe('authorization-failed')
         expect(
-            scrobbleState({ service: 'ListenBrainz', isAvailable: true, status: 'NotConnected' }),
+            scrobbleState(
+                fixture({ service: 'ListenBrainz', isAvailable: true, status: 'NotConnected' }),
+            ),
         ).toBe('not-connected')
     })
 
     it('marks a service without API account as unavailable', () => {
         expect(
-            scrobbleState({ service: 'LastFm', isAvailable: false, status: 'NotConnected' }),
+            scrobbleState(
+                fixture({ service: 'LastFm', isAvailable: false, status: 'NotConnected' }),
+            ),
         ).toBe('unavailable')
     })
 

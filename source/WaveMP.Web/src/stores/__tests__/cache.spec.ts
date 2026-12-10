@@ -6,18 +6,15 @@ const api = vi.hoisted(() => ({
     delete: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                cache: {
-                    get: () => api.get(),
-                    delete: () => api.delete(),
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/cache': () => api.get(),
+            'DELETE /api/v1/cache': () => api.delete(),
+        }),
+    }
+})
 
 const { useCacheStore } = await import('../cache')
 
@@ -70,7 +67,7 @@ describe('cache store', () => {
     })
 
     it('passes errors of clearing on', async () => {
-        api.delete.mockRejectedValue({ responseStatusCode: 500, code: 'server.error' })
+        api.delete.mockRejectedValue({ status: 500, code: 'server.error' })
         const store = useCacheStore()
 
         await expect(store.clear()).rejects.toMatchObject({ code: 'server.error' })

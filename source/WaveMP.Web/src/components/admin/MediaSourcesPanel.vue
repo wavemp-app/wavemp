@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type MediaSource } from '@/api/generated/models'
+import { type MediaSource } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import MediaSourceDeleteDialog from './MediaSourceDeleteDialog.vue'
 import MediaSourceDialog from './MediaSourceDialog.vue'
@@ -60,9 +60,9 @@ function onSaved(source: MediaSource): void {
 
 function failureMessage(failure: unknown, fallback: string): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.SourceNot_found:
+        case 'source.not_found':
             return t('adminSources.errors.notFound')
-        case ProblemCodeObject.ScanAlready_running:
+        case 'scan.already_running':
             return t('adminSources.errors.scanRunning')
         default:
             return t(fallback)

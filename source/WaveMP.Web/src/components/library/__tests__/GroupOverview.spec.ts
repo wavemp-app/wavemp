@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createWaveMpI18n } from '@/i18n'
 import type { OverviewGroup, OverviewUnit } from '@/library/groupOverview'
 import type { ListGroupsStatus } from '@/composables/useListGroups'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const covers = vi.hoisted(() => ({
     acquire: vi.fn(() => Promise.resolve('blob:cover')),
@@ -21,7 +22,7 @@ const songsGroups: OverviewGroup[] = [
         kind: 'album',
         position: 0,
         count: 12,
-        album: { id: 'album-1', title: 'Blue', artist: { id: 'a1', name: 'Band' } },
+        album: fixture({ id: 'album-1', title: 'Blue', artist: { id: 'a1', name: 'Band' } }),
         hasCover: true,
         letter: 'B',
     },
@@ -30,7 +31,7 @@ const songsGroups: OverviewGroup[] = [
         kind: 'album',
         position: 12,
         count: 9,
-        album: { id: 'album-2', title: 'Hits', artist: null, isCompilation: true },
+        album: { id: 'album-2', title: 'Hits', artist: null, isCompilation: true, artists: [] },
         hasCover: false,
         letter: 'V',
     },
@@ -53,8 +54,7 @@ function manyGroups(): OverviewGroup[] {
         kind: 'album',
         position: index * 5,
         count: 5,
-        album: { id: `album-${index}`, title: `Album ${index}` },
-        hasCover: false,
+        album: fixture({ id: `album-${index}`, title: `Album ${index}` }),
         letter: letters[Math.floor(index / 2)],
     }))
 }

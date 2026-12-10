@@ -4,13 +4,14 @@ import { createRoutes } from '@/router/routes'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useContextMenuStore } from '@/stores/contextMenu'
-import type { PlayerViewMode, Track } from '@/api/generated/models'
+import type { PlayerViewMode, Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { TrackLyrics } from '@/lyrics/timing'
 import type { StageView, VideoState } from '@/player/videoSync'
 import { visualizationDependencies } from '@/visualization/modules'
 import { FakeClock, FakeModule, fakeAnalyser } from '@/visualization/__tests__/fakes'
 import NowPlayingStage from '../NowPlayingStage.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 /** The artists of the song are links, so the component needs a router. */
 function testRouter() {
@@ -20,14 +21,14 @@ function testRouter() {
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
 
 function track(hasVideo: boolean): Track {
-    return {
+    return fixture({
         id: 'a',
         title: 'A',
         hasAudio: true,
         hasVideo,
         hasCover: false,
         artist: { id: 'band', name: 'Band' },
-    }
+    })
 }
 
 function mountStage(

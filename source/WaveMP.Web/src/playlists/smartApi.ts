@@ -1,8 +1,7 @@
 // Requests of the smart playlists. The only place of the web app that calls their endpoints, so
 // components and tests can replace it as a whole (vi.mock('@/playlists/smartApi')).
 
-import { apiClient } from '@/api/client'
-import type { SmartPlaylistsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/me/smartPlaylists'
+import { apiClient, type QueryOf } from '@/api/client'
 import type {
     Playlist,
     SaveSmartPlaylist,
@@ -10,56 +9,66 @@ import type {
     SmartPlaylistPage,
     SmartPlaylistTemplatePage,
     TrackPage,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
-export type SmartPlaylistQuery = SmartPlaylistsRequestBuilderGetQueryParameters
+export type SmartPlaylistQuery = QueryOf<'ListMySmartPlaylists'>
 
-function smartPlaylist(id: string) {
-    return apiClient.api.v1.me.smartPlaylists.byId(id)
-}
+const smartPlaylist = (id: string) => ({ params: { path: { id } } })
 
-export function listSmartPlaylists(
+export async function listSmartPlaylists(
     query: SmartPlaylistQuery,
 ): Promise<SmartPlaylistPage | undefined> {
-    return apiClient.api.v1.me.smartPlaylists.get({ queryParameters: query })
+    return (await apiClient.GET('/api/v1/me/smart-playlists', { params: { query } })).data
 }
 
-export function getSmartPlaylist(id: string): Promise<SmartPlaylist | undefined> {
-    return smartPlaylist(id).get()
+export async function getSmartPlaylist(id: string): Promise<SmartPlaylist | undefined> {
+    return (await apiClient.GET('/api/v1/me/smart-playlists/{id}', smartPlaylist(id))).data
 }
 
-export function createSmartPlaylist(body: SaveSmartPlaylist): Promise<SmartPlaylist | undefined> {
-    return apiClient.api.v1.me.smartPlaylists.post(body)
+export async function createSmartPlaylist(
+    body: SaveSmartPlaylist,
+): Promise<SmartPlaylist | undefined> {
+    return (await apiClient.POST('/api/v1/me/smart-playlists', { body })).data
 }
 
-export function updateSmartPlaylist(
+export async function updateSmartPlaylist(
     id: string,
     body: SaveSmartPlaylist,
 ): Promise<SmartPlaylist | undefined> {
-    return smartPlaylist(id).put(body)
+    return (await apiClient.PUT('/api/v1/me/smart-playlists/{id}', { ...smartPlaylist(id), body }))
+        .data
 }
 
 export async function deleteSmartPlaylist(id: string): Promise<void> {
-    await smartPlaylist(id).delete()
+    await apiClient.DELETE('/api/v1/me/smart-playlists/{id}', smartPlaylist(id))
 }
 
 /** The songs of the smart playlist as the server computes them now, in its order. */
-export function listSmartPlaylistTracks(
+export async function listSmartPlaylistTracks(
     id: string,
     offset: number,
     limit: number,
 ): Promise<TrackPage | undefined> {
-    return smartPlaylist(id).tracks.get({ queryParameters: { offset, limit } })
+    return (
+        await apiClient.GET('/api/v1/me/smart-playlists/{id}/tracks', {
+            params: { path: { id }, query: { offset, limit } },
+        })
+    ).data
 }
 
 /** Turns the smart playlist into a normal playlist with its songs of now; the smart one is gone. */
-export function convertSmartPlaylist(id: string): Promise<Playlist | undefined> {
-    return smartPlaylist(id).conversions.post()
+export async function convertSmartPlaylist(id: string): Promise<Playlist | undefined> {
+    return (await apiClient.POST('/api/v1/me/smart-playlists/{id}/conversions', smartPlaylist(id)))
+        .data
 }
 
-export function listSmartPlaylistTemplates(
+export async function listSmartPlaylistTemplates(
     offset: number,
     limit: number,
 ): Promise<SmartPlaylistTemplatePage | undefined> {
-    return apiClient.api.v1.smartPlaylistTemplates.get({ queryParameters: { offset, limit } })
+    return (
+        await apiClient.GET('/api/v1/smart-playlist-templates', {
+            params: { query: { offset, limit } },
+        })
+    ).data
 }

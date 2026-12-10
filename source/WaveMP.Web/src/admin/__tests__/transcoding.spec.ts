@@ -5,10 +5,11 @@ import {
     hardwareStatePresentation,
     segmentRatio,
 } from '../transcoding'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('transcoding presentation', () => {
     it('labels the state of the hardware acceleration with a badge token', () => {
-        expect(hardwareStatePresentation({ state: 'Active' })).toEqual({
+        expect(hardwareStatePresentation(fixture({ state: 'Active' }))).toEqual({
             labelKey: 'adminTranscoding.hardware.states.active',
             token: 'active',
         })
@@ -26,8 +27,8 @@ describe('transcoding presentation', () => {
     })
 
     it('computes the share of the parts that exist', () => {
-        expect(segmentRatio({ completedSegments: 5, segmentCount: 20 })).toBe(0.25)
-        expect(segmentRatio({ completedSegments: 30, segmentCount: 20 })).toBe(1)
-        expect(segmentRatio({ completedSegments: 0, segmentCount: 0 })).toBeNull()
+        expect(segmentRatio(fixture({ completedSegments: 5, segmentCount: 20 }))).toBe(0.25)
+        expect(segmentRatio(fixture({ completedSegments: 30, segmentCount: 20 }))).toBe(1)
+        expect(segmentRatio(fixture({ completedSegments: 0, segmentCount: 0 }))).toBeNull()
     })
 })

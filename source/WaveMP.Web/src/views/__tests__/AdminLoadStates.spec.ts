@@ -15,18 +15,17 @@ const api = vi.hoisted(() => ({
     analyzeAll: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                jobs: { get: () => api.jobs() },
-                songAnalyses: { post: () => api.analyzeAll() },
-                users: { get: () => api.users() },
-                settings: { cache: { get: () => api.cacheSettings() } },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/jobs': () => api.jobs(),
+            'POST /api/v1/song-analyses': () => api.analyzeAll(),
+            'GET /api/v1/users': () => api.users(),
+            'GET /api/v1/settings/cache': () => api.cacheSettings(),
+        }),
+    }
+})
 
 const { default: AdminJobsView } = await import('../admin/AdminJobsView.vue')
 const { default: AdminUsersView } = await import('../admin/AdminUsersView.vue')

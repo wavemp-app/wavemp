@@ -1,19 +1,23 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ListGroup } from '@/api/generated/models'
+import type { ListGroup } from '@/api/generated/schema'
 import { groupPageSize, useListGroups } from '../useListGroups'
+import { fixture } from '@/api/__tests__/fixtures'
 
 /** Groups of consecutive entries, each of the same size. */
 function groupsOf(count: number, size: number): ListGroup[] {
-    return Array.from({ length: count }, (_, index) => ({
-        kind: 'Album',
-        position: index * size,
-        count: size,
-    }))
+    return Array.from({ length: count }, (_, index) =>
+        fixture({ kind: 'Album', position: index * size, count: size }),
+    )
 }
 
 function server(all: ListGroup[]) {
     return vi.fn((offset: number, limit: number) =>
-        Promise.resolve({ items: all.slice(offset, offset + limit), total: all.length }),
+        Promise.resolve({
+            items: all.slice(offset, offset + limit),
+            offset,
+            limit,
+            total: all.length,
+        }),
     )
 }
 

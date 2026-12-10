@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { PlaylistCoverKindObject } from '@/api/generated/models'
+
 import { coverUploadProblem, coverViewOf, maxCoverUploadBytes, moveItem } from '../presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('coverUploadProblem', () => {
     it('accepts JPEG, PNG and WebP pictures up to the limit', () => {
@@ -41,27 +42,29 @@ describe('moveItem', () => {
 
 describe('coverViewOf', () => {
     it('shows an own picture with its version', () => {
-        expect(
-            coverViewOf({ kind: PlaylistCoverKindObject.Custom, version: 'v1', trackIds: [] }),
-        ).toEqual({ kind: 'custom', version: 'v1' })
+        expect(coverViewOf({ kind: 'Custom', version: 'v1', trackIds: [] })).toEqual({
+            kind: 'custom',
+            version: 'v1',
+        })
     })
 
     it('shows the covers of tracks', () => {
-        expect(
-            coverViewOf({ kind: PlaylistCoverKindObject.Tracks, trackIds: ['t1', 't2'] }),
-        ).toEqual({ kind: 'tracks', trackIds: ['t1', 't2'] })
+        expect(coverViewOf({ kind: 'Tracks', trackIds: ['t1', 't2'] })).toEqual({
+            kind: 'tracks',
+            trackIds: ['t1', 't2'],
+        })
     })
 
     it('falls back to the placeholder', () => {
         expect(coverViewOf(undefined)).toEqual({ kind: 'none' })
         expect(coverViewOf(null)).toEqual({ kind: 'none' })
-        expect(coverViewOf({ kind: PlaylistCoverKindObject.None, trackIds: [] })).toEqual({
+        expect(coverViewOf({ kind: 'None', trackIds: [] })).toEqual({
             kind: 'none',
         })
-        expect(coverViewOf({ kind: PlaylistCoverKindObject.Tracks, trackIds: [] })).toEqual({
+        expect(coverViewOf({ kind: 'Tracks', trackIds: [] })).toEqual({
             kind: 'none',
         })
-        expect(coverViewOf({ kind: PlaylistCoverKindObject.Custom, version: null })).toEqual({
+        expect(coverViewOf(fixture({ kind: 'Custom', version: null }))).toEqual({
             kind: 'none',
         })
     })

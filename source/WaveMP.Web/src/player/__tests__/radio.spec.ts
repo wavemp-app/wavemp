@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import type { AutoplayEntry } from '../autoplay'
 import type { Queue } from '../queue'
 import {
@@ -15,9 +15,10 @@ import {
     stationKindName,
     stationOf,
 } from '../radio'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function track(id: string): Track {
-    return { id, title: id }
+    return fixture({ id, title: id })
 }
 
 function queueOf(ids: string[], index: number): Queue {
@@ -69,7 +70,9 @@ describe('radio', () => {
             station: personalStation,
         })
         expect(radioChoiceOf({ station: { kind: 'Genre' }, name: 'Rock' })).toBeNull()
-        expect(radioChoiceOf({ station: { kind: 'Unknown' as never, seedId: 'g' } })).toBeNull()
+        expect(
+            radioChoiceOf(fixture({ station: { kind: 'Unknown' as never, seedId: 'g' } })),
+        ).toBeNull()
         expect(radioChoiceOf(null)).toBeNull()
         expect(radioChoiceOf(undefined)).toBeNull()
 

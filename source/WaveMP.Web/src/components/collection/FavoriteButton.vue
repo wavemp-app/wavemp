@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { FavoriteType } from '@/api/generated/models'
+import type { FavoriteType } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { useCollectionStore } from '@/stores/collection'
 

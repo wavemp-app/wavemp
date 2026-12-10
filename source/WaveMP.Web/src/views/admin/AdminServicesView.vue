@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { ServiceKey } from '@/api/generated/models'
+import type { ServiceKey } from '@/api/generated/schema'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'

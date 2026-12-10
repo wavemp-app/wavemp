@@ -3,7 +3,7 @@
 // (vi.mock('@/devices/api')).
 
 import { apiClient } from '@/api/client'
-import type { Device, DevicePage, PlaybackState } from '@/api/generated/models'
+import type { Device, DevicePage, PlaybackState } from '@/api/generated/schema'
 
 /**
  * A new ticket for the connection to the hub (valid for a minute). Browsers cannot send headers
@@ -11,7 +11,7 @@ import type { Device, DevicePage, PlaybackState } from '@/api/generated/models'
  * session token.
  */
 export async function createHubTicket(): Promise<string> {
-    const ticket = (await apiClient.api.v1.me.deviceHubTickets.post())?.ticket
+    const ticket = (await apiClient.POST('/api/v1/me/device-hub-tickets')).data?.ticket
     if (!ticket) {
         throw new Error('The server answered without a ticket.')
     }
@@ -20,21 +20,27 @@ export async function createHubTicket(): Promise<string> {
 }
 
 /** The playback state the server saved when playback was handed over to this device. */
-export function getHandoverState(): Promise<PlaybackState | undefined> {
-    return apiClient.api.v1.me.playbackState.get()
+export async function getHandoverState(): Promise<PlaybackState | undefined> {
+    return (await apiClient.GET('/api/v1/me/playback-state')).data
 }
 
 /** A page of the devices of the current profile, open ones first. */
-export function listDevices(offset: number, limit: number): Promise<DevicePage | undefined> {
-    return apiClient.api.v1.me.devices.get({ queryParameters: { offset, limit } })
+export async function listDevices(offset: number, limit: number): Promise<DevicePage | undefined> {
+    return (await apiClient.GET('/api/v1/me/devices', { params: { query: { offset, limit } } }))
+        .data
 }
 
 /** Gives a device of the current profile a name. */
-export function renameDevice(id: string, name: string): Promise<Device | undefined> {
-    return apiClient.api.v1.me.devices.byDeviceId(id).patch({ name })
+export async function renameDevice(id: string, name: string): Promise<Device | undefined> {
+    return (
+        await apiClient.PATCH('/api/v1/me/devices/{deviceId}', {
+            params: { path: { deviceId: id } },
+            body: { name },
+        })
+    ).data
 }
 
 /** Forgets a closed device of the current profile. */
-export function forgetDevice(id: string): Promise<void> {
-    return apiClient.api.v1.me.devices.byDeviceId(id).delete()
+export async function forgetDevice(id: string): Promise<void> {
+    await apiClient.DELETE('/api/v1/me/devices/{deviceId}', { params: { path: { deviceId: id } } })
 }

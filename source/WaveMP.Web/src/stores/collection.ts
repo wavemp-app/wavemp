@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import type { FavoriteType } from '@/api/generated/models'
+import type { FavoriteType } from '@/api/generated/schema'
 import {
     addDislike,
     addFavorite,

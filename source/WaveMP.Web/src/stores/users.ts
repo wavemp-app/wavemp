@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import { UserSortObject, type CreateUser, type UpdateUser, type User } from '@/api/generated/models'
+import { type CreateUser, type UpdateUser, type User } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 
 export type UsersStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -14,11 +14,12 @@ export const useUsersStore = defineStore('users', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            users.value = await fetchAllPages((offset, limit) =>
-                apiClient.api.v1.users.get({
-                    queryParameters: { offset, limit, sort: UserSortObject.Name },
-                }),
-            )
+            users.value = await fetchAllPages(async (offset, limit) => {
+                const { data } = await apiClient.GET('/api/v1/users', {
+                    params: { query: { offset, limit, sort: 'Name' } },
+                })
+                return data
+            })
             status.value = 'ready'
         } catch {
             status.value = 'error'
@@ -26,20 +27,22 @@ export const useUsersStore = defineStore('users', () => {
     }
 
     async function create(input: CreateUser): Promise<User | undefined> {
-        return apiClient.api.v1.users.post(input)
+        return (await apiClient.POST('/api/v1/users', { body: input })).data
     }
 
     async function update(id: string, input: UpdateUser): Promise<User | undefined> {
-        return apiClient.api.v1.users.byId(id).patch(input)
+        return (
+            await apiClient.PATCH('/api/v1/users/{id}', { params: { path: { id } }, body: input })
+        ).data
     }
 
     async function remove(id: string): Promise<void> {
-        await apiClient.api.v1.users.byId(id).delete()
+        await apiClient.DELETE('/api/v1/users/{id}', { params: { path: { id } } })
     }
 
     /** Removes the PIN of a profile and ends a lockout after wrong PINs. */
     async function resetPin(id: string): Promise<void> {
-        await apiClient.api.v1.users.byId(id).pin.delete()
+        await apiClient.DELETE('/api/v1/users/{id}/pin', { params: { path: { id } } })
     }
 
     return { users, status, load, create, update, remove, resetPin }

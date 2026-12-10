@@ -2,12 +2,12 @@
 // (GET /api/v1/equalizer), the settings of the profile from GET /api/v1/me/settings. Pure functions.
 
 import {
-    EqualizerFilterTypeObject,
-    EqualizerPresetObject,
+    equalizerFilterTypeValues,
+    equalizerPresetValues,
     type Equalizer,
     type EqualizerFilterType,
     type EqualizerPreset,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** Number of bands of the equalizer. */
 export const equalizerBandCount = 10
@@ -61,20 +61,15 @@ export const fallbackEqualizerBands: readonly EqualizerBandLayout[] = [
     31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000,
 ].map((frequency, index, all) => ({
     frequency,
-    type:
-        index === 0
-            ? EqualizerFilterTypeObject.LowShelf
-            : index === all.length - 1
-              ? EqualizerFilterTypeObject.HighShelf
-              : EqualizerFilterTypeObject.Peaking,
+    type: index === 0 ? 'LowShelf' : index === all.length - 1 ? 'HighShelf' : 'Peaking',
     q: index === 0 || index === all.length - 1 ? 0.71 : 1.41,
 }))
 
 /** All presets in the order of the API, Custom last. */
-export const equalizerPresets: readonly EqualizerPreset[] = Object.values(EqualizerPresetObject)
+export const equalizerPresets: readonly EqualizerPreset[] = equalizerPresetValues
 
 const presetNames = new Set<string>(equalizerPresets)
-const filterTypes = new Set<string>(Object.values(EqualizerFilterTypeObject))
+const filterTypes = new Set<string>(equalizerFilterTypeValues)
 
 export function flatCurve(): number[] {
     return Array.from({ length: equalizerBandCount }, () => 0)
@@ -82,7 +77,7 @@ export function flatCurve(): number[] {
 
 export const defaultEqualizerSettings: EqualizerSettings = {
     enabled: false,
-    preset: EqualizerPresetObject.Flat,
+    preset: 'Flat',
     preampDb: 0,
     gainsDb: flatCurve(),
     customGainsDb: flatCurve(),
@@ -168,7 +163,7 @@ export function effectiveGains(
     settings: EqualizerSettings,
     definition: EqualizerDefinition | null,
 ): readonly number[] {
-    if (settings.preset === EqualizerPresetObject.Custom) {
+    if (settings.preset === 'Custom') {
         return settings.customGainsDb
     }
 
@@ -225,7 +220,7 @@ export function withBand(
     curve[index] = clampGain(db, definition)
     return {
         ...settings,
-        preset: EqualizerPresetObject.Custom,
+        preset: 'Custom',
         gainsDb: curve,
         customGainsDb: curve,
     }
@@ -243,7 +238,7 @@ export function withPreamp(
 export function resetEqualizer(settings: EqualizerSettings): EqualizerSettings {
     return {
         ...settings,
-        preset: EqualizerPresetObject.Flat,
+        preset: 'Flat',
         preampDb: 0,
         gainsDb: flatCurve(),
     }

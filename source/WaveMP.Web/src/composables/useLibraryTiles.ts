@@ -7,7 +7,7 @@ import type {
     SmartPlaylist,
     Track,
     Year,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { Tile } from '@/components/library/TileList.vue'
 import { useFormat } from '@/composables/useFormat'
 import { artistLabelKey } from '@/library/presentation'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { MediaSource } from '@/api/generated/models'
+import type { MediaSource } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { useFormat } from '@/composables/useFormat'
 import { mediaSourceStates } from '@/admin/presentation'

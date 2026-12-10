@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LyricsLookupSummary } from '@/api/generated/models'
+import type { LyricsLookupSummary } from '@/api/generated/schema'
 import LyricsLookupResults from '@/components/admin/LyricsLookupResults.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import { forgetLyricsLookups, getLyricsLookupSummary } from '@/lyrics/lookupApi'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { OrganizeOperationStatusObject, type OrganizeOperation } from '@/api/generated/models'
+import { type OrganizeOperation } from '@/api/generated/schema'
 import { operationProgress, operationState, operationStatusKey } from '@/admin/organize'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
@@ -31,7 +31,7 @@ watch(
     },
 )
 
-const planning = computed(() => props.operation.status === OrganizeOperationStatusObject.Planning)
+const planning = computed(() => props.operation.status === 'Planning')
 const done = computed(
     () =>
         (props.operation.doneItems ?? 0) +

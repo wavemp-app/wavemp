@@ -2,15 +2,17 @@
 // its queue (GetQueue) with the songs its radio keeps waiting below it. Pure functions, so the store
 // and its tests share the rules.
 
-import type {
-    PlayingRadio,
-    PlaybackState as SavedPlaybackState,
-    Track,
-} from '@/api/generated/models'
+import type { PlayingRadio, Track } from '@/api/generated/schema'
 import type { PlaybackState, TransportState } from '@/components/shell/transport'
 import type { AutoplayEntry } from '@/player/autoplay'
 import type { Queue, QueueItem } from '@/player/queue'
-import { fromSavedState, playerSourceOf, repeatFromApi, type RestoredState } from '@/player/resume'
+import {
+    fromSavedState,
+    playerSourceOf,
+    repeatFromApi,
+    type RestoredState,
+    type SavedQueueState,
+} from '@/player/resume'
 import {
     DeviceCommandTypeObject,
     LivePlaybackStatusObject,
@@ -35,7 +37,18 @@ export function waitingKey(queueVersion: number, position: number): string {
 
 /** A placeholder for a song that left the library; the queue shows an unknown entry. */
 function missingTrack(trackId: string): Track {
-    return { id: trackId, hasAudio: true }
+    return {
+        id: trackId,
+        title: '',
+        artists: [],
+        hasAudio: true,
+        hasVideo: false,
+        hasCover: false,
+        firstSeenAt: '',
+        isFavorite: false,
+        rating: 0,
+        isDisliked: false,
+    }
 }
 
 /**
@@ -280,7 +293,7 @@ export function restoredFromLive(
     }
 
     const sameQueue = queue.queueVersion === live.queueVersion
-    const state: SavedPlaybackState = {
+    const state: SavedQueueState = {
         items: queue.items.map((entry) =>
             entry.track
                 ? { track: entry.track, autoplay: entry.autoplay }

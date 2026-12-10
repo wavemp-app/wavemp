@@ -5,7 +5,7 @@ import type {
     LayoutTemplateError,
     LayoutTemplatePath,
     OrganizingSettings,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { templateSamples } from '@/admin/organize'
 import {
     getOrganizingSettings,

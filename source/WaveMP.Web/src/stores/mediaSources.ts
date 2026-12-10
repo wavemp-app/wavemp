@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiClient } from '@/api/client'
-import type { CreateMediaSource, MediaSource, UpdateMediaSource } from '@/api/generated/models'
+import type { CreateMediaSource, MediaSource, UpdateMediaSource } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 
 export type MediaSourcesStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -21,9 +21,12 @@ export const useMediaSourcesStore = defineStore('mediaSources', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            sources.value = await fetchAllPages((offset, limit) =>
-                apiClient.api.v1.sources.get({ queryParameters: { offset, limit } }),
-            )
+            sources.value = await fetchAllPages(async (offset, limit) => {
+                const { data } = await apiClient.GET('/api/v1/sources', {
+                    params: { query: { offset, limit } },
+                })
+                return data
+            })
             status.value = 'ready'
         } catch {
             status.value = 'error'
@@ -59,19 +62,22 @@ export const useMediaSourcesStore = defineStore('mediaSources', () => {
     }
 
     async function create(input: CreateMediaSource): Promise<MediaSource | undefined> {
-        const created = await apiClient.api.v1.sources.post(input)
+        const { data: created } = await apiClient.POST('/api/v1/sources', { body: input })
         put(created)
         return created
     }
 
     async function update(id: string, input: UpdateMediaSource): Promise<MediaSource | undefined> {
-        const updated = await apiClient.api.v1.sources.byId(id).patch(input)
+        const { data: updated } = await apiClient.PATCH('/api/v1/sources/{id}', {
+            params: { path: { id } },
+            body: input,
+        })
         put(updated)
         return updated
     }
 
     async function remove(id: string): Promise<void> {
-        await apiClient.api.v1.sources.byId(id).delete()
+        await apiClient.DELETE('/api/v1/sources/{id}', { params: { path: { id } } })
         sources.value = sources.value.filter((source) => source.id !== id)
     }
 

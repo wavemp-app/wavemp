@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { OnlineMetadataSettings } from '@/api/generated/models'
+import type { OnlineMetadataSettings } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 
 const api = vi.hoisted(() => ({

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
-import type { Track, TrackMetadata, TrackReview } from '@/api/generated/models'
+import type { Track, TrackMetadata, TrackReview } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const review = vi.hoisted(() => ({
     listTrackReviews: vi.fn(),
@@ -26,15 +27,15 @@ const { createRoutes } = await import('@/router/routes')
 const { useReviewStore } = await import('@/stores/review')
 
 function item(trackId: string, missingTags: TrackReview['missingTags'] = []): TrackReview {
-    return { trackId, title: `Song ${trackId}`, status: 'Unreviewed', missingTags }
+    return fixture({ trackId, title: `Song ${trackId}`, status: 'Unreviewed', missingTags })
 }
 
 function track(id: string): Track {
-    return { id, title: `Song ${id}`, hasAudio: true, hasCover: false }
+    return fixture({ id, title: `Song ${id}`, hasAudio: true, hasCover: false })
 }
 
 function metadata(trackId: string): TrackMetadata {
-    return {
+    return fixture({
         trackId,
         status: 'Editable',
         audioFilePath: `Band/${trackId}.mp3`,
@@ -46,7 +47,7 @@ function metadata(trackId: string): TrackMetadata {
         trackNumber: null,
         discNumber: null,
         genre: null,
-    }
+    })
 }
 
 async function mountTrackView(id: string) {

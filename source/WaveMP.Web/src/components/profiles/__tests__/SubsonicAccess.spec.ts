@@ -11,24 +11,17 @@ const api = vi.hoisted(() => ({
     revoke: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                me: {
-                    subsonic: {
-                        get: () => api.get(),
-                        patch: (body: unknown) => api.patch(body),
-                        password: {
-                            post: () => api.create(),
-                            delete: () => api.revoke(),
-                        },
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/me/subsonic': () => api.get(),
+            'PATCH /api/v1/me/subsonic': ({ body }) => api.patch(body),
+            'POST /api/v1/me/subsonic/password': () => api.create(),
+            'DELETE /api/v1/me/subsonic/password': () => api.revoke(),
+        }),
+    }
+})
 
 const { default: SubsonicAccess } = await import('../SubsonicAccess.vue')
 

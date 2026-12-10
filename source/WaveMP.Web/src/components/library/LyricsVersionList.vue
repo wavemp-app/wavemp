@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    LyricsVersionOriginObject,
-    ProblemCodeObject,
-    type LyricsVersion,
-} from '@/api/generated/models'
+import { type LyricsVersion } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -103,7 +99,7 @@ function replacedAt(version: LyricsVersion): string {
 function details(version: LyricsVersion): string {
     return t('lyricsVersions.details', {
         name:
-            version.origin === LyricsVersionOriginObject.Database
+            version.origin === 'Database'
                 ? t('lyricsVersions.origins.database')
                 : (version.fileName ?? ''),
         size: formatFileSize(version.size ?? 0, locale.value),
@@ -113,15 +109,15 @@ function details(version: LyricsVersion): string {
 
 function failureKey(failure: unknown): string {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.LyricsVersion_not_found:
+        case 'lyrics.version_not_found':
             return 'lyricsVersions.errors.notFound'
-        case ProblemCodeObject.LyricsVersion_damaged:
+        case 'lyrics.version_damaged':
             return 'lyricsVersions.errors.damaged'
-        case ProblemCodeObject.LyricsBackup_failed:
+        case 'lyrics.backup_failed':
             return 'lyricsVersions.errors.backupFailed'
-        case ProblemCodeObject.LyricsFile_not_writable:
+        case 'lyrics.file_not_writable':
             return 'lyricsVersions.errors.notWritable'
-        case ProblemCodeObject.TrackNot_found:
+        case 'track.not_found':
             return 'lyricsVersions.errors.trackNotFound'
         default:
             return 'lyricsVersions.errors.failed'

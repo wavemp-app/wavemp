@@ -2,15 +2,12 @@
 // values the settings offer. Pure functions.
 
 import {
-    HardwareAccelerationStateObject,
-    HardwareAcceleratorObject,
-    HardwareUnavailableReasonObject,
     type HardwareAcceleration,
     type HardwareAccelerationState,
     type HardwareAccelerator,
     type HardwareUnavailableReason,
     type TranscodeJob,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** Values of the settings, as the API accepts them. */
 export const maxParallelJobOptions: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -18,26 +15,24 @@ export const maxVideoHeightOptions: readonly number[] = [480, 720, 1080, 1440, 2
 export const audioBitrateOptions: readonly number[] = [128, 160, 192, 256, 320]
 
 const stateKeys: Readonly<Record<HardwareAccelerationState, string>> = {
-    [HardwareAccelerationStateObject.Detecting]: 'adminTranscoding.hardware.states.detecting',
-    [HardwareAccelerationStateObject.Active]: 'adminTranscoding.hardware.states.active',
-    [HardwareAccelerationStateObject.Unavailable]: 'adminTranscoding.hardware.states.unavailable',
-    [HardwareAccelerationStateObject.Disabled]: 'adminTranscoding.hardware.states.disabled',
-    [HardwareAccelerationStateObject.Failed]: 'adminTranscoding.hardware.states.failed',
+    Detecting: 'adminTranscoding.hardware.states.detecting',
+    Active: 'adminTranscoding.hardware.states.active',
+    Unavailable: 'adminTranscoding.hardware.states.unavailable',
+    Disabled: 'adminTranscoding.hardware.states.disabled',
+    Failed: 'adminTranscoding.hardware.states.failed',
 }
 
 const reasonKeys: Readonly<Record<HardwareUnavailableReason, string>> = {
-    [HardwareUnavailableReasonObject.Ffmpeg_missing]:
-        'adminTranscoding.hardware.reasons.ffmpegMissing',
-    [HardwareUnavailableReasonObject.No_device]: 'adminTranscoding.hardware.reasons.noDevice',
-    [HardwareUnavailableReasonObject.Test_failed]: 'adminTranscoding.hardware.reasons.testFailed',
-    [HardwareUnavailableReasonObject.Encode_failed]:
-        'adminTranscoding.hardware.reasons.encodeFailed',
+    ffmpeg_missing: 'adminTranscoding.hardware.reasons.ffmpegMissing',
+    no_device: 'adminTranscoding.hardware.reasons.noDevice',
+    test_failed: 'adminTranscoding.hardware.reasons.testFailed',
+    encode_failed: 'adminTranscoding.hardware.reasons.encodeFailed',
 }
 
 const acceleratorKeys: Readonly<Record<HardwareAccelerator, string>> = {
-    [HardwareAcceleratorObject.None]: 'adminTranscoding.accelerators.none',
-    [HardwareAcceleratorObject.Vaapi]: 'adminTranscoding.accelerators.vaapi',
-    [HardwareAcceleratorObject.Qsv]: 'adminTranscoding.accelerators.qsv',
+    None: 'adminTranscoding.accelerators.none',
+    Vaapi: 'adminTranscoding.accelerators.vaapi',
+    Qsv: 'adminTranscoding.accelerators.qsv',
 }
 
 /**
@@ -48,7 +43,7 @@ export function hardwareStatePresentation(hardware: HardwareAcceleration | null 
     labelKey: string
     token: string
 } {
-    const state = hardware?.state ?? HardwareAccelerationStateObject.Detecting
+    const state = hardware?.state ?? 'Detecting'
     return { labelKey: stateKeys[state], token: state.toLowerCase() }
 }
 
@@ -61,7 +56,7 @@ export function hardwareReasonKey(
 
 /** Message key of the encoder of a transcode or of the hardware. */
 export function acceleratorKey(accelerator: HardwareAccelerator | null | undefined): string {
-    return acceleratorKeys[accelerator ?? HardwareAcceleratorObject.None]
+    return acceleratorKeys[accelerator ?? 'None']
 }
 
 /** Share of the segments of a transcode that exist, from its start segment on; null if unknown. */

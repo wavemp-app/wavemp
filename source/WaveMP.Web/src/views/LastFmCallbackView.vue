@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ScrobbleServiceObject } from '@/api/generated/models'
+
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { connectErrorKey } from '@/scrobbling/presentation'
@@ -34,7 +34,7 @@ onMounted(async () => {
     }
 
     try {
-        await scrobbling.connect(ScrobbleServiceObject.LastFm, token.value)
+        await scrobbling.connect('LastFm', token.value)
         await router.replace({ name: 'settings' })
     } catch (failure) {
         state.value = 'failed'

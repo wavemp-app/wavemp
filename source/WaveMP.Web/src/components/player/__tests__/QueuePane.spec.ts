@@ -3,11 +3,12 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createRoutes } from '@/router/routes'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { TrackLyrics } from '@/lyrics/timing'
 import type { QueueItem } from '@/player/queue'
 import QueuePane from '../QueuePane.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 /** The artists of the song are links, so the component needs a router. */
 function testRouter() {
@@ -19,14 +20,14 @@ vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.
 function item(id: string, durationMilliseconds: number | null = 125_000): QueueItem {
     return {
         key: `k-${id}`,
-        track: {
+        track: fixture({
             id,
             title: id.toUpperCase(),
             hasAudio: true,
             hasCover: false,
             durationMilliseconds,
             artist: { id: 'band', name: 'Band' },
-        } satisfies Track,
+        }) satisfies Track,
     }
 }
 

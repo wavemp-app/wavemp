@@ -3,7 +3,7 @@
 // browser and returns them with the statistics; the app sends only the period. A custom period
 // takes the days of the date fields. Pure functions over calendar days, without times.
 
-import { RecapPeriodObject, type RecapPeriod } from '@/api/generated/models'
+import { type RecapPeriod } from '@/api/generated/schema'
 
 /** A day of the calendar, independent of a time zone. */
 export interface CalendarDay {
@@ -26,15 +26,15 @@ export interface CustomRange {
 
 /** The periods in the order the period picker shows them. */
 export const recapPeriods: readonly RecapPeriod[] = [
-    RecapPeriodObject.LastMonth,
-    RecapPeriodObject.LastThreeMonths,
-    RecapPeriodObject.LastYear,
-    RecapPeriodObject.CurrentYear,
-    RecapPeriodObject.AllTime,
-    RecapPeriodObject.Custom,
+    'LastMonth',
+    'LastThreeMonths',
+    'LastYear',
+    'CurrentYear',
+    'AllTime',
+    'Custom',
 ]
 
-export const defaultRecapPeriod: RecapPeriod = RecapPeriodObject.LastMonth
+export const defaultRecapPeriod: RecapPeriod = 'LastMonth'
 
 /** The first and last day the API accepts. */
 export const firstDay: CalendarDay = { year: 1900, month: 1, day: 1 }

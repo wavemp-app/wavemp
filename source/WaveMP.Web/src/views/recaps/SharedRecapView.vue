@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { SharedRecap } from '@/api/generated/models'
+import type { SharedRecap } from '@/api/generated/schema'
 import { problemCodeOf, statusOf } from '@/api/problems'
 import BaseButton from '@/components/base/BaseButton.vue'
 import RecapExport from '@/components/recaps/RecapExport.vue'

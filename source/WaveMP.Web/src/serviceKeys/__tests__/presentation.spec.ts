@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ProblemCodeObject, type ServiceKey } from '@/api/generated/models'
+import { type ServiceKey } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import {
     environmentVariables,
@@ -14,6 +14,7 @@ import {
     serviceKeyStateKey,
     serviceKeyTestResultKey,
 } from '../presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function problem(code: string) {
     return { code, status: 409 }
@@ -169,44 +170,52 @@ describe('presentation of the settings of services', () => {
     })
 
     it('names a failure only for failed keys', () => {
-        expect(serviceKeyFailure({ status: 'Working', failure: 'Rejected' })).toBeUndefined()
-        expect(serviceKeyFailure({ status: 'Failed', failure: 'Unavailable' })).toBe('unavailable')
-        expect(serviceKeyFailure({ status: 'Failed' })).toBe('rejected')
+        expect(
+            serviceKeyFailure(fixture({ status: 'Working', failure: 'Rejected' })),
+        ).toBeUndefined()
+        expect(serviceKeyFailure(fixture({ status: 'Failed', failure: 'Unavailable' }))).toBe(
+            'unavailable',
+        )
+        expect(serviceKeyFailure(fixture({ status: 'Failed' }))).toBe('rejected')
     })
 
     it('tells the result of a test from the returned state', () => {
-        expect(serviceKeyTestResultKey({ status: 'Working' })).toBe('services.results.working')
-        expect(serviceKeyTestResultKey({ status: 'Failed', failure: 'Rejected' })).toBe(
+        expect(serviceKeyTestResultKey(fixture({ status: 'Working' }))).toBe(
+            'services.results.working',
+        )
+        expect(serviceKeyTestResultKey(fixture({ status: 'Failed', failure: 'Rejected' }))).toBe(
             'services.results.rejected',
         )
-        expect(serviceKeyTestResultKey({ status: 'Failed', failure: 'Unreadable' })).toBe(
+        expect(serviceKeyTestResultKey(fixture({ status: 'Failed', failure: 'Unreadable' }))).toBe(
             'services.results.unreadable',
         )
         expect(serviceKeyTestResultKey(undefined)).toBe('services.results.unavailable')
     })
 
     it('knows keys of environment variables and their names', () => {
-        const key: ServiceKey = {
+        const key: ServiceKey = fixture({
             source: 'Environment',
             fields: [
-                { field: 'ApiKey', isSet: true, environmentVariable: 'LASTFM_API_KEY' },
-                { field: 'SharedSecret', isSet: true, environmentVariable: 'LASTFM_SHARED_SECRET' },
+                fixture({ field: 'ApiKey', isSet: true, environmentVariable: 'LASTFM_API_KEY' }),
+                fixture({
+                    field: 'SharedSecret',
+                    isSet: true,
+                    environmentVariable: 'LASTFM_SHARED_SECRET',
+                }),
             ],
-        }
+        })
 
         expect(isSetByEnvironment(key)).toBe(true)
-        expect(isSetByEnvironment({ source: 'Settings' })).toBe(false)
+        expect(isSetByEnvironment(fixture({ source: 'Settings' }))).toBe(false)
         expect(environmentVariables(key)).toEqual(['LASTFM_API_KEY', 'LASTFM_SHARED_SECRET'])
         expect(environmentVariables(undefined)).toEqual([])
     })
 
     it('translates the problem codes of the API', () => {
-        expect(serviceKeyErrorKey(problem(ProblemCodeObject.KeySet_by_environment), 'save')).toBe(
+        expect(serviceKeyErrorKey(problem('key.set_by_environment'), 'save')).toBe(
             'services.errors.setByEnvironment',
         )
-        expect(serviceKeyErrorKey(problem(ProblemCodeObject.KeyNot_set), 'test')).toBe(
-            'services.errors.notSet',
-        )
+        expect(serviceKeyErrorKey(problem('key.not_set'), 'test')).toBe('services.errors.notSet')
         expect(serviceKeyErrorKey(new Error('offline'), 'remove')).toBe(
             'services.errors.removeFailed',
         )

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { PlaylistSortObject, type Playlist } from '@/api/generated/models'
+import { type Playlist } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import {
     addPlaylistEntries,
@@ -37,7 +37,7 @@ export const usePlaylistsStore = defineStore('playlists', () => {
         status.value = 'loading'
         try {
             const loaded = await fetchAllPages((offset, limit) =>
-                listPlaylists({ offset, limit, sort: PlaylistSortObject.Name }),
+                listPlaylists({ offset, limit, sort: 'Name' }),
             )
             if (current === generation) {
                 playlists.value = loaded

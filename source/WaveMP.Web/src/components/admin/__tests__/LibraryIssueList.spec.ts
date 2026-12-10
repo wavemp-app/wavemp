@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { LibraryIssue } from '@/api/generated/models'
+import type { LibraryIssue } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({ updateTrackMetadata: vi.fn() }))
 
@@ -11,12 +12,12 @@ vi.mock('@/library/api', () => api)
 
 const LibraryIssueList = (await import('../LibraryIssueList.vue')).default
 
-const duo: LibraryIssue = {
+const duo: LibraryIssue = fixture({
     id: 'issue-duo',
     type: 'PossibleMultipleArtists',
     severity: 'Hint',
     missingTags: [],
-    track: {
+    track: fixture({
         id: 'song',
         title: 'The Boxer',
         artist: { id: 'duo', name: 'Simon & Garfunkel' },
@@ -24,13 +25,13 @@ const duo: LibraryIssue = {
         directoryPath: 'Simon & Garfunkel/Bridge',
         baseName: '01 The Boxer',
         hasAudio: true,
-    },
+    }),
     suggestedArtists: [
         { name: 'Simon', role: 'Main' },
         { name: 'Garfunkel', role: 'Main' },
     ],
     fixes: ['EditMetadata', 'SplitArtists', 'ShowFiles'],
-}
+})
 
 function mountList(items: LibraryIssue[] = [duo]) {
     const router = createRouter({ history: createMemoryHistory(), routes: createRoutes() })
@@ -91,7 +92,7 @@ describe('LibraryIssueList', () => {
     it('says when the file cannot be written and allows another try', async () => {
         api.updateTrackMetadata.mockRejectedValue({
             code: 'track.not_writable',
-            responseStatusCode: 409,
+            status: 409,
         })
         const wrapper = mountList()
 
@@ -105,7 +106,7 @@ describe('LibraryIssueList', () => {
 
     it('offers no answer where the server offers no split, e.g. for songs without an audio file', () => {
         const wrapper = mountList([
-            { ...duo, track: { ...duo.track, hasAudio: false }, fixes: ['ShowFiles'] },
+            { ...duo, track: { ...duo.track!, hasAudio: false }, fixes: ['ShowFiles'] },
         ])
 
         expect(wrapper.find('[data-part="artist-split"]').exists()).toBe(false)

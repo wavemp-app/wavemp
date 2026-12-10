@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { aliasFailureKey, aliasSourceOf, sortAliases } from '../artistAliases'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('aliasSourceOf', () => {
     it('tells aliases of MusicBrainz from those of an admin', () => {
-        expect(aliasSourceOf({ source: 'MusicBrainz' })).toBe('musicbrainz')
-        expect(aliasSourceOf({ source: 'Admin' })).toBe('admin')
-        expect(aliasSourceOf({})).toBe('admin')
+        expect(aliasSourceOf(fixture({ source: 'MusicBrainz' }))).toBe('musicbrainz')
+        expect(aliasSourceOf(fixture({ source: 'Admin' }))).toBe('admin')
+        expect(aliasSourceOf(fixture({}))).toBe('admin')
     })
 })
 
@@ -30,7 +31,11 @@ describe('aliasFailureKey', () => {
 
 describe('sortAliases', () => {
     it('sorts by name without regard to case and accents', () => {
-        const sorted = sortAliases([{ name: 'beta' }, { name: 'Älpha' }, { name: 'Alpha' }])
+        const sorted = sortAliases([
+            fixture({ name: 'beta' }),
+            fixture({ name: 'Älpha' }),
+            fixture({ name: 'Alpha' }),
+        ])
 
         expect(sorted.map((alias) => alias.name)).toEqual(['Älpha', 'Alpha', 'beta'])
     })

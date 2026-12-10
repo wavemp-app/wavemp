@@ -2,14 +2,10 @@
 // keys of the messages, and the pages of the services the user is sent to.
 
 import {
-    ProblemCodeObject,
-    ScrobbleConnectionStatusObject,
-    ScrobbleServiceObject,
-    ScrobblingTestResultObject,
     type ScrobbleService,
     type ScrobblingService,
     type ScrobblingTestResult,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import type { GuideStep } from '@/serviceKeys/presentation'
 
@@ -20,10 +16,7 @@ export const listenBrainzTokenUrl = 'https://listenbrainz.org/settings/'
 export const lastFmCallbackRoute = 'settings-scrobbling-lastfm'
 
 /** The services in the order of the settings page. */
-export const scrobbleServices: readonly ScrobbleService[] = [
-    ScrobbleServiceObject.LastFm,
-    ScrobbleServiceObject.ListenBrainz,
-]
+export const scrobbleServices: readonly ScrobbleService[] = ['LastFm', 'ListenBrainz']
 
 export type ScrobbleState = 'connected' | 'not-connected' | 'authorization-failed' | 'unavailable'
 
@@ -46,9 +39,9 @@ export function scrobbleServicePresentation(service: ScrobbleService): ScrobbleS
 /** State of a service for data-state and the badge; a service without API account is unavailable. */
 export function scrobbleState(service: ScrobblingService): ScrobbleState {
     switch (service.status) {
-        case ScrobbleConnectionStatusObject.Connected:
+        case 'Connected':
             return 'connected'
-        case ScrobbleConnectionStatusObject.AuthorizationFailed:
+        case 'AuthorizationFailed':
             return 'authorization-failed'
         default:
             return service.isAvailable === false ? 'unavailable' : 'not-connected'
@@ -83,11 +76,11 @@ export function lastFmAuthorizationUrl(authorizationUrl: string, callbackUrl: st
 /** Key of the message of a failed connection attempt. */
 export function connectErrorKey(error: unknown): string {
     switch (problemCodeOf(error)) {
-        case ProblemCodeObject.ScrobblingToken_invalid:
+        case 'scrobbling.token_invalid':
             return 'scrobbling.errors.tokenInvalid'
-        case ProblemCodeObject.ScrobblingService_unavailable:
+        case 'scrobbling.service_unavailable':
             return 'scrobbling.errors.serviceUnavailable'
-        case ProblemCodeObject.ScrobblingNot_configured:
+        case 'scrobbling.not_configured':
             return 'scrobbling.errors.notConfigured'
         default:
             return 'scrobbling.errors.connectFailed'
@@ -171,11 +164,11 @@ export function scrobbleServiceGuide(service: ScrobbleService): ScrobbleServiceG
 /** Key of the message after a test of a connection. */
 export function scrobbleTestResultKey(result: ScrobblingTestResult | null | undefined): string {
     switch (result) {
-        case ScrobblingTestResultObject.Working:
+        case 'Working':
             return 'scrobbling.results.working'
-        case ScrobblingTestResultObject.Rejected:
+        case 'Rejected':
             return 'scrobbling.results.rejected'
-        case ScrobblingTestResultObject.Unreadable:
+        case 'Unreadable':
             return 'scrobbling.results.unreadable'
         default:
             return 'scrobbling.results.unavailable'
@@ -184,7 +177,7 @@ export function scrobbleTestResultKey(result: ScrobblingTestResult | null | unde
 
 /** Key of the message of a test that could not be made. */
 export function testErrorKey(error: unknown): string {
-    return problemCodeOf(error) === ProblemCodeObject.ScrobblingNot_connected
+    return problemCodeOf(error) === 'scrobbling.not_connected'
         ? 'scrobbling.errors.notConnected'
         : 'scrobbling.errors.testFailed'
 }

@@ -3,9 +3,14 @@ import { createPinia, setActivePinia } from 'pinia'
 
 const get = vi.fn()
 
-vi.mock('@/api/client', () => ({
-    apiClient: { api: { v1: { health: { get: () => get() } } } },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/health': () => get(),
+        }),
+    }
+})
 
 const { useHealthStore } = await import('../health')
 

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiClient } from '@/api/client'
-import { ProblemCodeObject, type Scan } from '@/api/generated/models'
+import { type Scan } from '@/api/generated/schema'
 import { problemCodeOf, statusOf } from '@/api/problems'
 import { activityOf, isActive, type Activity } from '@/admin/presentation'
 
@@ -28,12 +28,9 @@ export const useScansStore = defineStore('scans', () => {
     /** Loads the queued or running scan; null if there is none. */
     async function loadCurrent(): Promise<Scan | null> {
         try {
-            current.value = (await apiClient.api.v1.scans.current.get()) ?? null
+            current.value = (await apiClient.GET('/api/v1/scans/current')).data ?? null
         } catch (error) {
-            if (
-                problemCodeOf(error) !== ProblemCodeObject.ScanNot_running &&
-                statusOf(error) !== 404
-            ) {
+            if (problemCodeOf(error) !== 'scan.not_running' && statusOf(error) !== 404) {
                 throw error
             }
 
@@ -48,10 +45,12 @@ export const useScansStore = defineStore('scans', () => {
         const reset = options.reset ?? true
         status.value = 'loading'
         try {
-            const page = await apiClient.api.v1.scans.get({
-                queryParameters: {
-                    offset: reset ? 0 : history.value.length,
-                    limit: historyPageSize,
+            const { data: page } = await apiClient.GET('/api/v1/scans', {
+                params: {
+                    query: {
+                        offset: reset ? 0 : history.value.length,
+                        limit: historyPageSize,
+                    },
                 },
             })
             const items = page?.items ?? []
@@ -66,10 +65,10 @@ export const useScansStore = defineStore('scans', () => {
     /** Starts a scan of the whole media folder. */
     async function start(): Promise<ScanStartResult> {
         try {
-            current.value = (await apiClient.api.v1.scans.post()) ?? null
+            current.value = (await apiClient.POST('/api/v1/scans')).data ?? null
             return 'started'
         } catch (error) {
-            if (problemCodeOf(error) === ProblemCodeObject.ScanAlready_running) {
+            if (problemCodeOf(error) === 'scan.already_running') {
                 await loadCurrent().catch(() => null)
                 return 'alreadyRunning'
             }

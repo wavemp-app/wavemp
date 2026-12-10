@@ -17,7 +17,7 @@ import type {
     VisualizationPreset,
     VisualizationRenderer,
 } from './module'
-import type { VisualizationQuality } from '@/api/generated/models'
+import type { VisualizationQuality } from '@/api/generated/schema'
 import { adjacentPreset, randomPreset, startPreset } from './presets'
 import { AdaptiveQuality, fixedQualityLevel, type QualityLevel } from './quality'
 import { defaultMilkdropSpeed } from './settings'

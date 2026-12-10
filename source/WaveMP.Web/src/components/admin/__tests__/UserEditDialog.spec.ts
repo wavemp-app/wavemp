@@ -5,6 +5,7 @@ import UserEditDialog from '../UserEditDialog.vue'
 import type { UserListItem } from '../UserList.vue'
 import { createWaveMpI18n } from '@/i18n'
 import { useUsersStore } from '@/stores/users'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const anna: UserListItem = {
     id: 'anna',
@@ -14,7 +15,7 @@ const anna: UserListItem = {
     isAdmin: false,
     isBuiltIn: false,
     hasPin: false,
-    createdAt: new Date(),
+    createdAt: new Date().toISOString(),
     avatarVersion: null,
     avatarPresetId: null,
 }
@@ -41,7 +42,9 @@ describe('UserEditDialog', () => {
 
     it('creates a profile with the entered values and leaves empty initials to the server', async () => {
         const users = useUsersStore()
-        const create = vi.spyOn(users, 'create').mockResolvedValue({ id: 'new', name: 'Carla' })
+        const create = vi
+            .spyOn(users, 'create')
+            .mockResolvedValue(fixture({ id: 'new', name: 'Carla' }))
         const wrapper = await mountDialog(null)
 
         expect(wrapper.get('[data-part="dialog-title"]').text()).toBe('Add profile')
@@ -62,7 +65,7 @@ describe('UserEditDialog', () => {
 
     it('sends only the changed values of an existing profile', async () => {
         const users = useUsersStore()
-        const update = vi.spyOn(users, 'update').mockResolvedValue({ id: 'anna' })
+        const update = vi.spyOn(users, 'update').mockResolvedValue(fixture({ id: 'anna' }))
         const wrapper = await mountDialog(anna)
 
         expect(wrapper.get('[data-part="dialog-title"]').text()).toBe('Edit profile')
@@ -92,7 +95,7 @@ describe('UserEditDialog', () => {
         const users = useUsersStore()
         vi.spyOn(users, 'update').mockRejectedValue({
             code: 'user.name_taken',
-            responseStatusCode: 409,
+            status: 409,
         })
         const wrapper = await mountDialog(anna)
 
@@ -123,7 +126,7 @@ describe('UserEditDialog', () => {
     it('shows the errors of the server at their fields', async () => {
         const users = useUsersStore()
         vi.spyOn(users, 'create').mockRejectedValue({
-            responseStatusCode: 400,
+            status: 400,
             code: 'request.invalid',
             errors: [
                 { field: 'name', code: 'max_length', max: 50 },
@@ -147,7 +150,7 @@ describe('UserEditDialog', () => {
 
     it('reports other errors', async () => {
         const users = useUsersStore()
-        vi.spyOn(users, 'create').mockRejectedValue({ responseStatusCode: 400 })
+        vi.spyOn(users, 'create').mockRejectedValue({ status: 400 })
         const wrapper = await mountDialog(null)
 
         await wrapper.findAll('input')[0]?.setValue('Carla')

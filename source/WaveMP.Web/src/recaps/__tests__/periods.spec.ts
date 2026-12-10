@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RecapPeriodObject } from '@/api/generated/models'
+
 import {
     addDays,
     compareDays,
@@ -17,12 +17,12 @@ const today = { year: 2026, month: 11, day: 20 }
 describe('periods of the recap', () => {
     it('lists all six periods with the last month first', () => {
         expect(recapPeriods).toEqual([
-            RecapPeriodObject.LastMonth,
-            RecapPeriodObject.LastThreeMonths,
-            RecapPeriodObject.LastYear,
-            RecapPeriodObject.CurrentYear,
-            RecapPeriodObject.AllTime,
-            RecapPeriodObject.Custom,
+            'LastMonth',
+            'LastThreeMonths',
+            'LastYear',
+            'CurrentYear',
+            'AllTime',
+            'Custom',
         ])
         expect(isRecapPeriod('LastYear')).toBe(true)
         expect(isRecapPeriod('Yesterday')).toBe(false)

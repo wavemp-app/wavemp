@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AdminThemesView from '../AdminThemesView.vue'
-import type { Theme } from '@/api/generated/models'
+import type { Theme } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { useThemesStore, type ThemeUploadResult } from '@/stores/themes'
@@ -24,7 +24,7 @@ const aurora: Theme = {
         { variant: 'Dark', url: file('c', 'png') },
     ],
     sizeBytes: 2_000_000,
-    installedAt: new Date('2026-11-18T12:00:00Z'),
+    installedAt: '2026-11-18T12:00:00Z',
     status: 'Current',
     problems: [],
 }

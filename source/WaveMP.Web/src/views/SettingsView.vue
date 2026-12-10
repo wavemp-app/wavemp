@@ -17,13 +17,13 @@ import StreamingServices from '@/components/profiles/StreamingServices.vue'
 import SubsonicAccess from '@/components/profiles/SubsonicAccess.vue'
 import ThemePicker from '@/components/themes/ThemePicker.vue'
 import {
-    ReplayGainModeObject,
-    VisualizationIntensityObject,
-    VisualizationQualityObject,
+    replayGainModeValues,
+    visualizationIntensityValues,
+    visualizationQualityValues,
     type ReplayGainMode,
     type VisualizationIntensity,
     type VisualizationQuality,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { appLocale, isSupportedLocale, languageName, supportedLocales } from '@/i18n/locales'
@@ -136,19 +136,19 @@ const languageOptions: SelectOption[] = supportedLocales
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
 
 const replayGainOptions = computed<SegmentOption[]>(() => [
-    { value: ReplayGainModeObject.Off, item: 'off', label: t('settings.replayGainModes.off') },
+    { value: 'Off', item: 'off', label: t('settings.replayGainModes.off') },
     {
-        value: ReplayGainModeObject.Track,
+        value: 'Track',
         item: 'track',
         label: t('settings.replayGainModes.track'),
     },
     {
-        value: ReplayGainModeObject.Album,
+        value: 'Album',
         item: 'album',
         label: t('settings.replayGainModes.album'),
     },
 ])
-const replayGainModes = new Set<string>(Object.values(ReplayGainModeObject))
+const replayGainModes = new Set<string>(replayGainModeValues)
 
 // Every setting shows a choice at once and the store saves it in the background, one change after
 // the other (see createSettingSaver), so the fields stay usable while a change is saved and quick
@@ -269,41 +269,41 @@ const autoChange = computed(() => autoChangeValue(session.visualization))
 
 const qualityOptions = computed<SegmentOption[]>(() => [
     {
-        value: VisualizationQualityObject.Auto,
+        value: 'Auto',
         item: 'auto',
         label: t('settings.visualizationQualities.auto'),
     },
     {
-        value: VisualizationQualityObject.Low,
+        value: 'Low',
         item: 'low',
         label: t('settings.visualizationQualities.low'),
     },
     {
-        value: VisualizationQualityObject.Medium,
+        value: 'Medium',
         item: 'medium',
         label: t('settings.visualizationQualities.medium'),
     },
     {
-        value: VisualizationQualityObject.High,
+        value: 'High',
         item: 'high',
         label: t('settings.visualizationQualities.high'),
     },
 ])
-const qualities = new Set<string>(Object.values(VisualizationQualityObject))
+const qualities = new Set<string>(visualizationQualityValues)
 
 const intensityOptions = computed<SegmentOption[]>(() => [
     {
-        value: VisualizationIntensityObject.Normal,
+        value: 'Normal',
         item: 'normal',
         label: t('settings.visualizationIntensities.normal'),
     },
     {
-        value: VisualizationIntensityObject.Reduced,
+        value: 'Reduced',
         item: 'reduced',
         label: t('settings.visualizationIntensities.reduced'),
     },
 ])
-const intensities = new Set<string>(Object.values(VisualizationIntensityObject))
+const intensities = new Set<string>(visualizationIntensityValues)
 
 /** Speeds the menu offers; another value of the profile is added. */
 const milkdropSpeedOptions = computed<SelectOption[]>(() =>

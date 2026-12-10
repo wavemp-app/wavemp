@@ -1,13 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiClient } from '@/api/client'
-import {
-    JobIdObject,
-    ProblemCodeObject,
-    type Backup,
-    type BackupSummary,
-    type Job,
-} from '@/api/generated/models'
+import { type Backup, type BackupSummary, type Job } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf } from '@/api/problems'
 import { isActive } from '@/admin/presentation'
@@ -37,11 +31,16 @@ export const useBackupsStore = defineStore('backups', () => {
 
         try {
             const [loadedJob, loadedBackups, loadedSummary] = await Promise.all([
-                apiClient.api.v1.jobs.byId(JobIdObject.DatabaseBackup).get(),
-                fetchAllPages((offset, limit) =>
-                    apiClient.api.v1.backups.get({ queryParameters: { offset, limit } }),
-                ),
-                apiClient.api.v1.backups.summary.get(),
+                apiClient
+                    .GET('/api/v1/jobs/{id}', { params: { path: { id: 'database-backup' } } })
+                    .then(({ data }) => data),
+                fetchAllPages(async (offset, limit) => {
+                    const { data } = await apiClient.GET('/api/v1/backups', {
+                        params: { query: { offset, limit } },
+                    })
+                    return data
+                }),
+                apiClient.GET('/api/v1/backups/summary').then(({ data }) => data),
             ])
             job.value = loadedJob ?? null
             backups.value = loadedBackups
@@ -55,12 +54,10 @@ export const useBackupsStore = defineStore('backups', () => {
     /** Starts an export now. */
     async function create(): Promise<BackupStartResult> {
         try {
-            await apiClient.api.v1.backups.post()
+            await apiClient.POST('/api/v1/backups')
             return 'started'
         } catch (error) {
-            return problemCodeOf(error) === ProblemCodeObject.JobAlready_running
-                ? 'alreadyRunning'
-                : 'error'
+            return problemCodeOf(error) === 'job.already_running' ? 'alreadyRunning' : 'error'
         }
     }
 
@@ -68,11 +65,10 @@ export const useBackupsStore = defineStore('backups', () => {
     async function remove(id: string): Promise<BackupDeleteResult> {
         let result: BackupDeleteResult
         try {
-            await apiClient.api.v1.backups.byId(id).delete()
+            await apiClient.DELETE('/api/v1/backups/{id}', { params: { path: { id } } })
             result = 'deleted'
         } catch (error) {
-            result =
-                problemCodeOf(error) === ProblemCodeObject.BackupNot_found ? 'notFound' : 'error'
+            result = problemCodeOf(error) === 'backup.not_found' ? 'notFound' : 'error'
         }
 
         await load()

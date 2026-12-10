@@ -3,22 +3,17 @@
 // admin can fix it. Pure functions only.
 
 import {
-    ArtistRoleObject,
-    LibraryIssueFixObject,
-    LibraryIssueSeverityObject,
-    LibraryIssueSortObject,
-    LibraryIssueTypeObject,
-    type ArtistCredit,
+    libraryIssueTypeValues,
     type LibraryIssue,
     type LibraryIssueSort,
     type LibraryIssueSummary,
     type LibraryIssueTrack,
     type LibraryIssueType,
     type UpdateTrackMetadata,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { RouteLocationRaw } from 'vue-router'
 import { issueLabelKey } from '@/admin/presentation'
-import { artistsOf, artistText, plainArtistSeparators } from '@/library/artists'
+import { artistsOf, artistText, plainArtistSeparators, type ArtistEntry } from '@/library/artists'
 import { missingTagHints } from '@/review/inbox'
 
 /** Filter of the list: every kind of problem, or one kind. */
@@ -34,42 +29,42 @@ interface LibraryIssueTypePresentation {
 }
 
 const types: Readonly<Record<LibraryIssueType, LibraryIssueTypePresentation>> = {
-    [LibraryIssueTypeObject.UnreadableFile]: {
+    UnreadableFile: {
         token: 'unreadable-file',
         labelKey: 'adminChecks.types.unreadableFile',
         filterKey: 'adminChecks.filters.unreadableFile',
     },
-    [LibraryIssueTypeObject.MissingTags]: {
+    MissingTags: {
         token: 'missing-tags',
         labelKey: 'adminChecks.types.missingTags',
         filterKey: 'adminChecks.filters.missingTags',
     },
-    [LibraryIssueTypeObject.UnknownAlbum]: {
+    UnknownAlbum: {
         token: 'unknown-album',
         labelKey: 'adminChecks.types.unknownAlbum',
         filterKey: 'adminChecks.filters.unknownAlbum',
     },
-    [LibraryIssueTypeObject.MissingCover]: {
+    MissingCover: {
         token: 'missing-cover',
         labelKey: 'adminChecks.types.missingCover',
         filterKey: 'adminChecks.filters.missingCover',
     },
-    [LibraryIssueTypeObject.PossibleDuplicate]: {
+    PossibleDuplicate: {
         token: 'possible-duplicate',
         labelKey: 'adminChecks.types.possibleDuplicate',
         filterKey: 'adminChecks.filters.possibleDuplicate',
     },
-    [LibraryIssueTypeObject.VideoWithoutAudio]: {
+    VideoWithoutAudio: {
         token: 'video-without-audio',
         labelKey: 'adminChecks.types.videoWithoutAudio',
         filterKey: 'adminChecks.filters.videoWithoutAudio',
     },
-    [LibraryIssueTypeObject.AudioWithoutVideo]: {
+    AudioWithoutVideo: {
         token: 'audio-without-video',
         labelKey: 'adminChecks.types.audioWithoutVideo',
         filterKey: 'adminChecks.filters.audioWithoutVideo',
     },
-    [LibraryIssueTypeObject.PossibleMultipleArtists]: {
+    PossibleMultipleArtists: {
         token: 'possible-multiple-artists',
         labelKey: 'adminChecks.types.possibleMultipleArtists',
         filterKey: 'adminChecks.filters.possibleMultipleArtists',
@@ -77,7 +72,7 @@ const types: Readonly<Record<LibraryIssueType, LibraryIssueTypePresentation>> = 
 }
 
 /** The kinds of problem in the order of the API: problems first, hints last. */
-export const libraryIssueTypes: readonly LibraryIssueType[] = Object.values(LibraryIssueTypeObject)
+export const libraryIssueTypes: readonly LibraryIssueType[] = libraryIssueTypeValues
 
 export function isLibraryIssueFilter(value: unknown): value is LibraryIssueFilter {
     return value === 'all' || libraryIssueTypes.some((type) => type === value)
@@ -95,7 +90,7 @@ export function issueTypeLabelKey(type: LibraryIssueType | null | undefined): st
 
 /** data-state token of the severity: "problem" or "hint". */
 export function severityToken(issue: Pick<LibraryIssue, 'severity'>): 'problem' | 'hint' {
-    return issue.severity === LibraryIssueSeverityObject.Hint ? 'hint' : 'problem'
+    return issue.severity === 'Hint' ? 'hint' : 'problem'
 }
 
 export interface LibraryIssueTypeOption {
@@ -131,10 +126,7 @@ export function issueTypeOptions(
                 item: types[type].token,
                 labelKey: types[type].filterKey,
                 count: count?.count ?? 0,
-                severity:
-                    count?.severity === LibraryIssueSeverityObject.Hint
-                        ? ('hint' as const)
-                        : ('problem' as const),
+                severity: count?.severity === 'Hint' ? ('hint' as const) : ('problem' as const),
             }
         }),
     ]
@@ -154,11 +146,11 @@ export interface LibraryIssueSortOption {
 
 /** Sort orders of the list; the API sorts by folder by default and the newest problems first. */
 export const libraryIssueSorts: readonly LibraryIssueSortOption[] = [
-    { value: LibraryIssueSortObject.Path, item: 'path', labelKey: 'adminChecks.sorts.path' },
-    { value: LibraryIssueSortObject.Artist, item: 'artist', labelKey: 'adminChecks.sorts.artist' },
-    { value: LibraryIssueSortObject.Title, item: 'title', labelKey: 'adminChecks.sorts.title' },
+    { value: 'Path', item: 'path', labelKey: 'adminChecks.sorts.path' },
+    { value: 'Artist', item: 'artist', labelKey: 'adminChecks.sorts.artist' },
+    { value: 'Title', item: 'title', labelKey: 'adminChecks.sorts.title' },
     {
-        value: LibraryIssueSortObject.DetectedAt,
+        value: 'DetectedAt',
         item: 'detected-at',
         labelKey: 'adminChecks.sorts.detectedAt',
     },
@@ -197,24 +189,24 @@ export interface LibraryIssueDetail {
  */
 export function issueDetail(issue: LibraryIssue): LibraryIssueDetail {
     switch (issue.type) {
-        case LibraryIssueTypeObject.MissingTags:
+        case 'MissingTags':
             return {
                 key: 'adminChecks.details.missingTags',
                 tagKeys: missingTagHints(issue.missingTags).map((hint) => hint.labelKey),
             }
-        case LibraryIssueTypeObject.UnreadableFile:
+        case 'UnreadableFile':
             return { key: issueLabelKey(issue.fileIssue), tagKeys: [] }
-        case LibraryIssueTypeObject.UnknownAlbum:
+        case 'UnknownAlbum':
             return { key: 'adminChecks.details.unknownAlbum', tagKeys: [] }
-        case LibraryIssueTypeObject.MissingCover:
+        case 'MissingCover':
             return { key: 'adminChecks.details.missingCover', tagKeys: [] }
-        case LibraryIssueTypeObject.PossibleDuplicate:
+        case 'PossibleDuplicate':
             return { key: 'adminChecks.details.possibleDuplicate', tagKeys: [] }
-        case LibraryIssueTypeObject.VideoWithoutAudio:
+        case 'VideoWithoutAudio':
             return { key: 'adminChecks.details.videoWithoutAudio', tagKeys: [] }
-        case LibraryIssueTypeObject.AudioWithoutVideo:
+        case 'AudioWithoutVideo':
             return { key: 'adminChecks.details.audioWithoutVideo', tagKeys: [] }
-        case LibraryIssueTypeObject.PossibleMultipleArtists:
+        case 'PossibleMultipleArtists':
             return { key: 'adminChecks.details.possibleMultipleArtists', tagKeys: [] }
         default:
             return { key: 'adminChecks.details.unknown', tagKeys: [] }
@@ -241,7 +233,7 @@ export function issueActions(issue: LibraryIssue): LibraryIssueAction[] {
 
     return (issue.fixes ?? []).flatMap((fix): LibraryIssueAction[] => {
         switch (fix) {
-            case LibraryIssueFixObject.EditMetadata:
+            case 'EditMetadata':
                 return [
                     {
                         item: 'edit-metadata',
@@ -249,7 +241,7 @@ export function issueActions(issue: LibraryIssue): LibraryIssueAction[] {
                         to: { name: 'library-track', params: { id }, query: { edit: 'metadata' } },
                     },
                 ]
-            case LibraryIssueFixObject.SearchOnline:
+            case 'SearchOnline':
                 return [
                     {
                         item: 'search-online',
@@ -257,7 +249,7 @@ export function issueActions(issue: LibraryIssue): LibraryIssueAction[] {
                         to: { name: 'library-track', params: { id }, query: { edit: 'online' } },
                     },
                 ]
-            case LibraryIssueFixObject.ShowFiles:
+            case 'ShowFiles':
                 return [
                     {
                         item: 'show-files',
@@ -279,14 +271,14 @@ export type ArtistSplitAnswer = 'split' | 'keep'
  * role, e.g. "Simon" and "Garfunkel" for "Simon & Garfunkel"; empty unless the server offers
  * the fix SplitArtists for the problem.
  */
-export function suggestedArtists(issue: LibraryIssue): ArtistCredit[] {
-    if (!issue.fixes?.includes(LibraryIssueFixObject.SplitArtists)) {
+export function suggestedArtists(issue: LibraryIssue): ArtistEntry[] {
+    if (!issue.fixes?.includes('SplitArtists')) {
         return []
     }
 
     return (issue.suggestedArtists ?? [])
         .filter((artist) => !!artist.name)
-        .map((artist) => ({ name: artist.name, role: artist.role ?? ArtistRoleObject.Main }))
+        .map((artist) => ({ name: artist.name, role: artist.role ?? 'Main' }))
 }
 
 /**
@@ -302,7 +294,7 @@ export function artistSplitChanges(
     return {
         artists: artists.map((artist) => ({
             name: artist.name ?? '',
-            role: artist.role ?? ArtistRoleObject.Main,
+            role: artist.role ?? 'Main',
         })),
     }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type Playlist } from '@/api/generated/models'
+import { type Playlist } from '@/api/generated/schema'
 import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -56,11 +56,11 @@ watch(
 
 function report(failure: unknown): void {
     const code = problemCodeOf(failure)
-    if (code === ProblemCodeObject.PlaylistNot_found) {
+    if (code === 'playlist.not_found') {
         error.value = t('playlists.errors.notFound')
-    } else if (code === ProblemCodeObject.TrackNot_found) {
+    } else if (code === 'track.not_found') {
         error.value = t('playlists.errors.trackNotFound')
-    } else if (code === ProblemCodeObject.PlaylistFull) {
+    } else if (code === 'playlist.full') {
         error.value = t('playlists.errors.full')
     } else if (statusOf(failure) === 400) {
         const messages = validationMessagesByField(

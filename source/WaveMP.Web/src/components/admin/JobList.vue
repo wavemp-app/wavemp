@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { Job } from '@/api/generated/models'
+import type { Job } from '@/api/generated/schema'
 import {
     activityOf,
     dailyScheduleKey,
@@ -51,12 +51,12 @@ function runStatus(job: Job) {
     return statusPresentation(job.lastRun?.status)
 }
 
-function runDate(job: Job): Date | null {
+function runDate(job: Job): string | null {
     const run = job.lastRun
     return run?.startedAt ?? run?.queuedAt ?? null
 }
 
-function dateTime(date: Date): string {
+function dateTime(date: string): string {
     return format.date(date, runDateTimeFormat)
 }
 </script>

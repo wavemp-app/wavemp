@@ -2,13 +2,10 @@
 import { onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    ProblemCodeObject,
-    WantedTrackSortObject,
-    WantedTrackStateObject,
     type WantedTrack,
     type WantedTrackSort,
     type WantedTrackState,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -43,10 +40,8 @@ const props = defineProps<{
 const { t } = useI18n()
 const titleId = useId()
 
-const state = ref<WantedTrackState>(
-    props.trackId ? WantedTrackStateObject.PossibleMatches : WantedTrackStateObject.Wanted,
-)
-const sort = ref<WantedTrackSort>(WantedTrackSortObject.CreatedAt)
+const state = ref<WantedTrackState>(props.trackId ? 'PossibleMatches' : 'Wanted')
+const sort = ref<WantedTrackSort>('CreatedAt')
 const search = ref('')
 const query = ref('')
 const pending = shallowRef<ReadonlySet<string>>(new Set())
@@ -112,14 +107,12 @@ async function change(id: string, run: () => Promise<void>, failureKey: string):
         await run()
     } catch (failure) {
         const code = problemCodeOf(failure)
-        if (code === ProblemCodeObject.WantedNot_found) {
+        if (code === 'wanted.not_found') {
             // Found by a scan or confirmed elsewhere in the meantime: the song is no longer wanted.
             replace(id, undefined)
         } else {
             error.value = t(
-                code === ProblemCodeObject.TrackNot_found
-                    ? 'wantedTracks.errors.trackGone'
-                    : failureKey,
+                code === 'track.not_found' ? 'wantedTracks.errors.trackGone' : failureKey,
             )
         }
     } finally {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CacheSettings } from '@/api/generated/models'
+import type { CacheSettings } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import { bytesPerMegabyte, cacheLimitOptions } from '@/admin/presentation'
 import BaseAlert from '@/components/base/BaseAlert.vue'

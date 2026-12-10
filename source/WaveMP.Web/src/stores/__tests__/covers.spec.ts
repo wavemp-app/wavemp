@@ -151,7 +151,7 @@ describe('covers store', () => {
 
     it('remembers a missing cover but loads again after other errors', async () => {
         api.fetchAlbumCover
-            .mockRejectedValueOnce({ responseStatusCode: 404, code: 'cover.not_found' })
+            .mockRejectedValueOnce({ status: 404, code: 'cover.not_found' })
             .mockRejectedValueOnce(new Error('offline'))
             .mockResolvedValueOnce(new Uint8Array([9]).buffer)
         const store = useCoversStore()

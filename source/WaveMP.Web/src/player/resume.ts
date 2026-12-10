@@ -4,14 +4,13 @@
 // store and its tests share the rules.
 
 import {
-    PlaybackSourceKindObject,
-    RepeatModeObject,
     type PlaybackSource,
     type PlaybackSourceKind,
     type PlaybackState,
     type RepeatMode as ApiRepeatMode,
+    type Track,
     type UpdatePlaybackState,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { RepeatMode } from '@/components/shell/transport'
 import { toQueueItems, type Queue, type QueueItem } from './queue'
 import { plainStation, radioChoiceOf, type RadioChoice } from './radio'
@@ -63,24 +62,24 @@ export type SavedState = Omit<UpdatePlaybackState, 'device' | 'changedAt'>
 
 /** Repeat modes of the player as the API names them. */
 export const repeatToApi: Record<RepeatMode, ApiRepeatMode> = {
-    off: RepeatModeObject.Off,
-    all: RepeatModeObject.All,
-    one: RepeatModeObject.One,
+    off: 'Off',
+    all: 'All',
+    one: 'One',
 }
 
 const sourceToApi: Record<PlayerSource['kind'], PlaybackSourceKind> = {
-    album: PlaybackSourceKindObject.Album,
-    artist: PlaybackSourceKindObject.Artist,
-    playlist: PlaybackSourceKindObject.Playlist,
-    'smart-playlist': PlaybackSourceKindObject.SmartPlaylist,
+    album: 'Album',
+    artist: 'Artist',
+    playlist: 'Playlist',
+    'smart-playlist': 'SmartPlaylist',
 }
 
 /** A repeat mode of the API as the player names it; off for unknown values. */
 export function repeatFromApi(value: ApiRepeatMode | null | undefined): RepeatMode {
     switch (value) {
-        case RepeatModeObject.All:
+        case 'All':
             return 'all'
-        case RepeatModeObject.One:
+        case 'One':
             return 'one'
         default:
             return 'off'
@@ -101,7 +100,7 @@ export function apiSourceOf(source: PlayerSource): PlaybackSource {
     return { kind: sourceToApi[source.kind], id: source.id }
 }
 
-function sourceFromApi(state: PlaybackState): PlayerSource | null {
+function sourceFromApi(state: Pick<PlaybackState, 'source'>): PlayerSource | null {
     return playerSourceOf(state.source)
 }
 
@@ -161,11 +160,19 @@ export function savedStateSignature(state: SavedState): string {
 }
 
 /**
+ * A saved state as fromSavedState reads it: the saved playback state of the server, or the queue
+ * of another device, whose entries can miss their song (it left the library).
+ */
+export interface SavedQueueState extends Omit<PlaybackState, 'items' | 'device' | 'changedAt'> {
+    readonly items: readonly { readonly track?: Track | null; readonly autoplay: boolean }[]
+}
+
+/**
  * The saved state as the player takes it over: new entries for the songs (songs without audio are
  * left out), the current entry, the order before shuffling, repeat, the position in seconds and
  * the radio.
  */
-export function fromSavedState(state: PlaybackState): RestoredState {
+export function fromSavedState(state: SavedQueueState): RestoredState {
     const saved = state.items ?? []
     const items: QueueItem[] = []
     const newIndex = new Map<number, number>()
@@ -220,6 +227,6 @@ export function isFromOtherDevice(
     deviceId: string,
     known: number | null,
 ): boolean {
-    const changedAt = state.changedAt?.getTime() ?? null
+    const changedAt = state.changedAt ? Date.parse(state.changedAt) : null
     return !!state.device?.id && state.device.id !== deviceId && changedAt !== known
 }

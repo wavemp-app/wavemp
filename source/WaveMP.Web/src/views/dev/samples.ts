@@ -3,8 +3,6 @@
 // Covers are marked as missing, so the overview never calls the API.
 
 import {
-    ArtistRoleObject,
-    ListGroupKindObject,
     type ImportedPlaylist,
     type LayoutTemplatePath,
     type LibraryIssue,
@@ -19,7 +17,7 @@ import {
     type TrackFileSummary,
     type TrackReview,
     type WantedTrack,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { Tile } from '@/components/library/TileList.vue'
 import type { OverviewGroup } from '@/library/groupOverview'
 import type { OnlineMatch, OnlineValues } from '@/library/onlineMetadata'
@@ -27,6 +25,21 @@ import type { GroupRun } from '@/library/listGroups'
 import type { LyricsMatch } from '@/lyrics/api'
 import type { LyricsLineTiming, TrackLyrics } from '@/lyrics/timing'
 import type { VideoDiagnosticsSnapshot } from '@/player/videoDiagnostics'
+
+/** A sample of a schema of the API with only the members the components show, at every depth. */
+type Sample<T> = T extends readonly (infer Item)[]
+    ? Sample<Item>[]
+    : T extends object
+      ? { [Member in keyof T]?: Sample<T[Member]> }
+      : T
+
+/**
+ * Samples name only what the overview shows; the API always sends the other required members, and
+ * the components read them only when they are there.
+ */
+export function sample<T>(value: Sample<T>): T {
+    return value as T
+}
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -69,57 +82,59 @@ const albums: readonly SampleAlbum[] = [
 
 /** Tracks of two sample albums. */
 export function sampleTracks(t: Translate): Track[] {
-    return albums.flatMap((album) =>
-        album.tracks.map((track, index) => {
-            const artist = {
-                id: `sample-artist-${album.artistNumber}`,
-                name: t('placeholders.artist', { number: album.artistNumber }),
-            }
-            const albumReference = {
-                id: `sample-album-${album.number}`,
-                title: t('placeholders.album', { number: album.number }),
-                artist,
-                artists: [{ ...artist, role: ArtistRoleObject.Main }],
-                isCompilation: false,
-            }
-            return {
-                id: `sample-track-${track.title}`,
-                title: t('placeholders.track', { number: track.title }),
-                artist,
-                // The second song of every album has a guest, so the lists show several artists.
-                artists:
-                    index === 1
-                        ? [
-                              { ...artist, role: ArtistRoleObject.Main },
-                              {
-                                  id: 'sample-artist-guest',
-                                  name: t('placeholders.artist', { number: 9 }),
-                                  role: ArtistRoleObject.Featured,
-                              },
-                          ]
-                        : [{ ...artist, role: ArtistRoleObject.Main }],
-                album: albumReference,
-                // The groups of the server in the default order: one per album.
-                group: {
-                    key: `album:${albumReference.id}`,
-                    kind: ListGroupKindObject.Album,
+    return sample<Track[]>(
+        albums.flatMap((album) =>
+            album.tracks.map((track, index) => {
+                const artist = {
+                    id: `sample-artist-${album.artistNumber}`,
+                    name: t('placeholders.artist', { number: album.artistNumber }),
+                }
+                const albumReference = {
+                    id: `sample-album-${album.number}`,
+                    title: t('placeholders.album', { number: album.number }),
+                    artist,
+                    artists: [{ ...artist, role: 'Main' as const }],
+                    isCompilation: false,
+                }
+                return {
+                    id: `sample-track-${track.title}`,
+                    title: t('placeholders.track', { number: track.title }),
+                    artist,
+                    // The second song of every album has a guest, so the lists show several artists.
+                    artists:
+                        index === 1
+                            ? [
+                                  { ...artist, role: 'Main' as const },
+                                  {
+                                      id: 'sample-artist-guest',
+                                      name: t('placeholders.artist', { number: 9 }),
+                                      role: 'Featured' as const,
+                                  },
+                              ]
+                            : [{ ...artist, role: 'Main' as const }],
                     album: albumReference,
-                    letter: 'P',
+                    // The groups of the server in the default order: one per album.
+                    group: {
+                        key: `album:${albumReference.id}`,
+                        kind: 'Album',
+                        album: albumReference,
+                        letter: 'P',
+                        hasCover: false,
+                    },
+                    trackNumber: index + 1,
+                    discNumber: 1,
+                    year: album.year,
+                    genre: t('placeholders.genre', { number: album.genreNumber }),
+                    durationMilliseconds: track.seconds * 1000,
+                    hasAudio: track.video !== 'only',
+                    hasVideo: track.video !== undefined,
                     hasCover: false,
-                },
-                trackNumber: index + 1,
-                discNumber: 1,
-                year: album.year,
-                genre: t('placeholders.genre', { number: album.genreNumber }),
-                durationMilliseconds: track.seconds * 1000,
-                hasAudio: track.video !== 'only',
-                hasVideo: track.video !== undefined,
-                hasCover: false,
-                // Some songs are rated or favorites, so the overview shows every state.
-                isFavorite: track.title % 2 === 1,
-                rating: track.title % 6,
-            }
-        }),
+                    // Some songs are rated or favorites, so the overview shows every state.
+                    isFavorite: track.title % 2 === 1,
+                    rating: track.title % 6,
+                }
+            }),
+        ),
     )
 }
 
@@ -193,7 +208,7 @@ export function sampleTileGroups(t: Translate): GroupRun<Tile>[] {
         subtitle: t('library.songCount', { count: number + 2 }),
         to: { name: 'library-artist', params: { id: `sample-artist-${number}` } },
     })
-    const letter = (key: string) => ({ key, kind: ListGroupKindObject.Letter, letter: key })
+    const letter = (key: string) => ({ key, kind: 'Letter' as const, letter: key, hasCover: false })
     return [
         { id: 'P', group: letter('P'), position: 120, items: [artist(1), artist(2)] },
         { id: 'Q', group: letter('Q'), position: 122, items: [artist(3)] },
@@ -224,6 +239,7 @@ export function sampleOverviewGroups(t: Translate): OverviewGroup[] {
                     id: `sample-artist-${artistNumber}`,
                     name: t('placeholders.artist', { number: artistNumber }),
                 },
+                artists: [],
                 isCompilation: false,
             },
             hasCover: false,
@@ -263,9 +279,9 @@ export function sampleLetterGroups(): OverviewGroup[] {
 
 /** The files of a sample track: lossless audio, a lower quality copy, a video and a picture. */
 export function sampleFiles(): MediaFile[] {
-    const modifiedAt = new Date(Date.UTC(2026, 10, 1, 9, 30))
+    const modifiedAt = new Date(Date.UTC(2026, 10, 1, 9, 30)).toISOString()
     const base = { modifiedAt, isWritable: false, isLossless: false, hasEmbeddedPicture: false }
-    return [
+    return sample<MediaFile[]>([
         {
             ...base,
             id: 'flac',
@@ -318,14 +334,14 @@ export function sampleFiles(): MediaFile[] {
             height: 600,
             size: 84_000,
         },
-    ]
+    ])
 }
 
 /** Songs of the file selection: one with a selected audio file and a missing cover, one plain. */
 /** The result of a library check: every kind of problem once, the duplicate with its twin. */
 export function sampleLibraryIssueSummary(): LibraryIssueSummary {
     return {
-        checkedAt: new Date(Date.UTC(2026, 10, 19, 8, 30)),
+        checkedAt: new Date(Date.UTC(2026, 10, 19, 8, 30)).toISOString(),
         trackCount: 1240,
         problemCount: 12,
         hintCount: 31,
@@ -360,8 +376,8 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
         hasVideo: false,
         ...values,
     })
-    const detectedAt = new Date(Date.UTC(2026, 10, 19, 8, 30))
-    return [
+    const detectedAt = new Date(Date.UTC(2026, 10, 19, 8, 30)).toISOString()
+    return sample<LibraryIssue[]>([
         {
             id: 'sample-issue-tags',
             type: 'MissingTags',
@@ -405,12 +421,12 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
             detectedAt,
             track: track(6, 'Artist/Album', {
                 artist: { id: 'artist-duo', name: duo },
-                artists: [{ id: 'artist-duo', name: duo, role: ArtistRoleObject.Main }],
+                artists: [{ id: 'artist-duo', name: duo, role: 'Main' as const }],
             }),
             missingTags: [],
             suggestedArtists: [
-                { name: t('placeholders.artist', { number: 1 }), role: ArtistRoleObject.Main },
-                { name: t('placeholders.artist', { number: 2 }), role: ArtistRoleObject.Main },
+                { name: t('placeholders.artist', { number: 1 }), role: 'Main' as const },
+                { name: t('placeholders.artist', { number: 2 }), role: 'Main' as const },
             ],
             fixes: ['EditMetadata', 'SplitArtists', 'ShowFiles'],
         },
@@ -423,11 +439,11 @@ export function sampleLibraryIssues(t: Translate): LibraryIssue[] {
             missingTags: [],
             fixes: ['ShowFiles'],
         },
-    ]
+    ])
 }
 
 export function sampleFileSummaries(t: Translate): TrackFileSummary[] {
-    return [
+    return sample<TrackFileSummary[]>([
         {
             trackId: 'sample-selected',
             title: t('placeholders.track', { number: 2 }),
@@ -456,14 +472,14 @@ export function sampleFileSummaries(t: Translate): TrackFileSummary[] {
             video: 'Automatic',
             cover: 'Automatic',
         },
-    ]
+    ])
 }
 
 /** Songs of the review inbox: one with missing tags, one with complete tags, one reviewed. */
 export function sampleTrackReviews(t: Translate): TrackReview[] {
     const artist = { id: 'artist-1', name: t('placeholders.artist', { number: 1 }) }
     const album = { id: 'album-1', title: t('placeholders.album', { number: 1 }) }
-    return [
+    return sample<TrackReview[]>([
         {
             trackId: 'sample-review-missing',
             title: t('placeholders.track', { number: 4 }),
@@ -474,7 +490,7 @@ export function sampleTrackReviews(t: Translate): TrackReview[] {
             hasAudio: true,
             hasVideo: false,
             hasCover: false,
-            firstSeenAt: new Date(Date.UTC(2026, 10, 16, 18, 30)),
+            firstSeenAt: new Date(Date.UTC(2026, 10, 16, 18, 30)).toISOString(),
             missingTags: ['Album', 'Year', 'TrackNumber', 'Genre'],
             status: 'Unreviewed',
         },
@@ -488,7 +504,7 @@ export function sampleTrackReviews(t: Translate): TrackReview[] {
             hasAudio: true,
             hasVideo: true,
             hasCover: false,
-            firstSeenAt: new Date(Date.UTC(2026, 10, 15, 9, 0)),
+            firstSeenAt: new Date(Date.UTC(2026, 10, 15, 9, 0)).toISOString(),
             missingTags: [],
             songSegmentNotice: 'LowConfidence',
             status: 'Unreviewed',
@@ -503,11 +519,11 @@ export function sampleTrackReviews(t: Translate): TrackReview[] {
             hasAudio: true,
             hasVideo: false,
             hasCover: false,
-            firstSeenAt: new Date(Date.UTC(2026, 10, 14, 12, 0)),
+            firstSeenAt: new Date(Date.UTC(2026, 10, 14, 12, 0)).toISOString(),
             missingTags: ['Genre'],
             status: 'Reviewed',
         },
-    ]
+    ])
 }
 
 /**
@@ -685,23 +701,24 @@ export function sampleOnlineCurrent(t: Translate): OnlineValues {
 
 /** Own albums in every state; without covers, so nothing is loaded. */
 export function sampleOwnAlbums(t: Translate): OwnAlbum[] {
-    const album = (number: number, status: OwnAlbum['status'], trackCount: number): OwnAlbum => ({
-        id: `sample-own-album-${number}`,
-        title: t('placeholders.album', { number }),
-        albumArtist: t('placeholders.artist', { number }),
-        year: 2020 + number,
-        status,
-        trackCount,
-        removedTrackCount: status === 'Changed' ? 1 : 0,
-        hasCover: false,
-    })
+    const album = (number: number, status: OwnAlbum['status'], trackCount: number): OwnAlbum =>
+        sample<OwnAlbum>({
+            id: `sample-own-album-${number}`,
+            title: t('placeholders.album', { number }),
+            albumArtist: t('placeholders.artist', { number }),
+            year: 2020 + number,
+            status,
+            trackCount,
+            removedTrackCount: status === 'Changed' ? 1 : 0,
+            hasCover: false,
+        })
     return [album(7, 'Draft', 4), album(8, 'Applied', 12), album(9, 'Changed', 9)]
 }
 
 /** Operations of the organize log: a run that can be undone, an undone one and a stopped one. */
 export function sampleOrganizeOperations(t: Translate): OrganizeOperation[] {
-    const createdAt = new Date(Date.UTC(2026, 10, 19, 8, 30))
-    return [
+    const createdAt = new Date(Date.UTC(2026, 10, 19, 8, 30)).toISOString()
+    return sample<OrganizeOperation[]>([
         {
             id: 'sample-organize-1',
             kind: 'OwnAlbum',
@@ -745,18 +762,18 @@ export function sampleOrganizeOperations(t: Translate): OrganizeOperation[] {
             warningItems: 1,
             createdAt,
         },
-    ]
+    ])
 }
 
 /** A running operation for organize-progress. */
 export function sampleRunningOperation(): OrganizeOperation {
-    return {
+    return sample<OrganizeOperation>({
         id: 'sample-organize-5',
         kind: 'Library',
         status: 'Running',
         totalItems: 240,
         doneItems: 96,
-    }
+    })
 }
 
 /** Items of a preview: a move with tags, a conflict, a warning and the cover of an own album. */
@@ -764,7 +781,7 @@ export function sampleOrganizeItems(t: Translate): OrganizeItem[] {
     const artist = t('placeholders.artist', { number: 1 })
     const album = t('placeholders.album', { number: 8 })
     const title = (number: number) => t('placeholders.track', { number })
-    return [
+    return sample<OrganizeItem[]>([
         {
             id: 'sample-item-1',
             kind: 'Track',
@@ -826,14 +843,14 @@ export function sampleOrganizeItems(t: Translate): OrganizeItem[] {
                 },
             ],
         },
-    ]
+    ])
 }
 
 /** Paths of the template preview, one of them too long. */
 export function sampleTemplatePaths(t: Translate): LayoutTemplatePath[] {
     const artist = t('placeholders.artist', { number: 1 })
     const album = t('placeholders.album', { number: 1 })
-    return [
+    return sample<LayoutTemplatePath[]>([
         {
             folders: [artist, album],
             baseName: `01 ${t('placeholders.track', { number: 1 })}`,
@@ -845,14 +862,14 @@ export function sampleTemplatePaths(t: Translate): LayoutTemplatePath[] {
             extension: 'mp3',
             isTooLong: true,
         },
-    ]
+    ])
 }
 
 /** Wanted songs: one with a possible match and two wishes, one marked as "will not be added". */
 export function sampleWantedTracks(t: Translate): WantedTrack[] {
     const artist = t('placeholders.artist', { number: 2 })
     const album = t('placeholders.album', { number: 2 })
-    const since = new Date(Date.UTC(2026, 11, 1, 19, 0))
+    const since = new Date(Date.UTC(2026, 11, 1, 19, 0)).toISOString()
     return [
         {
             id: 'sample-wanted-match',
@@ -922,7 +939,7 @@ export function sampleWantedTracks(t: Translate): WantedTrack[] {
             album: null,
             durationMilliseconds: null,
             createdAt: since,
-            declinedAt: new Date(Date.UTC(2026, 11, 2, 8, 0)),
+            declinedAt: new Date(Date.UTC(2026, 11, 2, 8, 0)).toISOString(),
             wishes: [
                 {
                     userId: 'user-1',
@@ -993,11 +1010,11 @@ export function sampleImportPlaylists(t: Translate): PreviewedPlaylist[] {
 
 /** Playlists an import created. */
 export function sampleImportedPlaylists(t: Translate): ImportedPlaylist[] {
-    return [
+    return sample<ImportedPlaylist[]>([
         {
             playlist: { id: 'sample-imported-1', name: t('placeholders.playlist', { number: 1 }) },
             inLibraryCount: 1,
             wantedCount: 2,
         },
-    ]
+    ])
 }

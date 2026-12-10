@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SongSegment } from '@/api/generated/models'
+import type { SongSegment } from '@/api/generated/schema'
 import {
     filePosition,
     loudnessMatchFactor,
@@ -9,6 +9,7 @@ import {
     songPosition,
     soundForView,
 } from '../songSegments'
+import { fixture } from '@/api/__tests__/fixtures'
 
 /** A piece in seconds: from file on, the file plays the song from song on, for length seconds. */
 function piece(file: number, song: number, length: number) {
@@ -20,28 +21,28 @@ function piece(file: number, song: number, length: number) {
 }
 
 /** A music video with an intro of 20 s, the song of 200 s and an outro after 220 s. */
-const video: SongSegment = {
+const video: SongSegment = fixture({
     confident: true,
     method: 'Alignment',
     startMilliseconds: 20_000,
     endMilliseconds: 220_000,
     pieces: [piece(20, 0, 200)],
-}
+})
 
 /** A radio edit: the first 60 s of the song, then it skips 30 s of the song. */
-const edit: SongSegment = {
+const edit: SongSegment = fixture({
     confident: true,
     method: 'Alignment',
     startMilliseconds: 0,
     endMilliseconds: 170_000,
     pieces: [piece(0, 0, 60), piece(60, 90, 110)],
-}
+})
 
 describe('song segments', () => {
     describe('songPosition', () => {
         it('is the position itself without pieces', () => {
             expect(songPosition(null, 12.5)).toBe(12.5)
-            expect(songPosition({ pieces: [] }, 12.5)).toBe(12.5)
+            expect(songPosition(fixture({ pieces: [] }), 12.5)).toBe(12.5)
         })
 
         it('is the time of the song inside a piece and NaN in intro and outro', () => {

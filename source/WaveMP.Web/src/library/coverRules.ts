@@ -9,7 +9,7 @@ import type {
     AlbumCoverFallbackOption,
     CoverPriority,
     CoverRuleOption,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** The rules of the songs, in the order they are offered; the default first. */
 export const coverPriorities: readonly CoverPriority[] = ['TrackFirst', 'AlbumFirst', 'TrackOnly']

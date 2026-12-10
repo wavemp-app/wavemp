@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import type { SmartPlaylist } from '@/api/generated/models'
+import type { SmartPlaylist } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listSmartPlaylists: vi.fn(),
@@ -22,7 +23,7 @@ const { usePlaylistsStore } = await import('../playlists')
 const { useSessionStore } = await import('../session')
 
 function smart(id: string, name: string): SmartPlaylist {
-    return { id, name, trackCount: 0, rules: [] }
+    return fixture({ id, name, trackCount: 0, rules: [] })
 }
 
 describe('smart playlists store', () => {

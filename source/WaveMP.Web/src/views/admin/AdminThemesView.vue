@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Theme } from '@/api/generated/models'
+import type { Theme } from '@/api/generated/schema'
 import type { ThemePackageError } from '@/admin/themeErrors'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import ThemeDeleteDialog from '@/components/admin/ThemeDeleteDialog.vue'

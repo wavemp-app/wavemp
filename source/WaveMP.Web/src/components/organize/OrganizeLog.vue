@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import {
-    OrganizeOperationKindObject,
-    OrganizeOperationStatusObject,
-    type OrganizeOperation,
-} from '@/api/generated/models'
+import { type OrganizeOperation } from '@/api/generated/schema'
 import { operationErrorKey, operationState, operationStatusKey } from '@/admin/organize'
 import { runDateTimeFormat } from '@/admin/presentation'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -36,32 +32,28 @@ const { t } = useI18n()
 const format = useFormat()
 
 const kindIcons: Readonly<Record<string, IconSlotName>> = {
-    [OrganizeOperationKindObject.OwnAlbum]: 'own-album',
-    [OrganizeOperationKindObject.Library]: 'admin-organize',
-    [OrganizeOperationKindObject.Undo]: 'organize-undo',
+    OwnAlbum: 'own-album',
+    Library: 'admin-organize',
+    Undo: 'organize-undo',
 }
 
 function title(operation: OrganizeOperation): string {
-    if (operation.kind === OrganizeOperationKindObject.Undo) {
+    if (operation.kind === 'Undo') {
         return t('organize.log.undoOf', { title: operation.displayTitle ?? '' })
     }
     return operation.displayTitle || t(`organize.log.kinds.${kindKey(operation.kind)}`)
 }
 
 function kindKey(kind: string | null | undefined): string {
-    return kind === OrganizeOperationKindObject.OwnAlbum
-        ? 'ownAlbum'
-        : kind === OrganizeOperationKindObject.Undo
-          ? 'undo'
-          : 'library'
+    return kind === 'OwnAlbum' ? 'ownAlbum' : kind === 'Undo' ? 'undo' : 'library'
 }
 
 function isOpenPreview(operation: OrganizeOperation): boolean {
-    return operation.status === OrganizeOperationStatusObject.Previewed
+    return operation.status === 'Previewed'
 }
 
 function hasChanges(operation: OrganizeOperation): boolean {
-    return operation.status !== OrganizeOperationStatusObject.Planning
+    return operation.status !== 'Planning'
 }
 </script>
 

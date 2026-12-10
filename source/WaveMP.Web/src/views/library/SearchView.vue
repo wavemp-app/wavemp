@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { SearchResult } from '@/api/generated/models'
+import type { SearchResult } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import TileList from '@/components/library/TileList.vue'

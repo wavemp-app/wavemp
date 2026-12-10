@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { SortDirection, Track, TrackSort } from '@/api/generated/models'
+import type { SortDirection, Track, TrackSort } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import GroupOverview from './GroupOverview.vue'
 import LibraryEmpty from './LibraryEmpty.vue'

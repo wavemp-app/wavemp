@@ -5,7 +5,7 @@ import type {
     ScrobbleService,
     ScrobblingService,
     ScrobblingTestResult,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 export type ScrobblingLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -35,7 +35,7 @@ export const useScrobblingStore = defineStore('scrobbling', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            const scrobbling = await apiClient.api.v1.me.scrobbling.get()
+            const { data: scrobbling } = await apiClient.GET('/api/v1/me/scrobbling')
             services.value = scrobbling?.services ?? []
             status.value = 'ready'
         } catch {
@@ -48,12 +48,16 @@ export const useScrobblingStore = defineStore('scrobbling', () => {
      * ListenBrainz. The server keeps only what it needs, encrypted.
      */
     async function connect(service: ScrobbleService, token: string): Promise<void> {
-        replace(await apiClient.api.v1.me.scrobbling.byService(service).put({ token }))
+        const { data } = await apiClient.PUT('/api/v1/me/scrobbling/{service}', {
+            params: { path: { service } },
+            body: { token },
+        })
+        replace(data)
     }
 
     /** Disconnects a service; plays that were not sent yet are dropped. */
     async function disconnect(service: ScrobbleService): Promise<void> {
-        await apiClient.api.v1.me.scrobbling.byService(service).delete()
+        await apiClient.DELETE('/api/v1/me/scrobbling/{service}', { params: { path: { service } } })
         await load()
     }
 
@@ -62,7 +66,9 @@ export const useScrobblingStore = defineStore('scrobbling', () => {
      * the answer (a revoked access is marked, an accepted one is active again).
      */
     async function test(service: ScrobbleService): Promise<ScrobblingTestResult | undefined> {
-        const result = await apiClient.api.v1.me.scrobbling.byService(service).tests.post()
+        const { data: result } = await apiClient.POST('/api/v1/me/scrobbling/{service}/tests', {
+            params: { path: { service } },
+        })
         replace(result?.service ?? undefined)
         return result?.result ?? undefined
     }

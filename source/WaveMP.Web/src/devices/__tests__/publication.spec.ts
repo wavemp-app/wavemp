@@ -10,6 +10,8 @@ import {
     type PlayerLiveSnapshot,
 } from '../publication'
 import { track } from './fakes'
+import { fixture } from '@/api/__tests__/fixtures'
+import type { Track } from '@/api/generated/schema'
 
 function snapshot(queue: Queue, extra: Partial<PlayerLiveSnapshot> = {}): PlayerLiveSnapshot {
     return {
@@ -121,10 +123,12 @@ describe('toPublication', () => {
 })
 
 describe('waiting songs of a radio', () => {
-    const waiting = [track('x'), track('y'), { title: 'no id' }].map((value, at) => ({
-        key: `a${at}`,
-        track: value,
-    }))
+    const waiting = [track('x'), track('y'), fixture<Track>({ title: 'no id' })].map(
+        (value, at) => ({
+            key: `a${at}`,
+            track: value,
+        }),
+    )
     const radio = { station: { kind: 'Personal' as const } }
 
     it('publishes the waiting songs of a radio with the queue and only those', () => {

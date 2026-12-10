@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlaylistImportPreview, PreviewedSong } from '@/api/generated/models'
+import type { PlaylistImportPreview, PreviewedSong } from '@/api/generated/schema'
 import {
     artistsText,
     formatLabelKey,
@@ -11,6 +11,7 @@ import {
     previewFailureKey,
     songStateOf,
 } from '../imports'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const inLibrary: PreviewedSong = {
     title: 'Blood in the Cut',
@@ -28,7 +29,7 @@ const wanted: PreviewedSong = {
     path: 'Nobody/Nowhere.mp3',
     possibleMatchCount: 2,
 }
-const alreadyWanted: PreviewedSong = { title: 'Again', artists: [], status: 'Wanted' }
+const alreadyWanted: PreviewedSong = fixture({ title: 'Again', artists: [], status: 'Wanted' })
 
 const preview: PlaylistImportPreview = {
     format: 'AppleMusicLibrary',
@@ -41,8 +42,8 @@ const preview: PlaylistImportPreview = {
             wantedCount: 2,
             possibleMatchCount: 1,
         },
-        { name: 'x'.repeat(120), songs: [inLibrary] },
-        { name: 'Empty', songs: [] },
+        fixture({ name: 'x'.repeat(120), songs: [inLibrary] }),
+        fixture({ name: 'Empty', songs: [] }),
     ],
 }
 

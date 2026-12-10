@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { TrackReviewStatusObject, type TrackReview } from '@/api/generated/models'
+import { type TrackReview } from '@/api/generated/schema'
 import { libraryPageSize } from '@/composables/usePagedList'
 import {
     getTrackReviewSummary,
@@ -100,7 +100,7 @@ export const useReviewStore = defineStore('review', () => {
 
     /** Marks one song as reviewed and loads the badge again. */
     async function markReviewed(trackId: string): Promise<void> {
-        await setTrackReview(trackId, TrackReviewStatusObject.Reviewed)
+        await setTrackReview(trackId, 'Reviewed')
         remember([trackId])
         await refreshCount()
     }
@@ -111,7 +111,7 @@ export const useReviewStore = defineStore('review', () => {
             return
         }
 
-        await setTrackReviews(trackIds, TrackReviewStatusObject.Reviewed)
+        await setTrackReviews(trackIds, 'Reviewed')
         remember(trackIds)
         await refreshCount()
     }

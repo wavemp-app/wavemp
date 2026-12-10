@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { Artist, ArtistAlias } from '@/api/generated/models'
+import type { Artist, ArtistAlias } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     artistAliasMaxLength: 512,
@@ -15,13 +16,13 @@ vi.mock('@/library/artistAliasApi', () => api)
 
 const { default: ArtistAliasDialog } = await import('../ArtistAliasDialog.vue')
 
-const artist: Artist = { id: 'pink', name: 'P!nk' }
+const artist: Artist = fixture({ id: 'pink', name: 'P!nk' })
 
 const pink: ArtistAlias = { id: 'a1', name: 'Pink', source: 'MusicBrainz' }
 const real: ArtistAlias = { id: 'a2', name: 'Alecia Moore', source: 'Admin' }
 
 function problem(code: string, status = 409) {
-    return Object.assign(new Error(code), { code, responseStatusCode: status })
+    return Object.assign(new Error(code), { code, status: status })
 }
 
 async function mountDialog() {

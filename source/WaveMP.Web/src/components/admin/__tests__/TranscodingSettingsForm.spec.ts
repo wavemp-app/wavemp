@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import type { TranscodingSettings } from '@/api/generated/models'
+import type { TranscodingSettings } from '@/api/generated/schema'
 import TranscodingSettingsForm from '../TranscodingSettingsForm.vue'
 import { createWaveMpI18n } from '@/i18n'
 import { useTranscodingStore } from '@/stores/transcoding'

@@ -16,22 +16,20 @@
     "lint:eslint": "eslint . --fix --cache",
     "lint:check": "oxlint . --deny-warnings && eslint . --max-warnings 0",
     "format": "prettier --write --experimental-cli .",
-    "generate:api": "dotnet build ../WaveMP.Service/WaveMP.Service.csproj && dotnet tool restore && dotnet tool run kiota generate --language typescript --openapi ../WaveMP.Service/openapi.json --class-name WaveMpApiClient --output ./src/api/generated --clean-output --exclude-backward-compatible",
+    "generate:api": "node scripts/generate-api.ts",
     "icons:sync": "node scripts/sync-icons.ts",
     "format:check": "prettier --check --experimental-cli .",
     "logo:export": "node scripts/export-logo.ts",
     "avatars:export": "node scripts/export-avatars.ts",
-    "theme:preview": "node scripts/theme-preview.ts"
+    "theme:preview": "node scripts/theme-preview.ts",
+    "generate:api:check": "node scripts/generate-api.ts --check"
   },
   "dependencies": {
-    "@microsoft/kiota-abstractions": "^1.0.0-preview.112",
-    "@microsoft/kiota-bundle": "^1.0.0-preview.112",
-    "@microsoft/kiota-http-fetchlibrary": "^1.0.0-preview.112",
-    "@microsoft/kiota-serialization-json": "^1.0.0-preview.112",
     "@microsoft/signalr": "10.0.11",
     "butterchurn": "2.6.7",
     "butterchurn-presets": "2.4.7",
     "hls.js": "^1.6.19",
+    "openapi-fetch": "0.17.0",
     "pinia": "^4.0.3",
     "sortablejs": "^1.15.7",
     "vue": "^3.5.42",
@@ -57,6 +55,7 @@
     "jiti": "^2.7.0",
     "jsdom": "^31.0.0",
     "npm-run-all2": "^9.0.3",
+    "openapi-typescript": "7.13.0",
     "oxlint": "~1.82.0",
     "prettier": "3.9.6",
     "svgo": "4.1.0",
@@ -73,6 +72,9 @@
   },
   "overrides": {
     "glob@>=9.0.0 <14.0.2": "^14.0.6",
-    "minimatch@>=7.0.0 <11.0.1": "^11.0.9"
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.9",
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

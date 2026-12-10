@@ -1,7 +1,7 @@
 // The role of this device: the device that plays (local) or a remote of the active device of the
 // profile. Pure functions, so the store and its tests share the rules.
 
-import type { Device } from '@/api/generated/models'
+import type { Device } from '@/api/generated/schema'
 import type { LivePlayback } from './protocol'
 
 /** local: the player of this device plays; remote: it shows and controls the active device. */

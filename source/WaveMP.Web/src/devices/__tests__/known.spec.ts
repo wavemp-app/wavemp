@@ -6,14 +6,10 @@ describe('known devices', () => {
     it('say whether they are this device, open, or when they were last active', () => {
         expect(knownDeviceMeta(device('me'), 'me')).toEqual({ kind: 'current' })
         expect(knownDeviceMeta(device('tv'), 'me')).toEqual({ kind: 'online' })
-        const lastActiveAt = new Date('2026-11-20T08:00:00Z')
+        const lastActiveAt = '2026-11-20T08:00:00Z'
         expect(knownDeviceMeta(device('old', { online: false, lastActiveAt }), 'me')).toEqual({
             kind: 'offline',
             lastActiveAt,
-        })
-        expect(knownDeviceMeta(device('me', { online: false, lastActiveAt: null }), 'me')).toEqual({
-            kind: 'offline',
-            lastActiveAt: null,
         })
     })
 
@@ -43,6 +39,6 @@ describe('renameTarget', () => {
     it('saves nothing without a change', () => {
         expect(renameTarget(renamed, 'Desk ')).toBeNull()
         expect(renameTarget(device('tv'), '')).toBeNull()
-        expect(renameTarget(device('tv', { reportedName: null, name: '' }), '')).toBeNull()
+        expect(renameTarget(device('tv', { reportedName: '', name: '' }), '')).toBeNull()
     })
 })

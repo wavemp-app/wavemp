@@ -4,9 +4,7 @@
 // app that calls these endpoints, so components and tests can replace it as a whole
 // (vi.mock('@/admin/organizeApi')).
 
-import { apiClient } from '@/api/client'
-import type { OperationsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/organize/operations'
-import type { ItemsRequestBuilderGetQueryParameters } from '@/api/generated/api/v1/organize/operations/item/items'
+import { apiClient, type QueryOf } from '@/api/client'
 import type {
     CreateOrganizePreview,
     LayoutTemplatePreview,
@@ -17,82 +15,93 @@ import type {
     OrganizingSettings,
     PreviewLayoutTemplate,
     UpdateOrganizingSettings,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
-export type OrganizeOperationQuery = OperationsRequestBuilderGetQueryParameters
-export type OrganizeItemQuery = ItemsRequestBuilderGetQueryParameters
-
-const organize = () => apiClient.api.v1.organize
+export type OrganizeOperationQuery = QueryOf<'ListOrganizeOperations'>
+export type OrganizeItemQuery = QueryOf<'ListOrganizeItems'>
 
 /** The layout template of the files and whether it lays them out in folders. */
-export function getOrganizingSettings(): Promise<OrganizingSettings | undefined> {
-    return apiClient.api.v1.settings.organizing.get()
+export async function getOrganizingSettings(): Promise<OrganizingSettings | undefined> {
+    return (await apiClient.GET('/api/v1/settings/organizing')).data
 }
 
 /** Saves the layout template; nothing moves until an organization is applied. */
-export function updateOrganizingSettings(
+export async function updateOrganizingSettings(
     changes: UpdateOrganizingSettings,
 ): Promise<OrganizingSettings | undefined> {
-    return apiClient.api.v1.settings.organizing.patch(changes)
+    return (await apiClient.PATCH('/api/v1/settings/organizing', { body: changes })).data
 }
 
 /** Where a template would put songs of the library or example songs; nothing is saved. */
-export function previewLayoutTemplate(
+export async function previewLayoutTemplate(
     request: PreviewLayoutTemplate,
 ): Promise<LayoutTemplatePreview | undefined> {
-    return organize().templatePreview.post(request)
+    return (await apiClient.POST('/api/v1/organize/template-preview', { body: request })).data
 }
 
 /** Whether each media folder can be organized, and the operation that is queued or running. */
-export function getOrganizeAvailability(): Promise<OrganizeAvailability | undefined> {
-    return organize().availability.get()
+export async function getOrganizeAvailability(): Promise<OrganizeAvailability | undefined> {
+    return (await apiClient.GET('/api/v1/organize/availability')).data
 }
 
 /** Computes the preview of an own album (at once) or of the library (in the background). */
-export function createOrganizePreview(
+export async function createOrganizePreview(
     request: CreateOrganizePreview,
 ): Promise<OrganizeOperation | undefined> {
-    return organize().preview.post(request)
+    return (await apiClient.POST('/api/v1/organize/preview', { body: request })).data
 }
 
 /** Computes the preview that undoes an operation of the log. */
-export function createOrganizeUndoPreview(id: string): Promise<OrganizeOperation | undefined> {
-    return organize().undo.byId(id).post()
+export async function createOrganizeUndoPreview(
+    id: string,
+): Promise<OrganizeOperation | undefined> {
+    return (await apiClient.POST('/api/v1/organize/undo/{id}', { params: { path: { id } } })).data
 }
 
 /** Moves the files of a preview; the run continues in the background. */
-export function applyOrganizeOperation(
+export async function applyOrganizeOperation(
     operationId: string,
     skipConflicts: boolean,
 ): Promise<OrganizeOperation | undefined> {
-    return organize().apply.post({ operationId, skipConflicts })
+    return (
+        await apiClient.POST('/api/v1/organize/apply', { body: { operationId, skipConflicts } })
+    ).data
 }
 
 /** The log: previews, runs and undos, newest first. */
-export function listOrganizeOperations(
+export async function listOrganizeOperations(
     query: OrganizeOperationQuery,
 ): Promise<OrganizeOperationPage | undefined> {
-    return organize().operations.get({ queryParameters: query })
+    return (await apiClient.GET('/api/v1/organize/operations', { params: { query } })).data
 }
 
-export function getOrganizeOperation(id: string): Promise<OrganizeOperation | undefined> {
-    return organize().operations.byId(id).get()
+export async function getOrganizeOperation(id: string): Promise<OrganizeOperation | undefined> {
+    return (await apiClient.GET('/api/v1/organize/operations/{id}', { params: { path: { id } } }))
+        .data
 }
 
 /** The items of an operation in their order: all, or only those with a conflict or warning. */
-export function listOrganizeItems(
+export async function listOrganizeItems(
     id: string,
     query: OrganizeItemQuery,
 ): Promise<OrganizeItemPage | undefined> {
-    return organize().operations.byId(id).items.get({ queryParameters: query })
+    return (
+        await apiClient.GET('/api/v1/organize/operations/{id}/items', {
+            params: { path: { id }, query },
+        })
+    ).data
 }
 
 /** Stops a queued or running operation after the song it is moving. */
-export function cancelOrganizeOperation(id: string): Promise<OrganizeOperation | undefined> {
-    return organize().operations.byId(id).cancel.post()
+export async function cancelOrganizeOperation(id: string): Promise<OrganizeOperation | undefined> {
+    return (
+        await apiClient.POST('/api/v1/organize/operations/{id}/cancel', {
+            params: { path: { id } },
+        })
+    ).data
 }
 
 /** Throws a preview away that will not be applied. */
 export async function discardOrganizeOperation(id: string): Promise<void> {
-    await organize().operations.byId(id).delete()
+    await apiClient.DELETE('/api/v1/organize/operations/{id}', { params: { path: { id } } })
 }

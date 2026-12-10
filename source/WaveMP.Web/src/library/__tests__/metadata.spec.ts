@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { TrackMetadata } from '@/api/generated/models'
+import type { TrackMetadata } from '@/api/generated/schema'
 import {
     metadataChanges,
     normalizeText,
@@ -8,8 +8,9 @@ import {
     validateMetadataForm,
     type MetadataForm,
 } from '../metadata'
+import { fixture } from '@/api/__tests__/fixtures'
 
-const metadata: TrackMetadata = {
+const metadata: TrackMetadata = fixture({
     trackId: 'song',
     status: 'Editable',
     audioFilePath: 'Band/Album/01 - Song.mp3',
@@ -21,7 +22,7 @@ const metadata: TrackMetadata = {
     trackNumber: 1,
     discNumber: null,
     genre: 'Rock',
-}
+})
 
 function form(values: Partial<MetadataForm> = {}): MetadataForm {
     return { ...toMetadataForm(metadata), ...values }

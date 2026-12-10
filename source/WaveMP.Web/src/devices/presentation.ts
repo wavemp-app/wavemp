@@ -1,7 +1,7 @@
 // How the list of devices shows a device: its icon, its state tokens and what its line says. Pure
 // functions for the components of the device picker and the settings.
 
-import { DeviceTypeObject, type Device, type DeviceType } from '@/api/generated/models'
+import { type Device, type DeviceType } from '@/api/generated/schema'
 import { LivePlaybackStatusObject, type CommandStatus, type LivePlayback } from './protocol'
 
 /** Icon slots of the kinds of devices (see THEMING.md). */
@@ -14,12 +14,12 @@ export type DeviceIconSlot =
     | 'device-other'
 
 const iconSlots: Record<DeviceType, DeviceIconSlot> = {
-    [DeviceTypeObject.Desktop]: 'device-desktop',
-    [DeviceTypeObject.Phone]: 'device-phone',
-    [DeviceTypeObject.Tablet]: 'device-tablet',
-    [DeviceTypeObject.Tv]: 'device-tv',
-    [DeviceTypeObject.Watch]: 'device-watch',
-    [DeviceTypeObject.Other]: 'device-other',
+    Desktop: 'device-desktop',
+    Phone: 'device-phone',
+    Tablet: 'device-tablet',
+    Tv: 'device-tv',
+    Watch: 'device-watch',
+    Other: 'device-other',
 }
 
 /** The icon slot of the kind of a device. */
@@ -164,6 +164,8 @@ export function deviceEntries(
                   online: true,
                   remoteControl: false,
                   active: false,
+                  // Not shown for an open device.
+                  lastActiveAt: '',
               },
           ]
     return list.map((device) => ({

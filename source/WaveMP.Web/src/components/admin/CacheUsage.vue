@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CacheUsage } from '@/api/generated/models'
+import type { CacheUsage } from '@/api/generated/schema'
 import { usageRatio } from '@/admin/presentation'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseMeter from '@/components/base/BaseMeter.vue'

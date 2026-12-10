@@ -2,11 +2,10 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-    ProblemCodeObject,
     type Artist,
     type ArtistPictureCandidate,
     type MusicBrainzArtistMatch,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -315,13 +314,13 @@ function removeOnline(): Promise<boolean> {
 
 function lookupState(failure: unknown): 'disabled' | 'noPicture' | LookupFailure {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.ArtistPicture_lookup_disabled:
+        case 'artist.picture_lookup_disabled':
             return 'disabled'
-        case ProblemCodeObject.ArtistPicture_lookup_unavailable:
+        case 'artist.picture_lookup_unavailable':
             return 'unavailable'
-        case ProblemCodeObject.ArtistPicture_lookup_rate_limited:
+        case 'artist.picture_lookup_rate_limited':
             return 'rateLimited'
-        case ProblemCodeObject.ArtistPicture_lookup_no_picture:
+        case 'artist.picture_lookup_no_picture':
             return 'noPicture'
         default:
             return 'error'
@@ -498,7 +497,7 @@ async function loadPreview(candidateId: string | null): Promise<void> {
         const state = lookupState(failure)
         previewRetryAfter.value = retryAfterSecondsOf(failure)
         previewState.value = state === 'disabled' ? 'error' : state
-        if (problemCodeOf(failure) === ProblemCodeObject.ArtistPicture_candidate_not_found) {
+        if (problemCodeOf(failure) === 'artist.picture_candidate_not_found') {
             error.value = t('artistPictures.errors.candidateExpired')
         }
     }

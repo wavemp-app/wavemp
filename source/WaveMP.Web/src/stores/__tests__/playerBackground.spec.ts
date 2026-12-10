@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Track, TrackPlayback } from '@/api/generated/models'
+import type { Track, TrackPlayback } from '@/api/generated/schema'
 import { FakeCastLayer } from '@/casting/__tests__/fakes'
 import { getLyrics } from '@/lyrics/api'
 import { getPlayback, getVideoPlayback, recordPlay, reportNowPlaying } from '@/player/api'
@@ -10,6 +10,7 @@ import type { FollowerClock, VideoFollowerEvents } from '@/player/videoFollower'
 import { castDependencies } from '../cast'
 import { useCoversStore } from '../covers'
 import { playerDependencies, usePlayerStore, type PlayerVideoFollower } from '../player'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn(),
@@ -138,16 +139,16 @@ const start = 1_700_000_000_000
 const urlLifetime = 15 * 60_000
 
 function track(id: string, extra: Partial<Track> = {}): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         hasCover: true,
         durationMilliseconds: 200_000,
         artist: { id: 'ar', name: 'Band' },
-        album: { id: 'al', title: 'Album' },
+        album: fixture({ id: 'al', title: 'Album' }),
         ...extra,
-    }
+    })
 }
 
 const ab = [track('a'), track('b')]
@@ -186,15 +187,17 @@ describe('player store in the background', () => {
             .mockReset()
             .mockImplementation((id) => {
                 requests++
-                return Promise.resolve<TrackPlayback>({
-                    trackId: id,
-                    method: 'DirectPlay',
-                    format: 'Mp3',
-                    contentType: 'audio/mpeg',
-                    streamUrl: `/stream/${id}?n=${requests}`,
-                    durationMilliseconds: 200_000,
-                    expiresAt: new Date(now + urlLifetime),
-                })
+                return Promise.resolve(
+                    fixture<TrackPlayback>({
+                        trackId: id,
+                        method: 'DirectPlay',
+                        format: 'Mp3',
+                        contentType: 'audio/mpeg',
+                        streamUrl: `/stream/${id}?n=${requests}`,
+                        durationMilliseconds: 200_000,
+                        expiresAt: new Date(now + urlLifetime).toISOString(),
+                    }),
+                )
             })
         vi.mocked(recordPlay).mockReset().mockResolvedValue(undefined)
         vi.mocked(reportNowPlaying).mockReset().mockResolvedValue(undefined)
@@ -604,13 +607,15 @@ describe('player store in the background', () => {
             vi.mocked(getVideoPlayback)
                 .mockReset()
                 .mockImplementation((id) =>
-                    Promise.resolve({
-                        trackId: id,
-                        method: 'DirectPlay',
-                        protocol: 'File',
-                        streamUrl: `/video/${id}`,
-                        durationMilliseconds: 200_000,
-                    }),
+                    Promise.resolve(
+                        fixture({
+                            trackId: id,
+                            method: 'DirectPlay',
+                            protocol: 'File',
+                            streamUrl: `/video/${id}`,
+                            durationMilliseconds: 200_000,
+                        }),
+                    ),
                 )
             playerDependencies.videoFormats = () => ({
                 containers: ['Mp4'],

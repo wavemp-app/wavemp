@@ -12,7 +12,7 @@ import type {
     Playlist,
     SmartPlaylist,
     Track,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { RouteLocationRaw } from 'vue-router'
 import type { RadioChoice } from '@/player/radio'
 

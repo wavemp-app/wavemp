@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Favorite } from '@/api/generated/models'
+import type { Album, Artist, Favorite, Track } from '@/api/generated/schema'
 import {
     favoriteItem,
     isMyMusic,
@@ -11,6 +11,7 @@ import {
     withMyMusic,
     withSource,
 } from '../presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 describe('ratings', () => {
     it('accepts 0 to 5 whole stars', () => {
@@ -40,18 +41,26 @@ describe('ratings', () => {
 
 describe('favoriteItem', () => {
     it('returns the item of the type of the favorite', () => {
-        const track = { id: 't', title: 'Song' }
-        const album = { id: 'a', title: 'Album' }
-        const artist = { id: 'r', name: 'Band' }
+        const track: Track = fixture({ id: 't', title: 'Song' })
+        const album: Album = fixture({ id: 'a', title: 'Album' })
+        const artist: Artist = fixture({ id: 'r', name: 'Band' })
 
-        expect(favoriteItem({ type: 'Track', track })).toEqual({ type: 'Track', track })
-        expect(favoriteItem({ type: 'Album', album, track })).toEqual({ type: 'Album', album })
-        expect(favoriteItem({ type: 'Artist', artist })).toEqual({ type: 'Artist', artist })
+        expect(favoriteItem(fixture({ type: 'Track', track: fixture(track) }))).toEqual({
+            type: 'Track',
+            track,
+        })
+        expect(
+            favoriteItem(fixture({ type: 'Album', album: fixture(album), track: fixture(track) })),
+        ).toEqual({ type: 'Album', album })
+        expect(favoriteItem(fixture({ type: 'Artist', artist: fixture(artist) }))).toEqual({
+            type: 'Artist',
+            artist,
+        })
     })
 
     it('returns nothing for a favorite without its item', () => {
-        expect(favoriteItem({ type: 'Track', track: null })).toBeNull()
-        expect(favoriteItem({ type: 'Album' })).toBeNull()
+        expect(favoriteItem(fixture({ type: 'Track', track: null }))).toBeNull()
+        expect(favoriteItem(fixture({ type: 'Album' }))).toBeNull()
         expect(favoriteItem({} as Favorite)).toBeNull()
     })
 })

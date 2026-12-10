@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    ProblemCodeObject,
-    type LibraryIssue,
-    type LibraryIssueTrack,
-} from '@/api/generated/models'
+import { type LibraryIssue, type LibraryIssueTrack } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import {
     artistSplitChanges,
@@ -75,12 +71,7 @@ async function answer(issue: LibraryIssue, choice: ArtistSplitAnswer): Promise<v
         await updateTrackMetadata(trackId, artistSplitChanges(issue, choice))
         answers.set(id, choice)
     } catch (failure) {
-        answers.set(
-            id,
-            problemCodeOf(failure) === ProblemCodeObject.TrackNot_writable
-                ? 'not-writable'
-                : 'failed',
-        )
+        answers.set(id, problemCodeOf(failure) === 'track.not_writable' ? 'not-writable' : 'failed')
     }
 }
 

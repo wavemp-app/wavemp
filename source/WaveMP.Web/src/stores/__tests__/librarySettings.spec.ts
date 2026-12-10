@@ -6,20 +6,15 @@ const api = vi.hoisted(() => ({
     patch: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                settings: {
-                    library: {
-                        get: () => api.get(),
-                        patch: (body: unknown) => api.patch(body),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/settings/library': () => api.get(),
+            'PATCH /api/v1/settings/library': ({ body }) => api.patch(body),
+        }),
+    }
+})
 
 const { useLibrarySettingsStore } = await import('../librarySettings')
 
@@ -61,7 +56,7 @@ describe('library settings store', () => {
     })
 
     it('passes errors of changes on', async () => {
-        api.patch.mockRejectedValue({ responseStatusCode: 400, code: 'request.invalid' })
+        api.patch.mockRejectedValue({ status: 400, code: 'request.invalid' })
         const store = useLibrarySettingsStore()
 
         await expect(store.update({ scanIntervalMinutes: 5 })).rejects.toMatchObject({

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { BackupSettings } from '@/api/generated/models'
+import type { BackupSettings } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import { backupRetentionOptions, isTimeOfDay } from '@/admin/presentation'
 import { changedSettings } from '@/admin/settingsChanges'

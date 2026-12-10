@@ -3,12 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-    OwnAlbumTrackStateObject,
     type OrganizeOperation,
     type OwnAlbum,
     type Track,
     type UpdateOwnAlbum,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
 import { organizeProblemKey } from '@/admin/organize'
@@ -113,7 +112,7 @@ function show(value: OwnAlbum | null | undefined): void {
 async function loadTracks(id: string): Promise<void> {
     const rows = await fetchAllPages((offset, limit) => listOwnAlbumTracks(id, offset, limit))
     tracks.value = rows
-        .filter((row) => row.state !== OwnAlbumTrackStateObject.Removed && row.track)
+        .filter((row) => row.state !== 'Removed' && row.track)
         .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
         .map((row) => row.track!)
     savedTrackIds.value = [...trackIds.value]
@@ -209,7 +208,7 @@ async function save(): Promise<string | null> {
         }
 
         const id = current?.id
-        if (!id) {
+        if (!current || !id) {
             throw new Error('The own album has no id.')
         }
 
@@ -351,7 +350,7 @@ async function discarded(): Promise<void> {
                     <OwnAlbumCoverField
                         :id="album?.id"
                         :has-cover="!!album?.hasCover && !removeCover"
-                        :version="album?.coverUpdatedAt?.toISOString() ?? null"
+                        :version="album?.coverUpdatedAt ?? null"
                         :file="coverFile"
                         :disabled="saving"
                         @choose="chooseCover"

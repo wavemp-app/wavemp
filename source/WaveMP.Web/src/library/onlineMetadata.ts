@@ -4,10 +4,8 @@
 // the web app that calls these endpoints, so components and tests can replace the requests
 // (vi.mock('@/library/onlineMetadata')).
 
-import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary'
 import { apiClient } from '@/api/client'
 import {
-    OnlineCoverSizeObject,
     type OnlineAlbumApplyResult,
     type OnlineAlbumMatch,
     type OnlineAlbumMatches,
@@ -21,7 +19,7 @@ import {
     type UpdateAlbumTags,
     type UpdateOnlineMetadataSettings,
     type UpdateTrackMetadata,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** What the search is about: a song or an album. */
 export type OnlineOwner = 'track' | 'album'
@@ -93,53 +91,65 @@ export interface OnlineMatch {
 
 // --- Requests ---
 
-/**
- * The server already repeats a request that MusicBrainz or the Cover Art Archive refuses as busy
- * (503) and then answers 503 itself (lookup.unavailable). The client does not repeat that answer,
- * otherwise every busy answer would cause several further requests to the services and keep the
- * admin waiting.
- */
-const once = { options: [new RetryHandlerOptions({ maxRetries: 0 })] }
+// The server already repeats a request that MusicBrainz or the Cover Art Archive refuses as busy
+// (503) and then answers 503 itself (lookup.unavailable). The client never repeats such an answer
+// of the API (src/api/retries.ts), otherwise every busy answer would cause several further
+// requests to the services and keep the admin waiting.
 
-export function getOnlineMetadataSettings(): Promise<OnlineMetadataSettings | undefined> {
-    return apiClient.api.v1.settings.onlineMetadata.get()
+export async function getOnlineMetadataSettings(): Promise<OnlineMetadataSettings | undefined> {
+    return (await apiClient.GET('/api/v1/settings/online-metadata')).data
 }
 
-export function updateOnlineMetadataSettings(
+export async function updateOnlineMetadataSettings(
     changes: UpdateOnlineMetadataSettings,
 ): Promise<OnlineMetadataSettings | undefined> {
-    return apiClient.api.v1.settings.onlineMetadata.patch(changes)
+    return (await apiClient.PATCH('/api/v1/settings/online-metadata', { body: changes })).data
 }
 
-export function searchTrackOnline(id: string): Promise<OnlineTrackMatches | undefined> {
-    return apiClient.api.v1.tracks.byId(id).onlineMatches.get(once)
+export async function searchTrackOnline(id: string): Promise<OnlineTrackMatches | undefined> {
+    return (await apiClient.GET('/api/v1/tracks/{id}/online-matches', { params: { path: { id } } }))
+        .data
 }
 
-export function searchAlbumOnline(id: string): Promise<OnlineAlbumMatches | undefined> {
-    return apiClient.api.v1.albums.byId(id).onlineMatches.get(once)
+export async function searchAlbumOnline(id: string): Promise<OnlineAlbumMatches | undefined> {
+    return (await apiClient.GET('/api/v1/albums/{id}/online-matches', { params: { path: { id } } }))
+        .data
 }
 
 /** The front cover of a release as preview (500 pixels). */
-export function fetchReleaseCover(releaseId: string): Promise<ArrayBuffer | undefined> {
-    return apiClient.api.v1.onlineReleases
-        .byReleaseId(releaseId)
-        .cover.get({ ...once, queryParameters: { size: OnlineCoverSizeObject.Large } })
+export async function fetchReleaseCover(releaseId: string): Promise<ArrayBuffer | undefined> {
+    return (
+        await apiClient.GET('/api/v1/online-releases/{releaseId}/cover', {
+            params: { path: { releaseId }, query: { size: 'Large' } },
+            parseAs: 'arrayBuffer',
+        })
+    ).data
 }
 
-export function applyTrackOnline(
+export async function applyTrackOnline(
     id: string,
     tags: UpdateTrackMetadata | null,
     coverReleaseId: string | null,
 ): Promise<OnlineTrackApplyResult | undefined> {
-    return apiClient.api.v1.tracks.byId(id).onlineMetadata.post({ tags, coverReleaseId }, once)
+    return (
+        await apiClient.POST('/api/v1/tracks/{id}/online-metadata', {
+            params: { path: { id } },
+            body: { tags, coverReleaseId },
+        })
+    ).data
 }
 
-export function applyAlbumOnline(
+export async function applyAlbumOnline(
     id: string,
     tags: UpdateAlbumTags | null,
     coverReleaseId: string | null,
 ): Promise<OnlineAlbumApplyResult | undefined> {
-    return apiClient.api.v1.albums.byId(id).onlineMetadata.post({ tags, coverReleaseId }, once)
+    return (
+        await apiClient.POST('/api/v1/albums/{id}/online-metadata', {
+            params: { path: { id } },
+            body: { tags, coverReleaseId },
+        })
+    ).data
 }
 
 // --- Logic ---

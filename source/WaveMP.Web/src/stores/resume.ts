@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import type { PlaybackState } from '@/api/generated/models'
+import type { PlaybackState } from '@/api/generated/schema'
 import { createLatestValueSender } from '@/api/latestValue'
 import { statusOf } from '@/api/problems'
 import { clearPlaybackState, getPlaybackState, savePlaybackState } from '@/player/api'
@@ -110,7 +110,7 @@ export const useResumeStore = defineStore('resume', () => {
         player.restore(restored)
         adoptedKey = player.current?.key ?? null
         lastSignature = savedStateSignature(snapshot())
-        adoptedChangedAt = state.changedAt?.getTime() ?? null
+        adoptedChangedAt = state.changedAt ? Date.parse(state.changedAt) : null
         foreign = !!state.device?.id && state.device.id !== device.id
         notice.value =
             state.device?.id && state.device.id !== device.id && restored.queue.items.length > 0

@@ -6,7 +6,7 @@ import type {
     TranscodingSettings,
     TranscodingStatus,
     UpdateTranscodingSettings,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 export type TranscodingLoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -31,10 +31,13 @@ export const useTranscodingStore = defineStore('transcoding', () => {
         }
 
         try {
-            const transcoding = apiClient.api.v1.transcoding
             const [current, page] = await Promise.all([
-                transcoding.status.get(),
-                transcoding.jobs.get({ queryParameters: { limit: transcodeJobLimit } }),
+                apiClient.GET('/api/v1/transcoding/status').then(({ data }) => data),
+                apiClient
+                    .GET('/api/v1/transcoding/jobs', {
+                        params: { query: { limit: transcodeJobLimit } },
+                    })
+                    .then(({ data }) => data),
             ])
             status.value = current ?? null
             jobs.value = page?.items ?? []
@@ -46,14 +49,14 @@ export const useTranscodingStore = defineStore('transcoding', () => {
 
     /** Stops a running transcode, then loads the list again. */
     async function cancel(jobId: string): Promise<void> {
-        await apiClient.api.v1.transcoding.jobs.byJobId(jobId).delete()
+        await apiClient.DELETE('/api/v1/transcoding/jobs/{jobId}', { params: { path: { jobId } } })
         await load()
     }
 
     async function loadSettings(): Promise<void> {
         settingsStatus.value = 'loading'
         try {
-            settings.value = (await apiClient.api.v1.settings.transcoding.get()) ?? null
+            settings.value = (await apiClient.GET('/api/v1/settings/transcoding')).data ?? null
             settingsStatus.value = 'ready'
         } catch {
             settingsStatus.value = 'error'
@@ -63,7 +66,8 @@ export const useTranscodingStore = defineStore('transcoding', () => {
     async function updateSettings(
         changes: UpdateTranscodingSettings,
     ): Promise<TranscodingSettings | null> {
-        const saved = (await apiClient.api.v1.settings.transcoding.patch(changes)) ?? null
+        const saved =
+            (await apiClient.PATCH('/api/v1/settings/transcoding', { body: changes })).data ?? null
         if (saved) {
             settings.value = saved
         }

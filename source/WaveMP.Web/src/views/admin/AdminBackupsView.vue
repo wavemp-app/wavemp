@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Backup } from '@/api/generated/models'
+import type { Backup } from '@/api/generated/schema'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupDeleteDialog from '@/components/admin/BackupDeleteDialog.vue'
 import BackupList from '@/components/admin/BackupList.vue'

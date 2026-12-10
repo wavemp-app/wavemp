@@ -239,7 +239,7 @@ describe('LibrarySettingsForm', () => {
         expect((field.get('input').element as HTMLInputElement).value).toBe('portrait, artist')
 
         update.mockRejectedValue({
-            responseStatusCode: 400,
+            status: 400,
             code: 'request.invalid',
             errors: [{ field: 'artistPictureNames', code: 'invalid_format' }],
         })
@@ -284,7 +284,7 @@ describe('LibrarySettingsForm', () => {
     it('shows the errors of the server at their fields', async () => {
         const { wrapper, update } = await mountForm()
         update.mockRejectedValue({
-            responseStatusCode: 400,
+            status: 400,
             code: 'request.invalid',
             errors: [
                 { field: 'scanIntervalMinutes', code: 'out_of_range', min: 15, max: 1440 },

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Job, LibraryIssueSummary } from '@/api/generated/models'
+import type { Job, LibraryIssueSummary } from '@/api/generated/schema'
 import { activityOf, errorLabelKey, runDateTimeFormat } from '@/admin/presentation'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { useFormat } from '@/composables/useFormat'

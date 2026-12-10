@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient } from '@/api/client'
-import type { Profile } from '@/api/generated/models'
+import type { Profile } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 
 export type ProfilesStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -14,9 +14,12 @@ export const useProfilesStore = defineStore('profiles', () => {
     async function load(): Promise<void> {
         status.value = 'loading'
         try {
-            profiles.value = await fetchAllPages((offset, limit) =>
-                apiClient.api.v1.profiles.get({ queryParameters: { offset, limit } }),
-            )
+            profiles.value = await fetchAllPages(async (offset, limit) => {
+                const { data } = await apiClient.GET('/api/v1/profiles', {
+                    params: { query: { offset, limit } },
+                })
+                return data
+            })
             status.value = 'ready'
         } catch {
             status.value = 'error'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import en from '@/locales/en.json'
-import { ThemeErrorCodeObject } from '@/api/generated/models'
+import { themeErrorCodeValues } from '@/api/generated/schema'
 import {
     themeErrorLocationKey,
     themeErrorMessageKey,
@@ -56,7 +56,7 @@ describe('theme errors', () => {
     })
 
     it('have a message for every code', () => {
-        for (const code of Object.values(ThemeErrorCodeObject)) {
+        for (const code of themeErrorCodeValues) {
             expect(hasMessage(themeErrorMessageKey({ code })), code).toBe(true)
         }
         expect(themeErrorMessageKey({ code: 'css.at_rule_not_allowed' })).toBe(

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { PlaylistImportPreview, PreviewedSong } from '@/api/generated/models'
+import type { PlaylistImportPreview, PreviewedSong } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 
@@ -59,7 +59,7 @@ const library: PlaylistImportPreview = {
 }
 
 function problem(code: string, status: number): Error {
-    return Object.assign(new Error(code), { code, responseStatusCode: status })
+    return Object.assign(new Error(code), { code, status: status })
 }
 
 async function mountDialog() {

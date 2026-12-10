@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LibraryIssueSort, LibraryIssueSummary } from '@/api/generated/models'
+import type { LibraryIssueSort, LibraryIssueSummary } from '@/api/generated/schema'
 import {
     isLibraryIssueFilter,
     isLibraryIssueSort,

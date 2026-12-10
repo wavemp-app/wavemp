@@ -1,11 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
-    OrganizePreviewKindObject,
     type OrganizeAvailability,
     type OrganizeOperation,
     type OwnAlbum,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { blockedReason, isOperationActive } from '@/admin/organize'
 import {
     applyOrganizeOperation,
@@ -153,7 +152,7 @@ export const useOrganizeStore = defineStore('organize', () => {
     /** Starts the preview of the whole library or of one source; it is computed in the background. */
     async function previewLibrary(sourceId?: string): Promise<OrganizeOperation | null> {
         const operation = await createOrganizePreview({
-            kind: OrganizePreviewKindObject.Library,
+            kind: 'Library',
             ...(sourceId ? { sourceId } : {}),
         })
         follow(operation)
@@ -164,7 +163,7 @@ export const useOrganizeStore = defineStore('organize', () => {
     async function previewOwnAlbum(id: string): Promise<OrganizeOperation | null> {
         return (
             (await createOrganizePreview({
-                kind: OrganizePreviewKindObject.OwnAlbum,
+                kind: 'OwnAlbum',
                 ownAlbumId: id,
             })) ?? null
         )

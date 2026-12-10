@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { OwnAlbum } from '@/api/generated/models'
+import type { OwnAlbum } from '@/api/generated/schema'
 import { useFormat } from '@/composables/useFormat'
 import OwnAlbumCover from './OwnAlbumCover.vue'
 
@@ -35,7 +35,7 @@ const format = useFormat()
                 <OwnAlbumCover
                     :id="album.id"
                     :has-cover="!!album.hasCover"
-                    :version="album.coverUpdatedAt?.toISOString() ?? null"
+                    :version="album.coverUpdatedAt ?? null"
                 />
                 <span data-part="label" data-field="title">{{ album.title }}</span>
                 <span data-part="label" data-field="songs">

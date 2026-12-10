@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { ExternalService, ServiceKey } from '@/api/generated/models'
+import type { ExternalService, ServiceKey } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 
 const api = vi.hoisted(() => ({
@@ -41,7 +41,7 @@ const fanartTv: ServiceKey = {
     status: 'Working',
     source: 'Settings',
     fields: [{ field: 'ApiKey', isSet: true, maxLength: 64 }],
-    testedAt: new Date('2026-11-30T10:00:00Z'),
+    testedAt: '2026-11-30T10:00:00Z',
 }
 
 function mountItem(serviceKey: ServiceKey | undefined, service: ExternalService = 'LastFm') {

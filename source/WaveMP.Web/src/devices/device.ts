@@ -1,7 +1,7 @@
 // The kind of this device for the list of devices (an icon per kind). The id and the name come from
 // src/player/device.ts, which the saved playback state uses as well.
 
-import { DeviceTypeObject, type DeviceType } from '@/api/generated/models'
+import { type DeviceType } from '@/api/generated/schema'
 
 /** What the browser tells about the device. */
 export interface DeviceHints {
@@ -22,22 +22,22 @@ const phonePattern = /iPhone|iPod|Mobile|Windows Phone|IEMobile|BlackBerry|Opera
 export function deviceType(hints: DeviceHints): DeviceType {
     const agent = hints.userAgent
     if (tvPattern.test(agent)) {
-        return DeviceTypeObject.Tv
+        return 'Tv'
     }
 
     if (tabletPattern.test(agent) || isDesktopIpad(hints)) {
-        return DeviceTypeObject.Tablet
+        return 'Tablet'
     }
 
     if (/Android/.test(agent)) {
-        return /Mobile/.test(agent) ? DeviceTypeObject.Phone : DeviceTypeObject.Tablet
+        return /Mobile/.test(agent) ? 'Phone' : 'Tablet'
     }
 
     if (phonePattern.test(agent)) {
-        return DeviceTypeObject.Phone
+        return 'Phone'
     }
 
-    return DeviceTypeObject.Desktop
+    return 'Desktop'
 }
 
 function isDesktopIpad(hints: DeviceHints): boolean {

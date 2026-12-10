@@ -11,25 +11,23 @@ const api = vi.hoisted(() => ({
     themeId: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                themes: {
-                    get: (config: unknown) => api.list(config),
-                    post: (body: ArrayBuffer) => api.install(body),
-                    byId: (id: string) => {
-                        api.themeId(id)
-                        return {
-                            put: (body: ArrayBuffer) => api.replace(body),
-                            delete: () => api.remove(),
-                        }
-                    },
-                },
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/themes': (options) => api.list(options),
+            'POST /api/v1/themes': ({ body }) => api.install(body),
+            'PUT /api/v1/themes/{id}': ({ params, body }) => {
+                api.themeId(params?.path?.id)
+                return api.replace(body)
             },
-        },
-    },
-}))
+            'DELETE /api/v1/themes/{id}': ({ params }) => {
+                api.themeId(params?.path?.id)
+                return api.remove()
+            },
+        }),
+    }
+})
 
 const { useThemesStore } = await import('../themes')
 
@@ -97,7 +95,9 @@ describe('themes store', () => {
 
         const result = await store.install(content)
 
-        expect(api.install).toHaveBeenCalledWith(content)
+        const [body] = api.install.mock.calls[0]!
+        expect(body).toBeInstanceOf(Blob)
+        expect(body).toMatchObject({ type: 'application/zip', size: content.byteLength })
         expect(result).toEqual({ status: 'installed', theme })
         expect(api.list).toHaveBeenCalled()
     })

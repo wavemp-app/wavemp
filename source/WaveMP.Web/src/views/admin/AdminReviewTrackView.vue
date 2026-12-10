@@ -2,7 +2,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { TrackReviewStatusObject, type Track, type TrackReviewState } from '@/api/generated/models'
+import { type Track, type TrackReviewState } from '@/api/generated/schema'
 import { statusOf } from '@/api/problems'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -82,9 +82,7 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
 const position = computed(() => reviewPosition(review.queueIds, props.id))
 const queueItem = computed(() => review.queue.find((item) => item.trackId === props.id))
 const isReviewed = computed(
-    () =>
-        reviewState.value?.status === TrackReviewStatusObject.Reviewed ||
-        review.reviewed.has(props.id),
+    () => reviewState.value?.status === 'Reviewed' || review.reviewed.has(props.id),
 )
 const reviewText = computed(() => {
     const state = reviewState.value

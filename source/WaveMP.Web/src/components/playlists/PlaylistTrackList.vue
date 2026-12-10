@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Track, WantedTrackSummary } from '@/api/generated/models'
+import type { Track, WantedTrackSummary } from '@/api/generated/schema'
 
 export interface PlaylistTrackRow {
     /** Id of the row: the entry of a playlist, or the track in lists without entries. */

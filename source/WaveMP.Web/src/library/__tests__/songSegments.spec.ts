@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FileSongSegment } from '@/api/generated/models'
+import type { FileSongSegment } from '@/api/generated/schema'
 import {
     confidencePercent,
     methodLabelKey,
@@ -9,14 +9,15 @@ import {
     segmentState,
     stripPieces,
 } from '../songSegments'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function file(extra: Partial<FileSongSegment> = {}): FileSongSegment {
-    return {
+    return fixture({
         durationMilliseconds: 200_000,
         pending: false,
         status: 'Analyzed',
         state: 'Sure',
-        detected: {
+        detected: fixture({
             method: 'Alignment',
             confidence: 0.92,
             confident: true,
@@ -34,28 +35,30 @@ function file(extra: Partial<FileSongSegment> = {}): FileSongSegment {
                     durationMilliseconds: 50_000,
                 },
             ],
-        },
+        }),
         ...extra,
-        effective: extra.effective ?? {
-            method: 'Alignment',
-            confidence: 0.92,
-            confident: true,
-            startMilliseconds: 20_000,
-            endMilliseconds: 180_000,
-            pieces: [
-                {
-                    fileStartMilliseconds: 20_000,
-                    songStartMilliseconds: 0,
-                    durationMilliseconds: 100_000,
-                },
-                {
-                    fileStartMilliseconds: 130_000,
-                    songStartMilliseconds: 100_000,
-                    durationMilliseconds: 50_000,
-                },
-            ],
-        },
-    }
+        effective:
+            extra.effective ??
+            fixture({
+                method: 'Alignment',
+                confidence: 0.92,
+                confident: true,
+                startMilliseconds: 20_000,
+                endMilliseconds: 180_000,
+                pieces: [
+                    {
+                        fileStartMilliseconds: 20_000,
+                        songStartMilliseconds: 0,
+                        durationMilliseconds: 100_000,
+                    },
+                    {
+                        fileStartMilliseconds: 130_000,
+                        songStartMilliseconds: 100_000,
+                        durationMilliseconds: 50_000,
+                    },
+                ],
+            }),
+    })
 }
 
 describe('song segments of the editor', () => {
@@ -94,15 +97,15 @@ describe('song segments of the editor', () => {
         })
 
         it('fills the whole strip without pieces and nothing without a duration', () => {
-            expect(stripPieces(file({ effective: { method: 'WholeFile', pieces: [] } }))).toEqual([
-                { start: 0, length: 1 },
-            ])
+            expect(
+                stripPieces(file({ effective: fixture({ method: 'WholeFile', pieces: [] }) })),
+            ).toEqual([{ start: 0, length: 1 }])
             expect(stripPieces(file({ durationMilliseconds: 0 }))).toEqual([])
         })
 
         it('cuts a piece that starts before the file', () => {
             const early = file({
-                effective: {
+                effective: fixture({
                     pieces: [
                         {
                             fileStartMilliseconds: -10_000,
@@ -110,7 +113,7 @@ describe('song segments of the editor', () => {
                             durationMilliseconds: 110_000,
                         },
                     ],
-                },
+                }),
             })
             expect(stripPieces(early)).toEqual([{ start: 0, length: 0.5 }])
         })
@@ -135,13 +138,15 @@ describe('song segments of the editor', () => {
 
     it('names the method of the analysis and its confidence in percent', () => {
         expect(methodLabelKey(file())).toBe('trackSongSegments.methods.alignment')
-        expect(methodLabelKey(file({ detected: { method: 'Lyrics' } }))).toBe(
+        expect(methodLabelKey(file({ detected: fixture({ method: 'Lyrics' }) }))).toBe(
             'trackSongSegments.methods.lyrics',
         )
-        expect(methodLabelKey(file({ detected: null }))).toBe('trackSongSegments.methods.wholeFile')
+        expect(methodLabelKey(file({ detected: fixture({ method: 'WholeFile' }) }))).toBe(
+            'trackSongSegments.methods.wholeFile',
+        )
         expect(confidencePercent(file())).toBe(92)
-        expect(confidencePercent(file({ detected: { confidence: 1.4 } }))).toBe(100)
-        expect(confidencePercent(file({ detected: {} }))).toBeNull()
+        expect(confidencePercent(file({ detected: fixture({ confidence: 1.4 }) }))).toBe(100)
+        expect(confidencePercent(file({ detected: fixture({}) }))).toBeNull()
     })
 
     describe('previewRange', () => {

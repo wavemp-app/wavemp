@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PlaybackState, TrackPlayback } from '@/api/generated/models'
+import type { PlaybackState, TrackPlayback } from '@/api/generated/schema'
 import { getHandoverState } from '@/devices/api'
 import {
     device,
@@ -33,6 +33,7 @@ import {
 } from '../player'
 import { resumeDependencies, useResumeStore } from '../resume'
 import { useSessionStore } from '../session'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
     getLyrics: vi.fn(),
@@ -87,14 +88,14 @@ const [idA, idB, idC] = ['a', 'b', 'c'].map(id) as [string, string, string]
 const abc = [track(idA), track(idB), track(idC)]
 
 function direct(trackId: string): TrackPlayback {
-    return {
+    return fixture({
         trackId,
         method: 'DirectPlay',
         format: 'Mp3',
         contentType: 'audio/mpeg',
         streamUrl: `/stream/${trackId}`,
         durationMilliseconds: 200_000,
-    }
+    })
 }
 
 /** The television plays and allows remote control. */
@@ -516,7 +517,7 @@ describe('player with devices', () => {
                     originalOrder: [],
                     repeat: 'Off',
                     device: { id: 'laptop', name: 'Laptop' },
-                    changedAt: new Date(),
+                    changedAt: new Date().toISOString(),
                 })
             player.seek(5)
             timers.runTimeouts()
@@ -636,7 +637,7 @@ describe('player with devices', () => {
                 'CommandReceived',
                 received({
                     type: 'PlayTracks',
-                    tracks: [{ id: idC, title: 'New', hasAudio: true }],
+                    tracks: [fixture({ id: idC, title: 'New', hasAudio: true })],
                     startIndex: 0,
                 }),
             )
@@ -886,7 +887,7 @@ describe('player with devices', () => {
                 originalOrder: [],
                 repeat: 'Off',
                 device: { id: 'me', name: 'Firefox · Windows' },
-                changedAt: new Date(),
+                changedAt: new Date().toISOString(),
             }
             vi.mocked(getHandoverState).mockResolvedValue(saved)
             const { player, resume } = await start()

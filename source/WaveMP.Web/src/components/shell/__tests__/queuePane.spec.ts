@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
 vi.mock('@/player/api', () => ({
@@ -38,14 +39,14 @@ function stubDesktop(desktop: boolean): void {
 }
 
 function track(id: string): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         hasCover: false,
         durationMilliseconds: 60_000,
         artist: { id: 'band', name: 'Band' },
-    }
+    })
 }
 
 /** The shell on a page, its areas but the queue pane replaced by empty stand-ins. */

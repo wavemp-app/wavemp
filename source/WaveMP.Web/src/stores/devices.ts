@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref, shallowRef, watch } from 'vue'
-import type { Device } from '@/api/generated/models'
+import type { Device } from '@/api/generated/schema'
 import { createHubTicket } from '@/devices/api'
 import { commandFor, type RemoteAction } from '@/devices/commands'
 import {

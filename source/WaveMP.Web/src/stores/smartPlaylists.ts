@@ -1,12 +1,11 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import {
-    PlaylistSortObject,
     type Playlist,
     type SaveSmartPlaylist,
     type SmartPlaylist,
     type SmartPlaylistTemplate,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import {
     convertSmartPlaylist,
@@ -48,7 +47,7 @@ export const useSmartPlaylistsStore = defineStore('smartPlaylists', () => {
         status.value = 'loading'
         try {
             const loaded = await fetchAllPages((offset, limit) =>
-                listSmartPlaylists({ offset, limit, sort: PlaylistSortObject.Name }),
+                listSmartPlaylists({ offset, limit, sort: 'Name' }),
             )
             if (current === generation) {
                 smartPlaylists.value = loaded

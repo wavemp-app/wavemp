@@ -2,9 +2,8 @@
 // of the web app that calls these endpoints, so components and tests can replace it as a whole
 // (vi.mock('@/recaps/api')).
 
-import { DateOnly } from '@microsoft/kiota-abstractions'
 import { apiClient } from '@/api/client'
-import { sendFile } from '@/api/fileUpload'
+import { fileBody } from '@/api/fileUpload'
 import type {
     ListeningStatistics,
     RecapPeriod,
@@ -12,8 +11,8 @@ import type {
     RecapSharePage,
     RecapShareScope,
     SharedRecap,
-} from '@/api/generated/models'
-import type { CalendarDay } from './periods'
+} from '@/api/generated/schema'
+import { formatDay, type CalendarDay } from './periods'
 
 /** Length of the rankings of the statistics page; the story shows the first five. */
 export const statisticsRankingLength = 25
@@ -33,22 +32,22 @@ export interface StatisticsRequest {
     readonly top?: number
 }
 
-function toDateOnly(day: CalendarDay): DateOnly {
-    return new DateOnly(day)
-}
-
-export function getStatistics(
+export async function getStatistics(
     request: StatisticsRequest,
 ): Promise<ListeningStatistics | undefined> {
-    return apiClient.api.v1.me.stats.get({
-        queryParameters: {
-            period: request.period,
-            from: request.from ? toDateOnly(request.from) : undefined,
-            to: request.to ? toDateOnly(request.to) : undefined,
-            timeZone: request.timeZone,
-            top: request.top ?? statisticsRankingLength,
-        },
-    })
+    return (
+        await apiClient.GET('/api/v1/me/stats', {
+            params: {
+                query: {
+                    period: request.period,
+                    from: request.from ? formatDay(request.from) : undefined,
+                    to: request.to ? formatDay(request.to) : undefined,
+                    timeZone: request.timeZone,
+                    top: request.top ?? statisticsRankingLength,
+                },
+            },
+        })
+    ).data
 }
 
 /** A recap to share: the period, and the days of a custom period (the server counts the others). */
@@ -60,46 +59,57 @@ export interface ShareRequest {
     readonly design: string
 }
 
-export function listRecapShares(
+export async function listRecapShares(
     scope: RecapShareScope,
     offset: number,
     limit: number,
 ): Promise<RecapSharePage | undefined> {
-    return apiClient.api.v1.recapShares.get({ queryParameters: { scope, offset, limit } })
+    return (
+        await apiClient.GET('/api/v1/recap-shares', {
+            params: { query: { scope, offset, limit } },
+        })
+    ).data
 }
 
 /** Shares a recap with the other profiles; sharing the same days again changes its design. */
-export function shareRecap(request: ShareRequest): Promise<RecapShare | undefined> {
-    return apiClient.api.v1.recapShares.post({
-        period: request.period,
-        from: request.from ? toDateOnly(request.from) : undefined,
-        to: request.to ? toDateOnly(request.to) : undefined,
-        timeZone: request.timeZone,
-        design: request.design,
-    })
+export async function shareRecap(request: ShareRequest): Promise<RecapShare | undefined> {
+    return (
+        await apiClient.POST('/api/v1/recap-shares', {
+            body: {
+                period: request.period,
+                from: request.from ? formatDay(request.from) : undefined,
+                to: request.to ? formatDay(request.to) : undefined,
+                timeZone: request.timeZone,
+                design: request.design,
+            },
+        })
+    ).data
 }
 
 export async function stopSharingRecap(id: string): Promise<void> {
-    await apiClient.api.v1.recapShares.byId(id).delete()
+    await apiClient.DELETE('/api/v1/recap-shares/{id}', { params: { path: { id } } })
 }
 
-export function getSharedRecap(
+export async function getSharedRecap(
     id: string,
     top = storyRankingTop,
 ): Promise<SharedRecap | undefined> {
-    return apiClient.api.v1.recapShares.byId(id).statistics.get({ queryParameters: { top } })
+    return (
+        await apiClient.GET('/api/v1/recap-shares/{id}/statistics', {
+            params: { path: { id }, query: { top } },
+        })
+    ).data
 }
 
 /** Converts a recorded video (WebM, Matroska or MP4) into MP4 with H.264 and AAC. */
 export async function convertRecapVideo(video: Blob): Promise<Blob> {
     const type = video.type.split(';')[0]?.trim() || 'video/webm'
-    const converted = await sendFile(
-        apiClient.api.v1.me.recapVideos.post,
-        await video.arrayBuffer(),
-        type,
-    )
+    const { data: converted } = await apiClient.POST('/api/v1/me/recap-videos', {
+        ...fileBody(video, type),
+        parseAs: 'blob',
+    })
     if (!converted) {
         throw new Error('The server returned no video.')
     }
-    return new Blob([converted], { type: 'video/mp4' })
+    return converted.type === 'video/mp4' ? converted : new Blob([converted], { type: 'video/mp4' })
 }

@@ -2,7 +2,7 @@
 // Pure functions only.
 
 import type { LocationQuery } from 'vue-router'
-import type { Favorite } from '@/api/generated/models'
+import type { Favorite } from '@/api/generated/schema'
 
 export const minRating = 0
 export const maxRating = 5

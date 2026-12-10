@@ -38,7 +38,7 @@ describe('mirrorQueue', () => {
         source.items[0] = { ...source.items[0]!, autoplay: true }
         const queue = mirrorQueue(source)
 
-        expect(queue.items[1]?.track).toEqual({ id: 'missing-1', hasAudio: true })
+        expect(queue.items[1]?.track).toMatchObject({ id: 'missing-1', title: '', hasAudio: true })
         expect(queue.items[0]?.autoplay).toBe(true)
         expect(queue.items[1]?.autoplay).toBeUndefined()
     })

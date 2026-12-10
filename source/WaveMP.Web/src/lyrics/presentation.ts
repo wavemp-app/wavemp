@@ -1,10 +1,6 @@
 // Texts of the lyrics: the API sends codes, the web app translates them.
 
-import {
-    LyricsPublicationObject,
-    ProblemCodeObject,
-    type LyricsPublication,
-} from '@/api/generated/models'
+import { type LyricsPublication } from '@/api/generated/schema'
 
 interface Labeled {
     readonly labelKey: string
@@ -39,26 +35,26 @@ interface DownloadFailure extends Labeled {
 }
 
 const downloadFailures: Record<string, DownloadFailure> = {
-    [ProblemCodeObject.LyricsDownload_disabled]: {
+    'lyrics.download_disabled': {
         labelKey: 'trackLyrics.errors.downloadDisabled',
     },
-    [ProblemCodeObject.LyricsFile_exists]: { labelKey: 'trackLyrics.errors.fileExists' },
-    [ProblemCodeObject.LyricsDownload_not_found]: {
+    'lyrics.file_exists': { labelKey: 'trackLyrics.errors.fileExists' },
+    'lyrics.download_not_found': {
         labelKey: 'trackLyrics.errors.notFound',
         notice: true,
     },
-    [ProblemCodeObject.LyricsInstrumental]: {
+    'lyrics.instrumental': {
         labelKey: 'trackLyrics.errors.instrumental',
         notice: true,
     },
-    [ProblemCodeObject.LyricsService_unavailable]: {
+    'lyrics.service_unavailable': {
         labelKey: 'trackLyrics.errors.serviceUnavailable',
     },
-    [ProblemCodeObject.LyricsRate_limited]: { labelKey: 'trackLyrics.errors.rateLimited' },
-    [ProblemCodeObject.LyricsFile_not_writable]: { labelKey: 'trackLyrics.errors.fileNotWritable' },
-    [ProblemCodeObject.LyricsBackup_failed]: { labelKey: 'trackLyrics.errors.backupFailed' },
-    [ProblemCodeObject.LyricsMatch_not_found]: { labelKey: 'trackLyrics.errors.matchNotFound' },
-    [ProblemCodeObject.TrackNot_found]: { labelKey: 'trackLyrics.errors.trackNotFound' },
+    'lyrics.rate_limited': { labelKey: 'trackLyrics.errors.rateLimited' },
+    'lyrics.file_not_writable': { labelKey: 'trackLyrics.errors.fileNotWritable' },
+    'lyrics.backup_failed': { labelKey: 'trackLyrics.errors.backupFailed' },
+    'lyrics.match_not_found': { labelKey: 'trackLyrics.errors.matchNotFound' },
+    'track.not_found': { labelKey: 'trackLyrics.errors.trackNotFound' },
 }
 
 const unknownFailure: DownloadFailure = { labelKey: 'trackLyrics.errors.failed' }
@@ -112,29 +108,29 @@ export function lookUpAgainWait(
  * result that is already gone counts as forgotten (null).
  */
 export function forgetFailureKey(code: string | null | undefined): string | null {
-    if (code === ProblemCodeObject.LyricsLookup_not_found) {
+    if (code === 'lyrics.lookup_not_found') {
         return null
     }
 
-    return code === ProblemCodeObject.LyricsLookup_found_lyrics
+    return code === 'lyrics.lookup_found_lyrics'
         ? 'trackLyrics.lookup.errors.foundLyrics'
         : 'trackLyrics.lookup.errors.failed'
 }
 
 const publications: Partial<Record<LyricsPublication, DownloadFailure>> = {
-    [LyricsPublicationObject.Published]: {
+    Published: {
         labelKey: 'trackLyrics.upload.publication.published',
         notice: true,
     },
-    [LyricsPublicationObject.Disabled]: { labelKey: 'trackLyrics.upload.publication.disabled' },
-    [LyricsPublicationObject.MissingMetadata]: {
+    Disabled: { labelKey: 'trackLyrics.upload.publication.disabled' },
+    MissingMetadata: {
         labelKey: 'trackLyrics.upload.publication.missingMetadata',
     },
-    [LyricsPublicationObject.Rejected]: { labelKey: 'trackLyrics.upload.publication.rejected' },
-    [LyricsPublicationObject.RateLimited]: {
+    Rejected: { labelKey: 'trackLyrics.upload.publication.rejected' },
+    RateLimited: {
         labelKey: 'trackLyrics.upload.publication.rateLimited',
     },
-    [LyricsPublicationObject.Unavailable]: {
+    Unavailable: {
         labelKey: 'trackLyrics.upload.publication.unavailable',
     },
 }
@@ -147,7 +143,7 @@ export function publicationMessageOf(publication: LyricsPublication | null | und
     readonly labelKey: string
     readonly tone: 'success' | 'error'
 } | null {
-    const message = publications[publication ?? LyricsPublicationObject.NotRequested]
+    const message = publications[publication ?? 'NotRequested']
     return message
         ? { labelKey: message.labelKey, tone: message.notice ? 'success' : 'error' }
         : null

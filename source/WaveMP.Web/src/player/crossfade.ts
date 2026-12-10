@@ -1,6 +1,6 @@
 // Rules of the crossfade between tracks. Pure functions.
 
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 
 /** Points of the fade curves of a crossfade. */
 export const crossfadeCurveSteps = 64

@@ -2,9 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const post = vi.hoisted(() => vi.fn())
 
-vi.mock('@/api/client', () => ({
-    apiClient: { api: { v1: { imageDownloads: { post } } } },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'POST /api/v1/image-downloads': ({ body }) => post(body),
+        }),
+    }
+})
 
 const { downloadImage, ImageNotLoadedError } = await import('../imageDownloadApi')
 

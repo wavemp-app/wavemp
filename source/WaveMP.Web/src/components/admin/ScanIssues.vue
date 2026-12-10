@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ScanIssue } from '@/api/generated/models'
+import type { ScanIssue } from '@/api/generated/schema'
 import { issueLabelKey } from '@/admin/presentation'
 import { useFormat } from '@/composables/useFormat'
 

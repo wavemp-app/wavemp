@@ -15,7 +15,7 @@ import type {
     SpotifyPlaylistPage,
     SpotifyTrackPage,
     StreamingServices,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 
 /** One page of a list of the account at Spotify. */
 export interface PageRequest {
@@ -24,75 +24,94 @@ export interface PageRequest {
 }
 
 /** The streaming services of the profile with their state. */
-export function getStreamingServices(): Promise<StreamingServices | undefined> {
-    return apiClient.api.v1.me.streamingServices.get()
+export async function getStreamingServices(): Promise<StreamingServices | undefined> {
+    return (await apiClient.GET('/api/v1/me/streaming-services')).data
 }
 
 /** The address at Spotify that asks the user to allow WaveMP, back to the redirect address. */
-export function getSpotifyAuthorization(
+export async function getSpotifyAuthorization(
     redirectUri: string,
 ): Promise<SpotifyAuthorization | undefined> {
-    return apiClient.api.v1.me.spotify.authorization.get({ queryParameters: { redirectUri } })
+    return (
+        await apiClient.GET('/api/v1/me/spotify/authorization', {
+            params: { query: { redirectUri } },
+        })
+    ).data
 }
 
 /** Connects the account with the answer of Spotify (code and state of the redirect address). */
-export function connectSpotify(
+export async function connectSpotify(
     code: string,
     state: string,
 ): Promise<SpotifyConnection | undefined> {
-    return apiClient.api.v1.me.spotify.connection.put({ code, state })
+    return (await apiClient.PUT('/api/v1/me/spotify/connection', { body: { code, state } })).data
 }
 
 export async function disconnectSpotify(): Promise<void> {
-    await apiClient.api.v1.me.spotify.connection.delete()
+    await apiClient.DELETE('/api/v1/me/spotify/connection')
 }
 
 /** Asks Spotify for the account; the connection follows the answer. */
-export function testSpotify(): Promise<SpotifyConnection | undefined> {
-    return apiClient.api.v1.me.spotify.connection.tests.post()
+export async function testSpotify(): Promise<SpotifyConnection | undefined> {
+    return (await apiClient.POST('/api/v1/me/spotify/connection/tests')).data
 }
 
-export function getSpotifyPlayer(): Promise<SpotifyPlayer | undefined> {
-    return apiClient.api.v1.me.spotify.player.get()
+export async function getSpotifyPlayer(): Promise<SpotifyPlayer | undefined> {
+    return (await apiClient.GET('/api/v1/me/spotify/player')).data
 }
 
-export function getSpotifyDevices(): Promise<SpotifyDevices | undefined> {
-    return apiClient.api.v1.me.spotify.devices.get()
+export async function getSpotifyDevices(): Promise<SpotifyDevices | undefined> {
+    return (await apiClient.GET('/api/v1/me/spotify/devices')).data
 }
 
 export async function sendSpotifyCommand(command: SpotifyCommand): Promise<void> {
-    await apiClient.api.v1.me.spotify.player.commands.post(command)
+    await apiClient.POST('/api/v1/me/spotify/player/commands', { body: command })
 }
 
-export function listSpotifyPlaylists(page: PageRequest): Promise<SpotifyPlaylistPage | undefined> {
-    return apiClient.api.v1.me.spotify.playlists.get({ queryParameters: { ...page } })
+export async function listSpotifyPlaylists(
+    page: PageRequest,
+): Promise<SpotifyPlaylistPage | undefined> {
+    return (await apiClient.GET('/api/v1/me/spotify/playlists', { params: { query: { ...page } } }))
+        .data
 }
 
-export function listSpotifyPlaylistTracks(
+export async function listSpotifyPlaylistTracks(
     id: string,
     page: PageRequest,
 ): Promise<SpotifyTrackPage | undefined> {
-    return apiClient.api.v1.me.spotify.playlists
-        .byId(id)
-        .tracks.get({ queryParameters: { ...page } })
+    return (
+        await apiClient.GET('/api/v1/me/spotify/playlists/{id}/tracks', {
+            params: { path: { id }, query: { ...page } },
+        })
+    ).data
 }
 
-export function listSpotifySavedTracks(page: PageRequest): Promise<SpotifyTrackPage | undefined> {
-    return apiClient.api.v1.me.spotify.tracks.get({ queryParameters: { ...page } })
+export async function listSpotifySavedTracks(
+    page: PageRequest,
+): Promise<SpotifyTrackPage | undefined> {
+    return (await apiClient.GET('/api/v1/me/spotify/tracks', { params: { query: { ...page } } }))
+        .data
 }
 
-export function listSpotifySavedAlbums(page: PageRequest): Promise<SpotifyAlbumPage | undefined> {
-    return apiClient.api.v1.me.spotify.albums.get({ queryParameters: { ...page } })
+export async function listSpotifySavedAlbums(
+    page: PageRequest,
+): Promise<SpotifyAlbumPage | undefined> {
+    return (await apiClient.GET('/api/v1/me/spotify/albums', { params: { query: { ...page } } }))
+        .data
 }
 
-export function listSpotifyAlbumTracks(
+export async function listSpotifyAlbumTracks(
     id: string,
     page: PageRequest,
 ): Promise<SpotifyTrackPage | undefined> {
-    return apiClient.api.v1.me.spotify.albums.byId(id).tracks.get({ queryParameters: { ...page } })
+    return (
+        await apiClient.GET('/api/v1/me/spotify/albums/{id}/tracks', {
+            params: { path: { id }, query: { ...page } },
+        })
+    ).data
 }
 
 /** A developer token of Apple Music for MusicKit on the web, signed by the server. */
-export function getAppleMusicDeveloperToken(): Promise<AppleMusicDeveloperToken | undefined> {
-    return apiClient.api.v1.me.appleMusic.developerToken.get()
+export async function getAppleMusicDeveloperToken(): Promise<AppleMusicDeveloperToken | undefined> {
+    return (await apiClient.GET('/api/v1/me/apple-music/developer-token')).data
 }

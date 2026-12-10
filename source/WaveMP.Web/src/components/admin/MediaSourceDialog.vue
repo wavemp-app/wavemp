@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type MediaSource, type UpdateMediaSource } from '@/api/generated/models'
+import { type MediaSource, type UpdateMediaSource } from '@/api/generated/schema'
 import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -71,19 +71,19 @@ function changes(source: MediaSource): UpdateMediaSource {
 
 function report(failure: unknown): void {
     switch (problemCodeOf(failure)) {
-        case ProblemCodeObject.SourceName_taken:
+        case 'source.name_taken':
             nameError.value = t('adminSources.errors.nameTaken')
             return
-        case ProblemCodeObject.SourcePath_not_found:
+        case 'source.path_not_found':
             pathError.value = t('adminSources.errors.pathNotFound')
             return
-        case ProblemCodeObject.SourcePath_overlaps:
+        case 'source.path_overlaps':
             pathError.value = t('adminSources.errors.pathOverlaps')
             return
-        case ProblemCodeObject.ScanAlready_running:
+        case 'scan.already_running':
             error.value = t('adminSources.errors.scanRunning')
             return
-        case ProblemCodeObject.SourceNot_found:
+        case 'source.not_found':
             error.value = t('adminSources.errors.notFound')
             return
     }

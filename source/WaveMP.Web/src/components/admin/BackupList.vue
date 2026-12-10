@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { Backup } from '@/api/generated/models'
+import type { Backup } from '@/api/generated/schema'
 import { backupTriggerPresentation } from '@/admin/presentation'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -22,7 +22,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const format = useFormat()
 
-function dateTime(date: Date | null | undefined): string {
+function dateTime(date: string | null | undefined): string {
     return date ? format.date(date, { dateStyle: 'medium', timeStyle: 'short' }) : ''
 }
 </script>

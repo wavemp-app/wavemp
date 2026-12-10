@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    FileSelectionFilterObject,
-    FileSelectionSortObject,
-    type FileSelectionFilter,
-    type FileSelectionSort,
-} from '@/api/generated/models'
+import { type FileSelectionFilter, type FileSelectionSort } from '@/api/generated/schema'
 import { fileSelectionRevision, listFileSelections } from '@/admin/fileSelectionApi'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import FileSelectionFilters from '@/components/admin/FileSelectionFilters.vue'
@@ -26,8 +21,8 @@ import { normalizeQuery } from '@/library/search'
 const { t } = useI18n()
 const titleId = useId()
 
-const filter = ref<FileSelectionFilter>(FileSelectionFilterObject.All)
-const sort = ref<FileSelectionSort>(FileSelectionSortObject.Path)
+const filter = ref<FileSelectionFilter>('All')
+const sort = ref<FileSelectionSort>('Path')
 const search = ref('')
 const query = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -68,9 +63,7 @@ onActivated(() => {
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
-const filtered = computed(
-    () => filter.value !== FileSelectionFilterObject.All || query.value !== '',
-)
+const filtered = computed(() => filter.value !== 'All' || query.value !== '')
 </script>
 
 <template>

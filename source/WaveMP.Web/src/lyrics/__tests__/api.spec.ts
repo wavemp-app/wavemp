@@ -1,44 +1,44 @@
-import { describe, expect, it, vi } from 'vitest'
-import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary'
-
-const client = vi.hoisted(() => {
-    const get = vi.fn().mockResolvedValue(undefined)
-    const post = vi.fn().mockResolvedValue(undefined)
-    const put = vi.fn().mockResolvedValue(undefined)
-    const lyrics = { download: { post }, onlineMatches: { get }, onlineMatch: { put } }
-    return {
-        get,
-        post,
-        put,
-        apiClient: { api: { v1: { tracks: { byId: () => ({ lyrics }) } } } },
-    }
-})
-
-vi.mock('@/api/client', () => ({ apiClient: client.apiClient }))
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { jsonAnswer, lineOf, problemAnswer, stubServer } from '@/api/__tests__/fakeApiClient'
 import { chooseLyrics, downloadLyrics, searchLyrics } from '../api'
 
 describe('requests to the online lyrics service', () => {
-    it('are never repeated by the client, the server already answered with the wait', async () => {
-        await downloadLyrics('song')
-        await searchLyrics('song')
-        await searchLyrics('song', { title: ' Title ', artist: ' Artist ' })
-        await chooseLyrics('song', 42)
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
 
-        const configurations = [
-            ...client.post.mock.calls.map((call) => call[0]),
-            ...client.get.mock.calls.map((call) => call[0]),
-            ...client.put.mock.calls.map((call) => call[1]),
-        ]
-        expect(configurations).toHaveLength(4)
-        for (const configuration of configurations) {
-            const retry = configuration.options[0]
-            expect(retry).toBeInstanceOf(RetryHandlerOptions)
-            expect(retry.maxRetries).toBe(0)
+    it('are never repeated by the client, the server already answered with the wait', async () => {
+        const requests = stubServer(() =>
+            problemAnswer(503, 'lyrics.rate_limited', { 'Retry-After': '30' }),
+        )
+
+        for (const request of [
+            () => downloadLyrics('song'),
+            () => searchLyrics('song'),
+            () => chooseLyrics('song', 42),
+        ]) {
+            await expect(request()).rejects.toMatchObject({ status: 503 })
         }
-        expect(client.get.mock.calls[1]![0].queryParameters).toEqual({
-            title: 'Title',
-            artist: 'Artist',
-        })
-        expect(client.put.mock.calls[0]![0]).toEqual({ matchId: 42 })
+
+        expect(requests.map(lineOf)).toEqual([
+            'POST /api/v1/tracks/song/lyrics/download',
+            'GET /api/v1/tracks/song/lyrics/online-matches',
+            'PUT /api/v1/tracks/song/lyrics/online-match',
+        ])
+    })
+
+    it('search with the trimmed names and choose a match by its id', async () => {
+        const requests = stubServer((request) =>
+            jsonAnswer(request.method === 'GET' ? { items: [] } : {}),
+        )
+
+        await searchLyrics('song', { title: ' Title ', artist: ' Artist ' })
+        await chooseLyrics('song', 42).catch(() => undefined)
+
+        expect(requests.map(lineOf)).toEqual([
+            'GET /api/v1/tracks/song/lyrics/online-matches?title=Title&artist=Artist',
+            'PUT /api/v1/tracks/song/lyrics/online-match',
+        ])
+        expect(await requests[1]!.json()).toEqual({ matchId: 42 })
     })
 })

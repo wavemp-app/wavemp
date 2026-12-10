@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Artist } from '@/api/generated/models'
+import type { Artist } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     fetchArtistPicture: vi.fn(),
@@ -56,7 +57,7 @@ vi.mock('@/stores/covers', () => ({
 
 const { default: ArtistPictureDialog } = await import('../ArtistPictureDialog.vue')
 
-const albumsOnly: Artist = {
+const albumsOnly: Artist = fixture({
     id: 'alpha',
     name: 'Alpha Band',
     picture: {
@@ -66,7 +67,7 @@ const albumsOnly: Artist = {
         hasUploadedPicture: false,
         hasOnlinePicture: false,
     },
-}
+})
 
 const chosen = { url: 'blob:chosen', image: {}, width: 800, height: 400 }
 const preview = { url: 'blob:preview', image: {}, width: 500, height: 250 }
@@ -174,6 +175,7 @@ describe('ArtistPictureDialog', () => {
                 hasLocalPicture: true,
                 hasUploadedPicture: true,
                 hasOnlinePicture: false,
+                albumIds: [],
             },
         })
 
@@ -309,7 +311,7 @@ describe('ArtistPictureDialog', () => {
         expect(image.loadPicture).not.toHaveBeenCalled()
 
         api.uploadArtistPicture.mockRejectedValue({
-            responseStatusCode: 422,
+            status: 422,
             code: 'artist.picture_unreadable',
         })
         await chooseFile(wrapper, new File(['x'], 'alpha.png', { type: 'image/png' }))
@@ -325,7 +327,7 @@ describe('ArtistPictureDialog', () => {
     it('removes the uploaded picture', async () => {
         const wrapper = await mountDialog({
             ...albumsOnly,
-            picture: { kind: 'Uploaded', version: 'u-1', hasUploadedPicture: true },
+            picture: fixture({ kind: 'Uploaded', version: 'u-1', hasUploadedPicture: true }),
         })
 
         expect(
@@ -355,7 +357,7 @@ describe('ArtistPictureDialog', () => {
 
     it('tells that the lookup is switched off and leads to the settings', async () => {
         api.listMusicBrainzMatches.mockRejectedValue({
-            responseStatusCode: 409,
+            status: 409,
             code: 'artist.picture_lookup_disabled',
         })
         const wrapper = await mountDialog()
@@ -484,7 +486,7 @@ describe('ArtistPictureDialog', () => {
         wrapper.unmount()
 
         api.listMusicBrainzMatches.mockRejectedValue({
-            responseStatusCode: 502,
+            status: 502,
             code: 'artist.picture_lookup_unavailable',
         })
         const failing = await mountDialog()
@@ -501,7 +503,7 @@ describe('ArtistPictureDialog', () => {
     })
 
     it('takes a picture over without crop when its preview cannot be shown', async () => {
-        api.fetchCandidatePreview.mockRejectedValue({ responseStatusCode: 500 })
+        api.fetchCandidatePreview.mockRejectedValue({ status: 500 })
         const wrapper = await mountDialog()
         await online(wrapper)
         await button(wrapper, 'find-online').trigger('click')
@@ -535,7 +537,7 @@ describe('ArtistPictureDialog', () => {
             'The service no longer has a usable picture here. Choose another picture.',
         ],
     ])('tells why the preview is missing (%s)', async (code, status, state, message) => {
-        api.fetchCandidatePreview.mockRejectedValueOnce({ responseStatusCode: status, code })
+        api.fetchCandidatePreview.mockRejectedValueOnce({ status: status, code })
         const wrapper = await mountDialog()
         await online(wrapper)
         await button(wrapper, 'find-online').trigger('click')
@@ -560,7 +562,7 @@ describe('ArtistPictureDialog', () => {
 
     it('tells that a service limits the requests for a while', async () => {
         api.listMusicBrainzMatches.mockRejectedValueOnce({
-            responseStatusCode: 503,
+            status: 503,
             code: 'artist.picture_lookup_rate_limited',
         })
         const wrapper = await mountDialog()
@@ -574,7 +576,7 @@ describe('ArtistPictureDialog', () => {
         )
 
         api.listPictureCandidates.mockRejectedValueOnce({
-            responseStatusCode: 503,
+            status: 503,
             code: 'artist.picture_lookup_rate_limited',
         })
         await button(wrapper, 'change-match').trigger('click')
@@ -589,9 +591,9 @@ describe('ArtistPictureDialog', () => {
 
     it('names the wait the server sends with a limit', async () => {
         const limited = (seconds: string) => ({
-            responseStatusCode: 503,
+            status: 503,
             code: 'artist.picture_lookup_rate_limited',
-            responseHeaders: { 'retry-after': [seconds] },
+            headers: new Headers({ 'Retry-After': seconds }),
         })
         api.listMusicBrainzMatches.mockRejectedValueOnce(limited('30'))
         const wrapper = await mountDialog()

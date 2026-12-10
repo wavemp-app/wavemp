@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ProblemCodeObject, type SpotifyPlayer } from '@/api/generated/models'
+import { problemCodeValues, type SpotifyPlayer } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import {
     isAcceptedRedirectUri,
@@ -17,6 +17,7 @@ import {
     streamingServicePattern,
     type StreamingRowTexts,
 } from '../presentation'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const i18n = createWaveMpI18n('en').global
 
@@ -29,13 +30,13 @@ const player: SpotifyPlayer = {
     isActive: true,
     isPlaying: true,
     positionMilliseconds: 60_000,
-    device: {
+    device: fixture({
         id: 'kitchen',
         name: 'Kitchen',
         isActive: true,
         supportsVolume: true,
         volumePercent: 40,
-    },
+    }),
     track: {
         id: 't1',
         uri: 'spotify:track:t1',
@@ -45,6 +46,7 @@ const player: SpotifyPlayer = {
         durationMilliseconds: 200_000,
         image: { url: 'https://i.scdn.co/image/large', thumbnailUrl: 'https://i.scdn.co/image/s' },
         externalUrl: 'https://open.spotify.com/track/t1',
+        isPlayable: true,
     },
 }
 
@@ -67,9 +69,7 @@ describe('presentation of the streaming services', () => {
     })
 
     it('has a message in English and German for every problem of a streaming service', () => {
-        const codes = Object.values(ProblemCodeObject).filter((code) =>
-            code.startsWith('streaming.'),
-        )
+        const codes = problemCodeValues.filter((code) => code.startsWith('streaming.'))
         expect(codes.length).toBeGreaterThanOrEqual(11)
         const keys = new Set(codes.map((code) => streamingErrorKey({ code, status: 409 })))
         // Every code has its own message.
@@ -84,15 +84,13 @@ describe('presentation of the streaming services', () => {
     it('waits as long as Spotify asks after a rate limit', () => {
         expect(
             streamingRetryAfter({
-                code: ProblemCodeObject.StreamingRate_limited,
+                code: 'streaming.rate_limited',
                 status: 503,
-                responseHeaders: { 'retry-after': ['12'] },
+                headers: new Headers({ 'Retry-After': '12' }),
             }),
         ).toBe(12)
-        expect(
-            streamingRetryAfter({ code: ProblemCodeObject.StreamingRate_limited, status: 503 }),
-        ).toBe(30)
-        expect(streamingRetryAfter({ code: ProblemCodeObject.StreamingRestricted })).toBeUndefined()
+        expect(streamingRetryAfter({ code: 'streaming.rate_limited', status: 503 })).toBe(30)
+        expect(streamingRetryAfter({ code: 'streaming.restricted' })).toBeUndefined()
     })
 
     it('moves the position on while Spotify plays, but not past the end', () => {
@@ -122,16 +120,16 @@ describe('presentation of the streaming services', () => {
         expect(spotifyNowPlaying(null)).toBe(nothingPlaying)
         expect(spotifyNowPlaying({ ...player, isActive: false })).toBe(nothingPlaying)
         expect(
-            spotifyNowPlaying({ ...player, device: { ...player.device, supportsVolume: false } })
+            spotifyNowPlaying({ ...player, device: { ...player.device!, supportsVolume: false } })
                 .volume,
         ).toBeUndefined()
     })
 
     it('marks active and restricted devices', () => {
-        expect(spotifyDeviceTokens({ isActive: true, isRestricted: true })).toBe(
+        expect(spotifyDeviceTokens(fixture({ isActive: true, isRestricted: true }))).toBe(
             'active restricted',
         )
-        expect(spotifyDeviceTokens({ isActive: false })).toBeUndefined()
+        expect(spotifyDeviceTokens(fixture({ isActive: false }))).toBeUndefined()
     })
 
     it('turns playlists, albums and songs into rows', () => {
@@ -160,15 +158,15 @@ describe('presentation of the streaming services', () => {
                 texts,
             ),
         ).toMatchObject({ kind: 'album', detail: 'Lumen Field, 2024, 9 songs' })
-        expect(spotifyTrackRow({ ...player.track, isPlayable: false })).toMatchObject({
+        expect(spotifyTrackRow({ ...player.track!, isPlayable: false })).toMatchObject({
             kind: 'track',
             detail: 'Lumen Field, Ana Ray, Tidewater',
             playable: false,
             duration: 200,
             thumbnailUrl: 'https://i.scdn.co/image/s',
         })
-        expect(spotifyTrackRow({ name: 'Removed' })).toBeNull()
-        expect(spotifyPlaylistRow({ name: 'No id' }, texts)).toBeNull()
+        expect(spotifyTrackRow(fixture({ name: 'Removed' }))).toBeNull()
+        expect(spotifyPlaylistRow(fixture({ name: 'No id' }), texts)).toBeNull()
     })
 
     it('accepts only redirect addresses Spotify accepts', () => {

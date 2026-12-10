@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MediaFile, TrackFileSelection } from '@/api/generated/models'
+import type { MediaFile, TrackFileSelection, TrackFileSummary } from '@/api/generated/schema'
 import {
     categoryOfField,
     categoryStateKey,
@@ -15,9 +15,10 @@ import {
     summaryStateTokens,
 } from '../fileSelections'
 import { createWaveMpI18n } from '@/i18n'
+import { fixture } from '@/api/__tests__/fixtures'
 
-const flac: MediaFile = { id: 'flac', kind: 'Audio', relativePath: 'A/Song.flac' }
-const mp3: MediaFile = { id: 'mp3', kind: 'Audio', relativePath: 'A/Song.mp3' }
+const flac: MediaFile = fixture({ id: 'flac', kind: 'Audio', relativePath: 'A/Song.flac' })
+const mp3: MediaFile = fixture({ id: 'mp3', kind: 'Audio', relativePath: 'A/Song.mp3' })
 
 const selection: TrackFileSelection = {
     trackId: 'track',
@@ -73,21 +74,21 @@ describe('file selection', () => {
     })
 
     it('lists the categories that do not use the automatic choice', () => {
-        const summary = {
-            audio: 'Selected' as const,
-            video: null,
-            cover: 'Missing' as const,
+        const summary: TrackFileSummary = fixture({
+            audio: 'Selected',
+            video: 'Automatic',
+            cover: 'Missing',
             audioCount: 2,
             videoCount: 0,
             coverCount: 1,
-        }
+        })
 
         expect(summaryStates(summary)).toEqual([
             { category: 'audio', state: 'Selected' },
             { category: 'cover', state: 'Missing' },
         ])
         expect(summaryStateTokens(summary)).toBe('selected missing choices')
-        expect(summaryStateTokens({ audio: 'Automatic', audioCount: 1 })).toBe('')
+        expect(summaryStateTokens(fixture({ audio: 'Automatic', audioCount: 1 }))).toBe('')
         for (const { category, state } of summaryStates(summary)) {
             expect(exists(categoryStateKey(category, state))).toBe(true)
         }
@@ -173,7 +174,9 @@ describe('file selection', () => {
 
     it('knows whether a song has a selection and the category of a request field', () => {
         expect(hasSelection(selection)).toBe(true)
-        expect(hasSelection({ audio: { state: 'Automatic' } })).toBe(false)
+        expect(hasSelection(fixture({ audio: { state: 'Automatic', candidateFileIds: [] } }))).toBe(
+            false,
+        )
         expect(hasSelection(null)).toBe(false)
 
         expect(categoryOfField('audioFileId')).toBe('audio')

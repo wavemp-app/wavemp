@@ -3,15 +3,13 @@
 // only. WaveMP is a remote control for these services: their audio never passes WaveMP.
 
 import {
-    ProblemCodeObject,
-    SpotifyConnectionStatusObject,
     type SpotifyAlbum,
     type SpotifyConnection,
     type SpotifyDevice,
     type SpotifyPlayer,
     type SpotifyPlaylist,
     type SpotifyTrack,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import type { PlaybackState } from '@/components/shell/transport'
 import type { IconSlotName } from '@/themes/iconSlots'
@@ -63,11 +61,11 @@ export function spotifyConnectionState(
     connection: SpotifyConnection | null | undefined,
 ): SpotifyConnectionState {
     switch (connection?.status) {
-        case SpotifyConnectionStatusObject.Connected:
+        case 'Connected':
             return 'connected'
-        case SpotifyConnectionStatusObject.AuthorizationFailed:
+        case 'AuthorizationFailed':
             return 'authorization-failed'
-        case SpotifyConnectionStatusObject.NotConnected:
+        case 'NotConnected':
             return 'not-connected'
         default:
             return 'not-configured'
@@ -91,25 +89,25 @@ export function spotifyConnectionStateKey(state: SpotifyConnectionState): string
 /** Key of the message of a failed request to a streaming service, by its problem code. */
 export function streamingErrorKey(error: unknown): string {
     switch (problemCodeOf(error)) {
-        case ProblemCodeObject.StreamingNot_configured:
+        case 'streaming.not_configured':
             return 'streaming.errors.notConfigured'
-        case ProblemCodeObject.StreamingNot_connected:
+        case 'streaming.not_connected':
             return 'streaming.errors.notConnected'
-        case ProblemCodeObject.StreamingAuthorization_failed:
+        case 'streaming.authorization_failed':
             return 'streaming.errors.authorizationFailed'
-        case ProblemCodeObject.StreamingAuthorization_invalid:
+        case 'streaming.authorization_invalid':
             return 'streaming.errors.authorizationInvalid'
-        case ProblemCodeObject.StreamingAuthorization_rejected:
+        case 'streaming.authorization_rejected':
             return 'streaming.errors.authorizationRejected'
-        case ProblemCodeObject.StreamingPremium_required:
+        case 'streaming.premium_required':
             return 'streaming.errors.premiumRequired'
-        case ProblemCodeObject.StreamingNo_active_device:
+        case 'streaming.no_active_device':
             return 'streaming.errors.noActiveDevice'
-        case ProblemCodeObject.StreamingItem_not_found:
+        case 'streaming.item_not_found':
             return 'streaming.errors.notFound'
-        case ProblemCodeObject.StreamingRestricted:
+        case 'streaming.restricted':
             return 'streaming.errors.restricted'
-        case ProblemCodeObject.StreamingRate_limited:
+        case 'streaming.rate_limited':
             return 'streaming.errors.rateLimited'
         default:
             return 'streaming.errors.unavailable'
@@ -118,7 +116,7 @@ export function streamingErrorKey(error: unknown): string {
 
 /** Seconds to wait after a request Spotify limited; undefined for other errors. */
 export function streamingRetryAfter(error: unknown): number | undefined {
-    return problemCodeOf(error) === ProblemCodeObject.StreamingRate_limited
+    return problemCodeOf(error) === 'streaming.rate_limited'
         ? (retryAfterSecondsOf(error) ?? 30)
         : undefined
 }

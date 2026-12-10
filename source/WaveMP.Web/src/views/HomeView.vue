@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Home, Track } from '@/api/generated/models'
+import type { Home, Track } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'

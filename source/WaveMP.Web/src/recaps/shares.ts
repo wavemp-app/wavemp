@@ -1,12 +1,13 @@
 // Texts of shared recaps: the days of a share for lists and titles.
 
-import type { RecapShare } from '@/api/generated/models'
-import { dayOf, formatRange, type RecapTexts } from './slides'
+import type { RecapShare } from '@/api/generated/schema'
+import { parseDay } from './periods'
+import { formatRange, type RecapTexts } from './slides'
 
 /** The days of a share, e.g. "Oct 21 – Nov 20, 2026", or "Until Nov 20, 2026" for all time. */
 export function shareDays(texts: RecapTexts, share: RecapShare): string {
-    const from = dayOf(share.from)
-    const to = dayOf(share.to)
+    const from = parseDay(share.from)
+    const to = parseDay(share.to)
     if (!to) {
         return ''
     }

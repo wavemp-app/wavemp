@@ -5,7 +5,7 @@
 // waits longer after each seek that missed, so a slow stream never ends up in a loop of seeks.
 // Pure functions, so the rules are tested without a browser.
 
-import { PlayerViewModeObject, type PlayerViewMode } from '@/api/generated/models'
+import { type PlayerViewMode } from '@/api/generated/schema'
 
 /** What the stage shows. */
 export type StageView = 'cover' | 'video' | 'visualization' | 'lyrics'
@@ -258,13 +258,13 @@ export function stageViewOf(
     video: VideoState,
     hasLyrics = false,
 ): StageView {
-    if (mode === PlayerViewModeObject.Visualization) {
+    if (mode === 'Visualization') {
         return 'visualization'
     }
 
-    if (mode === PlayerViewModeObject.Lyrics) {
+    if (mode === 'Lyrics') {
         return hasLyrics ? 'lyrics' : 'cover'
     }
 
-    return mode === PlayerViewModeObject.Video && hasVideo && video === 'ready' ? 'video' : 'cover'
+    return mode === 'Video' && hasVideo && video === 'ready' ? 'video' : 'cover'
 }

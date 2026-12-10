@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type OnlineMetadataSettings } from '@/api/generated/models'
+import { type OnlineMetadataSettings } from '@/api/generated/schema'
 import { problemCodeOf, validationErrorsOf } from '@/api/problems'
 import { changedSettings } from '@/admin/settingsChanges'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -115,10 +115,7 @@ async function save(): Promise<void> {
                           },
                       },
         )
-        if (
-            problemCodeOf(error) === ProblemCodeObject.RequestInvalid &&
-            Object.keys(messages).length > 0
-        ) {
+        if (problemCodeOf(error) === 'request.invalid' && Object.keys(messages).length > 0) {
             invalid.value = messages
         } else {
             failed.value = true

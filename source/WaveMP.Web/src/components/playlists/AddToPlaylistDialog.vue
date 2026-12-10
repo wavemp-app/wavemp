@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type Playlist } from '@/api/generated/models'
+import { type Playlist } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -61,14 +61,14 @@ async function add(playlist: Playlist): Promise<void> {
     } catch (failure) {
         const code = problemCodeOf(failure)
         error.value =
-            code === ProblemCodeObject.PlaylistFull
+            code === 'playlist.full'
                 ? t('playlists.errors.full')
-                : code === ProblemCodeObject.PlaylistNot_found
+                : code === 'playlist.not_found'
                   ? t('playlists.errors.notFound')
-                  : code === ProblemCodeObject.TrackNot_found
+                  : code === 'track.not_found'
                     ? t('playlists.errors.trackNotFound')
                     : t('playlists.errors.addFailed')
-        if (code === ProblemCodeObject.PlaylistNot_found) {
+        if (code === 'playlist.not_found') {
             playlists.forget(playlist.id)
         }
     } finally {

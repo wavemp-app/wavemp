@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ArtistCredit } from '@/api/generated/models'
+import type { ArtistCredit } from '@/api/generated/schema'
 import {
     artistParts,
     artistsOf,
@@ -10,6 +10,7 @@ import {
     plainArtistSeparators,
     sameArtists,
 } from '../artists'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const bob: ArtistCredit = { id: 'bob', name: 'Bob Sinclar', role: 'Main' }
 const simon: ArtistCredit = { id: 'simon', name: 'Simon & Garfunkel', role: 'Main' }
@@ -73,7 +74,7 @@ describe('sameArtists', () => {
         // The role does not count: a guest is the same artist as a main one.
         const mainKflay: ArtistCredit = { ...kflay, role: 'Main' }
         expect(sameArtists([bob, kflay], [bob, mainKflay])).toBe(true)
-        expect(sameArtists([{ name: 'K.Flay' }], [{ name: 'kflay' }])).toBe(true)
+        expect(sameArtists([fixture({ name: 'K.Flay' })], [fixture({ name: 'kflay' })])).toBe(true)
         expect(sameArtists([bob, kflay], [kflay, bob])).toBe(false)
         expect(sameArtists([bob], [bob, kflay])).toBe(false)
         expect(sameArtists([], [])).toBe(true)

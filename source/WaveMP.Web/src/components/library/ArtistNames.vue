@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ArtistCredit } from '@/api/generated/models'
 import BaseLink from '@/components/base/BaseLink.vue'
-import { artistParts } from '@/library/artists'
+import { artistParts, type ArtistEntry } from '@/library/artists'
 
 /**
  * The artists of a song or album, each one on its own and, with an id, a link to its page: the
@@ -16,7 +15,7 @@ import { artistParts } from '@/library/artists'
  */
 const props = withDefaults(
     defineProps<{
-        artists: readonly ArtistCredit[]
+        artists: readonly ArtistEntry[]
         /** Text without artists, e.g. "Unknown artist". */
         fallback?: string
         /** Part of the links: link in details, artist-link in lists and the player. */
@@ -32,7 +31,7 @@ const { t } = useI18n()
 
 const parts = computed(() => artistParts(props.artists))
 
-function role(artist: ArtistCredit): 'main' | 'featured' {
+function role(artist: ArtistEntry): 'main' | 'featured' {
     return artist.role === 'Featured' ? 'featured' : 'main'
 }
 

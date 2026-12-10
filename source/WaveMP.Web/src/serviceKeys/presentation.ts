@@ -2,17 +2,7 @@
 // the messages and the step-by-step guides with the official pages of the services. Pure data and
 // functions only.
 
-import {
-    ExternalServiceObject,
-    ProblemCodeObject,
-    ServiceKeyFailureObject,
-    ServiceKeyFieldObject,
-    ServiceKeySourceObject,
-    ServiceKeyStatusObject,
-    type ExternalService,
-    type ServiceKey,
-    type ServiceKeyField,
-} from '@/api/generated/models'
+import { type ExternalService, type ServiceKey, type ServiceKeyField } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 
 /** A value of this server that a guide asks to enter at a service, e.g. a callback address. */
@@ -94,7 +84,7 @@ export const lastFmApiAccountUrl = 'https://www.last.fm/api/account/create'
 export const lastFmApiAccountsUrl = 'https://www.last.fm/api/accounts'
 
 const apiKeyField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.ApiKey,
+    field: 'ApiKey',
     token: 'api-key',
     member: 'apiKey',
     labelKey: 'services.fields.apiKey',
@@ -102,7 +92,7 @@ const apiKeyField: ServiceFieldPresentation = {
 }
 
 const sharedSecretField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.SharedSecret,
+    field: 'SharedSecret',
     token: 'shared-secret',
     member: 'sharedSecret',
     labelKey: 'services.fields.sharedSecret',
@@ -110,7 +100,7 @@ const sharedSecretField: ServiceFieldPresentation = {
 }
 
 const clientIdField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.ClientId,
+    field: 'ClientId',
     token: 'client-id',
     member: 'clientId',
     labelKey: 'services.fields.clientId',
@@ -118,7 +108,7 @@ const clientIdField: ServiceFieldPresentation = {
 }
 
 const clientSecretField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.ClientSecret,
+    field: 'ClientSecret',
     token: 'client-secret',
     member: 'clientSecret',
     labelKey: 'services.fields.clientSecret',
@@ -126,7 +116,7 @@ const clientSecretField: ServiceFieldPresentation = {
 }
 
 const teamIdField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.TeamId,
+    field: 'TeamId',
     token: 'team-id',
     member: 'teamId',
     labelKey: 'services.fields.teamId',
@@ -134,7 +124,7 @@ const teamIdField: ServiceFieldPresentation = {
 }
 
 const keyIdField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.KeyId,
+    field: 'KeyId',
     token: 'key-id',
     member: 'keyId',
     labelKey: 'services.fields.keyId',
@@ -142,7 +132,7 @@ const keyIdField: ServiceFieldPresentation = {
 }
 
 const privateKeyField: ServiceFieldPresentation = {
-    field: ServiceKeyFieldObject.PrivateKey,
+    field: 'PrivateKey',
     token: 'private-key',
     member: 'privateKey',
     labelKey: 'services.fields.privateKey',
@@ -281,14 +271,10 @@ const presentations: Record<ExternalService, ServiceKeyPresentation> = {
 }
 
 /** The services of the server in the order of the page, also those the server did not list. */
-export const externalServices: readonly ExternalService[] = [
-    ExternalServiceObject.FanartTv,
-    ExternalServiceObject.LastFm,
-    ExternalServiceObject.AppleMusic,
-]
+export const externalServices: readonly ExternalService[] = ['FanartTv', 'LastFm', 'AppleMusic']
 
 /** The services whose keys every profile enters for itself, in the order of the settings. */
-export const profileServices: readonly ExternalService[] = [ExternalServiceObject.Spotify]
+export const profileServices: readonly ExternalService[] = ['Spotify']
 
 export function serviceKeyPresentation(service: ExternalService): ServiceKeyPresentation {
     return presentations[service]
@@ -299,11 +285,11 @@ export type ServiceKeyState = 'not-set' | 'not-tested' | 'working' | 'failed'
 
 export function serviceKeyState(key: ServiceKey | undefined): ServiceKeyState {
     switch (key?.status) {
-        case ServiceKeyStatusObject.Working:
+        case 'Working':
             return 'working'
-        case ServiceKeyStatusObject.Failed:
+        case 'Failed':
             return 'failed'
-        case ServiceKeyStatusObject.NotTested:
+        case 'NotTested':
             return 'not-tested'
         default:
             return 'not-set'
@@ -328,14 +314,14 @@ export function serviceKeyStateKey(state: ServiceKeyState): string {
 export function serviceKeyFailure(
     key: ServiceKey | undefined,
 ): 'rejected' | 'unavailable' | 'unreadable' | undefined {
-    if (key?.status !== ServiceKeyStatusObject.Failed) {
+    if (key?.status !== 'Failed') {
         return undefined
     }
 
     switch (key.failure) {
-        case ServiceKeyFailureObject.Unavailable:
+        case 'Unavailable':
             return 'unavailable'
-        case ServiceKeyFailureObject.Unreadable:
+        case 'Unreadable':
             return 'unreadable'
         default:
             return 'rejected'
@@ -367,7 +353,7 @@ export function serviceKeyStateHintKey(key: ServiceKey | undefined): string {
 
 /** Whether the keys come from environment variables and cannot be changed in the app. */
 export function isSetByEnvironment(key: ServiceKey | undefined): boolean {
-    return key?.source === ServiceKeySourceObject.Environment
+    return key?.source === 'Environment'
 }
 
 /** The environment variables that set the keys of a service, in the order of its fields. */
@@ -380,9 +366,9 @@ export function environmentVariables(key: ServiceKey | undefined): string[] {
 /** Key of the message of a failed save, removal or test that is not a validation error. */
 export function serviceKeyErrorKey(error: unknown, action: 'save' | 'remove' | 'test'): string {
     switch (problemCodeOf(error)) {
-        case ProblemCodeObject.KeySet_by_environment:
+        case 'key.set_by_environment':
             return 'services.errors.setByEnvironment'
-        case ProblemCodeObject.KeyNot_set:
+        case 'key.not_set':
             return 'services.errors.notSet'
         default:
             return `services.errors.${action}Failed`

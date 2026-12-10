@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-    ProblemCodeObject,
-    SmartPlaylistFieldObject,
-    SmartPlaylistMatchObject,
-    SmartPlaylistOperatorObject,
-    SmartPlaylistTemplateIdObject,
-    SmartPlaylistTrackSortObject,
-    SortDirectionObject,
+    smartPlaylistFieldValues,
+    smartPlaylistMatchValues,
+    smartPlaylistTemplateIdValues,
+    smartPlaylistTrackSortValues,
+    sortDirectionValues,
+    type SaveSmartPlaylist,
+    type SmartPlaylist,
     type SmartPlaylistField,
-} from '@/api/generated/models'
+    type SmartPlaylistRule,
+} from '@/api/generated/schema'
 import de from '@/locales/de.json'
 import en from '@/locales/en.json'
 import { convertFailureKey } from '../presentation'
@@ -39,6 +40,7 @@ import {
     withField,
     type RuleDraft,
 } from '../smartRules'
+import { fixture } from '@/api/__tests__/fixtures'
 
 function rule(field: SmartPlaylistField, change: Partial<RuleDraft> = {}): RuleDraft {
     return { ...newRule(field), ...change }
@@ -59,98 +61,88 @@ function hasMessage(messages: unknown, key: string): boolean {
 
 describe('fields and operators', () => {
     it('offers every field of the API', () => {
-        expect([...smartFields].sort()).toEqual(Object.values(SmartPlaylistFieldObject).sort())
-        expect([...smartSorts].sort()).toEqual(Object.values(SmartPlaylistTrackSortObject).sort())
+        expect([...smartFields].sort()).toEqual([...smartPlaylistFieldValues].sort())
+        expect([...smartSorts].sort()).toEqual([...smartPlaylistTrackSortValues].sort())
     })
 
     it('groups the fields by kind', () => {
-        expect(kindOf(SmartPlaylistFieldObject.Genre)).toBe('text')
-        expect(kindOf(SmartPlaylistFieldObject.Year)).toBe('number')
-        expect(kindOf(SmartPlaylistFieldObject.Rating)).toBe('number')
-        expect(kindOf(SmartPlaylistFieldObject.PlayCount)).toBe('number')
-        expect(kindOf(SmartPlaylistFieldObject.Duration)).toBe('duration')
-        expect(kindOf(SmartPlaylistFieldObject.LastPlayed)).toBe('days')
-        expect(kindOf(SmartPlaylistFieldObject.DateAdded)).toBe('days')
-        expect(kindOf(SmartPlaylistFieldObject.Favorite)).toBe('flag')
-        expect(kindOf(SmartPlaylistFieldObject.HasVideo)).toBe('flag')
+        expect(kindOf('Genre')).toBe('text')
+        expect(kindOf('Year')).toBe('number')
+        expect(kindOf('Rating')).toBe('number')
+        expect(kindOf('PlayCount')).toBe('number')
+        expect(kindOf('Duration')).toBe('duration')
+        expect(kindOf('LastPlayed')).toBe('days')
+        expect(kindOf('DateAdded')).toBe('days')
+        expect(kindOf('Favorite')).toBe('flag')
+        expect(kindOf('HasVideo')).toBe('flag')
     })
 
     it('offers only the operators that fit a field', () => {
-        expect(operatorsOf(SmartPlaylistFieldObject.Artist)).toContain(
-            SmartPlaylistOperatorObject.Contains,
-        )
-        expect(operatorsOf(SmartPlaylistFieldObject.Year)).toContain(
-            SmartPlaylistOperatorObject.Between,
-        )
-        expect(operatorsOf(SmartPlaylistFieldObject.DateAdded)).toEqual([
-            SmartPlaylistOperatorObject.InLast,
-            SmartPlaylistOperatorObject.NotInLast,
-        ])
-        expect(operatorsOf(SmartPlaylistFieldObject.Favorite)).toEqual([
-            SmartPlaylistOperatorObject.IsTrue,
-            SmartPlaylistOperatorObject.IsFalse,
-        ])
+        expect(operatorsOf('Artist')).toContain('Contains')
+        expect(operatorsOf('Year')).toContain('Between')
+        expect(operatorsOf('DateAdded')).toEqual(['InLast', 'NotInLast'])
+        expect(operatorsOf('Favorite')).toEqual(['IsTrue', 'IsFalse'])
     })
 
     it('knows which values an operator needs', () => {
-        expect(valuesOf(rule(SmartPlaylistFieldObject.Album))).toBe('text')
-        expect(valuesOf(rule(SmartPlaylistFieldObject.Year))).toBe('number')
+        expect(valuesOf(rule('Album'))).toBe('text')
+        expect(valuesOf(rule('Year'))).toBe('number')
         expect(
             valuesOf(
-                rule(SmartPlaylistFieldObject.Year, {
-                    operator: SmartPlaylistOperatorObject.Between,
+                rule('Year', {
+                    operator: 'Between',
                 }),
             ),
         ).toBe('range')
-        expect(valuesOf(rule(SmartPlaylistFieldObject.HasAudio))).toBe('none')
+        expect(valuesOf(rule('HasAudio'))).toBe('none')
     })
 })
 
 describe('newRule and withField', () => {
     it('starts with the first operator and a sensible value', () => {
-        expect(newRule(SmartPlaylistFieldObject.Rating)).toMatchObject({
-            operator: SmartPlaylistOperatorObject.Is,
+        expect(newRule('Rating')).toMatchObject({
+            operator: 'Is',
             number: '4',
         })
-        expect(newRule(SmartPlaylistFieldObject.LastPlayed)).toMatchObject({
-            operator: SmartPlaylistOperatorObject.InLast,
+        expect(newRule('LastPlayed')).toMatchObject({
+            operator: 'InLast',
             number: '30',
         })
-        expect(newRule().field).toBe(SmartPlaylistFieldObject.Artist)
+        expect(newRule().field).toBe('Artist')
         expect(newRule().key).not.toBe(newRule().key)
     })
 
     it('keeps operator and values while the kind stays the same', () => {
-        const artist = rule(SmartPlaylistFieldObject.Artist, {
-            operator: SmartPlaylistOperatorObject.IsNot,
+        const artist = rule('Artist', {
+            operator: 'IsNot',
             text: 'Alpha',
         })
 
-        expect(withField(artist, SmartPlaylistFieldObject.Album)).toEqual({
+        expect(withField(artist, 'Album')).toEqual({
             ...artist,
-            field: SmartPlaylistFieldObject.Album,
+            field: 'Album',
         })
     })
 
     it('resets operator and values for another kind', () => {
-        const artist = rule(SmartPlaylistFieldObject.Artist, {
-            operator: SmartPlaylistOperatorObject.Contains,
+        const artist = rule('Artist', {
+            operator: 'Contains',
             text: 'Alpha',
         })
 
-        const changed = withField(artist, SmartPlaylistFieldObject.DateAdded)
+        const changed = withField(artist, 'DateAdded')
         expect(changed).toMatchObject({
             key: artist.key,
-            operator: SmartPlaylistOperatorObject.InLast,
+            operator: 'InLast',
             text: '',
             number: '30',
         })
     })
 
     it('starts the rating with its own default', () => {
-        const year = rule(SmartPlaylistFieldObject.Year, { number: '1999' })
+        const year = rule('Year', { number: '1999' })
 
-        expect(withField(year, SmartPlaylistFieldObject.Rating).number).toBe('4')
+        expect(withField(year, 'Rating').number).toBe('4')
     })
 })
 
@@ -167,10 +159,10 @@ describe('values', () => {
     })
 
     it('reads whole numbers only', () => {
-        expect(parseValue(SmartPlaylistFieldObject.Year, '1999')).toBe(1999)
-        expect(parseValue(SmartPlaylistFieldObject.Year, '19.5')).toBeUndefined()
-        expect(parseValue(SmartPlaylistFieldObject.Year, '-1')).toBeUndefined()
-        expect(parseValue(SmartPlaylistFieldObject.Duration, '1:00')).toBe(60)
+        expect(parseValue('Year', '1999')).toBe(1999)
+        expect(parseValue('Year', '19.5')).toBeUndefined()
+        expect(parseValue('Year', '-1')).toBeUndefined()
+        expect(parseValue('Duration', '1:00')).toBe(60)
     })
 
     it('reads the limit between 1 and the maximum', () => {
@@ -183,45 +175,43 @@ describe('values', () => {
 
 describe('ruleProblems', () => {
     it('needs a text for text fields, and not too long a one', () => {
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.Genre, { text: '  ' }))).toEqual([
+        expect(ruleProblems(rule('Genre', { text: '  ' }))).toEqual([
             { part: 'text', code: 'required' },
         ])
         expect(
             ruleProblems(
-                rule(SmartPlaylistFieldObject.Genre, {
+                rule('Genre', {
                     text: 'x'.repeat(ruleTextMaxLength + 1),
                 }),
             ),
         ).toEqual([{ part: 'text', code: 'max_length', max: ruleTextMaxLength }])
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.Genre, { text: 'Rock' }))).toEqual([])
+        expect(ruleProblems(rule('Genre', { text: 'Rock' }))).toEqual([])
     })
 
     it('checks numbers against the range of the field', () => {
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.Rating, { number: '6' }))).toEqual([
+        expect(ruleProblems(rule('Rating', { number: '6' }))).toEqual([
             { part: 'number', code: 'out_of_range', min: 0, max: 5 },
         ])
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.DateAdded, { number: '0' }))).toEqual([
+        expect(ruleProblems(rule('DateAdded', { number: '0' }))).toEqual([
             { part: 'number', code: 'out_of_range', min: 1, max: 36_500 },
         ])
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.Year, { number: 'abc' }))).toEqual([
+        expect(ruleProblems(rule('Year', { number: 'abc' }))).toEqual([
             { part: 'number', code: 'invalid_format' },
         ])
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.Year, { number: '' }))).toEqual([
+        expect(ruleProblems(rule('Year', { number: '' }))).toEqual([
             { part: 'number', code: 'required' },
         ])
     })
 
     it('needs the end of a range at or after its start', () => {
-        const between = { operator: SmartPlaylistOperatorObject.Between }
+        const between = { operator: 'Between' as const }
 
+        expect(ruleProblems(rule('Year', { ...between, number: '1990', numberTo: '' }))).toEqual([
+            { part: 'numberTo', code: 'required' },
+        ])
         expect(
             ruleProblems(
-                rule(SmartPlaylistFieldObject.Year, { ...between, number: '1990', numberTo: '' }),
-            ),
-        ).toEqual([{ part: 'numberTo', code: 'required' }])
-        expect(
-            ruleProblems(
-                rule(SmartPlaylistFieldObject.Year, {
+                rule('Year', {
                     ...between,
                     number: '1990',
                     numberTo: '1980',
@@ -230,7 +220,7 @@ describe('ruleProblems', () => {
         ).toEqual([{ part: 'numberTo', code: 'out_of_range', min: 1990, max: 9999 }])
         expect(
             ruleProblems(
-                rule(SmartPlaylistFieldObject.Duration, {
+                rule('Duration', {
                     ...between,
                     number: '3:00',
                     numberTo: '5:00',
@@ -240,50 +230,46 @@ describe('ruleProblems', () => {
     })
 
     it('needs no value for yes/no fields', () => {
-        expect(ruleProblems(rule(SmartPlaylistFieldObject.Favorite))).toEqual([])
+        expect(ruleProblems(rule('Favorite'))).toEqual([])
     })
 })
 
 describe('conversion from and to the API', () => {
     it('sends only the values the operator needs', () => {
-        expect(
-            toSaveRule(rule(SmartPlaylistFieldObject.Genre, { text: ' Rock ', number: '3' })),
-        ).toEqual({
-            field: SmartPlaylistFieldObject.Genre,
-            operator: SmartPlaylistOperatorObject.Contains,
+        expect(toSaveRule(rule('Genre', { text: ' Rock ', number: '3' }))).toEqual({
+            field: 'Genre',
+            operator: 'Contains',
             text: 'Rock',
         })
         expect(
             toSaveRule(
-                rule(SmartPlaylistFieldObject.Duration, {
-                    operator: SmartPlaylistOperatorObject.Between,
+                rule('Duration', {
+                    operator: 'Between',
                     number: '3:00',
                     numberTo: '330',
                 }),
             ),
         ).toEqual({
-            field: SmartPlaylistFieldObject.Duration,
-            operator: SmartPlaylistOperatorObject.Between,
+            field: 'Duration',
+            operator: 'Between',
             number: 180,
             numberTo: 330,
         })
-        expect(
-            toSaveRule(rule(SmartPlaylistFieldObject.HasVideo, { text: 'x', number: '1' })),
-        ).toEqual({
-            field: SmartPlaylistFieldObject.HasVideo,
-            operator: SmartPlaylistOperatorObject.IsTrue,
+        expect(toSaveRule(rule('HasVideo', { text: 'x', number: '1' }))).toEqual({
+            field: 'HasVideo',
+            operator: 'IsTrue',
         })
     })
 
     it('shows stored values the way they are typed', () => {
         expect(
             toRuleDraft({
-                field: SmartPlaylistFieldObject.Duration,
-                operator: SmartPlaylistOperatorObject.AtLeast,
+                field: 'Duration',
+                operator: 'AtLeast',
                 number: 210,
             }),
         ).toMatchObject({ number: '3:30', numberTo: '', text: '' })
-        expect(toRuleDraft({ field: SmartPlaylistFieldObject.Year })).toBeUndefined()
+        expect(toRuleDraft(fixture({ field: 'Year' }))).toBeUndefined()
     })
 
     it('starts a new smart playlist with one rule, all songs by artist', () => {
@@ -292,10 +278,10 @@ describe('conversion from and to the API', () => {
         expect(draft.rules).toHaveLength(1)
         expect(toSave({ ...draft, name: ' Mix ', rules: [] })).toEqual({
             name: 'Mix',
-            match: SmartPlaylistMatchObject.All,
+            match: 'All',
             rules: [],
-            sort: SmartPlaylistTrackSortObject.Artist,
-            direction: SortDirectionObject.Asc,
+            sort: 'Artist',
+            direction: 'Asc',
             limit: null,
         })
     })
@@ -303,24 +289,28 @@ describe('conversion from and to the API', () => {
     it('edits a stored smart playlist or a template and saves it unchanged', () => {
         const stored = {
             name: 'Top',
-            match: SmartPlaylistMatchObject.Any,
+            match: 'Any',
             rules: [
                 {
-                    field: SmartPlaylistFieldObject.PlayCount,
-                    operator: SmartPlaylistOperatorObject.AtLeast,
+                    field: 'PlayCount',
+                    operator: 'AtLeast',
                     number: 1,
                 },
             ],
-            sort: SmartPlaylistTrackSortObject.PlayCount,
-            direction: SortDirectionObject.Desc,
+            sort: 'PlayCount',
+            direction: 'Desc',
             limit: 50,
-        }
+        } satisfies SaveSmartPlaylist
 
-        const draft = draftOf(stored)
+        const draft = draftOf(fixture<SmartPlaylist>(stored))
         expect(draft).toMatchObject({ name: 'Top', limited: true, limit: '50' })
         expect(toSave(draft)).toEqual(stored)
-        expect(draftOf({ ...stored, limit: null }, 'Named').limited).toBe(false)
-        expect(draftOf({ ...stored, limit: null }, 'Named').name).toBe('Named')
+        expect(draftOf(fixture<SmartPlaylist>({ ...stored, limit: null }), 'Named').limited).toBe(
+            false,
+        )
+        expect(draftOf(fixture<SmartPlaylist>({ ...stored, limit: null }), 'Named').name).toBe(
+            'Named',
+        )
     })
 
     it('sends no limit while the limit is off', () => {
@@ -339,64 +329,55 @@ describe('links to the library', () => {
     const linkedId = '01990000-0000-7000-8000-000000000001'
 
     it('links only "is" and "is not" of artists, albums and genres', () => {
-        const is = SmartPlaylistOperatorObject.Is
-        expect(canReference({ field: SmartPlaylistFieldObject.Artist, operator: is })).toBe(true)
+        const is = 'Is'
+        expect(canReference({ field: 'Artist', operator: is })).toBe(true)
         expect(
             canReference({
-                field: SmartPlaylistFieldObject.Genre,
-                operator: SmartPlaylistOperatorObject.IsNot,
+                field: 'Genre',
+                operator: 'IsNot',
             }),
         ).toBe(true)
         expect(
             canReference({
-                field: SmartPlaylistFieldObject.Album,
-                operator: SmartPlaylistOperatorObject.Contains,
+                field: 'Album',
+                operator: 'Contains',
             }),
         ).toBe(false)
-        expect(canReference({ field: SmartPlaylistFieldObject.Year, operator: is })).toBe(false)
+        expect(canReference({ field: 'Year', operator: is })).toBe(false)
     })
 
     it('marks stored rules the server could not link', () => {
-        const stored = {
-            field: SmartPlaylistFieldObject.Artist,
-            operator: SmartPlaylistOperatorObject.Is,
+        const stored: SmartPlaylistRule = {
+            field: 'Artist',
+            operator: 'Is',
             text: 'K.Flay',
         }
 
         expect(referenceOf(toRuleDraft(stored)!)).toBe('unlinked')
         expect(referenceOf(toRuleDraft({ ...stored, referenceId: linkedId })!)).toBe('linked')
-        expect(
-            referenceOf(
-                toRuleDraft({ ...stored, operator: SmartPlaylistOperatorObject.Contains })!,
-            ),
-        ).toBeUndefined()
-        expect(referenceOf(newRule(SmartPlaylistFieldObject.Artist))).toBeUndefined()
+        expect(referenceOf(toRuleDraft({ ...stored, operator: 'Contains' })!)).toBeUndefined()
+        expect(referenceOf(newRule('Artist'))).toBeUndefined()
         expect(summaryOf(stored)?.reference).toBe('unlinked')
         expect(summaryOf({ ...stored, referenceId: linkedId })?.reference).toBe('linked')
-        expect(
-            summaryOf({ field: SmartPlaylistFieldObject.Rating, operator: stored.operator })
-                ?.reference,
-        ).toBeUndefined()
+        expect(summaryOf({ field: 'Rating', operator: stored.operator })?.reference).toBeUndefined()
     })
 
     it('sends the id of a linked rule back and drops it with another field', () => {
-        const linked = rule(SmartPlaylistFieldObject.Artist, {
-            operator: SmartPlaylistOperatorObject.Is,
+        const linked = rule('Artist', {
+            operator: 'Is',
             text: 'K.Flay',
             referenceId: linkedId,
         })
 
         expect(toSaveRule(linked)).toEqual({
-            field: SmartPlaylistFieldObject.Artist,
-            operator: SmartPlaylistOperatorObject.Is,
+            field: 'Artist',
+            operator: 'Is',
             text: 'K.Flay',
             referenceId: linkedId,
         })
         expect(toSaveRule({ ...linked, referenceId: null }).referenceId).toBeUndefined()
-        expect(withField(linked, SmartPlaylistFieldObject.Album).referenceId).toBeUndefined()
-        expect(
-            toSaveRule({ ...linked, operator: SmartPlaylistOperatorObject.Contains }).referenceId,
-        ).toBeUndefined()
+        expect(withField(linked, 'Album').referenceId).toBeUndefined()
+        expect(toSaveRule({ ...linked, operator: 'Contains' }).referenceId).toBeUndefined()
     })
 })
 
@@ -409,8 +390,8 @@ describe('messages', () => {
     it('summarizes a rule in words', () => {
         expect(
             summaryOf({
-                field: SmartPlaylistFieldObject.Duration,
-                operator: SmartPlaylistOperatorObject.Between,
+                field: 'Duration',
+                operator: 'Between',
                 number: 180,
                 numberTo: 300,
             }),
@@ -422,11 +403,11 @@ describe('messages', () => {
         })
         expect(
             summaryOf({
-                field: SmartPlaylistFieldObject.Favorite,
-                operator: SmartPlaylistOperatorObject.IsFalse,
+                field: 'Favorite',
+                operator: 'IsFalse',
             }),
         ).toMatchObject({ operatorKey: 'smartPlaylists.summary.favorite.isFalse' })
-        expect(summaryOf({ field: SmartPlaylistFieldObject.Genre })).toBeUndefined()
+        expect(summaryOf(fixture({ field: 'Genre' }))).toBeUndefined()
     })
 
     for (const [language, messages] of [
@@ -435,15 +416,15 @@ describe('messages', () => {
     ] as const) {
         it(`has every text of the editor and the summary in ${language}`, () => {
             const keys = [
-                ...Object.values(SmartPlaylistMatchObject).flatMap((match) => [
+                ...smartPlaylistMatchValues.flatMap((match) => [
                     `smartPlaylists.match.${messageKey(match)}`,
                     `smartPlaylists.summary.match.${messageKey(match)}`,
                 ]),
-                ...Object.values(SmartPlaylistTemplateIdObject).map(
+                ...smartPlaylistTemplateIdValues.map(
                     (id) => `smartPlaylists.templates.${messageKey(id)}`,
                 ),
                 ...smartSorts.map((sort) => `smartPlaylists.sorts.${messageKey(sort)}`),
-                ...Object.values(SortDirectionObject).map(
+                ...sortDirectionValues.map(
                     (direction) => `smartPlaylists.direction.${messageKey(direction)}`,
                 ),
                 ...smartFields.flatMap((field) => [
@@ -458,9 +439,9 @@ describe('messages', () => {
                         ]
                     }),
                 ]),
-                convertFailureKey(ProblemCodeObject.PlaylistFull),
-                convertFailureKey(ProblemCodeObject.ServiceUnavailable),
-                convertFailureKey(ProblemCodeObject.PlaylistSmart_not_found),
+                convertFailureKey('playlist.full'),
+                convertFailureKey('service.unavailable'),
+                convertFailureKey('playlist.smart_not_found'),
                 convertFailureKey(undefined),
             ]
 

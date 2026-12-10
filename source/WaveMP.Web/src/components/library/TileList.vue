@@ -3,7 +3,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type {
     ArtistPicture as ArtistPictureModel,
     PlaylistCover as PlaylistCoverModel,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { MenuTarget } from '@/menus/targets'
 import type { IconSlotName } from '@/themes/iconSlots'
 

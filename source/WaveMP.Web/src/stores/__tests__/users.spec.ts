@@ -10,26 +10,27 @@ const api = vi.hoisted(() => ({
     byId: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                users: {
-                    get: (config: unknown) => api.list(config),
-                    post: (body: unknown) => api.create(body),
-                    byId: (id: string) => {
-                        api.byId(id)
-                        return {
-                            patch: (body: unknown) => api.update(body),
-                            delete: () => api.remove(),
-                            pin: { delete: () => api.resetPin() },
-                        }
-                    },
-                },
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/users': (options) => api.list(options),
+            'POST /api/v1/users': ({ body }) => api.create(body),
+            'PATCH /api/v1/users/{id}': ({ params, body }) => {
+                api.byId(params?.path?.id)
+                return api.update(body)
             },
-        },
-    },
-}))
+            'DELETE /api/v1/users/{id}': ({ params }) => {
+                api.byId(params?.path?.id)
+                return api.remove()
+            },
+            'DELETE /api/v1/users/{id}/pin': ({ params }) => {
+                api.byId(params?.path?.id)
+                return api.resetPin()
+            },
+        }),
+    }
+})
 
 const { useUsersStore } = await import('../users')
 
@@ -50,12 +51,12 @@ describe('users store', () => {
         expect(store.status).toBe('ready')
         expect(store.users).toEqual([{ id: 'a' }, { id: 'b' }])
         expect(api.list).toHaveBeenCalledWith({
-            queryParameters: { offset: 0, limit: 100, sort: 'Name' },
+            params: { query: { offset: 0, limit: 100, sort: 'Name' } },
         })
     })
 
     it('reports errors while loading', async () => {
-        api.list.mockRejectedValue({ responseStatusCode: 403, code: 'auth.forbidden' })
+        api.list.mockRejectedValue({ status: 403, code: 'auth.forbidden' })
         const store = useUsersStore()
 
         await store.load()
@@ -89,7 +90,7 @@ describe('users store', () => {
     })
 
     it('passes errors of changes on', async () => {
-        api.create.mockRejectedValue({ code: 'user.name_taken', responseStatusCode: 409 })
+        api.create.mockRejectedValue({ code: 'user.name_taken', status: 409 })
         const store = useUsersStore()
 
         await expect(store.create({ name: 'Taken' })).rejects.toMatchObject({

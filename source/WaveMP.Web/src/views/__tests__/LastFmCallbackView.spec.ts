@@ -6,21 +6,15 @@ import { createWaveMpI18n } from '@/i18n'
 
 const api = vi.hoisted(() => ({ put: vi.fn() }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                me: {
-                    scrobbling: {
-                        byService: (service: string) => ({
-                            put: (body: unknown) => api.put(service, body),
-                        }),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'PUT /api/v1/me/scrobbling/{service}': ({ params, body }) =>
+                api.put(params?.path?.service, body),
+        }),
+    }
+})
 
 const { default: LastFmCallbackView } = await import('../LastFmCallbackView.vue')
 
@@ -72,7 +66,7 @@ describe('LastFmCallbackView', () => {
     it('shows why the server did not connect Last.fm', async () => {
         api.put.mockRejectedValue({
             code: 'scrobbling.service_unavailable',
-            responseStatusCode: 503,
+            status: 503,
         })
 
         const { wrapper, router } = await mountView('?token=abc')

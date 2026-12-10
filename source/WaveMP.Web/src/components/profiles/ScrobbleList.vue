@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ScrobbleService, ScrobblingService } from '@/api/generated/models'
+import type { ScrobbleService, ScrobblingService } from '@/api/generated/schema'
 import BaseAlert, { type AlertTone } from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ServiceGuide from '@/components/services/ServiceGuide.vue'
@@ -44,10 +44,9 @@ const format = useFormat()
 
 const items = computed(() =>
     scrobbleServices.map((service) => {
-        const item = props.services.find((entry) => entry.service === service) ?? {
-            service,
-            isAvailable: false,
-        }
+        const item: ScrobblingService = props.services.find(
+            (entry) => entry.service === service,
+        ) ?? { service, isAvailable: false, status: 'NotConnected', queuedScrobbles: 0 }
         const name = t(scrobbleServicePresentation(service).nameKey)
         return {
             service,
@@ -60,7 +59,7 @@ const items = computed(() =>
     }),
 )
 
-function dateTime(date: Date | null | undefined): string {
+function dateTime(date: string | null | undefined): string {
     return date ? format.date(date, { dateStyle: 'medium', timeStyle: 'short' }) : ''
 }
 </script>

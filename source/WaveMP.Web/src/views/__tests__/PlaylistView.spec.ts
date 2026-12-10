@@ -4,10 +4,11 @@ import { defineComponent, h } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import Sortable from 'sortablejs'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Playlist, PlaylistEntry } from '@/api/generated/models'
+import type { Playlist, PlaylistEntry } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { usePlayerStore } from '@/stores/player'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     getPlaylist: vi.fn(),
@@ -48,17 +49,15 @@ const PlaylistViewWithMenu = defineComponent({
     },
 })
 
-const playlist: Playlist = {
+const playlist: Playlist = fixture({
     id: 'road',
     name: 'Road Trip',
     trackCount: 3,
     cover: { kind: 'None', trackIds: [] },
-}
-const entries: PlaylistEntry[] = ['first', 'second', 'third'].map((id, position) => ({
-    id: `entry-${id}`,
-    position,
-    track: { id, title: id, hasAudio: true },
-}))
+})
+const entries: PlaylistEntry[] = ['first', 'second', 'third'].map((id, position) =>
+    fixture({ id: `entry-${id}`, position, track: { id, title: id, hasAudio: true } }),
+)
 
 /** A promise the test settles: the answer of the API that is held back. */
 function deferred<Value>() {
@@ -331,7 +330,7 @@ describe('PlaylistView', () => {
 
     it('keeps the dialog of the cover open with the reason when the upload fails', async () => {
         api.uploadPlaylistCover.mockRejectedValue({
-            responseStatusCode: 422,
+            status: 422,
             code: 'cover.unreadable',
         })
         const wrapper = await mountView()

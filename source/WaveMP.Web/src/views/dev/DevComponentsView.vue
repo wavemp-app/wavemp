@@ -27,18 +27,14 @@ import type {
     Theme,
     TranscodeJob,
     TranscodingStatus,
+    Artist,
+    Genre,
+    Mood,
     TrackReviewSort,
     WantedTrackSort,
     WantedTrackState,
-} from '@/api/generated/models'
-import {
-    ArtistRoleObject,
-    PlayerViewModeObject,
-    RecapPeriodObject,
-    SmartPlaylistFieldObject,
-    SmartPlaylistOperatorObject,
-} from '@/api/generated/models'
-import { DateOnly } from '@microsoft/kiota-abstractions'
+} from '@/api/generated/schema'
+
 import { fileCategories, fileChoices } from '@/admin/fileSelections'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupList from '@/components/admin/BackupList.vue'
@@ -77,7 +73,7 @@ import TemplateField from '@/components/organize/TemplateField.vue'
 import TemplatePreviewList from '@/components/organize/TemplatePreviewList.vue'
 import TrackPickerList from '@/components/organize/TrackPickerList.vue'
 import { templatePresets } from '@/admin/organize'
-import type { OrganizeItemFilter } from '@/api/generated/models'
+import type { OrganizeItemFilter } from '@/api/generated/schema'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
@@ -233,6 +229,7 @@ import {
     sampleTrackReviews,
     sampleTracks,
     sampleWantedTracks,
+    sample,
 } from './samples'
 
 const i18n = useI18n({ useScope: 'global' })
@@ -430,14 +427,14 @@ const wantedSort = ref<WantedTrackSort>('CreatedAt')
 const wantedSearch = ref('')
 const wantedPending = new Set(['sample-wanted-declined'])
 const smartRules = [
-    { ...newRule(SmartPlaylistFieldObject.Genre), text: 'Rock' },
+    { ...newRule('Genre'), text: 'Rock' },
     {
-        ...newRule(SmartPlaylistFieldObject.Year),
-        operator: SmartPlaylistOperatorObject.Between,
+        ...newRule('Year'),
+        operator: 'Between' as const,
         number: '1990',
         numberTo: '1999',
     },
-    newRule(SmartPlaylistFieldObject.Favorite),
+    newRule('Favorite'),
 ]
 const files = sampleFiles()
 const fileSummaries = computed(() => sampleFileSummaries(t))
@@ -612,19 +609,19 @@ const textInvalid = ref('')
 const yearSample = ref('2006')
 const sampleArtist = (number: number) => t('placeholders.artist', { number })
 const artistsSample = ref<ArtistEntry[]>([
-    { name: sampleArtist(1), role: ArtistRoleObject.Main, id: 'artist-1' },
-    { name: sampleArtist(2), role: ArtistRoleObject.Featured },
+    { name: sampleArtist(1), role: 'Main', id: 'artist-1' },
+    { name: sampleArtist(2), role: 'Featured' },
 ])
 const albumArtistsSample = ref<ArtistEntry[]>([
-    { name: sampleArtist(1), role: ArtistRoleObject.Main, id: 'artist-1' },
+    { name: sampleArtist(1), role: 'Main', id: 'artist-1' },
 ])
 /** The suggestions of the token input for a typed text: two artists of the library and the text. */
 const artistPreview = computed(() => ({
     text: sampleArtist(3).slice(0, -2),
-    matches: [
+    matches: sample<Artist[]>([
         { id: 'artist-3', name: sampleArtist(3) },
         { id: 'artist-4', name: sampleArtist(4) },
-    ],
+    ]),
 }))
 const numberSample = ref('1')
 const selected = ref('one')
@@ -633,15 +630,13 @@ const selectOptions = computed(() => [
     { value: 'two', label: t('dev.samples.optionTwo') },
 ])
 /** Genres of the chips of the home page (genre-chips). */
-const sampleGenres = [1, 2, 3].map((number) => ({
-    name: t('placeholders.genre', { number }),
-    trackCount: 4 - number,
-}))
+const sampleGenres = [1, 2, 3].map((number) =>
+    sample<Genre>({ name: t('placeholders.genre', { number }), trackCount: 4 - number }),
+)
 /** Moods of the chips of the home page (mood-chips). */
-const sampleMoods = [1, 2].map((number) => ({
-    name: t('placeholders.mood', { number }),
-    trackCount: 3 - number,
-}))
+const sampleMoods = [1, 2].map((number) =>
+    sample<Mood>({ name: t('placeholders.mood', { number }), trackCount: 3 - number }),
+)
 /** Radios of the home page (radio-stations): genres, moods and artists. */
 const sampleRadioStations = {
     genres: sampleGenres.map((genre, index) => ({
@@ -868,7 +863,7 @@ const transports = computed(() => [
         state: { ...idle, ...track.value, playback: 'playing' as const },
         expanded: true,
         stage: {
-            mode: PlayerViewModeObject.Cover,
+            mode: 'Cover' as const,
             view: 'cover' as const,
             hasVideo: true,
             casting: false,
@@ -880,7 +875,7 @@ const transports = computed(() => [
         state: { ...idle, ...track.value, playback: 'playing' as const },
         expanded: true,
         stage: {
-            mode: PlayerViewModeObject.Video,
+            mode: 'Video' as const,
             view: 'video' as const,
             hasVideo: true,
             casting: false,
@@ -892,7 +887,7 @@ const transports = computed(() => [
         state: { ...idle, ...track.value, playback: 'playing' as const },
         expanded: true,
         stage: {
-            mode: PlayerViewModeObject.Visualization,
+            mode: 'Visualization' as const,
             view: 'visualization' as const,
             hasVideo: false,
             casting: false,
@@ -1049,7 +1044,7 @@ const sampleUsers = computed<UserListItem[]>(() =>
         ...profile,
         isAdmin: profile.isBuiltIn || index === 1,
         hasPin: !!profile.hasPin,
-        createdAt: new Date(Date.UTC(2026, 10, 1 + index)),
+        createdAt: new Date(Date.UTC(2026, 10, 1 + index)).toISOString(),
         avatarVersion: null,
         avatarPresetId: null,
     })),
@@ -1058,7 +1053,7 @@ const sampleUsers = computed<UserListItem[]>(() =>
 // Administration (fixtures of the scan and the jobs)
 const checkboxOn = ref(true)
 const checkboxOff = ref(false)
-const sampleTime = new Date(Date.UTC(2026, 10, 11, 9, 30))
+const sampleTime = new Date(Date.UTC(2026, 10, 11, 9, 30)).toISOString()
 const sampleIssues: ScanIssue[] = [
     { path: 'Artist/Album/03 Broken.mp3', code: 'file.probe_failed' },
     { path: 'Artist/Album/04 Locked.flac', code: 'file.tags_unreadable' },
@@ -1073,7 +1068,7 @@ const sampleSourceIssues: ScanIssue[] = [
         sourceName: 'Media',
     },
 ]
-const sampleSources: MediaSource[] = [
+const sampleSources = sample<MediaSource[]>([
     {
         id: 'media',
         name: 'Media',
@@ -1096,7 +1091,7 @@ const sampleSources: MediaSource[] = [
         trackCount: 86,
         fileCount: 172,
     },
-]
+])
 const sampleSourceFilter = ref('')
 const sampleSourceOptions = computed(() => [
     { value: '', label: t('library.sourceFilter.all') },
@@ -1117,12 +1112,13 @@ const sampleProcessing: Scan = {
         filesToRead: 40,
         filesRead: 17,
     },
+    isPartial: false,
     issues: [],
 }
 const sampleDiscovering: Scan = {
     ...sampleProcessing,
     id: 'discovering',
-    progress: { ...sampleProcessing.progress, phase: 'Discovering' },
+    progress: { ...sampleProcessing.progress!, phase: 'Discovering' },
 }
 const sampleFinished: Scan = {
     id: 'finished',
@@ -1130,7 +1126,7 @@ const sampleFinished: Scan = {
     trigger: 'Schedule',
     queuedAt: sampleTime,
     startedAt: sampleTime,
-    finishedAt: new Date(sampleTime.getTime() + 83_000),
+    finishedAt: new Date(Date.parse(sampleTime) + 83_000).toISOString(),
     durationMilliseconds: 83_000,
     isPartial: false,
     statistics: {
@@ -1169,16 +1165,24 @@ const sampleHistory: Scan[] = [
         finishedAt: sampleTime,
         durationMilliseconds: 120,
         errorCode: 'scan.media_folder_empty',
+        isPartial: false,
         issues: [],
     },
-    { id: 'interrupted', status: 'Interrupted', trigger: 'Schedule', queuedAt: sampleTime },
+    {
+        id: 'interrupted',
+        status: 'Interrupted',
+        trigger: 'Schedule',
+        queuedAt: sampleTime,
+        isPartial: false,
+        issues: [],
+    },
 ]
 const sampleIdleJob: Job[] = [
     {
         id: 'library-scan',
         state: 'Idle',
         intervalMinutes: 360,
-        nextRunAt: new Date(sampleTime.getTime() + 6 * 3_600_000),
+        nextRunAt: new Date(Date.parse(sampleTime) + 6 * 3_600_000).toISOString(),
         lastRun: {
             id: 'last',
             jobId: 'library-scan',
@@ -1192,9 +1196,9 @@ const sampleIdleJob: Job[] = [
 ]
 const sampleRunningJob: Job[] = [
     {
-        ...sampleIdleJob[0],
+        ...sampleIdleJob[0]!,
         state: 'Running',
-        lastRun: { ...sampleIdleJob[0]!.lastRun, status: 'Running', durationMilliseconds: null },
+        lastRun: { ...sampleIdleJob[0]!.lastRun!, status: 'Running', durationMilliseconds: null },
     },
 ]
 const sampleSongAnalysisJob: Job[] = [{ id: 'song-analysis', state: 'Idle' }]
@@ -1221,7 +1225,7 @@ const sampleBackupJob: Job = {
     intervalMinutes: 1440,
     dailyAt: '03:00',
     timeZone: 'UTC',
-    nextRunAt: new Date(sampleTime.getTime() + 12 * 3_600_000),
+    nextRunAt: new Date(Date.parse(sampleTime) + 12 * 3_600_000).toISOString(),
     lastRun: {
         id: 'backup',
         jobId: 'database-backup',
@@ -1240,7 +1244,7 @@ const sampleServiceKeys: ServiceKey[] = [
         failure: 'Rejected',
         source: 'Settings',
         fields: [{ field: 'ApiKey', isSet: true, maxLength: 64 }],
-        testedAt: new Date('2026-11-30T10:00:00Z'),
+        testedAt: '2026-11-30T10:00:00Z',
     },
     {
         service: 'LastFm',
@@ -1319,7 +1323,7 @@ const sampleScrobbleServices: ScrobblingService[] = [
         queuedScrobbles: 5,
     },
 ]
-const sampleRecapPeriod = ref<RecapPeriod>(RecapPeriodObject.Custom)
+const sampleRecapPeriod = ref<RecapPeriod>('Custom')
 const sampleRecapRange = ref({ from: '2026-10-01', to: '2026-09-01' })
 const sampleRecapBars = Array.from({ length: 12 }, (_, index) => ({
     key: String(index),
@@ -1359,12 +1363,13 @@ const sampleRecapShares: RecapShare[] = [
         id: 'share-1',
         owner: { id: 'user-1', name: 'Ada' },
         isOwn: false,
-        period: RecapPeriodObject.LastMonth,
-        from: new DateOnly({ year: 2026, month: 10, day: 21 }),
-        to: new DateOnly({ year: 2026, month: 11, day: 20 }),
+        period: 'LastMonth',
+        from: '2026-10-21',
+        to: '2026-11-20',
         timeZone: 'Europe/Berlin',
         design: 'aurora',
-        updatedAt: new Date(Date.UTC(2026, 10, 20, 18)),
+        createdAt: new Date(Date.UTC(2026, 10, 20, 18)).toISOString(),
+        updatedAt: new Date(Date.UTC(2026, 10, 20, 18)).toISOString(),
     },
 ]
 const sampleStatisticsColumns = [
@@ -1503,7 +1508,7 @@ const sampleTranscodingStatus: TranscodingStatus = {
 }
 const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
     const track = sampleTracks(t).find((item) => item.hasVideo)
-    return [
+    return sample<TranscodeJob[]>([
         {
             id: 'sample-transcode',
             trackId: track?.id,
@@ -1532,7 +1537,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
             speed: 6.2,
             slowerThanRealTime: false,
         },
-    ]
+    ])
 })
 </script>
 

@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import Sortable from 'sortablejs'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Playlist, Track } from '@/api/generated/models'
+import type { Playlist, Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { SongTarget } from '@/menus/targets'
 import {
@@ -16,6 +16,7 @@ import {
 import { createRoutes } from '@/router/routes'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import { usePlayerStore } from '@/stores/player'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listPlaylists: vi.fn(),
@@ -74,31 +75,31 @@ function fetchedTracks(): string[] {
     return library.fetchTrackCover.mock.calls.map((call) => call[0] as string)
 }
 
-const roadTrip: Playlist = {
+const roadTrip: Playlist = fixture({
     id: 'road',
     name: 'Road Trip',
     trackCount: 2,
     cover: { kind: 'None', trackIds: [] },
-}
-const quiet: Playlist = {
+})
+const quiet: Playlist = fixture({
     id: 'quiet',
     name: 'Quiet',
     trackCount: 0,
     cover: { kind: 'None', trackIds: [] },
-}
+})
 
 const tracks: Track[] = [
-    {
+    fixture({
         id: 'opening',
         title: 'Opening',
         artist: { id: 'alpha', name: 'Alpha Band' },
-        album: { id: 'first', title: 'First Album' },
+        album: fixture({ id: 'first', title: 'First Album' }),
         durationMilliseconds: 185_000,
         hasAudio: true,
         hasVideo: false,
         hasCover: false,
-    },
-    { id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true, hasCover: false },
+    }),
+    fixture({ id: 'clip', title: 'Clip', hasAudio: false, hasVideo: true, hasCover: false }),
 ]
 
 async function mountWith(component: unknown, props: Record<string, unknown>) {
@@ -115,7 +116,7 @@ async function mountWith(component: unknown, props: Record<string, unknown>) {
 }
 
 function problem(code: string, status = 409) {
-    return Object.assign(new Error(code), { code, responseStatusCode: status })
+    return Object.assign(new Error(code), { code, status: status })
 }
 
 beforeEach(() => {

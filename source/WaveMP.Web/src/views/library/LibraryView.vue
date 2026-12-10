@@ -9,7 +9,7 @@ import type {
     Genre,
     GenreSort,
     Year,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import FavoritesCollection from '@/components/collection/FavoritesCollection.vue'

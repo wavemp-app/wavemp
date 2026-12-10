@@ -1,19 +1,19 @@
 // Message keys and data-item values of the periods.
 
-import { RecapPeriodObject, type RecapPeriod } from '@/api/generated/models'
+import { type RecapPeriod } from '@/api/generated/schema'
 
 const labelKeys: Record<RecapPeriod, string> = {
-    [RecapPeriodObject.LastMonth]: 'recap.periods.lastMonth',
-    [RecapPeriodObject.LastThreeMonths]: 'recap.periods.lastThreeMonths',
-    [RecapPeriodObject.LastYear]: 'recap.periods.lastYear',
-    [RecapPeriodObject.CurrentYear]: 'recap.periods.currentYear',
-    [RecapPeriodObject.AllTime]: 'recap.periods.allTime',
-    [RecapPeriodObject.Custom]: 'recap.periods.custom',
+    LastMonth: 'recap.periods.lastMonth',
+    LastThreeMonths: 'recap.periods.lastThreeMonths',
+    LastYear: 'recap.periods.lastYear',
+    CurrentYear: 'recap.periods.currentYear',
+    AllTime: 'recap.periods.allTime',
+    Custom: 'recap.periods.custom',
 }
 
 /** Message key of the name of a period, e.g. "Last month". */
 export function periodLabelKey(period: RecapPeriod | null | undefined): string {
-    return (period && labelKeys[period]) || labelKeys[RecapPeriodObject.Custom]
+    return (period && labelKeys[period]) || labelKeys['Custom']
 }
 
 /** data-item of a period, e.g. last-three-months. */

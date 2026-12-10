@@ -1,14 +1,7 @@
 // Logic of the review inbox: the filters and sort orders of the list, the hints on missing tags,
 // the selection for the bulk action and the way through the list on the page of a song.
 
-import {
-    MetadataTagObject,
-    TrackReviewSortObject,
-    TrackReviewStatusObject,
-    type MetadataTag,
-    type TrackReview,
-    type TrackReviewSort,
-} from '@/api/generated/models'
+import { type MetadataTag, type TrackReview, type TrackReviewSort } from '@/api/generated/schema'
 
 export interface ReviewOption<T extends string> {
     readonly value: T
@@ -29,13 +22,13 @@ export const missingTagsFilters: readonly ReviewOption<MissingTagsFilter>[] = [
 /** Sort orders of the list; the API shows the songs added last first by default. */
 export const reviewSorts: readonly ReviewOption<TrackReviewSort>[] = [
     {
-        value: TrackReviewSortObject.FirstSeenAt,
+        value: 'FirstSeenAt',
         item: 'first-seen-at',
         labelKey: 'reviewInbox.sorts.firstSeenAt',
     },
-    { value: TrackReviewSortObject.Artist, item: 'artist', labelKey: 'reviewInbox.sorts.artist' },
-    { value: TrackReviewSortObject.Album, item: 'album', labelKey: 'reviewInbox.sorts.album' },
-    { value: TrackReviewSortObject.Title, item: 'title', labelKey: 'reviewInbox.sorts.title' },
+    { value: 'Artist', item: 'artist', labelKey: 'reviewInbox.sorts.artist' },
+    { value: 'Album', item: 'album', labelKey: 'reviewInbox.sorts.album' },
+    { value: 'Title', item: 'title', labelKey: 'reviewInbox.sorts.title' },
 ]
 
 export function isMissingTagsFilter(value: unknown): value is MissingTagsFilter {
@@ -53,12 +46,12 @@ export function missingTagsParameter(filter: MissingTagsFilter): boolean | undef
 
 /** data-field and message key of each tag field the inbox checks. */
 const tagFields: Readonly<Record<MetadataTag, { field: string; labelKey: string }>> = {
-    [MetadataTagObject.Title]: { field: 'title', labelKey: 'reviewInbox.tags.title' },
-    [MetadataTagObject.Artist]: { field: 'artist', labelKey: 'reviewInbox.tags.artist' },
-    [MetadataTagObject.Album]: { field: 'album', labelKey: 'reviewInbox.tags.album' },
-    [MetadataTagObject.Year]: { field: 'year', labelKey: 'reviewInbox.tags.year' },
-    [MetadataTagObject.TrackNumber]: { field: 'number', labelKey: 'reviewInbox.tags.trackNumber' },
-    [MetadataTagObject.Genre]: { field: 'genre', labelKey: 'reviewInbox.tags.genre' },
+    Title: { field: 'title', labelKey: 'reviewInbox.tags.title' },
+    Artist: { field: 'artist', labelKey: 'reviewInbox.tags.artist' },
+    Album: { field: 'album', labelKey: 'reviewInbox.tags.album' },
+    Year: { field: 'year', labelKey: 'reviewInbox.tags.year' },
+    TrackNumber: { field: 'number', labelKey: 'reviewInbox.tags.trackNumber' },
+    Genre: { field: 'genre', labelKey: 'reviewInbox.tags.genre' },
 }
 
 export interface MissingTagHint {
@@ -78,7 +71,7 @@ export function missingTagHints(tags: readonly MetadataTag[] | null | undefined)
 
 /** Whether a song is reviewed: by the API or in this tab since the list was loaded. */
 export function isReviewed(item: TrackReview, reviewed: ReadonlySet<string>): boolean {
-    return item.status === TrackReviewStatusObject.Reviewed || reviewed.has(item.trackId ?? '')
+    return item.status === 'Reviewed' || reviewed.has(item.trackId ?? '')
 }
 
 /** The songs of a list that can still be marked as reviewed. */

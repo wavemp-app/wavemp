@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ProblemCodeObject, RoleObject, type User } from '@/api/generated/models'
+import { type User } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import UserDeleteDialog from '@/components/admin/UserDeleteDialog.vue'
@@ -49,7 +49,7 @@ function toItem(user: User): UserListItem | null {
         name: user.name,
         initials: user.initials,
         color: user.color,
-        isAdmin: user.role === RoleObject.Admin,
+        isAdmin: user.role === 'Admin',
         isBuiltIn: !!user.isBuiltIn,
         hasPin: !!user.hasPin,
         createdAt: user.createdAt ?? null,
@@ -132,10 +132,10 @@ async function confirmDelete(): Promise<void> {
     } catch (failure) {
         deleteOpen.value = false
         switch (problemCodeOf(failure)) {
-            case ProblemCodeObject.UserNot_found:
+            case 'user.not_found':
                 message.value = t('adminUsers.errors.notFound')
                 break
-            case ProblemCodeObject.UserBuilt_in_admin:
+            case 'user.built_in_admin':
                 message.value = t('adminUsers.builtInNotDeletable')
                 break
             default:
@@ -165,10 +165,10 @@ async function confirmResetPin(): Promise<void> {
     } catch (failure) {
         resetPinOpen.value = false
         switch (problemCodeOf(failure)) {
-            case ProblemCodeObject.UserNot_found:
+            case 'user.not_found':
                 message.value = t('adminUsers.errors.notFound')
                 break
-            case ProblemCodeObject.PinManaged_by_environment:
+            case 'pin.managed_by_environment':
                 message.value = t('adminUsers.errors.pinManaged')
                 break
             default:

@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    ProblemCodeObject,
-    TrackMetadataStatusObject,
-    type TrackMetadata,
-    type TrackMetadataStatus,
-} from '@/api/generated/models'
+import { type TrackMetadata, type TrackMetadataStatus } from '@/api/generated/schema'
 import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -74,16 +69,14 @@ const error = ref<string | null>(null)
 const saving = ref(false)
 let generation = 0
 
-const editable = computed(
-    () => state.value === 'ready' && status.value === TrackMetadataStatusObject.Editable,
-)
+const editable = computed(() => state.value === 'ready' && status.value === 'Editable')
 const dirty = computed(() => Object.keys(metadataChanges(original.value, form)).length > 0)
 const fieldsDisabled = computed(() => !editable.value || saving.value)
 const hint = computed(() => {
-    if (status.value === TrackMetadataStatusObject.NoAudio) {
+    if (status.value === 'NoAudio') {
         return t('trackMetadata.hints.noAudio')
     }
-    if (status.value === TrackMetadataStatusObject.NotWritable) {
+    if (status.value === 'NotWritable') {
         return t('trackMetadata.hints.notWritable')
     }
     return null
@@ -129,7 +122,7 @@ async function load(): Promise<void> {
     } catch (failure) {
         if (current === generation) {
             loadError.value =
-                problemCodeOf(failure) === ProblemCodeObject.TrackNot_found
+                problemCodeOf(failure) === 'track.not_found'
                     ? t('trackMetadata.errors.notFound')
                     : t('trackMetadata.errors.loadFailed')
             state.value = 'error'
@@ -151,12 +144,12 @@ watch(
 
 function report(failure: unknown): void {
     const code = problemCodeOf(failure)
-    if (code === ProblemCodeObject.TrackNot_writable) {
-        status.value = TrackMetadataStatusObject.NotWritable
+    if (code === 'track.not_writable') {
+        status.value = 'NotWritable'
         error.value = t('trackMetadata.errors.notWritable')
-    } else if (code === ProblemCodeObject.TrackNo_audio) {
-        status.value = TrackMetadataStatusObject.NoAudio
-    } else if (code === ProblemCodeObject.TrackNot_found) {
+    } else if (code === 'track.no_audio') {
+        status.value = 'NoAudio'
+    } else if (code === 'track.not_found') {
         error.value = t('trackMetadata.errors.notFound')
     } else if (statusOf(failure) === 400) {
         // The fields of the form are named like the members of the request.

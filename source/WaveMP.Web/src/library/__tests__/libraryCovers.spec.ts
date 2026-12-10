@@ -1,18 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const put = vi.hoisted(() => vi.fn())
-const byId = vi.hoisted(() => vi.fn(() => ({ cover: { put } })))
 
-vi.mock('@/api/client', () => ({
-    apiClient: { api: { v1: { albums: { byId }, tracks: { byId } } } },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'PUT /api/v1/albums/{id}/cover': (options) => put('album', options),
+            'PUT /api/v1/tracks/{id}/cover': (options) => put('track', options),
+        }),
+    }
+})
 
 const { setLibraryCover } = await import('../api')
 
 describe('setLibraryCover', () => {
     beforeEach(() => {
         put.mockReset()
-        byId.mockClear()
         put.mockResolvedValue({ storage: 'MediaFolder' })
     })
 
@@ -20,10 +24,17 @@ describe('setLibraryCover', () => {
         const picture = new Uint8Array([0x89, 0x50]).buffer
 
         const cover = await setLibraryCover('album', 'a1', picture, 'image/png')
+        await setLibraryCover('track', 't1', picture, 'image/webp')
 
-        expect(byId).toHaveBeenCalledWith('a1')
-        // The generated client ignores the content type without a request configuration after it.
-        expect(put).toHaveBeenCalledWith(picture, 'image/png', {})
+        expect(put.mock.calls.map(([owner, options]) => [owner, options.params.path.id])).toEqual([
+            ['album', 'a1'],
+            ['track', 't1'],
+        ])
+        const [, options] = put.mock.calls[0]!
+        expect(options.headers).toEqual({ 'Content-Type': 'image/png' })
+        expect(options.body).toBeInstanceOf(Blob)
+        expect(options.body).toMatchObject({ type: 'image/png', size: 2 })
+        expect(options.bodySerializer(options.body)).toBe(options.body)
         expect(cover).toEqual({ storage: 'MediaFolder' })
     })
 })

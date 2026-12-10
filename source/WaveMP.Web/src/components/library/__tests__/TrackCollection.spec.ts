@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
+import { fixture } from '@/api/__tests__/fixtures'
 
 const api = vi.hoisted(() => ({
     listTracks: vi.fn(),
@@ -23,18 +24,24 @@ const artist = { id: 'artist', name: 'Long Artist' }
 /** Song n of a long list: ten songs per album, each with its album group from the server. */
 function song(index: number): Track {
     const number = Math.floor(index / 10)
-    const album = { id: `album-${number}`, title: `Album ${number}`, artist, isCompilation: false }
-    return {
+    const album = {
+        id: `album-${number}`,
+        title: `Album ${number}`,
+        artist,
+        artists: [],
+        isCompilation: false,
+    }
+    return fixture({
         id: `song-${index}`,
         title: `Song ${index}`,
         artist,
         album,
-        group: { key: `album:${album.id}`, kind: 'Album', album, letter: 'A' },
+        group: fixture({ key: `album:${album.id}`, kind: 'Album', album, letter: 'A' }),
         trackNumber: (index % 10) + 1,
         hasAudio: true,
         hasVideo: false,
         hasCover: false,
-    }
+    })
 }
 
 /** A list of 150 songs, answered page by page. */
@@ -362,7 +369,12 @@ describe('TrackCollection', () => {
 
     it('shows the letters of the server for songs by title, without group details', async () => {
         stubDesktop(true)
-        const letter = (key: string) => ({ key, kind: 'Letter' as const, letter: key })
+        const letter = (key: string) => ({
+            key,
+            kind: 'Letter' as const,
+            letter: key,
+            hasCover: false,
+        })
         const wrapper = await mountSorted('Title', [
             { ...song(0), title: '\ud83c\udfb5 Chillout', group: letter('C') },
             { ...song(1), title: 'Celine', group: letter('C') },
@@ -387,11 +399,19 @@ describe('TrackCollection', () => {
 
     it('shows genres and the songs without genre as the server groups them', async () => {
         stubDesktop(true)
-        const rock = { key: 'genre:r', kind: 'Genre' as const, genre: { id: 'r', name: 'Rock' } }
+        const rock = {
+            key: 'genre:r',
+            kind: 'Genre' as const,
+            genre: { id: 'r', name: 'Rock' },
+            hasCover: false,
+        }
         const wrapper = await mountSorted('Genre', [
             { ...song(0), group: rock },
             { ...song(1), group: rock },
-            { ...song(2), group: { key: 'unknown', kind: 'Unknown', letter: '#' } },
+            {
+                ...song(2),
+                group: { key: 'unknown', kind: 'Unknown', letter: '#', hasCover: false },
+            },
         ])
 
         expect(titles(wrapper)).toEqual(['Rock', 'Unknown genre'])

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ThemeStatusObject, type Theme } from '@/api/generated/models'
+import { type Theme } from '@/api/generated/schema'
 import { toThemePackageErrors } from '@/admin/themeErrors'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -45,7 +45,7 @@ const rows = computed(() =>
 
         const variant = definition.variants[0]
         const blocked = isBlockedTheme(theme)
-        const outdated = theme.status === ThemeStatusObject.Outdated
+        const outdated = theme.status === 'Outdated'
         /** Outdated or blocked: the theme lists its problems. */
         const status = blocked ? 'blocked' : outdated ? 'outdated' : null
         return [

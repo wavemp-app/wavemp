@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { OwnAlbum } from '@/api/generated/models'
+import type { OwnAlbum } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import { organizeProblemKey } from '@/admin/organize'
 import { addOwnAlbumTracks } from '@/admin/ownAlbumApi'

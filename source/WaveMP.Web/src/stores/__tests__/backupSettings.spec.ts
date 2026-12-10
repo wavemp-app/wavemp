@@ -6,20 +6,15 @@ const api = vi.hoisted(() => ({
     patch: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                settings: {
-                    backup: {
-                        get: () => api.get(),
-                        patch: (body: unknown) => api.patch(body),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/settings/backup': () => api.get(),
+            'PATCH /api/v1/settings/backup': ({ body }) => api.patch(body),
+        }),
+    }
+})
 
 const { useBackupSettingsStore } = await import('../backupSettings')
 

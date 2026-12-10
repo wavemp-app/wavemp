@@ -3,7 +3,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createRoutes } from '@/router/routes'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { StageView } from '@/player/videoSync'
 import { visualizationDependencies } from '@/visualization/modules'
@@ -11,6 +11,7 @@ import { defaultVisualizationSettings, type VisualizationSettings } from '@/visu
 import { FakeClock, FakeModule, fakeAnalyser } from '@/visualization/__tests__/fakes'
 import NowPlayingStage from '../NowPlayingStage.vue'
 import { minimumRoomAbove, presetMenuPlacement } from '../visualizationControls'
+import { fixture } from '@/api/__tests__/fixtures'
 
 /** The artists of the song are links, so the component needs a router. */
 function testRouter() {
@@ -43,14 +44,14 @@ afterAll(() => {
     delete HTMLElement.prototype.hidePopover
 })
 
-const song: Track = {
+const song: Track = fixture({
     id: 'a',
     title: 'A',
     hasAudio: true,
     hasVideo: false,
     hasCover: false,
     artist: { id: 'band', name: 'Band' },
-}
+})
 
 describe('VisualizationControls', () => {
     const original = { ...visualizationDependencies }

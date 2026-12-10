@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { commandFor, runCommand, trackIdsOf, type CommandTarget } from '../commands'
 import { mirrorQueue, mirrorWaiting } from '../remote'
 import { deviceQueue, live, received, track } from './fakes'
+import { fixture } from '@/api/__tests__/fixtures'
+import type { Track } from '@/api/generated/schema'
 
 const abcd = [track('a'), track('b'), track('c'), track('d')]
 
@@ -22,7 +24,12 @@ function context(currentIndex = 1, extra: Parameters<typeof live>[0] = {}) {
 
 describe('trackIdsOf', () => {
     it('sends the playable songs and moves the start with them', () => {
-        const tracks = [track('a'), track('x', { hasAudio: false }), track('b'), { title: 'no id' }]
+        const tracks = [
+            track('a'),
+            track('x', { hasAudio: false }),
+            track('b'),
+            fixture<Track>({ title: 'no id' }),
+        ]
         expect(trackIdsOf(tracks, 2)).toEqual({ trackIds: ['a', 'b'], startIndex: 1 })
         expect(trackIdsOf(tracks, 1)).toEqual({ trackIds: ['a', 'b'], startIndex: 0 })
     })

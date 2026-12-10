@@ -122,7 +122,7 @@ describe('DeviceConnection', () => {
         expect(connection.status).toBe('connected')
     })
 
-    it('passes the messages of the server on, decoded', async () => {
+    it('passes the messages of the server on as JSON', async () => {
         const { connection, connections, events } = setup()
         connection.start()
         await flushPromises()
@@ -135,9 +135,9 @@ describe('DeviceConnection', () => {
         hub.emit('CommandReceived', { type: 'Play', tracks: null })
         hub.emit('DeviceReplaced', {})
 
-        expect(events.devicesChanged.mock.calls[0]?.[0].devices[0].lastActiveAt).toBeInstanceOf(
-            Date,
-        )
+        expect(events.devicesChanged).toHaveBeenCalledWith({
+            devices: [{ id: 'tv', type: 'Tv', lastActiveAt: '2026-11-25T10:00:00Z' }],
+        })
         expect(events.playbackChanged).toHaveBeenCalledWith({ version: 3 })
         expect(events.commandReceived).toHaveBeenCalledWith({ type: 'Play', tracks: null })
         expect(events.deviceReplaced).toHaveBeenCalledOnce()

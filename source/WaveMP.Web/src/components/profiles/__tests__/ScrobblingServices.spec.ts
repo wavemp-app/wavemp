@@ -11,24 +11,20 @@ const api = vi.hoisted(() => ({
     test: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                me: {
-                    scrobbling: {
-                        get: () => api.get(),
-                        byService: (service: string) => ({
-                            put: (body: unknown) => api.put(service, body),
-                            delete: () => api.remove(service),
-                            tests: { post: () => api.test(service) },
-                        }),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'GET /api/v1/me/scrobbling': () => api.get(),
+            'PUT /api/v1/me/scrobbling/{service}': ({ params, body }) =>
+                api.put(params?.path?.service, body),
+            'DELETE /api/v1/me/scrobbling/{service}': ({ params }) =>
+                api.remove(params?.path?.service),
+            'POST /api/v1/me/scrobbling/{service}/tests': ({ params }) =>
+                api.test(params?.path?.service),
+        }),
+    }
+})
 
 const { default: ScrobblingServices } = await import('../ScrobblingServices.vue')
 
@@ -166,7 +162,7 @@ describe('ScrobblingServices', () => {
 
     it('shows why the token was not accepted', async () => {
         api.get.mockResolvedValue({ services: [lastFm, listenBrainz] })
-        api.put.mockRejectedValue({ code: 'scrobbling.token_invalid', responseStatusCode: 422 })
+        api.put.mockRejectedValue({ code: 'scrobbling.token_invalid', status: 422 })
         const wrapper = await mountServices()
 
         await wrapper.get('[data-item="listen-brainz"] [data-item="connect"]').trigger('click')
@@ -265,7 +261,7 @@ describe('ScrobblingServices', () => {
     it('explains a test that could not be made', async () => {
         const connected = { ...lastFm, status: 'Connected' }
         api.get.mockResolvedValue({ services: [connected, listenBrainz] })
-        api.test.mockRejectedValue({ code: 'scrobbling.not_connected', responseStatusCode: 404 })
+        api.test.mockRejectedValue({ code: 'scrobbling.not_connected', status: 404 })
         const wrapper = await mountServices()
 
         await wrapper.get('[data-item="last-fm"] button[data-item="test"]').trigger('click')

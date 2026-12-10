@@ -6,11 +6,11 @@
 // rules.
 
 import {
-    RadioStationKindObject,
+    radioStationKindValues,
     type PlayingRadio,
     type RadioStation,
     type RadioStationKind,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import type { Queue } from './queue'
 import type { AutoplayEntry } from './autoplay'
 
@@ -25,7 +25,7 @@ export interface RadioChoice {
 }
 
 /** The personal radio of the profile. */
-export const personalStation: RadioStation = { kind: RadioStationKindObject.Personal }
+export const personalStation: RadioStation = { kind: 'Personal' }
 
 /** The radio of a genre, mood, artist, album or song. */
 export function stationOf(kind: RadioStationKind, seedId: string): RadioStation {
@@ -40,23 +40,22 @@ export function stationOf(kind: RadioStationKind, seedId: string): RadioStation 
 export function radioChoiceOf(playing: PlayingRadio | null | undefined): RadioChoice | null {
     const kind = playing?.station?.kind
     const seedId = playing?.station?.seedId
-    const kinds: readonly string[] = Object.values(RadioStationKindObject)
+    const kinds: readonly string[] = radioStationKindValues
     if (!kind || !kinds.includes(kind)) {
         return null
     }
 
-    if (kind !== RadioStationKindObject.Personal && !seedId) {
+    if (kind !== 'Personal' && !seedId) {
         return null
     }
 
-    const station =
-        kind === RadioStationKindObject.Personal ? personalStation : stationOf(kind, seedId!)
+    const station = kind === 'Personal' ? personalStation : stationOf(kind, seedId!)
     return playing?.name ? { station, name: playing.name } : { station }
 }
 
 /** The station of a radio as messages and saved states carry it: only its kind and seed. */
 export function plainStation(station: RadioStation): RadioStation {
-    return station.kind === RadioStationKindObject.Personal || !station.seedId
+    return station.kind === 'Personal' || !station.seedId
         ? { kind: station.kind }
         : { kind: station.kind, seedId: station.seedId }
 }
@@ -71,7 +70,7 @@ export function isSameStation(a: RadioStation | null | undefined, b: RadioStatio
     return (
         !!a &&
         a.kind === b.kind &&
-        (a.kind === RadioStationKindObject.Personal || (a.seedId ?? null) === (b.seedId ?? null))
+        (a.kind === 'Personal' || (a.seedId ?? null) === (b.seedId ?? null))
     )
 }
 

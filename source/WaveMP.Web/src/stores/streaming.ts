@@ -1,13 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import {
-    SpotifyCommandTypeObject,
     type SpotifyCommand,
     type SpotifyConnection,
     type SpotifyDevice,
     type SpotifyPlayer,
     type StreamingServices,
-} from '@/api/generated/models'
+} from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
 import { usePolling } from '@/composables/usePolling'
 import { usePlayerStore } from '@/stores/player'
@@ -123,7 +122,10 @@ export const useStreamingStore = defineStore('streaming', () => {
 
     function replaceSpotify(connection: SpotifyConnection | undefined): void {
         if (connection) {
-            services.value = { ...services.value, spotify: connection }
+            services.value = {
+                appleMusic: services.value?.appleMusic ?? { available: false },
+                spotify: connection,
+            }
         }
     }
 
@@ -208,7 +210,7 @@ export const useStreamingStore = defineStore('streaming', () => {
         }
 
         if (service !== 'spotify' && spotifyNow.value.playback === 'playing') {
-            void sendSpotifyCommand({ type: SpotifyCommandTypeObject.Pause }).catch(() => undefined)
+            void sendSpotifyCommand({ type: 'Pause' }).catch(() => undefined)
         }
     }
 
@@ -233,7 +235,7 @@ export const useStreamingStore = defineStore('streaming', () => {
 
         spotifyBusy.value = true
         spotifyError.value = null
-        if (command.type === SpotifyCommandTypeObject.Play) {
+        if (command.type === 'Play') {
             activate('spotify')
         }
 
@@ -266,7 +268,7 @@ export const useStreamingStore = defineStore('streaming', () => {
         trackUris?: string[]
     }): Promise<boolean> {
         return commandSpotify({
-            type: SpotifyCommandTypeObject.Play,
+            type: 'Play',
             deviceId: spotifyDevice.value,
             ...target,
         })
@@ -277,7 +279,7 @@ export const useStreamingStore = defineStore('streaming', () => {
         chosenDevice.value = deviceId
         if (spotifyPlayer.value?.isActive && spotifyPlayer.value.device?.id !== deviceId) {
             await commandSpotify({
-                type: SpotifyCommandTypeObject.Transfer,
+                type: 'Transfer',
                 deviceId,
                 play: spotifyPlayer.value.isPlaying === true,
             })
@@ -378,7 +380,7 @@ export const useStreamingStore = defineStore('streaming', () => {
     function play(): void {
         if (active.value === 'spotify') {
             void commandSpotify({
-                type: SpotifyCommandTypeObject.Play,
+                type: 'Play',
                 deviceId: spotifyDevice.value,
             })
         } else if (active.value === 'apple-music') {
@@ -389,7 +391,7 @@ export const useStreamingStore = defineStore('streaming', () => {
 
     function pause(): void {
         if (active.value === 'spotify') {
-            void commandSpotify({ type: SpotifyCommandTypeObject.Pause })
+            void commandSpotify({ type: 'Pause' })
         } else {
             appleMusic.value?.pause()
         }
@@ -397,7 +399,7 @@ export const useStreamingStore = defineStore('streaming', () => {
 
     function next(): void {
         if (active.value === 'spotify') {
-            void commandSpotify({ type: SpotifyCommandTypeObject.Next })
+            void commandSpotify({ type: 'Next' })
         } else {
             void appleMusic.value?.next()
         }
@@ -405,7 +407,7 @@ export const useStreamingStore = defineStore('streaming', () => {
 
     function previous(): void {
         if (active.value === 'spotify') {
-            void commandSpotify({ type: SpotifyCommandTypeObject.Previous })
+            void commandSpotify({ type: 'Previous' })
         } else {
             void appleMusic.value?.previous()
         }
@@ -414,7 +416,7 @@ export const useStreamingStore = defineStore('streaming', () => {
     function seek(seconds: number): void {
         if (active.value === 'spotify') {
             void commandSpotify({
-                type: SpotifyCommandTypeObject.Seek,
+                type: 'Seek',
                 positionMilliseconds: Math.round(Math.max(0, seconds) * 1000),
             })
         } else {
@@ -425,7 +427,7 @@ export const useStreamingStore = defineStore('streaming', () => {
     function setVolume(volume: number): void {
         if (active.value === 'spotify') {
             void commandSpotify({
-                type: SpotifyCommandTypeObject.Volume,
+                type: 'Volume',
                 volumePercent: Math.round(Math.min(1, Math.max(0, volume)) * 100),
             })
         } else {
@@ -443,7 +445,7 @@ export const useStreamingStore = defineStore('streaming', () => {
         }
 
         if (active.value === 'spotify' && spotifyNow.value.playback === 'playing') {
-            void sendSpotifyCommand({ type: SpotifyCommandTypeObject.Pause }).catch(() => undefined)
+            void sendSpotifyCommand({ type: 'Pause' }).catch(() => undefined)
         } else if (active.value === 'apple-music') {
             appleMusic.value?.pause()
         }

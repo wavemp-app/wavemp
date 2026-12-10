@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { LibraryIssue, LibraryIssueTrack } from '@/api/generated/models'
+import type { LibraryIssue, LibraryIssueTrack } from '@/api/generated/schema'
 import {
     artistSplitChanges,
     isLibraryIssueFilter,
@@ -16,27 +16,28 @@ import {
     trackContext,
     typeParameter,
 } from '../libraryIssues'
+import { fixture } from '@/api/__tests__/fixtures'
 
-const track: LibraryIssueTrack = {
+const track: LibraryIssueTrack = fixture({
     id: 'track-1',
     title: 'Song',
     artist: { id: 'band', name: 'Band' },
-    album: { id: 'album', title: 'Album' },
+    album: fixture({ id: 'album', title: 'Album' }),
     directoryPath: 'Band/Album',
     baseName: '01 Song',
     hasAudio: true,
     hasVideo: false,
-}
+})
 
 function issue(values: Partial<LibraryIssue>): LibraryIssue {
-    return {
+    return fixture({
         id: 'issue',
         type: 'MissingCover',
         severity: 'Problem',
         track,
         missingTags: [],
         ...values,
-    }
+    })
 }
 
 describe('kinds of problem', () => {
@@ -96,7 +97,6 @@ describe('a problem', () => {
     it('is a hint or a problem by its severity', () => {
         expect(severityToken({ severity: 'Hint' })).toBe('hint')
         expect(severityToken({ severity: 'Problem' })).toBe('problem')
-        expect(severityToken({ severity: null })).toBe('problem')
     })
 
     it('is located at the file if it is unreadable, otherwise at the files of the song', () => {
@@ -105,7 +105,7 @@ describe('a problem', () => {
             issueLocation(
                 issue({
                     type: 'UnreadableFile',
-                    file: { relativePath: 'Band/Album/01 Song.flac' },
+                    file: fixture({ relativePath: 'Band/Album/01 Song.flac' }),
                 }),
             ),
         ).toBe('Band/Album/01 Song.flac')

@@ -3,12 +3,7 @@
 // request with the current token means that the session has ended (switched on another device,
 // profile deleted, expired), so the session store is told to forget it.
 
-import {
-    AllowedHostsValidator,
-    type AccessTokenProvider,
-    type RequestOption,
-} from '@microsoft/kiota-abstractions'
-import type { Middleware } from '@microsoft/kiota-http-fetchlibrary'
+import type { Middleware } from 'openapi-fetch'
 
 export interface SessionTokens {
     /** Bearer token of the current session; null without a selected profile. */
@@ -22,67 +17,34 @@ export const sessionTokens: SessionTokens = { current: null, onUnauthorized: nul
 
 const bearerPrefix = /^Bearer\s+/i
 
-/** Provides the session token, but only for requests to the origin of the API. */
-export class SessionAccessTokenProvider implements AccessTokenProvider {
-    private readonly origin: string
-    private readonly validator: AllowedHostsValidator
+/**
+ * Middleware of the API client that sends the session token, but only to the origin of the API,
+ * and reports a rejected token to the session store.
+ */
+export function sessionAuthentication(
+    baseUrl: string,
+    tokens: SessionTokens = sessionTokens,
+): Middleware {
+    const origin = new URL(baseUrl).origin
 
-    constructor(
-        baseUrl: string,
-        private readonly tokens: SessionTokens = sessionTokens,
-    ) {
-        const url = new URL(baseUrl)
-        this.origin = url.origin
-        this.validator = new AllowedHostsValidator(new Set([url.hostname]))
-    }
+    return {
+        onRequest({ request }) {
+            if (tokens.current && new URL(request.url).origin === origin) {
+                request.headers.set('Authorization', `Bearer ${tokens.current}`)
+            }
 
-    async getAuthorizationToken(url?: string): Promise<string> {
-        if (!url || !this.isOwnOrigin(url)) {
-            return ''
-        }
+            return request
+        },
+        onResponse({ request, response }) {
+            const sent = request.headers.get('Authorization')?.replace(bearerPrefix, '')
 
-        return this.tokens.current ?? ''
-    }
+            // Only the current token ends the session: a late answer to a request with an old
+            // token (e.g. sent before switching the profile) must not end the new session.
+            if (response.status === 401 && sent && sent === tokens.current) {
+                tokens.onUnauthorized?.()
+            }
 
-    getAllowedHostsValidator(): AllowedHostsValidator {
-        return this.validator
-    }
-
-    private isOwnOrigin(url: string): boolean {
-        try {
-            return new URL(url, this.origin).origin === this.origin
-        } catch {
-            return false
-        }
-    }
-}
-
-/** Kiota middleware that reports a rejected session token to the session store. */
-export class UnauthorizedHandler implements Middleware {
-    next: Middleware | undefined
-
-    constructor(private readonly tokens: SessionTokens = sessionTokens) {}
-
-    async execute(
-        url: string,
-        requestInit: RequestInit,
-        requestOptions?: Record<string, RequestOption>,
-    ): Promise<Response> {
-        if (!this.next) {
-            throw new Error('The UnauthorizedHandler needs a next middleware.')
-        }
-
-        const sent = new Headers(requestInit.headers)
-            .get('Authorization')
-            ?.replace(bearerPrefix, '')
-        const response = await this.next.execute(url, requestInit, requestOptions)
-
-        // Only the current token ends the session: a late answer to a request with an old token
-        // (e.g. sent before switching the profile) must not end the new session.
-        if (response.status === 401 && sent && sent === this.tokens.current) {
-            this.tokens.onUnauthorized?.()
-        }
-
-        return response
+            return undefined
+        },
     }
 }

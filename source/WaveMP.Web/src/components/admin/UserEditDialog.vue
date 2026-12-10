@@ -2,14 +2,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UserListItem } from './UserList.vue'
-import {
-    ProblemCodeObject,
-    RoleObject,
-    type CreateUser,
-    type Role,
-    type UpdateUser,
-    type User,
-} from '@/api/generated/models'
+import { type CreateUser, type Role, type UpdateUser, type User } from '@/api/generated/schema'
 import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -43,7 +36,7 @@ const formId = useId()
 const name = ref('')
 const initials = ref('')
 const color = ref<string | null>(null)
-const role = ref<Role>(RoleObject.User)
+const role = ref<Role>('User')
 const nameError = ref<string | undefined>(undefined)
 const initialsError = ref<string | undefined>(undefined)
 const error = ref<string | null>(null)
@@ -65,15 +58,15 @@ const colorOptions = computed<ColorOption[]>(() => {
 })
 
 const roleOptions = computed<SegmentOption[]>(() => [
-    { value: RoleObject.User, item: 'user', label: t('adminUsers.roles.user') },
-    { value: RoleObject.Admin, item: 'admin', label: t('adminUsers.roles.admin') },
+    { value: 'User', item: 'user', label: t('adminUsers.roles.user') },
+    { value: 'Admin', item: 'admin', label: t('adminUsers.roles.admin') },
 ])
 
 function reset(): void {
     name.value = props.user?.name ?? ''
     initials.value = props.user?.initials ?? ''
     color.value = props.user?.color ?? null
-    role.value = props.user?.isAdmin ? RoleObject.Admin : RoleObject.User
+    role.value = props.user?.isAdmin ? 'Admin' : 'User'
     nameError.value = undefined
     initialsError.value = undefined
     error.value = null
@@ -98,7 +91,7 @@ function changes(user: UserListItem): UpdateUser {
     if (color.value && color.value !== user.color) {
         update.color = color.value
     }
-    const userRole = user.isAdmin ? RoleObject.Admin : RoleObject.User
+    const userRole = user.isAdmin ? 'Admin' : 'User'
     if (role.value !== userRole && !user.isBuiltIn) {
         update.role = role.value
     }
@@ -116,9 +109,9 @@ function newUser(): CreateUser {
 
 function report(failure: unknown): void {
     const code = problemCodeOf(failure)
-    if (code === ProblemCodeObject.UserName_taken) {
+    if (code === 'user.name_taken') {
         nameError.value = t('adminUsers.errors.nameTaken')
-    } else if (code === ProblemCodeObject.UserNot_found) {
+    } else if (code === 'user.not_found') {
         error.value = t('adminUsers.errors.notFound')
     } else if (statusOf(failure) === 400) {
         const messages = validationMessagesByField(

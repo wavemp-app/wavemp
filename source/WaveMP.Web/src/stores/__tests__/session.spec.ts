@@ -11,27 +11,18 @@ const api = vi.hoisted(() => ({
     updateSettings: vi.fn(),
 }))
 
-vi.mock('@/api/client', () => ({
-    apiClient: {
-        api: {
-            v1: {
-                sessions: {
-                    post: (body: unknown) => api.createSession(body),
-                    current: {
-                        get: () => api.getCurrentSession(),
-                        delete: () => api.deleteCurrentSession(),
-                    },
-                },
-                me: {
-                    settings: {
-                        get: () => api.getSettings(),
-                        patch: (body: unknown) => api.updateSettings(body),
-                    },
-                },
-            },
-        },
-    },
-}))
+vi.mock('@/api/client', async () => {
+    const { fakeApiClient } = await import('@/api/__tests__/fakeApiClient')
+    return {
+        apiClient: fakeApiClient({
+            'POST /api/v1/sessions': ({ body }) => api.createSession(body),
+            'GET /api/v1/sessions/current': () => api.getCurrentSession(),
+            'DELETE /api/v1/sessions/current': () => api.deleteCurrentSession(),
+            'GET /api/v1/me/settings': () => api.getSettings(),
+            'PATCH /api/v1/me/settings': ({ body }) => api.updateSettings(body),
+        }),
+    }
+})
 
 const { useSessionStore } = await import('../session')
 
@@ -171,7 +162,7 @@ describe('session store', () => {
     })
 
     it('passes errors of the selection on', async () => {
-        api.createSession.mockRejectedValue({ code: 'profile.not_found', responseStatusCode: 404 })
+        api.createSession.mockRejectedValue({ code: 'profile.not_found', status: 404 })
         const session = useSessionStore()
 
         await expect(session.select('gone')).rejects.toMatchObject({ code: 'profile.not_found' })
@@ -200,7 +191,7 @@ describe('session store', () => {
         saveStoredSession(stored('a'))
         api.getCurrentSession.mockRejectedValue({
             code: 'auth.unauthorized',
-            responseStatusCode: 401,
+            status: 401,
         })
         const session = useSessionStore()
         session.restore()

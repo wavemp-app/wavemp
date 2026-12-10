@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Track } from '@/api/generated/models'
+import type { Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { getPlayback } from '@/player/api'
 import { playerDependencies, usePlayerStore } from '@/stores/player'
 import { useSessionStore } from '@/stores/session'
 import NowPlayingView from '../NowPlayingView.vue'
+import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/library/api', () => ({ fetchAlbumCover: vi.fn(), fetchTrackCover: vi.fn() }))
 vi.mock('@/player/api', () => ({
@@ -21,15 +22,15 @@ vi.mock('@/player/api', () => ({
 }))
 
 function track(id: string): Track {
-    return {
+    return fixture({
         id,
         title: id.toUpperCase(),
         hasAudio: true,
         hasCover: false,
         durationMilliseconds: 125_000,
         artist: { id: 'band', name: 'Band' },
-        album: { id: 'album', title: 'Album', artist: { id: 'band', name: 'Band' } },
-    }
+        album: fixture({ id: 'album', title: 'Album', artist: { id: 'band', name: 'Band' } }),
+    })
 }
 
 const engine = {
@@ -66,12 +67,14 @@ describe('NowPlayingView', () => {
     beforeEach(() => {
         setActivePinia(createPinia())
         vi.mocked(getPlayback).mockImplementation((id) =>
-            Promise.resolve({
-                trackId: id,
-                method: 'DirectPlay',
-                streamUrl: `/stream/${id}`,
-                replayGain: {},
-            }),
+            Promise.resolve(
+                fixture({
+                    trackId: id,
+                    method: 'DirectPlay',
+                    streamUrl: `/stream/${id}`,
+                    replayGain: {},
+                }),
+            ),
         )
         playerDependencies.createEngine = () => engine
         playerDependencies.audioFormats = () => ['Mp3']
