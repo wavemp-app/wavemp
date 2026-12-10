@@ -1,8 +1,10 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
+using WaveMP.Data.Interceptors;
 
 namespace WaveMP.Data.Extensions;
 
@@ -30,6 +32,20 @@ public static class DbContextOptionsBuilderExtensions
             .UseNpgsql(WithSearchThreshold(connectionString), npgsql)
             .UseSnakeCaseNamingConvention()
             .ReplaceService<IHistoryRepository, WaveMpHistoryRepository>();
+    }
+
+    /// <summary>
+    /// Logs the failed operations of transactions through <paramref name="interceptor"/> instead of EF Core, so an
+    /// operation that the caller canceled (e.g. because the client closed its request) is not logged as an error
+    /// (see <see cref="TransactionErrorLogInterceptor"/>).
+    /// </summary>
+    public static DbContextOptionsBuilder UseTransactionErrorLog(
+        this DbContextOptionsBuilder builder,
+        TransactionErrorLogInterceptor interceptor)
+    {
+        return builder
+            .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.TransactionError))
+            .AddInterceptors(interceptor);
     }
 
     private static string WithSearchThreshold(string connectionString)
