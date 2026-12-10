@@ -1139,6 +1139,10 @@ Versions are `<major>.<minor>.<N>`: major and minor are the `VersionPrefix` in `
 
 All foreign Docker images in the `Dockerfile`, in `docker-compose.dev.yml` and in the workflows (base images, PostgreSQL, the static ffmpeg build, the Playwright image, BuildKit and QEMU) are pinned by the digest of their multi-arch index, for example `postgres:18@sha256:...`; the tag only shows the version. To update an image, change the tag if needed and replace the digest with the one printed by `docker buildx imagetools inspect <image>:<tag>`. The Playwright image in `test.yml` has to be updated together with `@playwright/test` in `tests/WaveMP.E2E`; the E2E job fails if the two versions differ. The `docker-compose.yml` for users keeps the plain tags, so PostgreSQL patch releases arrive with `docker compose pull`.
 
+### Dependency updates
+
+Dependabot (`.github/dependabot.yml`) checks the npm projects, the NuGet packages and .NET tools, the GitHub Actions and the base images of the `Dockerfile` every week and opens one pull request per ecosystem with all minor and patch updates; a major update comes as a pull request of its own. Packages bound to .NET 10 (ASP.NET Core, EF Core, Npgsql, `dotnet-ef`, the SDK) and the base images get no major updates, since a new .NET or Node.js major version is a decision of its own. `@playwright/test` is left out, because it is updated by hand together with the Playwright image in `test.yml`, and the templates in `deploy/` are raised only by the milestone release. Security alerts for dependencies appear under **Security > Dependabot** of the repository; `npm audit` in an npm project and `dotnet list WaveMP.slnx package --vulnerable --include-transitive` show the same advisories locally. Every update still has to pass the license check above.
+
 ## License
 
 WaveMP is licensed under the [MIT License](LICENSE).

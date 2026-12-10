@@ -1,0 +1,96 @@
+# Dependabot version updates: weekly, one grouped pull request per ecosystem for minor and patch
+# updates. Major updates come as pull requests of their own, because they often need code changes.
+# Security updates (Dependabot alerts) are not limited by this schedule.
+#
+# Not covered on purpose:
+# - /deploy: the NAS templates are raised to the release image during the milestone release
+#   (CLAUDE.md, "Versionen und Releases"), never by Dependabot.
+# - Packages bound to the .NET major version (net10.0) and the base images of the Dockerfile only
+#   get minor and patch updates; a new .NET major version is a decision of the maintainer.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /source/WaveMP.Web
+      - /tests/WaveMP.E2E
+      - /.github/scripts
+    schedule:
+      interval: weekly
+    ignore:
+      # Updated by hand together with the Playwright image in test.yml (the E2E job checks that
+      # both versions match).
+      - dependency-name: "@playwright/test"
+      # The types follow the Node.js LTS line of the engines field and the Dockerfile.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+    groups:
+      npm:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Bound to the target framework net10.0 and the SDK of global.json.
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types:
+          - version-update:semver-major
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types:
+          - version-update:semver-major
+      - dependency-name: Microsoft.Extensions.*
+        update-types:
+          - version-update:semver-major
+      - dependency-name: Npgsql.*
+        update-types:
+          - version-update:semver-major
+      - dependency-name: EFCore.NamingConventions
+        update-types:
+          - version-update:semver-major
+      - dependency-name: dotnet-ef
+        update-types:
+          - version-update:semver-major
+      - dependency-name: Microsoft.NET.Sdk
+        update-types:
+          - version-update:semver-major
+    groups:
+      nuget:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # The Dockerfile pins every image by digest; Dependabot keeps tag and digest up to date together.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # node:24 is the LTS line of the build, dotnet 10.0 the target framework.
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+    groups:
+      docker:
+        patterns:
+          - "*"
