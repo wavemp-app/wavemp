@@ -451,9 +451,10 @@
  * A group without an active entry keeps its indicator as an empty box at the corner; it must not
  * paint a shadow there.
  */
-[data-part='tree']:not(:has([aria-current='page'])) > [data-part='indicator'],
-:is([data-part='segmented-control'], [data-part='theme-picker']):not(:has([aria-checked='true']))
-    > [data-part='indicator'] {
+[data-part='tree']
+    > [data-part='indicator']:not(:has(~ [aria-current='page'], ~ * [aria-current='page'])),
+:is([data-part='segmented-control'], [data-part='theme-picker'])
+    > [data-part='indicator']:not(:has(~ [aria-checked='true'], ~ * [aria-checked='true'])) {
     box-shadow: none;
 }
 
@@ -2706,7 +2707,7 @@ a[data-part='breadcrumb-link']:hover {
         justify-self: start;
     }
 
-    [data-part='app']:has(> [data-part='sidebar'][data-state~='collapsed']) [data-part='logo'] > [data-part='label'] {
+    [data-part='app'][data-state~='sidebar-collapsed'] [data-part='logo'] > [data-part='label'] {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -2742,8 +2743,10 @@ a[data-part='breadcrumb-link']:hover {
      * Detail pages name their album, artist or song in the detail header; the page title stays for
      * assistive technology only, so the name is not shown twice.
      */
-    [data-part='content']:has(> [data-part='view']:not([hidden]) > [data-part='detail-header'])
-        > [data-part='content-title'] {
+    [data-part='content']
+        > [data-part='content-title']:has(
+            ~ [data-part='view']:not([hidden]) > [data-part='detail-header']
+        ) {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;

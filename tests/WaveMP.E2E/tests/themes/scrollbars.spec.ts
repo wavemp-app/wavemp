@@ -54,10 +54,11 @@ async function contentScrollbarWidth(page: Page): Promise<number> {
 }
 
 /**
- * Opens the long list of songs and scrolls its content down a bit. The page parses and lays out
- * 6000 songs in 900 groups; on a busy machine its frames then take one to two seconds each, and the
- * list shows its first rows and its full height within the time limit of the assertions of the
- * project "themes" (themeAssertionTimeout in tests/helpers/limits.ts).
+ * Opens the long list of songs (6000 songs in 900 groups, of which the page shows the first 100)
+ * and scrolls its content down a bit. The list shows its first rows and its full height within the
+ * time limit of the assertions of the project "themes" (themeAssertionTimeout in
+ * tests/helpers/limits.ts); how long the frames of the page take meanwhile is measured with
+ * npm run measure:long-frames.
  */
 async function openScrolledList(page: Page): Promise<void> {
     await mockLongTrackList(page)

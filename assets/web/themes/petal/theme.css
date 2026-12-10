@@ -2244,9 +2244,7 @@ a[data-part='breadcrumb-link']:hover {
         justify-self: start;
     }
 
-    [data-part='app']:has(> [data-part='sidebar'][data-state~='collapsed'])
-        [data-part='logo']
-        > [data-part='label'] {
+    [data-part='app'][data-state~='sidebar-collapsed'] [data-part='logo'] > [data-part='label'] {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -2293,8 +2291,10 @@ a[data-part='breadcrumb-link']:hover {
         font-size: 2.25rem;
     }
 
-    [data-part='content']:has(> [data-part='view']:not([hidden]) > [data-part='detail-header'])
-        > [data-part='content-title'] {
+    [data-part='content']
+        > [data-part='content-title']:has(
+            ~ [data-part='view']:not([hidden]) > [data-part='detail-header']
+        ) {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;

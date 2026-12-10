@@ -913,7 +913,7 @@
         }
 
         /* Detail pages show their name in detail-title; the page title stays for assistive technology. */
-        [data-part='content']:has([data-part='detail-header']) > [data-part='content-title'] {
+        [data-part='content'] > [data-part='content-title']:has(~ * [data-part='detail-header']) {
             position: absolute;
             inline-size: 1px;
             block-size: 1px;

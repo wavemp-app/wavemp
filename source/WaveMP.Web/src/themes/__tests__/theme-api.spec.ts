@@ -8,6 +8,7 @@ import { desktopMediaQuery, mobileMediaQuery } from '../breakpoints'
 import { iconSlotNames, iconSlots } from '../iconSlots'
 import { devPartPrefix, parts, themeApiVersion } from '../parts'
 import { themePreview, themes } from '../themes'
+import { nonSubjectHasSelectors } from './selectors'
 
 // Not new URL(..., import.meta.url): Vite rewrites that pattern into an asset URL.
 const sourceDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -383,6 +384,43 @@ const scrollbarMedia = '@media (hover: hover) and (pointer: fine)'
 
 /** The block of the standard scrollbar properties for browsers without the scrollbar parts. */
 const standardScrollbarSupports = '@supports not selector(::-webkit-scrollbar)'
+
+// A :has() before the last compound of a selector (A:has(B) C) lets Chromium restyle every element
+// of the page on every change of the DOM, e.g. for each page of a long list (THEMING.md, "Rules").
+describe('selectors with :has()', () => {
+    it('are found where the :has() is followed by another compound', () => {
+        expect(
+            nonSubjectHasSelectors(`
+                @media (width >= 64rem) {
+                    [data-part='a']:has(> [data-part='b']) > [data-part='c'],
+                    [data-part='d'] > [data-part='e']:has(~ [data-part='f']) { color: red; }
+                    [data-part='g']:not(:has([aria-current='page'])) > [data-part='h'] { color: red; }
+                    :is([data-part='i']:has(*) [data-part='j']) { color: red; }
+                    [data-part='k'] [data-part='l']:is(:hover, :has(~ [data-part='l']:hover)) {
+                        color: red;
+                    }
+                }`),
+        ).toEqual([
+            "[data-part='a']:has(> [data-part='b']) > [data-part='c']",
+            "[data-part='g']:not(:has([aria-current='page'])) > [data-part='h']",
+            ":is([data-part='i']:has(*) [data-part='j'])",
+        ])
+    })
+
+    it('style only the element they are anchored on, in the base CSS and the shipped themes', () => {
+        const files = [
+            ...filesIn(stylesDirectory, '.css'),
+            ...themes.map((theme) => path.join(webAssets, theme.stylesheet)),
+        ]
+        const found = files.flatMap((file) =>
+            nonSubjectHasSelectors(readCss(file)).map(
+                (selector) =>
+                    `${path.relative(repositoryRoot, file).split(path.sep).join('/')}: ${selector}`,
+            ),
+        )
+        expect(found).toEqual([])
+    })
+})
 
 // Chrome draws the scrollbar parts (::-webkit-scrollbar...) of an element only while neither
 // scrollbar-color nor scrollbar-width is set on it, and scrollbar-color is inherited, so the

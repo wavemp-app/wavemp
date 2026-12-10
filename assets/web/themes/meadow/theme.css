@@ -436,8 +436,9 @@ a[data-part='breadcrumb-link']:hover {
     font-weight: 700;
 }
 
-[data-part='tree'] > [data-part='tree-node']:not(:has(> [data-part='tree-group']))
-    > [data-part='tree-item'] {
+[data-part='tree']
+    > [data-part='tree-node']
+    > [data-part='tree-item']:not(:has(~ [data-part='tree-group'])) {
     border-radius: calc(var(--wmp-radius-m) - 1px);
 }
 
@@ -2563,8 +2564,8 @@ a[data-part='breadcrumb-link']:hover {
      * Now Playing fills the client area, and detail pages name their album, artist or song in the
      * detail header; the page title stays for assistive technology only.
      */
-    [data-part='content']:has(> [data-view='now-playing']) > [data-part='content-title'],
-    [data-part='content']:has([data-part='detail-header']) > [data-part='content-title'] {
+    [data-part='content'] > [data-part='content-title']:has(~ [data-view='now-playing']),
+    [data-part='content'] > [data-part='content-title']:has(~ * [data-part='detail-header']) {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;

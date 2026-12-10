@@ -2542,7 +2542,7 @@
      * The symbol of a smart playlist lies on the top start corner of its cover (the end corner
      * holds btn-item-menu on touch screens); cover and badge share the first cell of the tile.
      */
-    [data-part='tile']:has(> [data-part='tile-badge']) > :first-child,
+    [data-part='tile'] > :first-child:has(~ [data-part='tile-badge']),
     [data-part='tile-badge'] {
         grid-area: 1 / 1;
     }
@@ -4759,7 +4759,7 @@
         text-align: center;
     }
 
-    [data-part='lyrics']:has(> [data-part='lyrics-note']) > [data-part='lyrics-lines'] {
+    [data-part='lyrics'] > [data-part='lyrics-note'] ~ [data-part='lyrics-lines'] {
         flex: 1;
         block-size: auto;
         min-block-size: 0;

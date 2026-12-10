@@ -119,7 +119,7 @@
      * content and no bouncing of the whole app on touch screens (e.g. on the iPad).
      */
     :root:has([data-part='app']),
-    :root:has([data-part='app']) > body {
+    body:has([data-part='app']) {
         overflow: hidden;
         overscroll-behavior: none;
     }
@@ -273,7 +273,7 @@
         min-block-size: 100%;
     }
 
-    [data-view='now-playing']:has(> [data-part='queue']) > [data-part='stage'] {
+    [data-view='now-playing'] > [data-part='stage']:has(~ [data-part='queue']) {
         min-block-size: auto;
     }
 
@@ -403,7 +403,7 @@
             block-size: 100%;
         }
 
-        [data-view='now-playing']:has(> [data-part='queue']) > [data-part='stage'] {
+        [data-view='now-playing'] > [data-part='stage']:has(~ [data-part='queue']) {
             min-block-size: 100%;
         }
 

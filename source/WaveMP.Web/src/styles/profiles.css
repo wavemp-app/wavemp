@@ -180,7 +180,7 @@
         border-radius: var(--wmp-radius-l);
     }
 
-    [data-part='pin-pad']:has([data-part='pin-field']:focus-visible) > [data-part='pin-dots'] {
+    [data-part='pin-pad'] > [data-part='pin-field']:focus-visible ~ [data-part='pin-dots'] {
         outline: 2px solid var(--wmp-color-focus);
         outline-offset: 2px;
     }
