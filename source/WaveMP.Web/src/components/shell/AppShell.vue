@@ -266,6 +266,7 @@ onUnmounted(() => {
 <template>
     <div
         data-part="app"
+        :data-state="sidebarCollapsed ? 'sidebar-collapsed' : undefined"
         :hidden="compactInline || undefined"
         :style="{ '--wmp-resume-notice-space': `${resumeSpace}px` }"
     >
