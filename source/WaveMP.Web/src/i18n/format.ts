@@ -1,8 +1,21 @@
 // Locale-aware formatting of numbers, durations and dates. Everything goes through Intl, so the
 // formats follow the language of the user and no format strings are needed in the messages.
 
+/**
+ * The formats of digits by language and least number of digits. Lists format the number and the
+ * length of every row, and creating a format takes far longer than using one.
+ */
+const digitFormats = new Map<string, Intl.NumberFormat>()
+
 function digits(value: number, locale: string, minimumIntegerDigits = 1): string {
-    return new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits }).format(value)
+    const key = `${locale}|${minimumIntegerDigits}`
+    let format = digitFormats.get(key)
+    if (!format) {
+        format = new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits })
+        digitFormats.set(key, format)
+    }
+
+    return format.format(value)
 }
 
 /**
