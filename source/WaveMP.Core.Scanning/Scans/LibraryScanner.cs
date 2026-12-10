@@ -443,6 +443,14 @@ internal sealed class LibraryScanner(
                 tracksRemoved += deletedTracks;
             }
 
+            // The kept copies of the replaced pictures of a renamed or moved folder follow its songs.
+            IReadOnlyList<ReplacedFilesMove> folderMoves = ReplacedFolderMoves.Of(moves, adopted, deleted);
+            if (folderMoves.Count > 0)
+            {
+                await library.FollowReplacedFilesAsync(folderMoves, cancellationToken);
+                await library.SaveChangesAsync(cancellationToken);
+            }
+
             if (changed)
             {
                 await library.DeleteOrphansAsync(timeProvider.GetUtcNow(), cancellationToken);

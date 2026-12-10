@@ -51,3 +51,8 @@ still cannot be written. A restore is itself a replacement: the current lyrics a
 appear in the list, so a restore can be undone.
 
 WaveMP never deletes these copies. They stay until you remove them from `/data/lyrics/replaced` yourself.
+
+The copies belong to the place of the song. When **Administration > Organize** moves or renames the song, they go
+along to its new folder and name, and an undo of that run takes them back. The same happens when you move or rename
+the files of the song yourself and the next scan finds the song at its new place. Either way **Replaced lyrics** keeps
+listing them, and **Restore** puts them back as the lyrics of the song at its new place.

@@ -1926,6 +1926,59 @@ public class LibraryScannerTests
         await ExpectSongDataAsync(result, data, newFolder, "Song");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Rescan_RenamedOrMovedFolder_TheReplacedPicturesAndLyricsFollowItsSongsAndItsAlbum(bool partial)
+    {
+        // WMP-218: the copies are found by the place of the replaced file.
+        await CreateSongsWithDataAsync("Band/Record");
+        await ScanAsync();
+        await ClearReplacedFilesAsync();
+        Guid lyrics = await AddReplacedLyricsAsync("Band/Record", "Song.lrc");
+        Guid songCover = await AddReplacedPictureAsync("Band/Record", "song.png");
+        Guid albumCover = await AddReplacedPictureAsync("Band/Record", "cover.png");
+        Guid elsewhere = await AddReplacedLyricsAsync("Mix", "Song.lrc");
+
+        Directory.CreateDirectory(_media.Combine("Archive/Band"));
+        Directory.Move(_media.Combine("Band/Record"), _media.Combine("Archive/Band/Record"));
+        await ScanAsync(partial ? ScanScope.Of(MediaSource.DefaultId, ["Band/Record", "Archive/Band/Record"]) : null);
+
+        (await ReplacedPlacesAsync()).Should().BeEquivalentTo(new Dictionary<Guid, string>
+        {
+            [lyrics] = "Archive/Band/Record/Song.lrc",
+            [songCover] = "Archive/Band/Record/Song.png",
+            [albumCover] = "Archive/Band/Record/cover.png",
+            [elsewhere] = "Mix/Song.lrc",
+        });
+    }
+
+    [Test]
+    public async Task Rescan_RenamedFilesOfASong_TheReplacedPicturesAndLyricsOfTheSongFollowIt()
+    {
+        await CreateSongsWithDataAsync("Band/Record");
+        await ScanAsync();
+        await ClearReplacedFilesAsync();
+        Guid lyrics = await AddReplacedLyricsAsync("Band/Record", "Song.lrc");
+        Guid albumCover = await AddReplacedPictureAsync("Band/Record", "cover.png");
+        Guid other = await AddReplacedLyricsAsync("Band/Record", "Other.lrc");
+
+        foreach (string extension in new[] { "mp3", "flac", "jpg" })
+        {
+            File.Move(
+                _media.Combine($"Band/Record/Song.{extension}"),
+                _media.Combine($"Band/Record/Track.{extension}"));
+        }
+
+        await ScanAsync();
+
+        (await ReplacedPlacesAsync()).Should().BeEquivalentTo(new Dictionary<Guid, string>
+        {
+            [lyrics] = "Band/Record/Track.lrc",
+            [albumCover] = "Band/Record/cover.png",
+            [other] = "Band/Record/Other.lrc",
+        });
+    }
+
     [Test]
     public async Task Rescan_RenamedFilesOfASong_KeepTheSongWithAllItsDataAndTheFileSelectionFollows()
     {
@@ -3213,6 +3266,67 @@ public class LibraryScannerTests
         {
             File.Move(_media.Combine($"{folder}/Song.{extension}"), _media.Combine($"{newFolder}/Song.{extension}"));
         }
+    }
+
+    private async Task ClearReplacedFilesAsync()
+    {
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        await db.ReplacedPictures.ExecuteDeleteAsync();
+        await db.ReplacedLyricsFiles.ExecuteDeleteAsync();
+    }
+
+    private async Task<Guid> AddReplacedLyricsAsync(string folder, string name)
+    {
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        ReplacedLyricsFile file = new()
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = MediaSource.DefaultId,
+            DirectoryPath = folder,
+            FileName = name,
+            CopyPath = Guid.NewGuid().ToString("N") + "/" + name,
+            Size = 10,
+            Sha256 = new string('c', 64),
+            ReplacedAt = _day,
+        };
+        db.ReplacedLyricsFiles.Add(file);
+        await db.SaveChangesAsync();
+        return file.Id;
+    }
+
+    private async Task<Guid> AddReplacedPictureAsync(string folder, string name)
+    {
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        ReplacedPicture picture = new()
+        {
+            Id = Guid.CreateVersion7(),
+            SourceId = MediaSource.DefaultId,
+            DirectoryPath = folder,
+            FileName = name,
+            CopyPath = Guid.NewGuid().ToString("N") + "/" + name,
+            Size = 10,
+            Sha256 = new string('d', 64),
+            ReplacedAt = _day,
+        };
+        db.ReplacedPictures.Add(picture);
+        await db.SaveChangesAsync();
+        return picture.Id;
+    }
+
+    /// <summary>
+    /// The place of every kept copy of a replaced picture or lyrics file, by its id.
+    /// </summary>
+    private async Task<Dictionary<Guid, string>> ReplacedPlacesAsync()
+    {
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        Dictionary<Guid, string> places = await db.ReplacedPictures
+            .ToDictionaryAsync(row => row.Id, row => row.DirectoryPath + "/" + row.FileName);
+        foreach (ReplacedLyricsFile file in await db.ReplacedLyricsFiles.ToListAsync())
+        {
+            places[file.Id] = file.DirectoryPath + "/" + file.FileName;
+        }
+
+        return places;
     }
 
     private void CopyMedia(string relativePath, string newRelativePath)

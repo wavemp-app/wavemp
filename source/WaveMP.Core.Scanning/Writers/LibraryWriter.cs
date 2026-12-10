@@ -51,9 +51,10 @@ public sealed class LibraryWriter(
     /// place of a vanished track and that <see cref="TrackMoveEvidence"/> confirms takes over the stored file the track
     /// played, and its song keeps the track: its id, its data (date added, review state, cover rule, video offset, and
     /// everything that refers to it, such as favorites, ratings, plays, playlist entries and saved queues) and its file
-    /// selection, which follows the files to their new names. The other stored files of the track are removed, also
-    /// in other folders. A vanished track of a move that this folder does not keep stays untouched with its stored
-    /// files, so a later folder of the scan can still keep it; the scan deletes it at its end otherwise.
+    /// selection, which follows the files to their new names, like the kept copies of its replaced pictures and lyrics
+    /// (see <see cref="ReplacedFilesMove"/>). The other stored files of the track are removed, also in other folders.
+    /// A vanished track of a move that this folder does not keep stays untouched with its stored files, so a later
+    /// folder of the scan can still keep it; the scan deletes it at its end otherwise.
     /// </remarks>
     public async Task<FolderWriteResult> WriteFolderAsync(
         Guid sourceId,
@@ -117,10 +118,24 @@ public sealed class LibraryWriter(
             }
         }
 
+        List<ReplacedFilesMove> replacedFiles = [];
         foreach (Adoption adoption in adoptions.Values)
         {
+            Track track = adoption.Track;
+            (Guid oldSourceId, string oldDirectoryPath, string oldBaseName) =
+                (track.SourceId, track.DirectoryPath, track.BaseName);
             Move(adoption, sourceId, plan.RelativePath, files);
+            replacedFiles.Add(ReplacedFilesMove.ForSong(
+                oldSourceId,
+                oldDirectoryPath,
+                oldBaseName,
+                track.SourceId,
+                track.DirectoryPath,
+                track.BaseName));
         }
+
+        // The kept copies of the replaced pictures and lyrics of a song stay listed at its new place.
+        await library.FollowReplacedFilesAsync(replacedFiles, cancellationToken);
 
         Track[] tracks = [.. stored.Tracks.Where(track => !adopted.Contains(track.Id)),
             .. adoptions.Values.Select(adoption => adoption.Track)];
