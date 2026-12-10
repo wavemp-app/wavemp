@@ -14,8 +14,9 @@ internal sealed class ListeningStatisticsService(
     {
         TimeZoneInfo timeZone = query.TimeZone;
         DateOnly today = StatisticsTimeZones.DayOf(timeProvider.GetUtcNow(), timeZone);
-        DateOnly to = query.To ?? today;
-        DateOnly from = query.From
+        RecapRange? period = query.Period is { } kind ? RecapPeriods.RangeOf(kind, today) : null;
+        DateOnly to = period?.To ?? query.To ?? today;
+        DateOnly from = (period is null ? query.From : period.From)
             ?? (await history.FindFirstPlayAsync(query.UserId, cancellationToken) is { } first
                 ? StatisticsTimeZones.DayOf(first, timeZone)
                 : to);

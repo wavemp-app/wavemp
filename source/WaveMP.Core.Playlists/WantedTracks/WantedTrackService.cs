@@ -1,3 +1,4 @@
+using WaveMP.Core.Metadata.Matches;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
@@ -70,11 +71,32 @@ internal sealed class WantedTrackService(IWantedTrackRepository wantedTracks, Ti
             ? []
             : await wantedTracks.ListLibrarySongsByIdsAsync(trackIds, cancellationToken);
         var byId = songs.ToDictionary(song => song.TrackId);
-        return [.. items.Select(item => new WantedTrackItem(
-            item.Track,
-            item.Wishes,
-            [.. item.Matches
-                .Where(match => byId.ContainsKey(match.TrackId))
-                .Select(match => new WantedTrackPossibleMatch(byId[match.TrackId], match.Score, match.FoundAt))]))];
+        return [.. items.Select(item =>
+        {
+            var wanted = SongKeys.Of(new SongValues(
+                item.Track.Title,
+                item.Track.Artist is null ? [] : [item.Track.Artist],
+                item.Track.Album,
+                item.Track.Duration));
+            return new WantedTrackItem(
+                item.Track,
+                item.Wishes,
+                [.. item.Matches
+                    .Where(match => byId.ContainsKey(match.TrackId))
+                    .Select(match => PossibleMatchOf(wanted, byId[match.TrackId], match))]);
+        })];
+    }
+
+    private static WantedTrackPossibleMatch PossibleMatchOf(
+        SongKeys wanted,
+        LibrarySongRow song,
+        WantedTrackMatchRow match)
+    {
+        var library = SongKeys.Of(new SongValues(song.Title, song.Artists, song.Album, song.Duration));
+        return new WantedTrackPossibleMatch(
+            song,
+            match.Score,
+            match.FoundAt,
+            SongMatcher.CompareFields(wanted, library));
     }
 }

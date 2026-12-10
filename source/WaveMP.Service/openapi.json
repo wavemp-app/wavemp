@@ -3307,6 +3307,52 @@
         ]
       }
     },
+    "/api/v1/backups/summary": {
+      "get": {
+        "tags": [
+          "Backups"
+        ],
+        "summary": "Counts the exports of the database and adds up their sizes.",
+        "operationId": "GetBackupSummary",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The number and the total size of all exports.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/backups/{id}": {
       "delete": {
         "tags": [
@@ -13504,7 +13550,7 @@
         "tags": [
           "RecapShares"
         ],
-        "summary": "Shares a recap of the current profile with the other profiles. The days of the period are fixed now; the statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the share and changes its design.",
+        "summary": "Shares a recap of the current profile with the other profiles. The days of the period are fixed now: the server counts them from today in the time zone, for Custom they are from and to. The statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the share and changes its design.",
         "operationId": "CreateRecapShare",
         "requestBody": {
           "description": "The period and design of the recap.",
@@ -17688,6 +17734,14 @@
         "summary": "Counts the plays of the current profile in a period: the most played tracks, artists, albums and genres, the listening time, the number of songs, the plays over time and per hour and the artists played for the first time. Every play counts with the whole duration of its track; plays of tracks that left the library are gone.",
         "operationId": "GetMyStatistics",
         "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "A period that ends today in the time zone: the server counts its days (LastMonth, e.g. 2026-10-21 to 2026-11-20, LastThreeMonths, LastYear, CurrentYear from January 1, AllTime from the first play) and from and to are ignored. Custom or no period: the days of from and to. The response names the days.",
+            "schema": {
+              "$ref": "#/components/schemas/RecapPeriod"
+            }
+          },
           {
             "name": "from",
             "in": "query",
@@ -24487,6 +24541,26 @@
         },
         "description": "Settings of the database backups."
       },
+      "BackupSummary": {
+        "required": [
+          "count",
+          "totalSizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of the exports.",
+            "format": "int32"
+          },
+          "totalSizeBytes": {
+            "type": "integer",
+            "description": "Size of all exports together in bytes.",
+            "format": "int64"
+          }
+        },
+        "description": "All exports of the database in the backup folder together."
+      },
       "BackupTrigger": {
         "enum": [
           "Schedule",
@@ -24861,7 +24935,6 @@
       "CreateRecapShare": {
         "required": [
           "period",
-          "to",
           "timeZone",
           "design"
         ],
@@ -24882,7 +24955,7 @@
               "null",
               "string"
             ],
-            "description": "First day of the period; null or missing from the first play on.",
+            "description": "First day of a Custom period; null or missing from the first play on. Ignored for every other period, whose days the server counts from today in the time zone (see GetMyStatistics).",
             "format": "date"
           },
           "to": {
@@ -24890,7 +24963,7 @@
               "null",
               "string"
             ],
-            "description": "Last day of the period.",
+            "description": "Last day of a Custom period, required for it; ignored for every other period.",
             "format": "date"
           },
           "timeZone": {
@@ -25408,6 +25481,15 @@
         "type": "string",
         "description": "What a favorite marks."
       },
+      "FieldAgreement": {
+        "enum": [
+          "Unknown",
+          "Same",
+          "Different"
+        ],
+        "type": "string",
+        "description": "Whether one value of two songs agrees, as the server compares it."
+      },
       "FileSelection": {
         "required": [
           "state",
@@ -25494,7 +25576,8 @@
           "fileId",
           "pending",
           "detected",
-          "effective"
+          "effective",
+          "state"
         ],
         "type": "object",
         "properties": {
@@ -25565,6 +25648,10 @@
           "effective": {
             "description": "The segment the players use.",
             "$ref": "#/components/schemas/SongSegment"
+          },
+          "state": {
+            "description": "How sure the players can be of the segment; clients show it as it is.",
+            "$ref": "#/components/schemas/SongSegmentState"
           }
         },
         "description": "The song segment of a file of a track with the result of the analysis and the corrections of the admin."
@@ -26490,7 +26577,8 @@
           "type",
           "severity",
           "detectedAt",
-          "missingTags"
+          "missingTags",
+          "fixes"
         ],
         "type": "object",
         "properties": {
@@ -26570,6 +26658,13 @@
               "$ref": "#/components/schemas/ArtistName"
             },
             "description": "The artists of the track split as suggested, for PossibleMultipleArtists only: each name that may name several artists is replaced by its parts. Confirming writes them as the artists of the track; keeping writes the current artists as they are. Both mark the artists as confirmed, and the hint is gone after the next check."
+          },
+          "fixes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryIssueFix"
+            },
+            "description": "How the problem can be fixed, in the order clients offer it: the metadata editor and the online search for tracks with an audio file (the only files whose tags are written) and the kinds of problem they fix, the answer to a suggested split of the artists, and the files of the track. Empty for a problem without track."
           }
         },
         "description": "A problem of the library found by the library check, with its track, file and details. Clients show their own text for the type and the codes of the details."
@@ -26626,6 +26721,16 @@
           }
         },
         "description": "The file of a problem of the library."
+      },
+      "LibraryIssueFix": {
+        "enum": [
+          "EditMetadata",
+          "SearchOnline",
+          "SplitArtists",
+          "ShowFiles"
+        ],
+        "type": "string",
+        "description": "A way to fix a problem of the library that clients offer next to it; the server decides which apply."
       },
       "LibraryIssuePage": {
         "required": [
@@ -29940,6 +30045,23 @@
         },
         "description": "One page of a collection."
       },
+      "PlaylistReference": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "A playlist as other entries refer to it."
+      },
       "PlaylistSort": {
         "enum": [
           "Name",
@@ -29952,7 +30074,11 @@
       "PreviewedPlaylist": {
         "required": [
           "name",
-          "songs"
+          "songs",
+          "songCount",
+          "inLibraryCount",
+          "wantedCount",
+          "possibleMatchCount"
         ],
         "type": "object",
         "properties": {
@@ -29965,6 +30091,26 @@
             "items": {
               "$ref": "#/components/schemas/PreviewedSong"
             }
+          },
+          "songCount": {
+            "type": "integer",
+            "description": "Number of the songs of the playlist.",
+            "format": "int32"
+          },
+          "inLibraryCount": {
+            "type": "integer",
+            "description": "Number of the songs the import takes from the library (status InLibrary).",
+            "format": "int32"
+          },
+          "wantedCount": {
+            "type": "integer",
+            "description": "Number of the songs the import keeps as wanted songs (status Wanted or Missing).",
+            "format": "int32"
+          },
+          "possibleMatchCount": {
+            "type": "integer",
+            "description": "Number of the wanted songs the library may have under other tags (PossibleMatchCount above 0); an admin decides on them.",
+            "format": "int32"
           }
         },
         "description": "A playlist of a previewed file."
@@ -31976,6 +32122,31 @@
         ],
         "type": "string"
       },
+      "SongComparison": {
+        "required": [
+          "title",
+          "artist",
+          "album",
+          "duration"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/FieldAgreement"
+          },
+          "artist": {
+            "description": "Same if one of the artists agrees.",
+            "$ref": "#/components/schemas/FieldAgreement"
+          },
+          "album": {
+            "$ref": "#/components/schemas/FieldAgreement"
+          },
+          "duration": {
+            "$ref": "#/components/schemas/FieldAgreement"
+          }
+        },
+        "description": "A wanted song and a song of the library side by side: title, artist, album and duration, each compared as the import matches songs (names by their normalized forms, albums also without additions such as \"(Deluxe Edition)\", durations within 3 seconds). Clients show the states as they are and compare nothing themselves."
+      },
       "SongPiece": {
         "required": [
           "fileStartMilliseconds",
@@ -32081,6 +32252,20 @@
           "Mismatch"
         ],
         "type": "string"
+      },
+      "SongSegmentState": {
+        "enum": [
+          "Pending",
+          "Corrected",
+          "WholeFile",
+          "Sure",
+          "Unsure",
+          "Mismatch",
+          "NoSound",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "How sure the players can be of the song segment of a file, in the order the server checks it: a correction of the admin first, then a waiting analysis, a file without sound or with unreadable sound, a mismatch with the other recording, the whole file, and finally whether the analysis is sure of what it found."
       },
       "SortDirection": {
         "enum": [
@@ -36289,6 +36474,7 @@
           "title",
           "createdAt",
           "wishes",
+          "profiles",
           "possibleMatches"
         ],
         "type": "object",
@@ -36340,6 +36526,13 @@
             },
             "description": "The playlists that want the song."
           },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WantedTrackProfile"
+            },
+            "description": "The wishes grouped by profile: each profile once, in the order of its first wish, with its playlists that want the song, each once."
+          },
           "possibleMatches": {
             "type": "array",
             "items": {
@@ -36388,7 +36581,8 @@
         "required": [
           "track",
           "score",
-          "foundAt"
+          "foundAt",
+          "comparison"
         ],
         "type": "object",
         "properties": {
@@ -36403,9 +36597,39 @@
           "foundAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "comparison": {
+            "description": "Title, artist, album and duration of the wanted song and of this song, each marked as the same, different or unknown.",
+            "$ref": "#/components/schemas/SongComparison"
           }
         },
         "description": "A song of the library that is similar to a wanted song, but not certainly the same; an admin confirms or dismisses it."
+      },
+      "WantedTrackProfile": {
+        "required": [
+          "userId",
+          "userName",
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string",
+            "description": "Name of the profile."
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistReference"
+            },
+            "description": "Its playlists that want the song, each once, in the order of the wishes."
+          }
+        },
+        "description": "A profile that wants a song, with its playlists that want it."
       },
       "WantedTrackSort": {
         "enum": [

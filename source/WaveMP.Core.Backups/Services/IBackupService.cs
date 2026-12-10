@@ -14,6 +14,11 @@ public interface IBackupService
     Page<BackupFile> List(int offset, int limit);
 
     /// <summary>
+    /// The number and the total size of all exports.
+    /// </summary>
+    BackupSummary Summarize();
+
+    /// <summary>
     /// Exports the database into a new file of the backup folder. After scheduled and manual exports, the oldest
     /// exports beyond the number of the backup settings are deleted; exports before migrations keep all others,
     /// because the settings cannot be read before the migrations. Exports never run in parallel.

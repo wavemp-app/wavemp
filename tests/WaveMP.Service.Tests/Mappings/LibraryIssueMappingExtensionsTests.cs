@@ -129,6 +129,33 @@ public class LibraryIssueMappingExtensionsTests
     }
 
     [Test]
+    public void ToDto_Fixes_NameWhatTheProblemCanBeFixedWith()
+    {
+        LibraryIssueRow duplicate = new(
+            Guid.NewGuid(),
+            LibraryIssueType.PossibleDuplicate,
+            _detectedAt,
+            Track("Song", "Band/Album"),
+            null,
+            null,
+            [],
+            null);
+        LibraryIssueRow severalArtists = duplicate with
+        {
+            Type = LibraryIssueType.PossibleMultipleArtists,
+            Track = Track("Song", "Band/Album") with { ArtistName = "Simon & Garfunkel" },
+        };
+        LibraryIssueRow withoutTrack = duplicate with { Type = LibraryIssueType.UnreadableFile, Track = null };
+
+        duplicate.ToDto().Fixes.Should().Equal(LibraryIssueFixDto.EditMetadata, LibraryIssueFixDto.ShowFiles);
+        severalArtists.ToDto().Fixes.Should().Equal(
+            LibraryIssueFixDto.EditMetadata,
+            LibraryIssueFixDto.SplitArtists,
+            LibraryIssueFixDto.ShowFiles);
+        withoutTrack.ToDto().Fixes.Should().BeEmpty();
+    }
+
+    [Test]
     public void Enums_EveryValue_MapsBothWays()
     {
         foreach (LibraryIssueType type in Enum.GetValues<LibraryIssueType>())

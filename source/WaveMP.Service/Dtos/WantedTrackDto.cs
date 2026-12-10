@@ -35,6 +35,12 @@ public sealed class WantedTrackDto
     public required IReadOnlyList<WantedTrackWishDto> Wishes { get; init; }
 
     /// <summary>
+    /// The wishes grouped by profile: each profile once, in the order of its first wish, with its playlists that want
+    /// the song, each once.
+    /// </summary>
+    public required IReadOnlyList<WantedTrackProfileDto> Profiles { get; init; }
+
+    /// <summary>
     /// Its possible matches in the library, the most similar first.
     /// </summary>
     public required IReadOnlyList<WantedTrackPossibleMatchDto> PossibleMatches { get; init; }

@@ -31,13 +31,14 @@ internal sealed class RecapShareService(
         CancellationToken cancellationToken = default)
     {
         DateTimeOffset now = timeProvider.GetUtcNow();
+        RecapRange range = RangeOf(request, now);
         RecapShare share = new()
         {
             Id = Guid.CreateVersion7(now),
             UserId = request.UserId,
             Period = request.Period,
-            FromDate = request.From,
-            ToDate = request.To,
+            FromDate = range.From,
+            ToDate = range.To,
             TimeZone = request.TimeZone,
             Design = request.Design,
             CreatedAt = TruncateToMicroseconds(now),
@@ -88,6 +89,23 @@ internal sealed class RecapShareService(
     /// <summary>
     /// PostgreSQL keeps microseconds; the new share is returned with the precision it is read with later.
     /// </summary>
+    /// <summary>
+    /// The days of the shared period: those of the server for every period that ends today, the given ones for a
+    /// custom period.
+    /// </summary>
+    private static RecapRange RangeOf(RecapShareRequest request, DateTimeOffset now)
+    {
+        if (!StatisticsTimeZones.TryFind(request.TimeZone, out TimeZoneInfo timeZone))
+        {
+            throw new ArgumentException("The time zone is unknown.", nameof(request));
+        }
+
+        return RecapPeriods.RangeOf(request.Period, now, timeZone)
+            ?? new RecapRange(
+                request.From,
+                request.To ?? throw new ArgumentException("A custom period needs its last day.", nameof(request)));
+    }
+
     private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value)
     {
         return new DateTimeOffset(value.Ticks - (value.Ticks % TimeSpan.TicksPerMicrosecond), value.Offset);

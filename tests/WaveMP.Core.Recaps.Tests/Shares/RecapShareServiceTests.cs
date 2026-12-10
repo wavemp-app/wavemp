@@ -58,6 +58,44 @@ public class RecapShareServiceTests
     }
 
     [Test]
+    public async Task ShareAsync_PeriodThatEndsToday_TakesTheDaysOfTheServer()
+    {
+        RecapShare? saved = null;
+        _shares.SaveAsync(Arg.Do<RecapShare>(share => saved = share), Arg.Any<CancellationToken>())
+            .Returns(call => new RecapShareSaveResult(new RecapShareRow(call.Arg<RecapShare>(), "Owner"), true));
+
+        await _service.ShareAsync(new RecapShareRequest(
+            _owner,
+            RecapPeriod.LastMonth,
+            new DateOnly(2020, 1, 1),
+            null,
+            "Pacific/Kiritimati",
+            "prism"));
+
+        saved!.FromDate.Should().Be(new DateOnly(2026, 10, 22));
+        saved.ToDate.Should().Be(new DateOnly(2026, 11, 21));
+    }
+
+    [Test]
+    public async Task ShareAsync_CustomPeriod_KeepsTheDaysOfTheClient()
+    {
+        RecapShare? saved = null;
+        _shares.SaveAsync(Arg.Do<RecapShare>(share => saved = share), Arg.Any<CancellationToken>())
+            .Returns(call => new RecapShareSaveResult(new RecapShareRow(call.Arg<RecapShare>(), "Owner"), true));
+
+        await _service.ShareAsync(new RecapShareRequest(
+            _owner,
+            RecapPeriod.Custom,
+            new DateOnly(2026, 3, 1),
+            new DateOnly(2026, 3, 31),
+            "UTC",
+            "prism"));
+
+        saved!.FromDate.Should().Be(new DateOnly(2026, 3, 1));
+        saved.ToDate.Should().Be(new DateOnly(2026, 3, 31));
+    }
+
+    [Test]
     public async Task DeleteAsync_ShareOfTheUser_DeletesIt()
     {
         RecapShareRow row = Row(_owner, "UTC");

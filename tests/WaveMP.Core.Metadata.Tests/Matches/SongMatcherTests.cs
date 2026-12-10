@@ -114,6 +114,61 @@ public class SongMatcherTests
         keys.FirstArtist.Should().NotBeNull();
     }
 
+    [Test]
+    public void CompareFields_ValuesInOtherSpelling_AgreeAsTheMatchRulesSay()
+    {
+        SongKeys wanted = Keys("Get the Party Started", "P!nk", "Album (Deluxe Edition)", TimeSpan.FromSeconds(200));
+
+        SongComparison comparison = SongMatcher.CompareFields(
+            wanted,
+            Keys("Get The Party Started", "Pink", "Album", TimeSpan.FromSeconds(203)));
+
+        comparison.Should().Be(new SongComparison(
+            SongFieldAgreement.Same,
+            SongFieldAgreement.Same,
+            SongFieldAgreement.Same,
+            SongFieldAgreement.Same));
+    }
+
+    [Test]
+    public void CompareFields_DifferentValues_AreDifferent()
+    {
+        SongKeys wanted = Keys("Song (Radio Edit)", "Artist", "Album", TimeSpan.FromSeconds(200));
+
+        SongComparison comparison = SongMatcher.CompareFields(
+            wanted,
+            Keys("Song", "Other Artist", "Live in Berlin", TimeSpan.FromSeconds(204)));
+
+        comparison.Should().Be(new SongComparison(
+            SongFieldAgreement.Different,
+            SongFieldAgreement.Different,
+            SongFieldAgreement.Different,
+            SongFieldAgreement.Different));
+    }
+
+    [Test]
+    public void CompareFields_ValueMissingOnOneSide_IsUnknown()
+    {
+        SongComparison comparison = SongMatcher.CompareFields(
+            Keys("Song", null, "Album", null),
+            Keys("Song", "Artist", null, TimeSpan.FromSeconds(200)));
+
+        comparison.Title.Should().Be(SongFieldAgreement.Same);
+        comparison.Artist.Should().Be(SongFieldAgreement.Unknown);
+        comparison.Album.Should().Be(SongFieldAgreement.Unknown);
+        comparison.Duration.Should().Be(SongFieldAgreement.Unknown);
+    }
+
+    [Test]
+    public void CompareFields_OneOfSeveralArtistsAgrees_IsSame()
+    {
+        SongComparison comparison = SongMatcher.CompareFields(
+            Keys("Get Lucky", "Daft Punk, Pharrell Williams"),
+            SongKeys.Of(new SongValues("Get Lucky", ["Pharrell Williams"], null, null)));
+
+        comparison.Artist.Should().Be(SongFieldAgreement.Same);
+    }
+
     private static SongKeys Keys(string title, string? artist, string? album = null, TimeSpan? duration = null)
     {
         return SongKeys.Of(new SongValues(title, artist is null ? [] : [artist], album, duration));

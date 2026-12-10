@@ -47,6 +47,18 @@ public sealed class BackupsController(IBackupService backups, IJobService jobs) 
     }
 
     /// <summary>
+    /// Counts the exports of the database and adds up their sizes.
+    /// </summary>
+    /// <response code="200">The number and the total size of all exports.</response>
+    [HttpGet("summary", Name = "GetBackupSummary")]
+    [ProducesResponseType<BackupSummaryDto>(StatusCodes.Status200OK, "application/json")]
+    public ActionResult<BackupSummaryDto> GetBackupSummary()
+    {
+        BackupSummary summary = backups.Summarize();
+        return Ok(new BackupSummaryDto { Count = summary.Count, TotalSizeBytes = summary.TotalSizeBytes });
+    }
+
+    /// <summary>
     /// Exports the database now. The export runs in the background as a run of the job <c>database-backup</c>; when
     /// it has succeeded, the new export is listed and the oldest ones beyond the number of the settings are deleted.
     /// </summary>

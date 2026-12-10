@@ -32,7 +32,51 @@ public sealed record FileSongSegment(
     SongSegment Detected,
     int? ManualStartMilliseconds,
     int? ManualEndMilliseconds,
-    SongSegment Effective);
+    SongSegment Effective)
+{
+    /// <summary>
+    /// How sure the players can be of the segment: a correction of the admin first, then a waiting analysis, a file
+    /// without sound or with unreadable sound, a mismatch with the other recording, the whole file, and finally whether
+    /// the analysis is sure of what it found.
+    /// </summary>
+    public SongSegmentState State
+    {
+        get
+        {
+            if (Effective.Manual)
+            {
+                return SongSegmentState.Corrected;
+            }
+
+            if (Pending)
+            {
+                return SongSegmentState.Pending;
+            }
+
+            if (Analysis?.Status == SongAnalysisStatus.NoSound)
+            {
+                return SongSegmentState.NoSound;
+            }
+
+            if (Analysis?.Status == SongAnalysisStatus.Failed)
+            {
+                return SongSegmentState.Failed;
+            }
+
+            if (Effective.Mismatch)
+            {
+                return SongSegmentState.Mismatch;
+            }
+
+            if (Effective.Method == SongSegmentMethod.WholeFile)
+            {
+                return SongSegmentState.WholeFile;
+            }
+
+            return Effective.IsConfident ? SongSegmentState.Sure : SongSegmentState.Unsure;
+        }
+    }
+}
 
 /// <summary>
 /// The result of a correction.

@@ -137,6 +137,26 @@ public class BackupServiceTests
     }
 
     [Test]
+    public void Summarize_SeveralExports_CountsThemAndAddsUpTheirSizes()
+    {
+        _store.List().Returns(
+        [
+            FileOf(BackupFileNames.CreateId(_now, BackupTrigger.Manual)) with { SizeBytes = 1_000 },
+            FileOf(BackupFileNames.CreateId(_now.AddDays(-1), BackupTrigger.Schedule)) with { SizeBytes = 2_500 },
+        ]);
+
+        _service.Summarize().Should().Be(new BackupSummary(2, 3_500));
+    }
+
+    [Test]
+    public void Summarize_NoExports_IsEmpty()
+    {
+        _store.List().Returns([]);
+
+        _service.Summarize().Should().Be(new BackupSummary(0, 0));
+    }
+
+    [Test]
     public void Delete_Always_ReturnsWhetherTheStoreDeletedIt()
     {
         _store.Delete("wavemp-20261116T030000Z-manual").Returns(true);

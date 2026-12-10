@@ -25,6 +25,12 @@ internal sealed class BackupService(
         return new Page<BackupFile>([.. files.Skip(offset).Take(limit)], offset, limit, files.Count);
     }
 
+    public BackupSummary Summarize()
+    {
+        IReadOnlyList<BackupFile> files = store.List();
+        return new BackupSummary(files.Count, files.Sum(file => file.SizeBytes));
+    }
+
     public async Task<BackupResult> CreateAsync(BackupTrigger trigger, CancellationToken cancellationToken = default)
     {
         await _exportLock.WaitAsync(cancellationToken);

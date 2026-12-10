@@ -11,6 +11,10 @@ public static class LibraryIssueMappingExtensions
 {
     public static LibraryIssueDto ToDto(this LibraryIssueRow row)
     {
+        IReadOnlyList<ArtistName>? suggestion = row.Type == LibraryIssueType.PossibleMultipleArtists
+            && row.Track is { } track
+            ? ArtistNames.SuggestSplit([.. track.AllArtists.Select(artist => new ArtistName(artist.Name, artist.Role))])
+            : null;
         return new LibraryIssueDto
         {
             Id = row.Id,
@@ -31,16 +35,28 @@ public static class LibraryIssueMappingExtensions
             FileIssue = row.FileIssue?.ToDto(),
             MissingTags = [.. row.MissingTags.Select(tag => tag.ToDto())],
             RelatedTrack = row.RelatedTrack?.ToDto(),
-            SuggestedArtists = row.Type == LibraryIssueType.PossibleMultipleArtists
-                && row.Track is { } track
-                && ArtistNames.SuggestSplit(
-                    [.. track.AllArtists.Select(artist => new ArtistName(artist.Name, artist.Role))]) is { } suggestion
-                    ? [.. suggestion.Select(artist => new ArtistNameDto
-                    {
-                        Name = artist.Name,
-                        Role = artist.Role.ToDto(),
-                    })]
-                    : null,
+            SuggestedArtists = suggestion is null
+                ? null
+                : [.. suggestion.Select(artist => new ArtistNameDto
+                {
+                    Name = artist.Name,
+                    Role = artist.Role.ToDto(),
+                })],
+            Fixes = [.. LibraryIssueTypes
+                .FixesOf(row.Type, row.Track is not null, row.Track?.HasAudio == true, suggestion is { Count: > 0 })
+                .Select(fix => fix.ToDto())],
+        };
+    }
+
+    public static LibraryIssueFixDto ToDto(this LibraryIssueFix fix)
+    {
+        return fix switch
+        {
+            LibraryIssueFix.EditMetadata => LibraryIssueFixDto.EditMetadata,
+            LibraryIssueFix.SearchOnline => LibraryIssueFixDto.SearchOnline,
+            LibraryIssueFix.SplitArtists => LibraryIssueFixDto.SplitArtists,
+            LibraryIssueFix.ShowFiles => LibraryIssueFixDto.ShowFiles,
+            _ => throw new ArgumentOutOfRangeException(nameof(fix), fix, "Unknown fix."),
         };
     }
 

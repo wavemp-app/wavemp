@@ -51,4 +51,11 @@ public sealed class LibraryIssueDto
     /// current artists as they are. Both mark the artists as confirmed, and the hint is gone after the next check.
     /// </summary>
     public IReadOnlyList<ArtistNameDto>? SuggestedArtists { get; init; }
+
+    /// <summary>
+    /// How the problem can be fixed, in the order clients offer it: the metadata editor and the online search for
+    /// tracks with an audio file (the only files whose tags are written) and the kinds of problem they fix, the answer
+    /// to a suggested split of the artists, and the files of the track. Empty for a problem without track.
+    /// </summary>
+    public required IReadOnlyList<LibraryIssueFixDto> Fixes { get; init; }
 }

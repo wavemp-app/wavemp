@@ -36,6 +36,54 @@ public static class LibraryIssueTypes
     }
 
     /// <summary>
+    /// How a problem can be fixed, in the order clients offer it. The metadata editor fixes missing tags, unknown
+    /// albums, missing covers, possible duplicates and names of several artists; the online search finds tags, albums
+    /// and covers; a name of several artists can be split or kept while a split is suggested. All of these write tags
+    /// and need an audio file, the only files whose tags are written. The files of every track can be chosen; a
+    /// problem without track (an unreadable file of no track) has no fix.
+    /// </summary>
+    /// <param name="type">The kind of problem.</param>
+    /// <param name="hasTrack">Whether the problem belongs to a track.</param>
+    /// <param name="hasAudio">Whether the track has an audio file.</param>
+    /// <param name="hasSuggestedArtists">Whether a split of the artist name is suggested.</param>
+    public static IReadOnlyList<LibraryIssueFix> FixesOf(
+        LibraryIssueType type,
+        bool hasTrack,
+        bool hasAudio,
+        bool hasSuggestedArtists = false)
+    {
+        if (!hasTrack)
+        {
+            return [];
+        }
+
+        List<LibraryIssueFix> fixes = [];
+        if (hasAudio && type is LibraryIssueType.MissingTags
+            or LibraryIssueType.UnknownAlbum
+            or LibraryIssueType.MissingCover
+            or LibraryIssueType.PossibleDuplicate
+            or LibraryIssueType.PossibleMultipleArtists)
+        {
+            fixes.Add(LibraryIssueFix.EditMetadata);
+        }
+
+        if (hasAudio && type is LibraryIssueType.MissingTags
+            or LibraryIssueType.UnknownAlbum
+            or LibraryIssueType.MissingCover)
+        {
+            fixes.Add(LibraryIssueFix.SearchOnline);
+        }
+
+        if (hasAudio && hasSuggestedArtists && type == LibraryIssueType.PossibleMultipleArtists)
+        {
+            fixes.Add(LibraryIssueFix.SplitArtists);
+        }
+
+        fixes.Add(LibraryIssueFix.ShowFiles);
+        return fixes;
+    }
+
+    /// <summary>
     /// The kinds of a severity, in the order of <see cref="All"/>.
     /// </summary>
     public static IReadOnlyList<LibraryIssueType> OfSeverity(LibraryIssueSeverity severity)

@@ -113,6 +113,23 @@ public static class SongSegmentMappingExtensions
             ManualStartMilliseconds = segment.ManualStartMilliseconds,
             ManualEndMilliseconds = segment.ManualEndMilliseconds,
             Effective = segment.Effective.ToDto(),
+            State = segment.State.ToDto(),
+        };
+    }
+
+    public static SongSegmentStateDto ToDto(this SongSegmentState state)
+    {
+        return state switch
+        {
+            SongSegmentState.Pending => SongSegmentStateDto.Pending,
+            SongSegmentState.Corrected => SongSegmentStateDto.Corrected,
+            SongSegmentState.WholeFile => SongSegmentStateDto.WholeFile,
+            SongSegmentState.Sure => SongSegmentStateDto.Sure,
+            SongSegmentState.Unsure => SongSegmentStateDto.Unsure,
+            SongSegmentState.Mismatch => SongSegmentStateDto.Mismatch,
+            SongSegmentState.NoSound => SongSegmentStateDto.NoSound,
+            SongSegmentState.Failed => SongSegmentStateDto.Failed,
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown state."),
         };
     }
 }

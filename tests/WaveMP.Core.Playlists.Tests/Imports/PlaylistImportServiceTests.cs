@@ -100,6 +100,10 @@ public class PlaylistImportServiceTests
         songs[2].WantedTrackId.Should().Be(wanted.Id);
         songs[3].WantedTrackId.Should().Be(songs[4].WantedTrackId);
         songs[3].PossibleTrackIds.Should().BeEmpty();
+        PreviewedPlaylist playlist = preview.Playlists.Single();
+        playlist.InLibraryCount.Should().Be(1);
+        playlist.WantedCount.Should().Be(4);
+        playlist.PossibleMatchCount.Should().Be(1);
     }
 
     [Test]

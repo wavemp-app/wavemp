@@ -12,4 +12,11 @@ namespace WaveMP.Core.Playlists.WantedTracks;
 public sealed record WantedTrackItem(
     WantedTrackRow Track,
     IReadOnlyList<WantedTrackWish> Wishes,
-    IReadOnlyList<WantedTrackPossibleMatch> Matches);
+    IReadOnlyList<WantedTrackPossibleMatch> Matches)
+{
+    /// <summary>
+    /// The wishes grouped by profile: each profile once, in the order of its first wish, with its playlists in the
+    /// order of the wishes and each playlist once.
+    /// </summary>
+    public IReadOnlyList<WantedTrackProfile> Profiles { get; } = WantedTrackProfile.Of(Wishes);
+}

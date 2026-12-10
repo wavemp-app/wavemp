@@ -51,13 +51,10 @@ public static class SongMatcher
         bool sameTitle = wanted.Titles.Overlaps(library.Titles);
         bool sameArtist = wanted.Artists.Overlaps(library.Artists);
         bool knowArtists = wanted.Artists.Count > 0 && library.Artists.Count > 0;
-        bool sameAlbum = wanted.Album is null
-            || library.Album is null
-            || wanted.Album == library.Album
-            || wanted.BaseAlbum == library.BaseAlbum;
+        bool sameAlbum = wanted.Album is null || library.Album is null || AlbumsAgree(wanted, library);
         bool sameDuration = wanted.Duration is not { } left
             || library.Duration is not { } right
-            || (left - right).Duration() <= DurationTolerance;
+            || DurationsAgree(left, right);
         int score = Score(wanted, library, sameTitle, sameArtist);
 
         if (sameTitle && sameArtist && sameAlbum && sameDuration)
@@ -74,6 +71,30 @@ public static class SongMatcher
         bool possible = (sameArtist && similarTitle) || (sameTitle && similarArtist);
         // A possible match is never certain, also when all that both sides know agrees.
         return possible ? new SongMatch(SongMatchKind.Possible, Math.Min(score, 99)) : SongMatch.None;
+    }
+
+    /// <summary>
+    /// Title, artist, album and duration of the two songs side by side, each compared by the same rules as in
+    /// <see cref="Compare"/>: <see cref="SongFieldAgreement.Unknown"/> where one of them does not know the value, else
+    /// whether it agrees. Clients show this comparison as it is and compare nothing themselves.
+    /// </summary>
+    public static SongComparison CompareFields(SongKeys wanted, SongKeys library)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+        ArgumentNullException.ThrowIfNull(library);
+        return new SongComparison(
+            AgreementOf(
+                wanted.Title.Length > 0 && library.Title.Length > 0,
+                () => wanted.Titles.Overlaps(library.Titles)),
+            AgreementOf(
+                wanted.Artists.Count > 0 && library.Artists.Count > 0,
+                () => wanted.Artists.Overlaps(library.Artists)),
+            AgreementOf(
+                wanted.Album is not null && library.Album is not null,
+                () => AlbumsAgree(wanted, library)),
+            AgreementOf(
+                wanted.Duration is not null && library.Duration is not null,
+                () => DurationsAgree(wanted.Duration!.Value, library.Duration!.Value)));
     }
 
     /// <summary>
@@ -132,6 +153,26 @@ public static class SongMatcher
 
         int distance = Distance(left, right);
         return Math.Max(0, 1 - ((double)distance / Math.Max(left.Length, right.Length)));
+    }
+
+    private static SongFieldAgreement AgreementOf(bool known, Func<bool> agrees)
+    {
+        if (!known)
+        {
+            return SongFieldAgreement.Unknown;
+        }
+
+        return agrees() ? SongFieldAgreement.Same : SongFieldAgreement.Different;
+    }
+
+    private static bool AlbumsAgree(SongKeys wanted, SongKeys library)
+    {
+        return wanted.Album == library.Album || wanted.BaseAlbum == library.BaseAlbum;
+    }
+
+    private static bool DurationsAgree(TimeSpan left, TimeSpan right)
+    {
+        return (left - right).Duration() <= DurationTolerance;
     }
 
     private static string BaseTitleOf(SongKeys song)

@@ -134,6 +134,21 @@ public class BackupsApiTests
     }
 
     [Test]
+    public async Task GetBackupSummary_AfterTwoExports_CountsThemAndAddsUpTheirSizes()
+    {
+        BackupSummaryDto empty = await _admin.GetJsonAsync<BackupSummaryDto>("/api/v1/backups/summary");
+        await CreateBackupAsync();
+        await CreateBackupAsync();
+
+        BackupSummaryDto summary = await _admin.GetJsonAsync<BackupSummaryDto>("/api/v1/backups/summary");
+
+        empty.Count.Should().Be(0);
+        empty.TotalSizeBytes.Should().Be(0);
+        summary.Count.Should().Be(2);
+        summary.TotalSizeBytes.Should().Be(2L * FakeDatabaseExporter.Content.Length);
+    }
+
+    [Test]
     public async Task CreateBackup_Always_RecordsTheRunInTheHistoryOfTheJob()
     {
         JobRunDto run = await CreateBackupAsync();

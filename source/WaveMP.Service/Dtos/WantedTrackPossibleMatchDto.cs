@@ -14,4 +14,10 @@ public sealed class WantedTrackPossibleMatchDto
     public required int Score { get; init; }
 
     public required DateTimeOffset FoundAt { get; init; }
+
+    /// <summary>
+    /// Title, artist, album and duration of the wanted song and of this song, each marked as the same, different or
+    /// unknown.
+    /// </summary>
+    public required SongComparisonDto Comparison { get; init; }
 }

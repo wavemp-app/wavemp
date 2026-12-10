@@ -1,3 +1,5 @@
+using WaveMP.Data.Entities;
+
 namespace WaveMP.Core.Recaps.Statistics;
 
 /// <summary>
@@ -9,10 +11,14 @@ namespace WaveMP.Core.Recaps.Statistics;
 /// <param name="TimeZone">Time zone of the days and hours.</param>
 /// <param name="Top">Length of the rankings.</param>
 /// <param name="ViewerId">The user who looks at the statistics: favorites and ratings of the tracks are theirs.</param>
+/// <param name="Period">A period that ends today (see <see cref="RecapPeriods"/>); its days replace
+/// <paramref name="From"/> and <paramref name="To"/>. <c>null</c> or <see cref="RecapPeriod.Custom"/> for the days
+/// as given.</param>
 public sealed record StatisticsQuery(
     Guid UserId,
     DateOnly? From,
     DateOnly? To,
     TimeZoneInfo TimeZone,
     int Top,
-    Guid ViewerId);
+    Guid ViewerId,
+    RecapPeriod? Period = null);

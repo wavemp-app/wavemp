@@ -61,9 +61,10 @@ public sealed class RecapSharesController(IRecapShareService shares) : Controlle
     }
 
     /// <summary>
-    /// Shares a recap of the current profile with the other profiles. The days of the period are fixed now; the
-    /// statistics are counted from the play history whenever the recap is opened. Sharing the same period (kind, days
-    /// and time zone) again keeps the share and changes its design.
+    /// Shares a recap of the current profile with the other profiles. The days of the period are fixed now: the server
+    /// counts them from today in the time zone, for Custom they are from and to. The statistics are counted from the
+    /// play history whenever the recap is opened. Sharing the same period (kind, days and time zone) again keeps the
+    /// share and changes its design.
     /// </summary>
     /// <param name="request">The period and design of the recap.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -83,17 +84,23 @@ public sealed class RecapSharesController(IRecapShareService shares) : Controlle
         CancellationToken cancellationToken)
     {
         this.ValidateEnum(request.Period, "period");
-        if (request.From is { } first && !StatisticsLimits.IsInRange(first))
+        bool custom = request.Period == RecapPeriodDto.Custom;
+        if (custom && request.To is null)
+        {
+            ModelState.AddValidationError("to", ValidationErrorCodeDto.Required);
+        }
+
+        if (custom && request.From is { } first && !StatisticsLimits.IsInRange(first))
         {
             ModelState.AddValidationError("from", ValidationErrorCodeDto.InvalidValue);
         }
 
-        if (request.To is { } last && !StatisticsLimits.IsInRange(last))
+        if (custom && request.To is { } last && !StatisticsLimits.IsInRange(last))
         {
             ModelState.AddValidationError("to", ValidationErrorCodeDto.InvalidValue);
         }
 
-        if (request.From > request.To)
+        if (custom && request.From > request.To)
         {
             ModelState.AddValidationError("from", ValidationErrorCodeDto.InvalidValue);
         }
@@ -114,7 +121,7 @@ public sealed class RecapSharesController(IRecapShareService shares) : Controlle
                 userId,
                 request.Period!.Value.ToEntity(),
                 request.From,
-                request.To!.Value,
+                request.To,
                 request.TimeZone!,
                 request.Design!),
             cancellationToken);

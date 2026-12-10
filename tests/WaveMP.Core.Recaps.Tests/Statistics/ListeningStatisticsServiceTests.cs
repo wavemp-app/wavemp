@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using NSubstitute;
 using WaveMP.Core.Recaps.Statistics;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
 
@@ -47,6 +48,34 @@ public class ListeningStatisticsServiceTests
         result.From.Should().Be(new DateOnly(2026, 11, 1));
         result.To.Should().Be(new DateOnly(2026, 11, 2));
         result.TimeZone.Should().Be(berlin.Id);
+    }
+
+    [Test]
+    public async Task GetAsync_PeriodThatEndsToday_CountsItsDaysInTheTimeZoneAndIgnoresGivenDays()
+    {
+        var kiritimati = TimeZoneInfo.FindSystemTimeZoneById("Pacific/Kiritimati");
+
+        ListeningStatistics result = await _service.GetAsync(
+            Query(new DateOnly(2020, 1, 1), new DateOnly(2020, 1, 2), kiritimati) with
+            {
+                Period = RecapPeriod.LastThreeMonths,
+            });
+
+        result.From.Should().Be(new DateOnly(2026, 8, 22));
+        result.To.Should().Be(new DateOnly(2026, 11, 21));
+    }
+
+    [Test]
+    public async Task GetAsync_CustomPeriod_CountsTheGivenDays()
+    {
+        ListeningStatistics result = await _service.GetAsync(
+            Query(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31), TimeZoneInfo.Utc) with
+            {
+                Period = RecapPeriod.Custom,
+            });
+
+        result.From.Should().Be(new DateOnly(2026, 3, 1));
+        result.To.Should().Be(new DateOnly(2026, 3, 31));
     }
 
     [Test]

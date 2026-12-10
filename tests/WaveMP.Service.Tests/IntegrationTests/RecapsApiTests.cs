@@ -152,6 +152,50 @@ public class RecapsApiTests
         statistics.Totals.Plays.Should().Be(2);
     }
 
+    [Test]
+    public async Task GetMyStatistics_PeriodThatEndsToday_CountsItsDaysOnTheServer()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        ListeningStatisticsDto statistics = await client.GetJsonAsync<ListeningStatisticsDto>(
+            $"{StatisticsPath}?period=LastMonth&from=2020-01-01&to=2020-01-31&timeZone=UTC");
+
+        statistics.To.Should().Be(today);
+        statistics.From.Should().Be(today.AddMonths(-1).AddDays(1));
+    }
+
+    [Test]
+    public async Task CreateRecapShare_PeriodThatEndsTodayWithoutDays_TakesTheDaysOfTheServer()
+    {
+        using HttpClient owner = await CreateProfileAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        HttpResponseMessage created = await owner.PostAsJsonAsync(
+            SharesPath,
+            new { period = "CurrentYear", timeZone = "UTC", design = "aurora" });
+
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        RecapShareDto share =
+            (await created.Content.ReadFromJsonAsync<RecapShareDto>(HttpClientExtensions.JsonOptions))!;
+        share.From.Should().Be(new DateOnly(today.Year, 1, 1));
+        share.To.Should().Be(today);
+    }
+
+    [Test]
+    public async Task CreateRecapShare_CustomPeriodWithoutLastDay_ReturnsRequired()
+    {
+        using HttpClient owner = await CreateProfileAsync();
+
+        HttpResponseMessage response = await owner.PostAsJsonAsync(
+            SharesPath,
+            new { period = "Custom", from = "2026-01-01", timeZone = "UTC", design = "aurora" });
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        errors.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Field = "to", Code = ValidationErrorCodeDto.Required });
+    }
+
     [TestCase("from=2026-02-01&to=2026-01-01", "from")]
     [TestCase("timeZone=Mars/Olympus_Mons", "timeZone")]
     [TestCase("from=1800-01-01", "from")]

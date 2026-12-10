@@ -18,14 +18,14 @@ public sealed class CreateRecapShareDto
     public RecapPeriodDto? Period { get; init; }
 
     /// <summary>
-    /// First day of the period; null or missing from the first play on.
+    /// First day of a Custom period; null or missing from the first play on. Ignored for every other period, whose
+    /// days the server counts from today in the time zone (see GetMyStatistics).
     /// </summary>
     public DateOnly? From { get; init; }
 
     /// <summary>
-    /// Last day of the period.
+    /// Last day of a Custom period, required for it; ignored for every other period.
     /// </summary>
-    [Required]
     public DateOnly? To { get; init; }
 
     /// <summary>

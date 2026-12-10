@@ -339,7 +339,7 @@ public class ApiIntegrationTests
     [TestCase("OwnAlbums", 12)]
     [TestCase("Cache", 2)]
     [TestCase("Transcoding", 3)]
-    [TestCase("Backups", 3)]
+    [TestCase("Backups", 4)]
     [TestCase("OnlineMetadata", 5)]
     [TestCase("LibraryIssues", 2)]
     public async Task GetOpenApiDocument_Always_DescribesUnauthorizedAndForbiddenResponses(string tag, int operations)

@@ -55,4 +55,9 @@ public sealed class FileSongSegmentDto
     /// The segment the players use.
     /// </summary>
     public required SongSegmentDto Effective { get; init; }
+
+    /// <summary>
+    /// How sure the players can be of the segment; clients show it as it is.
+    /// </summary>
+    public required SongSegmentStateDto State { get; init; }
 }

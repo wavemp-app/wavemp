@@ -1,3 +1,4 @@
+using WaveMP.Core.Metadata.Matches;
 using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.Playlists.WantedTracks;
 using WaveMP.Data.Projections;
@@ -40,12 +41,44 @@ public static class WantedTrackMappingExtensions
                 PlaylistName = wish.PlaylistName,
                 AddedAt = wish.AddedAt,
             })],
+            Profiles = [.. item.Profiles.Select(profile => new WantedTrackProfileDto
+            {
+                UserId = profile.UserId,
+                UserName = profile.UserName,
+                Playlists = [.. profile.Playlists.Select(playlist => new PlaylistReferenceDto
+                {
+                    Id = playlist.Id,
+                    Name = playlist.Name,
+                })],
+            })],
             PossibleMatches = [.. item.Matches.Select(match => new WantedTrackPossibleMatchDto
             {
                 Track = match.Song.ToDto(),
                 Score = match.Score,
                 FoundAt = match.FoundAt,
+                Comparison = match.Comparison.ToDto(),
             })],
+        };
+    }
+
+    public static SongComparisonDto ToDto(this SongComparison comparison)
+    {
+        return new SongComparisonDto
+        {
+            Title = comparison.Title.ToDto(),
+            Artist = comparison.Artist.ToDto(),
+            Album = comparison.Album.ToDto(),
+            Duration = comparison.Duration.ToDto(),
+        };
+    }
+
+    public static FieldAgreementDto ToDto(this SongFieldAgreement agreement)
+    {
+        return agreement switch
+        {
+            SongFieldAgreement.Same => FieldAgreementDto.Same,
+            SongFieldAgreement.Different => FieldAgreementDto.Different,
+            _ => FieldAgreementDto.Unknown,
         };
     }
 
@@ -115,6 +148,10 @@ public static class WantedTrackMappingExtensions
                     TrackId = resolution.TrackId,
                     PossibleMatchCount = resolution.PossibleTrackIds.Count,
                 })],
+                SongCount = playlist.Songs.Count,
+                InLibraryCount = playlist.InLibraryCount,
+                WantedCount = playlist.WantedCount,
+                PossibleMatchCount = playlist.PossibleMatchCount,
             })],
         };
     }

@@ -1,3 +1,4 @@
+using WaveMP.Core.Metadata.Matches;
 using WaveMP.Data.Projections;
 
 namespace WaveMP.Core.Playlists.WantedTracks;
@@ -8,4 +9,10 @@ namespace WaveMP.Core.Playlists.WantedTracks;
 /// <param name="Song">The song of the library.</param>
 /// <param name="Score">How similar the two are, from 0 to 100.</param>
 /// <param name="FoundAt">When the match was found.</param>
-public sealed record WantedTrackPossibleMatch(LibrarySongRow Song, int Score, DateTimeOffset FoundAt);
+/// <param name="Comparison">Title, artist, album and duration of the two, each marked as agreeing, differing or
+/// unknown by the rules the import matches songs with.</param>
+public sealed record WantedTrackPossibleMatch(
+    LibrarySongRow Song,
+    int Score,
+    DateTimeOffset FoundAt,
+    SongComparison Comparison);

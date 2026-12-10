@@ -98,6 +98,8 @@ public class PlaylistImportsApiTests
             ("Missing Song", ImportSongStatusDto.Missing, 0),
             ("Third (Live)", ImportSongStatusDto.Missing, 1));
         playlist.Songs[0].TrackId.Should().Be(Track("First").Id);
+        (playlist.SongCount, playlist.InLibraryCount, playlist.WantedCount, playlist.PossibleMatchCount)
+            .Should().Be((3, 1, 2, 1));
 
         // Nothing is stored by a preview.
         (await _admin.GetJsonAsync<PageDto<WantedTrackDto>>(WantedPath + "?q=Missing Song")).Total.Should().Be(0);
@@ -234,6 +236,13 @@ public class PlaylistImportsApiTests
             Album = "Two",
             HasAudio = true,
         });
+        wanted.PossibleMatches[0].Comparison.Should().BeEquivalentTo(new SongComparisonDto
+        {
+            Title = FieldAgreementDto.Different,
+            Artist = FieldAgreementDto.Same,
+            Album = FieldAgreementDto.Unknown,
+            Duration = FieldAgreementDto.Unknown,
+        });
         PageDto<TrackReviewDto> reviews = await _admin.GetJsonAsync<PageDto<TrackReviewDto>>(
             "/api/v1/track-reviews?limit=100");
         reviews.Items.Single(review => review.TrackId == thirdTrack).PossibleMatchCount.Should().BeGreaterThan(0);
@@ -274,6 +283,9 @@ public class PlaylistImportsApiTests
         WantedTrackDto wanted = (await _admin.GetJsonAsync<PageDto<WantedTrackDto>>(
             $"{WantedPath}?q={Uri.EscapeDataString(title)}")).Items.Single();
         wanted.Wishes.Select(wish => wish.PlaylistName).Should().BeEquivalentTo(["Mine", "Admin's"]);
+        wanted.Profiles.Should().HaveCount(2);
+        wanted.Profiles.SelectMany(profile => profile.Playlists).Select(item => item.Name)
+            .Should().BeEquivalentTo(["Mine", "Admin's"]);
         (await EntriesAsync(mine.Id)).Single().WantedTrack!.Id.Should().Be(wanted.Id);
     }
 
