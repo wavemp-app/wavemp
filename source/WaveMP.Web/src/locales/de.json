@@ -2560,20 +2560,23 @@
   },
   "lyricsVersions": {
     "title": "Ersetzte Songtexte",
-    "hint": "WaveMP bewahrt jede Songtext-Datei, die du hier ersetzt hast, in seinem Datenordner auf. Beim Wiederherstellen bleibt auch die jetzige Songtext-Datei erhalten.",
+    "hint": "WaveMP bewahrt die Songtexte, die du hier ersetzt hast, in seinem Datenordner auf: Songtext-Dateien und Songtexte, die es selbst gespeichert hat, weil der Ordner des Titels nicht beschreibbar ist. Beim Wiederherstellen bleibt auch der jetzige Songtext erhalten.",
+    "origins": {
+      "database": "von WaveMP gespeichert"
+    },
     "details": "{name}, {size}, {type}",
     "current": "Wird verwendet",
     "restore": "Wiederherstellen",
-    "restored": "Die Songtext-Datei wurde wiederhergestellt.",
+    "restored": "Der Songtext wurde wiederhergestellt.",
     "more": "Mehr anzeigen",
     "errors": {
       "loadFailed": "Die ersetzten Songtexte konnten nicht geladen werden.",
-      "notFound": "Diese Songtext-Datei wird nicht mehr aufbewahrt. Lade die Seite neu, um die aktuelle Liste zu sehen.",
-      "damaged": "Die aufbewahrte Kopie dieser Songtext-Datei ist beschädigt und wurde nicht wiederhergestellt.",
-      "backupFailed": "Nichts wurde wiederhergestellt: Die jetzige Songtext-Datei konnte nicht in den Datenordner kopiert werden.",
+      "notFound": "Dieser Songtext wird nicht mehr aufbewahrt. Lade die Seite neu, um die aktuelle Liste zu sehen.",
+      "damaged": "Die aufbewahrte Kopie dieses Songtexts ist beschädigt und wurde nicht wiederhergestellt.",
+      "backupFailed": "Nichts wurde wiederhergestellt: Der jetzige Songtext konnte nicht in den Datenordner kopiert werden.",
       "notWritable": "Die Songtext-Datei des Titels kann nicht ersetzt werden. Prüfe die Berechtigungen des Medienordners.",
       "trackNotFound": "Den Titel gibt es nicht mehr.",
-      "failed": "Die Songtext-Datei konnte nicht wiederhergestellt werden."
+      "failed": "Der Songtext konnte nicht wiederhergestellt werden."
     }
   },
   "coverRule": {
@@ -3069,7 +3072,7 @@
       "fileNotWritable": "Die Songtext-Datei des Titels kann nicht ersetzt werden. Prüfe die Berechtigungen des Medienordners.",
       "matchNotFound": "LRCLIB hat für diesen Eintrag keinen Songtext mehr. Suche erneut.",
       "trackNotFound": "Den Titel gibt es nicht mehr.",
-      "backupFailed": "Nichts wurde gespeichert: Die Songtext-Datei des Titels konnte nicht zuerst in den Datenordner kopiert werden. Prüfe den freien Platz und die Berechtigungen des Datenordners."
+      "backupFailed": "Nichts wurde gespeichert: Der jetzige Songtext des Titels konnte nicht zuerst in den Datenordner kopiert werden. Prüfe den freien Platz und die Berechtigungen des Datenordners."
     },
     "lookup": {
       "notFound": "LRCLIB hatte am {date} keinen Songtext für diesen Titel.",

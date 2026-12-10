@@ -19,7 +19,7 @@ export interface VersionsRequestBuilder extends BaseRequestBuilder<VersionsReque
      */
      byVersionId(versionId: Guid) : WithVersionItemRequestBuilder;
     /**
-     * Lists the earlier lyrics files of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, the latest first. WaveMP copied each into its data folder and checked the copy byte by byte before it replaced the file. Copies that are gone are left out; the one with the content of the current lyrics file is marked.
+     * Lists the earlier lyrics of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, and the lyrics of the track stored in the database (its folder was not writable) that other lyrics or a download replaced (`origin` `Database`), the latest first. WaveMP wrote each into its data folder and checked the copy byte by byte before it replaced them. Copies that are gone are left out; the one with the content of the current lyrics (the lyrics file, otherwise the lyrics in the database) is marked.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<LyricsVersionPage>}
      * @throws {ValidationProblem} error when the service returns a 400 status code
@@ -29,14 +29,14 @@ export interface VersionsRequestBuilder extends BaseRequestBuilder<VersionsReque
      */
      get(requestConfiguration?: RequestConfiguration<VersionsRequestBuilderGetQueryParameters> | undefined) : Promise<LyricsVersionPage | undefined>;
     /**
-     * Lists the earlier lyrics files of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, the latest first. WaveMP copied each into its data folder and checked the copy byte by byte before it replaced the file. Copies that are gone are left out; the one with the content of the current lyrics file is marked.
+     * Lists the earlier lyrics of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, and the lyrics of the track stored in the database (its folder was not writable) that other lyrics or a download replaced (`origin` `Database`), the latest first. WaveMP wrote each into its data folder and checked the copy byte by byte before it replaced them. Copies that are gone are left out; the one with the content of the current lyrics (the lyrics file, otherwise the lyrics in the database) is marked.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<VersionsRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Lists the earlier lyrics files of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, the latest first. WaveMP copied each into its data folder and checked the copy byte by byte before it replaced the file. Copies that are gone are left out; the one with the content of the current lyrics file is marked.
+ * Lists the earlier lyrics of a track, for admins only: the lyrics files with the base name of the track in its folder (any case of the name and of the extension lrc) that chosen, uploaded or restored lyrics replaced, and the lyrics of the track stored in the database (its folder was not writable) that other lyrics or a download replaced (`origin` `Database`), the latest first. WaveMP wrote each into its data folder and checked the copy byte by byte before it replaced them. Copies that are gone are left out; the one with the content of the current lyrics (the lyrics file, otherwise the lyrics in the database) is marked.
  */
 export interface VersionsRequestBuilderGetQueryParameters {
     /**

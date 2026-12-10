@@ -88,6 +88,28 @@ describe('LyricsVersionList', () => {
         expect(items[1]?.get('[data-part="lyrics-version-state"]').text()).toBe('In use now')
     })
 
+    it('names lyrics the server stored itself instead of a file', async () => {
+        api.listLyricsVersions.mockResolvedValue({
+            items: [
+                { ...kept, origin: 'Database' },
+                { ...current, origin: 'File' },
+            ],
+            total: 2,
+        })
+
+        const wrapper = mountList()
+        await flushPromises()
+
+        const items = wrapper.findAll('[data-part="lyrics-version"]')
+        expect(items.map((item) => item.attributes('data-origin'))).toEqual(['Database', 'File'])
+        expect(items[0]?.get('[data-part="lyrics-version-details"]').text()).toBe(
+            'stored by WaveMP, 2.4 kB, Synchronized line by line',
+        )
+        expect(items[1]?.get('[data-part="lyrics-version-details"]').text()).toBe(
+            'Song.lrc, 1.5 kB, Not synchronized',
+        )
+    })
+
     it('restores a file, hands on the lyrics and loads the list again', async () => {
         api.listLyricsVersions
             .mockResolvedValueOnce({ items: [kept, current], total: 2 })
@@ -109,7 +131,7 @@ describe('LyricsVersionList', () => {
         expect(api.restoreLyricsVersion).toHaveBeenCalledWith('song-1', 'kept')
         expect(wrapper.emitted('restored')).toEqual([[lyrics]])
         expect(api.listLyricsVersions).toHaveBeenCalledTimes(2)
-        expect(wrapper.get('[data-part="alert"]').text()).toBe('The lyrics file was restored.')
+        expect(wrapper.get('[data-part="alert"]').text()).toBe('The lyrics were restored.')
         expect(
             wrapper
                 .findAll('[data-part="lyrics-version"]')
@@ -118,9 +140,9 @@ describe('LyricsVersionList', () => {
     })
 
     it.each([
-        ['lyrics.backup_failed', 'the lyrics file of now could not be copied to the data folder'],
+        ['lyrics.backup_failed', 'the current lyrics could not be copied to the data folder'],
         ['lyrics.version_damaged', 'is damaged and was not restored'],
-        ['lyrics.version_not_found', 'is no longer kept'],
+        ['lyrics.version_not_found', 'are no longer kept'],
         ['lyrics.file_not_writable', 'Check the permissions of the media folder'],
         ['something.else', 'could not be restored'],
     ])('explains a restore that failed with %s', async (code, message) => {

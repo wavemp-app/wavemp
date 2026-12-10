@@ -380,7 +380,7 @@ test("admins see the replaced lyrics files of a song and restore one", async ({
     await entry.locator("[data-item='restore-lyrics']").click();
 
     await expect(versions.locator("[data-part='alert']")).toHaveText(
-        "The lyrics file was restored.",
+        "The lyrics were restored.",
     );
     await expect(versions.locator("[data-part='lyrics-version']")).toHaveCount(2);
     await expect(

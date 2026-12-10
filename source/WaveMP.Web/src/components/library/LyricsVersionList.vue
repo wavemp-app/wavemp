@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ProblemCodeObject, type LyricsVersion } from '@/api/generated/models'
+import {
+    LyricsVersionOriginObject,
+    ProblemCodeObject,
+    type LyricsVersion,
+} from '@/api/generated/models'
 import { problemCodeOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -15,11 +19,13 @@ import {
 } from '@/lyrics/versionApi'
 
 /**
- * The lyrics files of a song that the admin replaced in the music folder (by choosing lyrics in
- * the search, uploading own lyrics or restoring one), newest first: when, the file name and size,
- * how the lyrics follow the music, their first lines and a button that restores the file. The
- * server keeps them as verified copies in its data folder and keeps the lyrics file of now the
- * same way before it restores one. Shown only when there are such files; emits restored with the
+ * The lyrics of a song that the admin replaced (by choosing lyrics in the search, uploading own
+ * lyrics, restoring one or, for lyrics stored by the server, downloading them again), newest
+ * first: lyrics files of the music folder and lyrics the server stored itself because the folder
+ * of the song cannot be written. For each when, the file name (or that the server stored them)
+ * and size, how the lyrics follow the music, their first lines and a button that restores them.
+ * The server keeps them as verified copies in its data folder and keeps the current lyrics the
+ * same way before it restores one. Shown only when there are such lyrics; emits restored with the
  * lyrics of the song afterwards.
  */
 const props = withDefaults(
@@ -96,7 +102,10 @@ function replacedAt(version: LyricsVersion): string {
 
 function details(version: LyricsVersion): string {
     return t('lyricsVersions.details', {
-        name: version.fileName ?? '',
+        name:
+            version.origin === LyricsVersionOriginObject.Database
+                ? t('lyricsVersions.origins.database')
+                : (version.fileName ?? ''),
         size: formatFileSize(version.size ?? 0, locale.value),
         type: t(lyricsTypeKey(version.type)),
     })
@@ -171,6 +180,7 @@ defineExpose({ busy, reload: () => load(0) })
                     restoring === version.id ? 'restoring' : version.isCurrent ? 'current' : 'kept'
                 "
                 :data-type="version.type ?? undefined"
+                :data-origin="version.origin ?? undefined"
                 :aria-current="version.isCurrent ? 'true' : undefined"
             >
                 <span data-part="lyrics-version-info">

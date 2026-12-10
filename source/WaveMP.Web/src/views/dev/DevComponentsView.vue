@@ -253,11 +253,22 @@ const pictureVersionSamples = computed(() =>
     })),
 )
 
-// Replaced lyrics files of a song: one kept with times, one plain file in use now again.
+// Replaced lyrics of a song: lyrics the server stored itself, one file kept with times and one
+// plain file in use now again.
 const lyricsVersionSamples = computed(() =>
     [
         {
+            id: 'stored',
+            origin: 'Database',
+            name: 'Morning Light.lrc',
+            size: 642,
+            type: 'Static',
+            at: Date.UTC(2026, 11, 9, 7, 5),
+            preview: ['Typed in by hand', 'while the folder was read-only'],
+        },
+        {
             id: 'kept',
+            origin: 'File',
             name: 'Morning Light.lrc',
             size: 2_314,
             type: 'LineSynchronized',
@@ -266,6 +277,7 @@ const lyricsVersionSamples = computed(() =>
         },
         {
             id: 'current',
+            origin: 'File',
             name: 'Morning Light.lrc',
             size: 1_087,
             type: 'Static',
@@ -275,11 +287,12 @@ const lyricsVersionSamples = computed(() =>
     ].map((sample) => ({
         id: sample.id,
         current: sample.id === 'current',
+        origin: sample.origin,
         type: sample.type,
         preview: sample.preview,
         date: formatDate(sample.at, i18n.locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
         details: t('lyricsVersions.details', {
-            name: sample.name,
+            name: sample.origin === 'Database' ? t('lyricsVersions.origins.database') : sample.name,
             size: formatFileSize(sample.size, i18n.locale.value),
             type: t(lyricsTypeKey(sample.type)),
         }),
@@ -2531,6 +2544,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                                 data-part="lyrics-version"
                                 :data-state="version.current ? 'current' : 'kept'"
                                 :data-type="version.type"
+                                :data-origin="version.origin"
                                 :aria-current="version.current ? 'true' : undefined"
                             >
                                 <span data-part="lyrics-version-info">

@@ -11,7 +11,7 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface RestorationsRequestBuilder extends BaseRequestBuilder<RestorationsRequestBuilder> {
     /**
-     * Restores an earlier lyrics file of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file is copied into the data folder and checked first, so it shows up as an earlier lyrics file and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.
+     * Restores earlier lyrics of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file or the current lyrics in the database are copied into the data folder and checked first, so they show up as earlier lyrics and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<Lyrics>}
      * @throws {ProblemDetails} error when the service returns a 401 status code
@@ -23,7 +23,7 @@ export interface RestorationsRequestBuilder extends BaseRequestBuilder<Restorati
      */
      post(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<Lyrics | undefined>;
     /**
-     * Restores an earlier lyrics file of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file is copied into the data folder and checked first, so it shows up as an earlier lyrics file and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.
+     * Restores earlier lyrics of a track (ListTrackLyricsVersions) unchanged, byte for byte, as its lyrics file, for admins only, and returns the lyrics the track has afterwards. This is a replacement like an upload: the current lyrics file or the current lyrics in the database are copied into the data folder and checked first, so they show up as earlier lyrics and can be restored in turn. The copy that is restored stays in the data folder. If the folder of the track is no longer writable and it has no lyrics file, the lyrics are saved in the database.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */

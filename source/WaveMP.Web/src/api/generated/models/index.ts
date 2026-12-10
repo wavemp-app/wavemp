@@ -5262,6 +5262,7 @@ export function deserializeIntoLyricsVersion(lyricsVersion: Partial<LyricsVersio
         "id": n => { lyricsVersion.id = n.getGuidValue(); },
         "isCurrent": n => { lyricsVersion.isCurrent = n.getBooleanValue(); },
         "lineCount": n => { lyricsVersion.lineCount = n.getNumberValue(); },
+        "origin": n => { lyricsVersion.origin = n.getEnumValue<LyricsVersionOrigin>(LyricsVersionOriginObject); },
         "preview": n => { lyricsVersion.preview = n.getCollectionOfPrimitiveValues<string>("string"); },
         "replacedAt": n => { lyricsVersion.replacedAt = n.getDateValue(); },
         "size": n => { lyricsVersion.size = n.getNumberValue(); },
@@ -9521,19 +9522,19 @@ export interface LyricsUpload extends AdditionalDataHolder, Parsable {
     publication?: LyricsPublication | null;
 }
 /**
- * An earlier lyrics file of a song that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the file was replaced.
+ * Earlier lyrics of a song that an admin replaced: a lyrics file of the media folder or lyrics stored in the database. WaveMP kept a copy in its data folder, checked byte by byte, before they were replaced.
  */
 export interface LyricsVersion extends AdditionalDataHolder, Parsable {
     /**
-     * The name the file had in the media folder, e.g. `Song.lrc`.
+     * The name the file had in the media folder, e.g. `Song.lrc`; for lyrics of the database the name the lyrics file of the song would have.
      */
     fileName?: string | null;
     /**
-     * Id of the earlier lyrics file; RestoreTrackLyricsVersion puts it back.
+     * Id of the earlier lyrics; RestoreTrackLyricsVersion puts them back.
      */
     id?: Guid | null;
     /**
-     * Whether the lyrics file of the song has the same content right now, e.g. after this one was restored.
+     * Whether the lyrics of the song (its lyrics file, otherwise its lyrics in the database) have the same content right now, e.g. after these were restored.
      */
     isCurrent?: boolean | null;
     /**
@@ -9541,15 +9542,19 @@ export interface LyricsVersion extends AdditionalDataHolder, Parsable {
      */
     lineCount?: number | null;
     /**
-     * Its first lines with text (at most 3), without times, as they are in the file.
+     * Where the lyrics were kept before they were replaced.
+     */
+    origin?: LyricsVersionOrigin | null;
+    /**
+     * Its first lines with text (at most 3), without times, as they are in the lyrics.
      */
     preview?: string[] | null;
     /**
-     * When the file was replaced.
+     * When the lyrics were replaced.
      */
     replacedAt?: Date | null;
     /**
-     * Size of the file in bytes.
+     * Size of the lyrics in bytes (UTF-8 for lyrics of the database).
      */
     size?: number | null;
     /**
@@ -9557,6 +9562,7 @@ export interface LyricsVersion extends AdditionalDataHolder, Parsable {
      */
     type?: LyricsType | null;
 }
+export type LyricsVersionOrigin = (typeof LyricsVersionOriginObject)[keyof typeof LyricsVersionOriginObject];
 /**
  * One page of a collection.
  */
@@ -13318,6 +13324,7 @@ export function serializeLyricsVersion(writer: SerializationWriter, lyricsVersio
     writer.writeGuidValue("id", lyricsVersion.id);
     writer.writeBooleanValue("isCurrent", lyricsVersion.isCurrent);
     writer.writeNumberValue("lineCount", lyricsVersion.lineCount);
+    writer.writeEnumValue<LyricsVersionOrigin>("origin", lyricsVersion.origin);
     writer.writeCollectionOfPrimitiveValues<string>("preview", lyricsVersion.preview);
     writer.writeDateValue("replacedAt", lyricsVersion.replacedAt);
     writer.writeNumberValue("size", lyricsVersion.size);
@@ -19701,6 +19708,13 @@ export const LyricsTypeObject = {
     LineSynchronized: "LineSynchronized",
     WordSynchronized: "WordSynchronized",
     Static: "Static",
+} as const;
+/**
+ * Where the lyrics were kept before they were replaced.
+ */
+export const LyricsVersionOriginObject = {
+    File: "File",
+    Database: "Database",
 } as const;
 /**
  * Kind of a media file; Lyrics is a lyrics file (.lrc) with the base name of the track.

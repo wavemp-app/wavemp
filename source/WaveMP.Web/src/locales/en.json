@@ -2560,20 +2560,23 @@
   },
   "lyricsVersions": {
     "title": "Replaced lyrics",
-    "hint": "WaveMP keeps every lyrics file you replaced here in its data folder. Restoring one keeps the lyrics file of now as well.",
+    "hint": "WaveMP keeps the lyrics you replaced here in its data folder: lyrics files and lyrics it stored itself because the folder of the song cannot be written. Restoring one keeps the current lyrics as well.",
+    "origins": {
+      "database": "stored by WaveMP"
+    },
     "details": "{name}, {size}, {type}",
     "current": "In use now",
     "restore": "Restore",
-    "restored": "The lyrics file was restored.",
+    "restored": "The lyrics were restored.",
     "more": "Show more",
     "errors": {
       "loadFailed": "The replaced lyrics could not be loaded.",
-      "notFound": "This lyrics file is no longer kept. Reload the page to see the current list.",
-      "damaged": "The kept copy of this lyrics file is damaged and was not restored.",
-      "backupFailed": "Nothing was restored: the lyrics file of now could not be copied to the data folder.",
+      "notFound": "These lyrics are no longer kept. Reload the page to see the current list.",
+      "damaged": "The kept copy of these lyrics is damaged and was not restored.",
+      "backupFailed": "Nothing was restored: the current lyrics could not be copied to the data folder.",
       "notWritable": "The lyrics file of the song cannot be replaced. Check the permissions of the media folder.",
       "trackNotFound": "The song no longer exists.",
-      "failed": "The lyrics file could not be restored."
+      "failed": "The lyrics could not be restored."
     }
   },
   "coverRule": {
@@ -3069,7 +3072,7 @@
       "fileNotWritable": "The lyrics file of the song cannot be replaced. Check the permissions of the media folder.",
       "matchNotFound": "LRCLIB no longer has lyrics for this entry. Search again.",
       "trackNotFound": "The song no longer exists.",
-      "backupFailed": "Nothing was saved: the lyrics file of the song could not be copied to the data folder first. Check the free space and permissions of the data folder."
+      "backupFailed": "Nothing was saved: the current lyrics of the song could not be copied to the data folder first. Check the free space and permissions of the data folder."
     },
     "lookup": {
       "notFound": "LRCLIB had no lyrics for this song on {date}.",

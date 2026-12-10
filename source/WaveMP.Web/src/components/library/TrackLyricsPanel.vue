@@ -52,7 +52,7 @@ const forgetting = ref(false)
 const forgotten = ref(false)
 const searchOpen = ref(false)
 const uploadOpen = ref(false)
-// Changed after every replacement of the lyrics, so the list of replaced lyrics files loads again.
+// Changed after every replacement of the lyrics, so the list of replaced lyrics loads again.
 const versionsKey = ref(0)
 // The message of a failed request; retryAfter is the wait of LRCLIB in seconds, when the server names it.
 const failure = ref<{ labelKey: string; tone: 'info' | 'error'; retryAfter?: number } | null>(null)
@@ -141,10 +141,12 @@ async function download(): Promise<void> {
             }
         }
     } finally {
-        // The download stored a new result of the lookup.
+        // The download stored a new result of the lookup; lyrics the server stored itself and that
+        // it replaced are listed with the replaced lyrics.
         const loadedLookup = await loadLookup()
         if (current === generation) {
             lookup.value = loadedLookup
+            versionsKey.value++
         }
 
         downloading.value = false

@@ -107,6 +107,8 @@ describe('TrackLyricsPanel', () => {
             'The lyrics are downloaded.',
         )
         expect(wrapper.emitted('downloaded')).toHaveLength(1)
+        // Lyrics the server stored itself and that the download replaced show up in the list.
+        expect(versionApi.listLyricsVersions).toHaveBeenCalledTimes(2)
         wrapper.unmount()
     })
 
