@@ -1,6 +1,6 @@
-// Forwards a local TCP port to another host, e.g. localhost:8080 in the Playwright container to
-// the WaveMP instance on the Docker host (host.docker.internal:8080), so the pages keep the origin
-// http://localhost:8080 that the app and the tests expect:
+// Forwards a local TCP port to another port, e.g. localhost:18080 in the network of the app
+// container to the port the app listens on there (127.0.0.1:8080), so the pages keep the origin
+// of E2E_BASE_URL that the app and the tests expect (scripts/playwright-image.ts):
 //   node scripts/forward-port.mjs <local port> <target host> <target port>
 
 import net from 'node:net'

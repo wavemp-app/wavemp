@@ -9,11 +9,14 @@
 //   docker compose), the Playwright container joins the network of that container, so
 //   localhost is the instance itself; when the published port differs from the port the app
 //   listens on in its container, scripts/forward-port.mjs forwards it inside that network.
-// - Only an instance that runs outside Docker (dotnet run) is reached through the Docker host
-//   (host.docker.internal). On Docker Desktop for Windows, that way back to the host lets single
-//   connections stall for 20 seconds and more under load (measured: 136 of 14,252 requests next
-//   to two busy loops, against none of 83,369 inside the network of the container), which failed
-//   navigations and API requests of the tests at random; the script says so when it takes it.
+// - The way back through the Docker host (host.docker.internal) is never taken: on Docker Desktop
+//   for Windows it lets single connections stall for 20 seconds and more under load (measured: 136
+//   of 14,252 requests next to two busy loops, against none of 83,369 inside the network of the
+//   container). A navigation on such a connection never commits, and the test runs out of time
+//   in page.goto (the profile selection at the start of a test, enhancements.spec.ts and
+//   devices/corrections.spec.ts in a run through the Docker host). So an instance outside Docker
+//   (dotnet run) is refused with a hint; tests/helpers/instance.ts refuses host.docker.internal
+//   as E2E_BASE_URL for the same reason.
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -94,15 +97,14 @@ function instanceNetwork(port: string): InstanceNetwork {
         }
     }
 
-    console.warn(
-        `No container publishes port ${port}; the tests reach the instance through the Docker ` +
-            'host, where single connections can stall under load (see scripts/playwright-image.ts).',
+    console.error(
+        `No single container publishes port ${port}. The Playwright container would reach the ` +
+            'instance through the Docker host, where single connections stall under load and ' +
+            'navigations of the tests never commit (see scripts/playwright-image.ts). Start the ' +
+            'instance with docker compose (docker compose -f docker-compose.dev.yml up --build -d) ' +
+            'and set E2E_BASE_URL to the port it publishes, or run npm test on this machine.',
     )
-    return {
-        dockerArgs: ['--add-host', 'host.docker.internal:host-gateway'],
-        forwarding: `node scripts/forward-port.mjs ${port} host.docker.internal ${port}`,
-        description: 'the Docker host',
-    }
+    process.exit(1)
 }
 
 /**

@@ -15,6 +15,25 @@ function baseUrlOf(config: FullConfig): string {
     return project?.use.baseURL ?? 'http://localhost:8080'
 }
 
+/** Names of the Docker host inside a container of Docker Desktop. */
+const dockerHostNames = ['host.docker.internal', 'gateway.docker.internal']
+
+/**
+ * Refuses an instance that the tests would reach through the Docker host: on Docker Desktop that
+ * way lets single connections stall for 20 seconds and more under load, so a navigation never
+ * commits and its test runs out of time in page.goto (scripts/playwright-image.ts). npm run
+ * test:image runs the tests in the network of the instance instead.
+ */
+function rejectDockerHost(address: URL): void {
+    if (dockerHostNames.includes(address.hostname)) {
+        throw new Error(
+            `E2E_BASE_URL ${address.origin} reaches the instance through the Docker host, where ` +
+                'connections stall under load. Run the tests with npm run test:image (or ' +
+                'test:webkit, test:themes), which joins the network of the instance.',
+        )
+    }
+}
+
 /**
  * Waits before any test until the WaveMP instance answers its health check
  * (GET /api/v1/health with 200, healthy or degraded), so no test meets an instance that is still
@@ -25,6 +44,7 @@ function baseUrlOf(config: FullConfig): string {
  */
 export default async function waitForInstance(config: FullConfig): Promise<void> {
     const health = new URL('/api/v1/health', baseUrlOf(config))
+    rejectDockerHost(health)
     const deadline = Date.now() + readyTimeout
     let last = 'no answer'
     while (true) {
