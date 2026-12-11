@@ -1,4 +1,11 @@
-import { expect, test, type Page, type TestInfo } from '../helpers/test'
+import {
+    expect,
+    test,
+    type APIRequestContext,
+    type Cleanup,
+    type Page,
+    type TestInfo,
+} from '../helpers/test'
 import { shippedThemeTargets, type ThemeTarget } from '../../screenshots/themes'
 import { createUser, deleteUser, uniqueSuffix } from '../helpers/api'
 import { profileTile } from '../helpers/navigation'
@@ -147,6 +154,14 @@ async function emulate(page: Page, emulation: Emulation): Promise<void> {
     })
 }
 
+// The app may still ask for a stylesheet when a test ends (it applies the theme of the profile
+// again when its settings arrive), and closing the page then disposes the response the route of
+// emulate is rewriting, which failed a test that had passed. What a page asks for after its test
+// is not part of the test.
+test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * Shows a shipped theme and variant on the open page, as the theme setting does. The app applies the
  * theme of the profile again when its settings or the list of uploaded themes arrive, so a test
@@ -213,8 +228,11 @@ interface Layout {
     readonly themeColor: readonly number[]
     readonly topArea: TopArea
     readonly bottomNav: (Box & { readonly paddingBottom: number }) | null
-    /** The part at the bottom edge of the screen, in the middle. */
-    readonly atBottomEdge: string | null
+    /**
+     * The bar at the bottom edge of the screen, in the middle (bottom-nav or transport), or the
+     * element that lies there instead.
+     */
+    readonly atBottomEdge: string
     readonly bottomNavItems: Box | null
     readonly menuButton: Box | null
     readonly transport: Box | null
@@ -373,10 +391,11 @@ async function layoutOf(page: Page, top: number): Promise<Layout> {
                       paddingBottom: parseFloat(getComputedStyle(bottomNav).paddingBottom),
                   }
                 : null,
+            // The bar it belongs to, or what else lies there (a failed check names it).
             atBottomEdge:
                 atBottomEdge
                     ?.closest('[data-part="bottom-nav"], [data-part="transport"]')
-                    ?.getAttribute('data-part') ?? null,
+                    ?.getAttribute('data-part') ?? describe(atBottomEdge),
             bottomNavItems:
                 items.length > 0
                     ? {
@@ -627,6 +646,71 @@ function expectOpaqueStrip(strip: Strip | null, screen: Screen, context: string)
     expect(strip!.color, context).toEqual([...strip!.themeColor.slice(0, 3), 255])
 }
 
+/**
+ * Time limit of a test of one screen in one shipped theme and variant. WebKit of the Playwright
+ * image draws a frame of a page with glass (backdrop filters) in software: a screenshot of the
+ * iPad in Clear Glass took 6 to 12 seconds without load, and its test 22 seconds. Next to two busy
+ * loops and the .NET data tests, with two workers, it took up to 96 seconds (all others at most
+ * 60).
+ */
+const themeTestTimeout = 180_000
+
+/**
+ * The installed app on a screen in a shipped theme and variant: the shell owns the safe areas, also
+ * with the drawer and the full-screen player open. Takes a screenshot of both.
+ */
+async function ownsTheSafeAreas(
+    page: Page,
+    testInfo: TestInfo,
+    name: string,
+    target: ThemeTarget,
+): Promise<void> {
+    const screen = screensOf(testInfo).find((item) => item.name === name)!
+    const top = shellTop(screen, true)
+    await page.setViewportSize(screen.viewport)
+    await emulate(page, { insets: screen.insets, standalone: true })
+    await openSongs(page)
+
+    const context = `${screen.name}, ${target.theme} ${target.variant}`
+    // The layout counts once it settled: the fonts of the theme may still arrive and its
+    // transitions run (the areas take its sizes), and on a busy machine the app may apply the
+    // theme of the profile again after the test showed its own (showTheme).
+    await expect(async () => {
+        await showTheme(page, target)
+        const layout = await layoutOf(page, top)
+        expect(layout.theme, context).toEqual({
+            theme: target.theme,
+            variant: target.variant,
+            stylesheet: `/themes/${target.theme}/theme.css`,
+        })
+        expectFilledScreen(layout, screen, true, context)
+    }).toPass({ timeout: 30_000 })
+    await screenshot(page, testInfo, screen, target)
+
+    if (!screen.mobile) {
+        return
+    }
+
+    await withOverlaysOpen(page, async (reopen) => {
+        const overlays = `${context}, drawer and full-screen player open`
+        await expect(async () => {
+            await reopen()
+            expectCalmTopArea(await layoutOf(page, top), overlays)
+            for (const selector of [
+                "[data-part='app'] > [data-part='sidebar']",
+                "[data-part='app'] > [data-part='sidebar-backdrop']",
+                "[data-part='app'] > [data-part='transport']",
+            ]) {
+                const overlay = await overlayBox(page, selector)
+                expect(overlay, `${overlays}: ${selector}`).not.toBeNull()
+                expect(overlay!.top, `${overlays}: ${selector}`).toBe(top)
+                expect(overlay!.bottom, `${overlays}: ${selector}`).toBe(screen.viewport.height)
+            }
+        }).toPass({ timeout: 30_000 })
+        await screenshot(page, testInfo, { ...screen, name: `${screen.name} player` }, target)
+    })
+}
+
 test.describe('installed app on the home screen', () => {
     test.use({ serviceWorkers: 'block' })
 
@@ -663,70 +747,29 @@ test.describe('installed app on the home screen', () => {
         expect(manifest.display).toBe('standalone')
     })
 
+    // One test per screen, theme and variant, each on a page of its own with a time limit of its
+    // own (themeTestTimeout). One page that showed every theme one after another ran out of 240 seconds next to busy
+    // loops on every core, and the drawer and the full-screen player it closed after a theme were
+    // still closing when it measured the next one: WebKit draws a frame of a page with glass
+    // (backdrop filters) in software, which took seconds per frame, so the fade of 250 ms of the
+    // backdrop of the drawer lasted 4 to 9 seconds without load, 17 to 20 seconds next to three
+    // busy loops and in a full run under load longer than the 30 seconds of a measurement (Clear
+    // Glass dark after light: the backdrop still covered the bottom navigation). The tests of a
+    // screen run one after another in one worker (heavy group).
     for (const name of [
         'upright opaque',
         'sideways opaque',
         'upright translucent',
         'sideways translucent',
     ]) {
-        test(`owns the safe areas ${name} in every shipped theme`, async ({ page }, testInfo) => {
-            const screen = screensOf(testInfo).find((item) => item.name === name)!
-            // One page shows every shipped theme and variant one after another, measures each with
-            // and without the overlays and takes a screenshot: next to busy loops on every core of
-            // four (and two other WebKit pages) the measuring alone took up to 66 seconds.
-            test.setTimeout(240_000)
-            await page.setViewportSize(screen.viewport)
-            await emulate(page, { insets: screen.insets, standalone: true })
-            await openSongs(page)
+        test.describe(`owns the safe areas ${name}`, () => {
+            test.describe.configure({ mode: 'default' })
 
             for (const target of shippedThemeTargets()) {
-                const context = `${screen.name}, ${target.theme} ${target.variant}`
-                // The layout counts once it settled: the fonts of the theme may still arrive and
-                // its transitions run (the areas take its sizes), and on a busy machine the app may
-                // apply the theme of the profile again after the test showed its own (showTheme).
-                await expect(async () => {
-                    await showTheme(page, target)
-                    const layout = await layoutOf(page, shellTop(screen, true))
-                    expect(layout.theme, context).toEqual({
-                        theme: target.theme,
-                        variant: target.variant,
-                        stylesheet: `/themes/${target.theme}/theme.css`,
-                    })
-                    expectFilledScreen(layout, screen, true, context)
-                }).toPass({ timeout: 30_000 })
-                await screenshot(page, testInfo, screen, target)
-
-                if (screen.mobile) {
-                    await withOverlaysOpen(page, async (reopen) => {
-                        const overlays = `${context}, drawer and full-screen player open`
-                        await expect(async () => {
-                            await reopen()
-                            expectCalmTopArea(
-                                await layoutOf(page, shellTop(screen, true)),
-                                overlays,
-                            )
-                            for (const selector of [
-                                "[data-part='app'] > [data-part='sidebar']",
-                                "[data-part='app'] > [data-part='sidebar-backdrop']",
-                                "[data-part='app'] > [data-part='transport']",
-                            ]) {
-                                const overlay = await overlayBox(page, selector)
-                                expect(overlay, `${overlays}: ${selector}`).not.toBeNull()
-                                expect(overlay!.top, `${overlays}: ${selector}`).toBe(
-                                    shellTop(screen, true),
-                                )
-                                expect(overlay!.bottom, `${overlays}: ${selector}`).toBe(
-                                    screen.viewport.height,
-                                )
-                            }
-                        }).toPass({ timeout: 30_000 })
-                        const player = {
-                            ...screen,
-                            name: `${screen.name} player`,
-                        }
-                        await screenshot(page, testInfo, player, target)
-                    })
-                }
+                test(`in ${target.name} ${target.variant}`, async ({ page }, testInfo) => {
+                    test.setTimeout(themeTestTimeout)
+                    await ownsTheSafeAreas(page, testInfo, name, target)
+                })
             }
         })
     }
@@ -1101,6 +1144,60 @@ async function chooseOnSettingsPage(page: Page, target: ThemeTarget): Promise<vo
     await expect(page.locator(':root')).toHaveAttribute('data-theme-variant', target.variant)
 }
 
+/**
+ * The strip and the area at the top are one surface on a screen right after the settings page
+ * changed the theme of a profile from one shipped theme and variant to another.
+ */
+async function areOneSurface(
+    page: Page,
+    request: APIRequestContext,
+    cleanup: Cleanup,
+    testInfo: TestInfo,
+    name: string,
+    before: ThemeTarget,
+    target: ThemeTarget,
+): Promise<void> {
+    const screen = screensOf(testInfo).find((item) => item.name === name)!
+    // A profile of its own: the test changes its theme, and selecting it ends no session of the
+    // other tests.
+    const user = await createUser(request, `Status Bar Seam ${uniqueSuffix()}`)
+    cleanup(() => deleteUser(request, user.id))
+    const token = (
+        await (await request.post('/api/v1/sessions', { data: { profileId: user.id } })).json()
+    ).token as string
+    const appearance = before.variant === 'dark' ? 'Dark' : 'Light'
+    const settings = await request.patch('/api/v1/me/settings', {
+        data: { theme: { id: before.theme, appearance }, language: 'en' },
+        headers: { Authorization: `Bearer ${token}` },
+    })
+    expect(settings.ok(), await settings.text()).toBe(true)
+
+    await page.setViewportSize(screen.viewport)
+    await emulate(page, { insets: screen.insets, standalone: true })
+    await page.goto('/profiles?redirect=/settings')
+    await profileTile(page, user.name).click()
+    await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
+    await expect(page.locator(':root')).toHaveAttribute('data-theme', before.theme)
+    await expect(page.locator(':root')).toHaveAttribute('data-theme-variant', before.variant)
+
+    const context = `${screen.name}, ${target.theme} ${target.variant}`
+    await chooseOnSettingsPage(page, target)
+    // The stylesheet of the theme arrives, its fonts load and its transitions run; the
+    // measurement counts once it shows the new theme.
+    await expect(async () => {
+        expect(
+            await page.evaluate(() =>
+                document.querySelector('link#wavemp-theme')!.getAttribute('href'),
+            ),
+        ).toBe(`/themes/${target.theme}/theme.css`)
+        expectSeamless(await seamOf(page), context)
+    }).toPass({ timeout: 30_000 })
+    const shot = `${testInfo.project.name}-${screen.name}-seam-${target.theme}-${target.variant}`
+    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
+    await page.screenshot({ path, animations: 'disabled' })
+    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+}
+
 test.describe('status bar and header of the installed app', () => {
     test.use({ serviceWorkers: 'block', storageState: emptyStorageState })
 
@@ -1108,55 +1205,25 @@ test.describe('status bar and header of the installed app', () => {
         test.skip(screensOf(testInfo).length === 0, 'WebKit with an iPhone or iPad')
     })
 
+    // One test per screen, theme and variant, each with a time limit of its own (one test for all
+    // of them ran 2.2 of its 4 minutes next to busy loops). Each changes from the theme before
+    // it in the list (the first from the last), the change a test of all themes in a row made.
+    // The tests of a screen run one after another in one worker (heavy group).
+    const targets = shippedThemeTargets()
     for (const name of ['upright opaque', 'sideways opaque']) {
-        test(`are one surface ${name} in every shipped theme right after a change`, async ({
-            page,
-            request,
-            cleanup,
-        }, testInfo) => {
-            const screen = screensOf(testInfo).find((item) => item.name === name)!
-            test.setTimeout(240_000)
-            // A profile of its own: the test changes its theme, and selecting it ends no session
-            // of the other tests.
-            const user = await createUser(request, `Status Bar Seam ${uniqueSuffix()}`)
-            cleanup(() => deleteUser(request, user.id))
-            const token = (
-                await (
-                    await request.post('/api/v1/sessions', { data: { profileId: user.id } })
-                ).json()
-            ).token as string
-            const settings = await request.patch('/api/v1/me/settings', {
-                data: { theme: { id: 'encore', appearance: 'Light' }, language: 'en' },
-                headers: { Authorization: `Bearer ${token}` },
-            })
-            expect(settings.ok(), await settings.text()).toBe(true)
+        test.describe(`are one surface ${name} right after a change`, () => {
+            test.describe.configure({ mode: 'default' })
 
-            await page.setViewportSize(screen.viewport)
-            await emulate(page, { insets: screen.insets, standalone: true })
-            await page.goto('/profiles')
-            await profileTile(page, user.name).click()
-            await expect(page.locator("[data-part='app'] > [data-part='header']")).toBeVisible()
-            await page.goto('/settings')
-            await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
-            await expect(page.locator(':root')).toHaveAttribute('data-theme', 'encore')
-
-            for (const target of shippedThemeTargets()) {
-                const context = `${screen.name}, ${target.theme} ${target.variant}`
-                await chooseOnSettingsPage(page, target)
-                // The stylesheet of the theme arrives, its fonts load and its transitions run;
-                // the measurement counts once it shows the new theme.
-                await expect(async () => {
-                    expect(
-                        await page.evaluate(() =>
-                            document.querySelector('link#wavemp-theme')!.getAttribute('href'),
-                        ),
-                    ).toBe(`/themes/${target.theme}/theme.css`)
-                    expectSeamless(await seamOf(page), context)
-                }).toPass({ timeout: 30_000 })
-                const shot = `${testInfo.project.name}-${screen.name}-seam-${target.theme}-${target.variant}`
-                const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
-                await page.screenshot({ path, animations: 'disabled' })
-                await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+            for (const [index, target] of targets.entries()) {
+                const before = targets.at(index - 1)!
+                test(`to ${target.name} ${target.variant}`, async ({
+                    page,
+                    request,
+                    cleanup,
+                }, testInfo) => {
+                    test.setTimeout(themeTestTimeout)
+                    await areOneSurface(page, request, cleanup, testInfo, name, before, target)
+                })
             }
         })
     }
