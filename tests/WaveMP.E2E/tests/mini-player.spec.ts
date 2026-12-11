@@ -38,6 +38,61 @@ async function playAlbumPaused(page: Page): Promise<void> {
     await expect(appPart(page, 'btn-repeat')).toHaveAttribute('data-state', 'all')
 }
 
+/** The window of the app, which records the clicks on a button of the floating window. */
+type RecordingWindow = Window & {
+    documentPictureInPicture: { window: Window | null }
+    closingClicks?: number
+}
+
+/**
+ * Clicks a button of the floating window that closes that window, and waits until it is closed.
+ *
+ * The button closes the window in its click handler, while Playwright still waits for the browser
+ * to confirm that it handled the input. When the window is gone before that confirmation arrives
+ * (on a busy machine), the click throws "Target page, context or browser has been closed" although
+ * it did what the test expects. So the click is not trusted to return: the window of the app, which
+ * stays, records every click of the user (a trusted event, not one of a script) on the button, the
+ * test waits for the close event of the floating window and then checks that the button was
+ * clicked once. Only that error of a closed window is accepted from the click; any other (the
+ * button not found, hidden or disabled) fails the test as before.
+ */
+async function clickClosingButton(page: Page, floating: Page, selector: string): Promise<void> {
+    await page.evaluate((button) => {
+        const app = window as unknown as RecordingWindow
+        app.closingClicks = 0
+        app.documentPictureInPicture.window!.document.addEventListener(
+            'click',
+            (event) => {
+                // The element belongs to the floating window, so instanceof Element of the app
+                // would not match.
+                const target = event.target as Element | null
+                if (event.isTrusted && target?.closest?.(button)) {
+                    app.closingClicks! += 1
+                }
+            },
+            { capture: true },
+        )
+    }, selector)
+
+    const closed = floating.waitForEvent('close')
+    // Awaited below; a click that fails first must not leave its rejection unhandled.
+    closed.catch(() => undefined)
+    try {
+        await floating.locator(selector).click()
+    } catch (error) {
+        if (!/Target page, context or browser has been closed/.test(String(error))) {
+            throw error
+        }
+    }
+
+    await closed
+    expect(floating.isClosed()).toBe(true)
+    expect(
+        await page.evaluate(() => (window as unknown as RecordingWindow).closingClicks),
+        'trusted clicks on the button',
+    ).toBe(1)
+}
+
 // The queue, shuffle and repeat start empty and off: the tests of the built-in admin share one
 // profile, so the saved playback state of another test must not be taken over.
 test.beforeEach(async ({ page }) => {
@@ -146,8 +201,8 @@ test.describe('mini player', () => {
             'Second Song',
         )
 
-        await floating.locator("[data-part='btn-compact-close']").click()
-        await expect.poll(() => floating.isClosed()).toBe(true)
+        // The button closes the window it lies in (see clickClosingButton).
+        await clickClosingButton(page, floating, "[data-part='btn-compact-close']")
         await expect(compact).toHaveAttribute('aria-pressed', 'false')
     })
 })
