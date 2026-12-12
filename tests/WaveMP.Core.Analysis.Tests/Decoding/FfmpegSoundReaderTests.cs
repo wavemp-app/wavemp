@@ -14,7 +14,10 @@ namespace WaveMP.Core.Analysis.Tests.Decoding;
 
 /// <summary>
 /// Reads synthetic media made with ffmpeg: the album version of a song (a sequence of tones) and its music video, which
-/// is longer and louder and has an intro, an outro and a part cut out.
+/// is longer and louder and has an intro, an outro and a part cut out. The tests of what is read run ffmpeg at the
+/// normal priority: at the idle priority of the product, a busy machine (other test hosts, other programs) can keep it
+/// waiting until the read time limit ends it, which says nothing about the reading. Reading at the idle priority has
+/// its own test with a short file.
 /// </summary>
 [TestFixture]
 public class FfmpegSoundReaderTests
@@ -63,6 +66,8 @@ public class FfmpegSoundReaderTests
     public async Task ReadAsync_AlbumVersionAndVideo_AlignsTheSongWithTheVideo()
     {
         Readings readings = await ReadBothAsync();
+        readings.Audio.Status.Should().Be(SongAnalysisStatus.Analyzed);
+        readings.Video.Status.Should().Be(SongAnalysisStatus.Analyzed);
 
         RecordingAlignment alignment = RecordingAligner.Align(readings.Audio.Features!, readings.Video.Features!)!;
 
@@ -133,13 +138,17 @@ public class FfmpegSoundReaderTests
     }
 
     [Test]
-    public async Task ReadAsync_LowPriorityOff_ReadsTheSoundAsWell()
+    public async Task ReadAsync_LowPriority_ReadsTheSoundAsWell()
     {
-        SoundReading reading = await CreateReader(analysis: new AnalysisOptions { LowPriority = false })
-            .ReadAsync(_album);
+        // A short file: the idle priority gets little CPU time on a busy machine, but enough for two seconds of sound.
+        string path = _directory.Combine("Short.flac");
+        await TestMediaGenerator.CreateAudioAsync(path, AudioFormat.Flac, durationSeconds: 2);
+
+        SoundReading reading = await CreateReader(analysis: new AnalysisOptions { LowPriority = true })
+            .ReadAsync(path);
 
         reading.Status.Should().Be(SongAnalysisStatus.Analyzed);
-        reading.Features!.DurationSeconds.Should().BeApproximately(SongMedia.AlbumSeconds, 0.1);
+        reading.Features!.DurationSeconds.Should().BeApproximately(2, 0.1);
     }
 
     [TestCase("[Parsed_ebur128_1 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         -14.2 LUFS\n", -14.2)]
@@ -161,7 +170,7 @@ public class FfmpegSoundReaderTests
         return new FfmpegSoundReader(
             Microsoft.Extensions.Options.Options.Create(
                 new TranscodingOptions { FfmpegPath = ffmpegPath ?? FfmpegTool.FfmpegPath }),
-            Microsoft.Extensions.Options.Options.Create(analysis ?? new AnalysisOptions()),
+            Microsoft.Extensions.Options.Options.Create(analysis ?? new AnalysisOptions { LowPriority = false }),
             NullLogger<FfmpegSoundReader>.Instance);
     }
 
