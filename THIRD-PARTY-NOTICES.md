@@ -91,6 +91,7 @@ Packages for building, checking and testing the web app (not shipped):
 | `npm-run-all2` | MIT | Runs npm scripts together |
 | `openapi-typescript` | MIT | Generates the types of the API client from the OpenAPI document (`npm run generate:api`) |
 | `oxlint` | MIT | Lint |
+| `postcss` | MIT | Rewrites the part selectors of the base styles to classes during the build |
 | `prettier` | MIT | Formatting |
 | `svgo` | MIT | Optimizes the logo (`npm run logo:export`) |
 | `typescript` | Apache-2.0 | Type check |
