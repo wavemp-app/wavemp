@@ -242,6 +242,11 @@ function openRowMenu(rowId: string, x: number, y: number): void {
     selection.value = [rowId]
     openMenu(rowId, x, y)
 }
+
+/** Rows of the list still wait for their frame (BaseList draws new rows over several frames). */
+const drawing = computed(() => (list.value as { drawing?: boolean } | null)?.drawing ?? false)
+
+defineExpose({ drawing })
 </script>
 
 <template>

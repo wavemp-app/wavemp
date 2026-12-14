@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Track } from '@/api/generated/schema'
 import BaseCover from '@/components/base/BaseCover.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseList, { type ListGroup, type ListRowBase } from '@/components/base/BaseList.vue'
+import { keepUnchangedGroups } from '@/components/base/listRendering'
 import DislikeButton from '@/components/collection/DislikeButton.vue'
 import FavoriteButton from '@/components/collection/FavoriteButton.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
@@ -44,6 +45,11 @@ interface TrackRow extends ListRowBase {
     readonly track: Track
     /** The artist differs from the album artist of the group (or the group has none to go by). */
     readonly otherArtist: boolean
+}
+
+/** A group of the list with the group of tracks it shows (cover and details). */
+interface TrackListGroup extends ListGroup<TrackRow> {
+    readonly details: TrackGroup
 }
 
 const props = withDefaults(
@@ -151,8 +157,35 @@ function hasInfo(group: TrackGroup): boolean {
     }
 }
 
-const listGroups = computed<ListGroup<TrackRow>[]>(() =>
-    props.groups.map((group) => ({
+/** Whether two groups show the same: then the list keeps the group drawn as it is. */
+function sameGroup(before: TrackListGroup, after: TrackListGroup): boolean {
+    const { tracks: beforeTracks, ...beforeDetails } = before.details
+    const { tracks: afterTracks, ...afterDetails } = after.details
+    return (
+        before.title === after.title &&
+        before.titleLabel === after.titleLabel &&
+        before.kind === after.kind &&
+        before.info === after.info &&
+        before.position === after.position &&
+        before.rows.length === after.rows.length &&
+        before.rows.every((row, index) => {
+            const other = after.rows[index]!
+            return (
+                row.track === other.track &&
+                row.otherArtist === other.otherArtist &&
+                row.state?.join(' ') === other.state?.join(' ')
+            )
+        }) &&
+        beforeTracks.length === afterTracks.length &&
+        JSON.stringify(beforeDetails) === JSON.stringify(afterDetails)
+    )
+}
+
+/** The groups of the last computation, to keep those that did not change (see sameGroup). */
+let previousGroups = new Map<string, TrackListGroup>()
+
+const listGroups = computed<TrackListGroup[]>(() => {
+    const groups = props.groups.map((group): TrackListGroup => ({
         id: group.id,
         title: groupTitle(group),
         titleLabel:
@@ -160,7 +193,7 @@ const listGroups = computed<ListGroup<TrackRow>[]>(() =>
                 ? t('library.otherLetter')
                 : undefined,
         kind: group.kind,
-        info: hasInfo(group),
+        info: props.showGroupInfo && !ungrouped.value && hasInfo(group),
         position: group.position,
         rows: group.tracks.map((track) => ({
             id: track.id ?? '',
@@ -171,14 +204,12 @@ const listGroups = computed<ListGroup<TrackRow>[]>(() =>
             track,
             otherArtist: namesTrackArtist(track, group),
         })),
-    })),
-)
-
-const groupsById = computed(() => new Map(props.groups.map((group) => [group.id, group])))
-
-function infoOf(group: ListGroup<TrackRow>): TrackGroup | undefined {
-    return groupsById.value.get(group.id)
-}
+        details: group,
+    }))
+    const kept = keepUnchangedGroups(previousGroups, groups, sameGroup)
+    previousGroups = kept.byId
+    return kept.groups
+})
 
 function artistName(group: TrackGroup): string {
     const key = artistLabelKey(group.artist, group.isCompilation)
@@ -240,10 +271,23 @@ function activate(rowId: string): void {
         playFrom(track)
     }
 }
+
+const list = useTemplateRef<{ revealPosition(position: number): void; drawing: boolean }>('list')
+
+/** Rows of the list still wait for their frame. */
+const drawing = computed(() => list.value?.drawing ?? false)
+
+/** Draws the group that starts at the position at once, if the list has not drawn it yet. */
+function revealPosition(position: number): void {
+    list.value?.revealPosition(position)
+}
+
+defineExpose({ revealPosition, drawing })
 </script>
 
 <template>
     <BaseList
+        ref="list"
         v-model:selected="selected"
         v-model:selection="selection"
         :columns="columns"
@@ -260,48 +304,36 @@ function activate(rowId: string): void {
         @row-activate="activate"
         @group-jump="(position, opener) => emit('group-jump', position, opener)"
     >
-        <template v-if="showGroupInfo && !ungrouped" #group-info="{ group }">
-            <template v-if="infoOf(group)">
-                <LibraryCover
-                    v-if="infoOf(group)?.cover"
-                    :kind="infoOf(group)!.cover!.kind"
-                    :id="infoOf(group)!.cover!.id"
-                    :available="infoOf(group)!.cover!.available"
-                />
-                <BaseCover v-else />
-                <div data-part="list-group-meta" role="gridcell" :aria-colspan="columns.length">
-                    <MetaItem v-if="infoOf(group)!.albumId" field="album" :label="t('list.album')">
-                        <BaseLink
-                            :to="{ name: 'library-album', params: { id: infoOf(group)!.albumId } }"
-                        >
-                            {{ group.title }}
-                        </BaseLink>
-                    </MetaItem>
-                    <MetaItem field="artist" :label="t('list.artist')">
-                        <ArtistNames
-                            :artists="infoOf(group)!.artists"
-                            :fallback="artistName(infoOf(group)!)"
-                        />
-                    </MetaItem>
-                    <MetaItem v-if="infoOf(group)!.genre" field="genre" :label="t('list.genre')">
-                        <BaseLink
-                            :to="{ name: 'library-genre', params: { genre: infoOf(group)!.genre } }"
-                        >
-                            {{ infoOf(group)!.genre }}
-                        </BaseLink>
-                    </MetaItem>
-                    <MetaItem v-if="infoOf(group)!.year" field="year" :label="t('list.year')">
-                        <BaseLink
-                            :to="{
-                                name: 'library-year',
-                                params: { year: String(infoOf(group)!.year) },
-                            }"
-                        >
-                            {{ format.year(infoOf(group)!.year!) }}
-                        </BaseLink>
-                    </MetaItem>
-                </div>
-            </template>
+        <template #group-info="{ group: { details, title } }">
+            <LibraryCover
+                v-if="details.cover"
+                :kind="details.cover.kind"
+                :id="details.cover.id"
+                :available="details.cover.available"
+            />
+            <BaseCover v-else />
+            <div data-part="list-group-meta" role="gridcell" :aria-colspan="columns.length">
+                <MetaItem v-if="details.albumId" field="album" :label="t('list.album')">
+                    <BaseLink :to="{ name: 'library-album', params: { id: details.albumId } }">
+                        {{ title }}
+                    </BaseLink>
+                </MetaItem>
+                <MetaItem field="artist" :label="t('list.artist')">
+                    <ArtistNames :artists="details.artists" :fallback="artistName(details)" />
+                </MetaItem>
+                <MetaItem v-if="details.genre" field="genre" :label="t('list.genre')">
+                    <BaseLink :to="{ name: 'library-genre', params: { genre: details.genre } }">
+                        {{ details.genre }}
+                    </BaseLink>
+                </MetaItem>
+                <MetaItem v-if="details.year" field="year" :label="t('list.year')">
+                    <BaseLink
+                        :to="{ name: 'library-year', params: { year: String(details.year) } }"
+                    >
+                        {{ format.year(details.year) }}
+                    </BaseLink>
+                </MetaItem>
+            </div>
         </template>
         <template #cell="{ row, column }">
             <template v-if="column.id === 'number'">

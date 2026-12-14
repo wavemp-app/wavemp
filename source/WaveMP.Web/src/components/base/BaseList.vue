@@ -32,9 +32,21 @@ export interface ListGroup<Row extends ListRowBase> {
 }
 </script>
 
-<script setup lang="ts" generic="Row extends ListRowBase">
-import { computed, nextTick, useId, watch } from 'vue'
-import BaseIcon from './BaseIcon.vue'
+<script
+    setup
+    lang="ts"
+    generic="Row extends ListRowBase, Group extends ListGroup<Row> = ListGroup<Row>"
+>
+import { computed, nextTick, onBeforeUnmount, provide, shallowRef, useId, watch } from 'vue'
+import BaseListGroup from './BaseListGroup.vue'
+import { listContextKey, type ListContext } from './listContext'
+import {
+    initialListBudget,
+    listFrameScheduler,
+    nextListBudget,
+    nextListChunk,
+    rowKey,
+} from './listRendering'
 import { isMenuKey } from './menu'
 import {
     choose,
@@ -46,11 +58,21 @@ import {
     type SelectionMode,
 } from './selection'
 import { useLongPress } from '@/composables/useLongPress'
+import { captureScrollAnchor } from '@/router/scrollAnchor'
+
+/**
+ * A grid of rows in groups, with selection, keyboard and context menu. Rows that are new to the
+ * list (a page loaded at its end or start, a jump to another position) are drawn over several
+ * frames (listRendering.ts): a first chunk at once, the rest one chunk per frame, so no frame
+ * blocks the page for long. Rows inserted above the drawn ones keep the row in view in place. A
+ * row that has to be shown before its frame (the focus moves to it, a jump to its group) is drawn
+ * at once.
+ */
 
 const props = withDefaults(
     defineProps<{
         columns: readonly ListColumn[]
-        groups: readonly ListGroup<Row>[]
+        groups: readonly (Group & ListGroup<Row>)[]
         /** Accessible name of the list. */
         label: string
         /** data-state tokens of the list, e.g. "placeholder". */
@@ -100,9 +122,9 @@ const emit = defineEmits<{
     'group-jump': [position: number | undefined, opener: HTMLElement]
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
     cell?(props: { row: Row; column: ListColumn }): unknown
-    'group-info'?(props: { group: ListGroup<Row> }): unknown
+    'group-info'?(props: { group: Group }): unknown
 }>()
 
 /** Id of the row with the focus: the selected row, or the one chosen last of several. */
@@ -148,16 +170,198 @@ function titleId(groupId: string): string {
     return `${listId}-group-${groupId}`
 }
 
-function isSelected(row: Row): boolean {
-    return selectedIds.value.has(row.id)
+/** Ids of the selected rows per group; groups without a selected row are missing. */
+const selectedByGroup = computed(() => {
+    const ids = selectedIds.value
+    const result = new Map<string, string[]>()
+    if (ids.size === 0) {
+        return result
+    }
+
+    for (const group of props.groups) {
+        const selectedRows = group.rows.filter((row) => ids.has(row.id)).map((row) => row.id)
+        if (selectedRows.length > 0) {
+            result.set(group.id, selectedRows)
+        }
+    }
+    return result
+})
+
+/** The group of the row that takes the focus with Tab. */
+const tabStopGroup = computed(() => {
+    const rowId = tabStop.value
+    return rowId === undefined
+        ? undefined
+        : props.groups.find((group) => group.rows.some((row) => row.id === rowId))?.id
+})
+
+// Drawing over several frames: the keys of the drawn rows (rowKey), and the rows of the next
+// chunks.
+const drawn = shallowRef<ReadonlySet<string>>(new Set())
+const listElement = shallowRef<HTMLElement | null>(null)
+let budget = initialListBudget
+let frame: unknown = undefined
+/**
+ * The last chunk was drawn outside of a frame callback (with an update of the list): the frame
+ * that shows it is still to come, so the next chunk waits for the frame after it.
+ */
+let skipFrame = false
+/** The last chunk drawn in a frame callback: its rows and when they were drawn (timing). */
+let lastChunk: { rows: number; start: number } | null = null
+let frameScheduler = listFrameScheduler()
+
+const keyedGroups = computed(() =>
+    props.groups.map((group) => ({
+        group,
+        keys: group.rows.map((row) => rowKey(group.id, row.id)),
+    })),
+)
+const allKeys = computed(() => keyedGroups.value.flatMap((entry) => entry.keys))
+
+/** The groups with their drawn rows; a group none of whose rows is drawn yet is left out. */
+const drawnGroups = computed(() => {
+    const keys = drawn.value
+    const result: { group: Group; rows: readonly Row[] }[] = []
+    for (const { group, keys: groupKeys } of keyedGroups.value) {
+        let count = 0
+        for (const key of groupKeys) {
+            if (keys.has(key)) {
+                count++
+            }
+        }
+
+        if (count === groupKeys.length) {
+            result.push({ group, rows: group.rows })
+        } else if (count > 0) {
+            result.push({
+                group,
+                rows: group.rows.filter((_, index) => keys.has(groupKeys[index]!)),
+            })
+        }
+    }
+    return result
+})
+
+function cancelFrame(): void {
+    if (frame !== undefined) {
+        frameScheduler?.cancel(frame)
+        frame = undefined
+    }
 }
 
-function rowState(row: Row): string | undefined {
-    const tokens = [...(row.state ?? []), ...(isSelected(row) ? ['selected'] : [])]
-    return tokens.length > 0 ? tokens.join(' ') : undefined
+/** Rows of the list wait for their frame (drawn only ever holds keys of the list). */
+const drawing = computed(() => drawn.value.size < allKeys.value.length)
+
+function hasPending(): boolean {
+    return drawing.value
+}
+
+/** Draws the keys in addition to the drawn rows (with the next update of the DOM). */
+function draw(keys: readonly string[]): void {
+    if (keys.length > 0) {
+        drawn.value = new Set([...drawn.value, ...keys])
+    }
+}
+
+/** Draws the next chunk at the next frame, as long as rows wait. */
+function scheduleChunk(): void {
+    if (frame !== undefined || !frameScheduler || !hasPending()) {
+        return
+    }
+
+    frame = frameScheduler.request(() => {
+        frame = undefined
+        // The frame of the last chunk is over: it took from drawing its rows until now.
+        const now = performance.now()
+        if (lastChunk) {
+            budget = nextListBudget(budget, lastChunk.rows, now - lastChunk.start)
+            lastChunk = null
+        }
+
+        if (skipFrame) {
+            skipFrame = false
+            scheduleChunk()
+            return
+        }
+
+        const chunk = nextListChunk(allKeys.value, drawn.value, budget)
+        if (chunk.keys.length === 0) {
+            return
+        }
+
+        // Rows inserted above the drawn ones would push the row in view down.
+        const restore = chunk.above
+            ? captureScrollAnchor(listElement.value, "[data-part='list-row']")
+            : undefined
+        lastChunk = { rows: chunk.keys.length, start: now }
+        draw(chunk.keys)
+        void nextTick(() => {
+            restore?.()
+            scheduleChunk()
+        })
+    })
+}
+
+// New rows: the first chunk with this update, the rest in the next frames. Keys of rows that left
+// the list are forgotten, so a row that comes back is drawn anew like any new row.
+watch(
+    allKeys,
+    (keys) => {
+        frameScheduler = listFrameScheduler()
+        const present = new Set(keys)
+        const kept = [...drawn.value].filter((key) => present.has(key))
+        const next = new Set(kept)
+        if (!frameScheduler) {
+            drawn.value = present
+            return
+        }
+
+        const first = nextListChunk(keys, next, budget)
+        for (const key of first.keys) {
+            next.add(key)
+        }
+        drawn.value = next
+        skipFrame = true
+        lastChunk = null
+        scheduleChunk()
+    },
+    { immediate: true },
+)
+
+onBeforeUnmount(cancelFrame)
+
+const drawnRowIds = computed(
+    () => new Set(drawnGroups.value.flatMap((entry) => entry.rows.map((row) => row.id))),
+)
+
+/** Draws every waiting row up to the one at the index of the list at once. */
+function drawUpTo(index: number): void {
+    const keys = allKeys.value
+    draw(keys.slice(0, index + 1).filter((key) => !drawn.value.has(key)))
+}
+
+/**
+ * Draws the group that starts at the position (data-position) at once, with the rows before it
+ * that still wait: a jump to it then finds it. Does nothing if no group starts there.
+ */
+function revealPosition(position: number): void {
+    let index = -1
+    for (const { group, keys } of keyedGroups.value) {
+        index += keys.length
+        if (group.position === position) {
+            drawUpTo(index)
+            return
+        }
+    }
 }
 
 async function focusRow(rowId: string): Promise<void> {
+    if (!drawnRowIds.value.has(rowId)) {
+        const index = order.value.indexOf(rowId)
+        if (index >= 0) {
+            drawUpTo(index)
+        }
+    }
     await nextTick()
     document.getElementById(rowElementId(rowId))?.focus()
 }
@@ -302,10 +506,29 @@ function onKeydown(event: KeyboardEvent, rowId: string): void {
         }
     }
 }
+
+const context: ListContext<Row> = {
+    rowElementId,
+    titleId,
+    onClick,
+    onMousedown,
+    activate,
+    onKeydown,
+    onContextMenu,
+    onPointerdown,
+    onPointermove: (event) => longPress.onPointermove(event),
+    cancelLongPress: () => longPress.cancel(),
+    openGroupJump,
+    onGroupJumpKeydown,
+}
+provide(listContextKey, context as unknown as ListContext)
+
+defineExpose({ revealPosition, drawing })
 </script>
 
 <template>
     <div
+        ref="listElement"
         data-part="list"
         role="grid"
         aria-readonly="true"
@@ -324,80 +547,25 @@ function onKeydown(event: KeyboardEvent, rowId: string): void {
                 <span data-part="label">{{ column.label }}</span>
             </span>
         </div>
-        <div
-            v-for="group in groups"
-            :key="group.id"
-            data-part="list-group"
-            role="rowgroup"
-            :aria-labelledby="group.title !== undefined ? titleId(group.id) : undefined"
-            :data-kind="group.kind"
-            :data-position="group.position"
+        <BaseListGroup
+            v-for="entry in drawnGroups"
+            :key="entry.group.id"
+            :group="entry.group"
+            :rows="entry.rows"
+            :columns="columns"
+            :selected="selectedByGroup.get(entry.group.id)"
+            :tab-stop="tabStopGroup === entry.group.id ? tabStop : undefined"
+            :info="!!slots['group-info'] && entry.group.info !== false"
+            :group-jump="groupJump"
+            :group-jump-open="groupJumpOpen"
+            :group-jump-hint="groupJumpHint"
         >
-            <div v-if="group.title !== undefined" data-part="list-group-header" role="row">
-                <span
-                    :id="titleId(group.id)"
-                    data-part="list-group-title"
-                    role="rowheader"
-                    :aria-colspan="columns.length"
-                    :aria-label="groupJump ? undefined : group.titleLabel"
-                >
-                    <button
-                        v-if="groupJump"
-                        type="button"
-                        data-part="btn-group-jump"
-                        tabindex="-1"
-                        aria-haspopup="dialog"
-                        :aria-expanded="groupJumpOpen ? 'true' : 'false'"
-                        :title="groupJumpHint"
-                        :aria-label="group.titleLabel"
-                        @click="openGroupJump($event, group)"
-                        @keydown="onGroupJumpKeydown($event, group)"
-                    >
-                        <span data-part="label">{{ group.title }}</span>
-                        <BaseIcon name="group-jump" />
-                    </button>
-                    <template v-else>{{ group.title }}</template>
-                </span>
-            </div>
-            <div
-                v-if="$slots['group-info'] && group.info !== false"
-                data-part="list-group-info"
-                role="row"
-            >
-                <slot name="group-info" :group="group" />
-            </div>
-            <div data-part="list-group-rows" role="presentation">
-                <div
-                    v-for="row in group.rows"
-                    :id="rowElementId(row.id)"
-                    :key="row.id"
-                    data-part="list-row"
-                    role="row"
-                    :aria-selected="isSelected(row) ? 'true' : 'false'"
-                    :data-state="rowState(row)"
-                    :tabindex="row.id === tabStop ? 0 : -1"
-                    @click="onClick($event, row.id)"
-                    @mousedown="onMousedown"
-                    @dblclick="activate(row.id)"
-                    @keydown="onKeydown($event, row.id)"
-                    @contextmenu="onContextMenu($event, row.id)"
-                    @pointerdown="onPointerdown($event, row.id)"
-                    @pointermove="longPress.onPointermove"
-                    @pointerup="longPress.cancel"
-                    @pointercancel="longPress.cancel"
-                    @pointerleave="longPress.cancel"
-                >
-                    <span
-                        v-for="column in columns"
-                        :key="column.id"
-                        data-part="list-cell"
-                        role="gridcell"
-                        :data-column="column.id"
-                    >
-                        <slot name="cell" :row="row" :column="column" />
-                    </span>
-                </div>
-            </div>
-        </div>
+            <template #cell="cellProps">
+                <slot name="cell" v-bind="cellProps" />
+            </template>
+            <template #group-info="infoProps">
+                <slot name="group-info" v-bind="infoProps" />
+            </template>
+        </BaseListGroup>
     </div>
 </template>

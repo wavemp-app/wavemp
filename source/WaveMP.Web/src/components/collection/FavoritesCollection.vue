@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId, watch } from 'vue'
+import { computed, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Album, Artist, Favorite, FavoriteType, Track } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -33,6 +33,8 @@ const tiles = useLibraryTiles()
 const tracksTitleId = useId()
 const albumsTitleId = useId()
 const artistsTitleId = useId()
+/** The list of the songs; the button that loads more waits until its rows are drawn. */
+const trackList = useTemplateRef<{ drawing: boolean }>('trackList')
 
 function favoritesOf(type: FavoriteType) {
     return usePagedList<Favorite>((offset, limit) => listFavorites({ offset, limit, type }))
@@ -109,12 +111,13 @@ watch(status, (value) => emit('status', value), { immediate: true })
         >
             <h2 :id="tracksTitleId" data-part="section-title">{{ t('library.songsTitle') }}</h2>
             <PlaylistTrackList
+                ref="trackList"
                 :rows="trackRows"
                 :label="label"
                 :detail-label="t('collection.addedAt')"
             />
             <LoadMore
-                v-if="tracks.hasMore.value"
+                v-if="tracks.hasMore.value && !trackList?.drawing"
                 :loading="tracks.loadingMore.value"
                 @load="tracks.loadMore()"
             />

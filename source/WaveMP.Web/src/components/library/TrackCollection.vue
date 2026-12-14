@@ -41,6 +41,8 @@ export interface TrackFilter {
  * The list can start at any position (a jump to a group); the groups of the whole list come from
  * the group endpoint when they are needed: a click on a heading, Ctrl+Minus, Escape or pinching the
  * list opens their overview, which jumps to any group without loading the list up to it.
+ * The list draws the rows of a page over several frames (BaseList); the button that loads more
+ * comes back only when the rows of the last page are drawn, so it never loads a page early.
  */
 const props = withDefaults(
     defineProps<{
@@ -140,6 +142,7 @@ const jump = useGroupJump({
     available: jumpAvailable,
     loadGroups: trackGroups.load,
     jumpTo: list.jumpTo,
+    reveal: (position) => trackList.value?.revealPosition(position),
 })
 const overviewGroups = computed(() => toOverviewGroups(trackGroups.groups.value, unknown.value))
 const listState = computed(() => (jump.open.value ? 'zoomed-out' : undefined))
@@ -185,7 +188,7 @@ defineExpose({ list, groups: trackGroups, jump })
             @group-jump="(position, opener) => jump.openOverview({ position, opener })"
         />
         <LoadMore
-            v-if="list.hasMore.value"
+            v-if="list.hasMore.value && !trackList?.drawing"
             :loading="list.loadingMore.value"
             @load="list.loadMore()"
         />

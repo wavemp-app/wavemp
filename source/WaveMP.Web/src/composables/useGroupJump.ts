@@ -23,6 +23,11 @@ export interface GroupJumpOptions {
      * resolves true when it is. Lists that are loaded completely have none.
      */
     readonly jumpTo?: (position: number) => Promise<boolean>
+    /**
+     * Draws the group at the position at once, for lists that draw new rows over several frames
+     * (BaseList): a group that is loaded but not drawn yet is then found.
+     */
+    readonly reveal?: (position: number) => void
 }
 
 /** Where the overview opens from: the heading of a group (its position and button), or none. */
@@ -80,6 +85,7 @@ export function useGroupJump(options: GroupJumpOptions) {
     async function choose(position: number): Promise<void> {
         chosen = true
         open.value = false
+        options.reveal?.(position)
         await nextTick()
 
         let element = find(position)
@@ -87,6 +93,8 @@ export function useGroupJump(options: GroupJumpOptions) {
         if (!element && options.jumpTo) {
             await options.jumpTo(position)
             jumped = true
+            await nextTick()
+            options.reveal?.(position)
             await nextTick()
             element = find(position) ?? groupElements()[0]
         }
