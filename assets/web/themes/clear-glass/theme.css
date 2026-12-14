@@ -42,6 +42,11 @@
      * text on the clear panes above it always keeps its contrast.
      */
     --cg-wash: oklch(from var(--cg-tint) max(l, 0.86) min(c, 0.09) h);
+    /*
+     * The same light without the fade, for the status bar above the full-screen player: the app
+     * hands that color to the browser when the cover changes, not while the tint fades.
+     */
+    --cg-wash-now: oklch(from var(--wmp-cover-color, #7aa3c2) max(l, 0.86) min(c, 0.09) h);
     --cg-ink: #0c1624;
     --cg-muted: #3f4c62;
     --cg-edge: #00626a;
@@ -120,6 +125,8 @@
     --wmp-backdrop-color: rgb(12 22 36 / 32%);
     /* The status bar continues the top of the pane of glass of the header over the field. */
     --wmp-theme-color: #dde7f2;
+    /* The status bar continues the top of the full-screen player while it is open. */
+    --wmp-player-theme-color: color-mix(in srgb, var(--cg-wash-now) 30%, var(--cg-field-top));
 
     --wmp-header-color: var(--cg-ink);
     --wmp-header-background: var(--cg-glass);
@@ -226,6 +233,7 @@
 
     --cg-tint: var(--wmp-cover-color, #2f6b8a);
     --cg-wash: oklch(from var(--cg-tint) min(l, 0.36) min(c, 0.08) h);
+    --cg-wash-now: oklch(from var(--wmp-cover-color, #2f6b8a) min(l, 0.36) min(c, 0.08) h);
     --cg-ink: #eef4fa;
     --cg-muted: #aab6c7;
     --cg-edge: #6fe3d6;
@@ -2389,7 +2397,14 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transport'][data-state~='expanded'] {
     --wmp-play-button-size: 4.5rem;
 
+    /*
+     * The status bar continues the top of the player (--wmp-player-theme-color, the field with a
+     * little of the pool): no rim at its top, and the pool and the caustics fade in below it.
+     */
+    border-block-start: 0;
+    box-shadow: none;
     background:
+        linear-gradient(var(--wmp-player-theme-color) 0.5rem, transparent 3.5rem),
         radial-gradient(90% 55% at 50% 22%, color-mix(in srgb, var(--cg-wash) 85%, transparent), transparent 75%),
         var(--cg-caustics) center / cover no-repeat,
         linear-gradient(170deg, var(--cg-field-top), var(--cg-field-bottom));

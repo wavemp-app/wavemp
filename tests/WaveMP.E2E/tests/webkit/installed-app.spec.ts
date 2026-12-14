@@ -7,8 +7,9 @@ import {
     type TestInfo,
 } from '../helpers/test'
 import { shippedThemeTargets, type ThemeTarget } from '../../screenshots/themes'
-import { createUser, deleteUser, uniqueSuffix } from '../helpers/api'
+import { createUser, deleteUser, findTrackId, uniqueSuffix } from '../helpers/api'
 import { profileTile } from '../helpers/navigation'
+import { savePausedQueue } from '../helpers/player'
 import { emptyStorageState } from '../helpers/storage'
 
 // The web app added to the home screen of an iPhone or iPad (display mode standalone), in WebKit
@@ -996,9 +997,10 @@ function hex(color: readonly number[]): string {
 /**
  * Measures the strip and the area at the top in two screenshots: without the content of the area
  * (its decorations stay) and without its pseudo elements as well (its background only), at five
- * points across the width.
+ * points across the width. kept names content of the area that belongs to its background and
+ * stays in the first screenshot (the blurred artwork of the full-screen player).
  */
-async function seamOf(page: Page): Promise<Seam> {
+async function seamOf(page: Page, kept?: string): Promise<Seam> {
     const probe = await page.evaluate(() => {
         const strip = document.querySelector("[data-part='status-bar-backdrop']")!
         const app = document.querySelector("[data-part='app']")!
@@ -1031,7 +1033,8 @@ async function seamOf(page: Page): Promise<Seam> {
         ),
     }
     try {
-        await hide('[data-seam-probe] * { visibility: hidden !important; }')
+        const content = kept ? `*:not(${kept}, ${kept} *)` : '*'
+        await hide(`[data-seam-probe] ${content} { visibility: hidden !important; }`)
         const decorated = await page.screenshot({ animations: 'disabled', caret: 'hide', clip })
         await hide(
             '[data-seam-probe]::before, [data-seam-probe]::after { visibility: hidden !important; }',
@@ -1227,6 +1230,157 @@ test.describe('status bar and header of the installed app', () => {
             }
         })
     }
+})
+
+// While the full-screen player is open on a phone, the status bar continues the top of the player
+// instead of the header, as in native apps (THEMING.md, "Status bar and header"): the strip shows
+// --wmp-player-theme-color and the app hands it to the browser as <meta name="theme-color">; once
+// the player closes, the theme color is back in both. The song has a cover, so themes that mix the
+// cover color into the top of their player are checked with it. The test compares the strip with
+// the top row and the top 0.5rem of the player; further down the player may change its color.
+
+/** Red, green and blue of a CSS color as the page computes it, from 0 to 255. */
+async function computedColor(page: Page, color: string): Promise<number[]> {
+    const computed = await page.evaluate((color) => {
+        const probe = document.createElement('span')
+        probe.style.color = color
+        document.body.append(probe)
+        const value = getComputedStyle(probe).color
+        probe.remove()
+        return value
+    }, color)
+    return parseColor(computed).slice(0, 3)
+}
+
+/** Red, green and blue of the strip under the status bar, as its computed background color. */
+async function stripColor(page: Page): Promise<number[]> {
+    const color = await page.evaluate(
+        () =>
+            getComputedStyle(document.querySelector("[data-part='status-bar-backdrop']")!)
+                .backgroundColor,
+    )
+    return parseColor(color).slice(0, 3)
+}
+
+/** The largest difference of two colors per channel. */
+function channelDifference(first: readonly number[], second: readonly number[]): number {
+    return Math.max(...first.map((channel, index) => Math.abs(channel - (second[index] ?? 0))))
+}
+
+/** The content of the color meta element of the page. */
+function themeColorMeta(page: Page): Promise<string | null> {
+    return page.locator('meta[name="theme-color"]').getAttribute('content')
+}
+
+/**
+ * The status bar and the top of the open full-screen player are one surface on a screen in a
+ * shipped theme and variant, and the status bar takes the theme color again once it closes.
+ */
+async function continuesThePlayer(
+    page: Page,
+    request: APIRequestContext,
+    cleanup: Cleanup,
+    testInfo: TestInfo,
+    name: string,
+    target: ThemeTarget,
+): Promise<void> {
+    const screen = screensOf(testInfo).find((item) => item.name === name)!
+    const user = await createUser(request, `Player Status Bar ${uniqueSuffix()}`)
+    cleanup(() => deleteUser(request, user.id))
+    // First Song has the cover of its album; the player waits paused at it.
+    await savePausedQueue(page, request, user.id, {
+        trackIds: [await findTrackId(request, 'First Song')],
+    })
+    const token = (
+        await (await request.post('/api/v1/sessions', { data: { profileId: user.id } })).json()
+    ).token as string
+    const appearance = target.variant === 'dark' ? 'Dark' : 'Light'
+    const settings = await request.patch('/api/v1/me/settings', {
+        data: { theme: { id: target.theme, appearance } },
+        headers: { Authorization: `Bearer ${token}` },
+    })
+    expect(settings.ok(), await settings.text()).toBe(true)
+
+    await page.setViewportSize(screen.viewport)
+    await emulate(page, { insets: screen.insets, standalone: true })
+    await page.goto('/profiles')
+    await profileTile(page, user.name).click()
+    const root = page.locator(':root')
+    await expect(root).toHaveAttribute('data-theme', target.theme)
+    await expect(root).toHaveAttribute('data-theme-variant', target.variant)
+    const transport = page.locator("[data-part='app'] > [data-part='transport']")
+    await expect(transport.locator("[data-part='now-playing-title']")).toHaveText('First Song')
+
+    const context = `${screen.name}, ${target.theme} ${target.variant}, full-screen player open`
+    await transport.locator("[data-part='now-playing-mini']").click()
+    await expect(transport).toHaveAttribute('data-state', /\bexpanded\b/)
+    await expect(root).toHaveAttribute('data-full-player', 'open')
+    // The stylesheet of the theme, its fonts, the cover color and the opening of the player
+    // settle; the measurement counts once the strip continues the player.
+    await expect(async () => {
+        expect(
+            await page.evaluate(
+                () => document.querySelector('link#wavemp-theme')!.getAttribute('href'),
+            ),
+        ).toBe(`/themes/${target.theme}/theme.css`)
+        expect(await transport.evaluate((element) => element.getBoundingClientRect().top)).toBe(
+            shellTop(screen, true),
+        )
+        const seam = await seamOf(page, "[data-part='artwork-backdrop']")
+        const described = `${context}: strip ${seam.strip}, top of ${seam.area} ${seam.top}`
+        expect(seam.area, described).toBe('transport')
+        expect(seam.topDifference, `${described}, top row`).toBeLessThanOrEqual(seamTolerance)
+        expect(seam.edgeDifference, `${described}, top 0.5rem`).toBeLessThanOrEqual(edgeTolerance)
+        // The browser gets the color the strip shows.
+        const meta = await themeColorMeta(page)
+        expect(meta, context).not.toBeNull()
+        expect(
+            channelDifference(await computedColor(page, meta!), await stripColor(page)),
+            `${context}: <meta name="theme-color"> ${meta}`,
+        ).toBeLessThanOrEqual(1)
+    }).toPass({ timeout: 30_000 })
+    const shot = `${testInfo.project.name}-${screen.name}-player-${target.theme}-${target.variant}`
+    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
+    await page.screenshot({ path, animations: 'disabled' })
+    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+
+    // Closed, the status bar continues the header again.
+    await transport.locator("[data-part='btn-collapse']").click()
+    await expect(transport).not.toHaveAttribute('data-state', /\bexpanded\b/)
+    await expect(root).not.toHaveAttribute('data-full-player', /.*/)
+    const themeColor = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--wmp-theme-color').trim(),
+    )
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', themeColor)
+    expect(
+        channelDifference(await computedColor(page, themeColor), await stripColor(page)),
+        `${screen.name}, ${target.theme} ${target.variant}, player closed`,
+    ).toBeLessThanOrEqual(1)
+}
+
+test.describe('status bar and full-screen player of the installed app', () => {
+    test.use({ serviceWorkers: 'block', storageState: emptyStorageState })
+
+    test.beforeEach(({}, testInfo) => {
+        test.skip(screensOf(testInfo).length === 0, 'WebKit with an iPhone or iPad')
+    })
+
+    // One test per theme and variant on the screen held upright, where both devices show the
+    // full-screen player; they run one after another in one worker (heavy group).
+    test.describe('are one surface upright opaque', () => {
+        test.describe.configure({ mode: 'default' })
+
+        for (const target of shippedThemeTargets()) {
+            test(`in ${target.name} ${target.variant}`, async ({
+                page,
+                request,
+                cleanup,
+            }, testInfo) => {
+                test.setTimeout(themeTestTimeout)
+                await continuesThePlayer(page, request, cleanup, testInfo, 'upright opaque', target)
+            })
+        }
+    })
 })
 
 /** Red, green, blue and alpha (0 to 255) of a computed color, rgb() or color(srgb). */

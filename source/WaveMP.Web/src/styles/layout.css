@@ -26,13 +26,15 @@
     }
 
     /*
-     * The area at the top belongs to the shell, not to the theme: a fixed, opaque strip in the theme
-     * color, as high as --wmp-safe-area-top (tokens.css: the safe area at the top, in the installed
+     * The area at the top belongs to the shell, not to the theme: a fixed, opaque strip in the color
+     * of the status bar (--wmp-status-bar-color, tokens.css: the theme color, or the color at the top
+     * of the full-screen player while it is open on a phone), as high as --wmp-safe-area-top
+     * (tokens.css: the safe area at the top, in the installed
      * app at least 0.75rem). It lies above every area of the app, also above the drawer and the
      * full-screen player, which start below it, so neither glass nor a translucent background of a
      * theme ever shows under the status bar. All of its properties are a layered !important, which
-     * wins over every theme rule: a theme cannot hide, move, blur or tint it. Its color is the theme
-     * color made opaque, given as its background color: Safari and the installed app on iOS take the
+     * wins over every theme rule: a theme cannot hide, move, blur or tint it. Its color is that color
+     * made opaque, given as its background color: Safari and the installed app on iOS take the
      * color of the bars and of the opaque status bar from the background color of a fixed element at
      * the top edge, and lay a blur under the status bar when there is none or it is too low. It is
      * one element of the page (App.vue), before the profile selection and the app, kept while the
@@ -47,17 +49,17 @@
         display: block !important;
         box-sizing: border-box !important;
         block-size: var(--wmp-safe-area-top) !important;
-        background-color: var(--wmp-theme-color, Canvas) !important;
+        background-color: var(--wmp-status-bar-color, Canvas) !important;
         background-image: none !important;
         opacity: 1 !important;
         visibility: visible !important;
         pointer-events: auto !important;
     }
 
-    /* Without transparency (relative color syntax; older browsers keep the plain theme color). */
+    /* Without transparency (relative color syntax; older browsers keep the plain color). */
     @supports (color: rgb(from red r g b / 1)) {
         [data-part='status-bar-backdrop'] {
-            background-color: rgb(from var(--wmp-theme-color, Canvas) r g b / 1) !important;
+            background-color: rgb(from var(--wmp-status-bar-color, Canvas) r g b / 1) !important;
         }
     }
 
@@ -70,7 +72,8 @@
      * The status bar beside the page (outer screen of a foldable iPhone, themes/statusBar.ts): iOS
      * paints it in the background color of a fixed element along the whole right edge of the page,
      * at least 6 pixels wide. The strip is in the page from the start, like the one at the top, and
-     * shown only while <html> names the side; theme rules cannot change it either.
+     * shown only while <html> names the side, in the color of the status bar; theme rules cannot
+     * change it either.
      */
     [data-part='status-bar-side'] {
         all: unset !important;
@@ -80,7 +83,7 @@
         display: none !important;
         box-sizing: border-box !important;
         inline-size: 0.75rem !important;
-        background-color: var(--wmp-theme-color, Canvas) !important;
+        background-color: var(--wmp-status-bar-color, Canvas) !important;
         background-image: none !important;
         opacity: 1 !important;
         visibility: visible !important;
@@ -93,7 +96,7 @@
 
     @supports (color: rgb(from red r g b / 1)) {
         [data-part='status-bar-side'] {
-            background-color: rgb(from var(--wmp-theme-color, Canvas) r g b / 1) !important;
+            background-color: rgb(from var(--wmp-status-bar-color, Canvas) r g b / 1) !important;
         }
     }
 

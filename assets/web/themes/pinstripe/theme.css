@@ -69,6 +69,8 @@
     --wmp-profile-secondary-opacity: 0.75;
     /* The status bar continues the metal plate of the header on phones (desktop: see below). */
     --wmp-theme-color: #e2e4e9;
+    /* The status bar continues the top of the full-screen player while it is open. */
+    --wmp-player-theme-color: #f0f2f4;
 
     --wmp-image-cover-placeholder: url('/themes/pinstripe/images/cover-placeholder.svg') center /
         100% 100% no-repeat;
@@ -1094,9 +1096,15 @@ a[data-part='breadcrumb-link']:hover {
     --wmp-play-button-size: 4.25rem;
     --wmp-round-button-size: 2.75rem;
 
+    /*
+     * The status bar continues the top of the player (--wmp-player-theme-color): no edge at its
+     * top, and the brushed metal fades in below it.
+     */
+    border-block-start: 0;
     background:
+        linear-gradient(var(--wmp-player-theme-color) 0.5rem, transparent 3.5rem),
         url('/themes/pinstripe/images/brushed-metal.svg') 0 0 / 640px 160px repeat,
-        linear-gradient(#f0f2f4, #c7ccd2);
+        linear-gradient(var(--wmp-player-theme-color), #c7ccd2);
 }
 
 [data-part='transport'][data-state~='expanded'] [data-part='btn-play'] {

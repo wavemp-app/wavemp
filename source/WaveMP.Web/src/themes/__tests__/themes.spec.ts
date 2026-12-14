@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultLayoutOptions, layoutOptions } from '../layoutOptions'
 import { themeApiVersion } from '../parts'
 import {
+    applyFullPlayer,
     applyTheme,
     defaultThemeId,
+    fullPlayerAttribute,
+    hexOfComputedColor,
     hasVariants,
     lastThemeColorStorageKey,
     restoreThemeColor,
@@ -11,6 +14,7 @@ import {
     resolveThemeVariant,
     themeById,
     themePreview,
+    statusBarColorVariable,
     syncThemeColor,
     themeColorVariable,
     themeLinkId,
@@ -160,6 +164,7 @@ describe('applyTheme', () => {
 describe('syncThemeColor', () => {
     afterEach(() => {
         document.documentElement.style.removeProperty(themeColorVariable)
+        document.documentElement.style.removeProperty(statusBarColorVariable)
         document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove())
         localStorage.removeItem(lastThemeColorStorageKey)
     })
@@ -219,6 +224,79 @@ describe('syncThemeColor', () => {
         syncThemeColor(document, blocked)
 
         expect(themeColorMeta()?.content).toBe('#2a6fe6')
+    })
+
+    it('hands the color of the status bar to the browser and remembers the theme color', () => {
+        document.documentElement.style.setProperty(themeColorVariable, '#43484f')
+        document.documentElement.style.setProperty(statusBarColorVariable, '#1b1e23')
+
+        syncThemeColor(document)
+
+        expect(themeColorMeta()?.content).toBe('#1b1e23')
+        // The app starts with the full-screen player closed, under the header.
+        expect(localStorage.getItem(lastThemeColorStorageKey)).toBe('#43484f')
+    })
+
+    it('hands a color mixed from others to the browser as #rrggbb', () => {
+        const mixed = 'color-mix(in srgb, rgb(249 255 4) 55%, #000000)'
+        document.documentElement.style.setProperty(themeColorVariable, '#000000')
+        document.documentElement.style.setProperty(statusBarColorVariable, mixed)
+
+        syncThemeColor(document)
+
+        expect(themeColorMeta()?.content).toBe('#898c02')
+        expect(document.body.querySelector('span')).toBeNull()
+    })
+})
+
+describe('hexOfComputedColor', () => {
+    it('reads the colors browsers compute', () => {
+        expect(hexOfComputedColor('rgb(14, 16, 19)')).toBe('#0e1013')
+        expect(hexOfComputedColor('rgba(255, 128, 0, 0.5)')).toBe('#ff8000')
+        expect(hexOfComputedColor('rgb(255 128 0 / 50%)')).toBe('#ff8000')
+        expect(hexOfComputedColor('color(srgb 0.5 0.25 0)')).toBe('#804000')
+        expect(hexOfComputedColor('color(srgb 1.2 -0.1 0 / 0.4)')).toBe('#ff0000')
+    })
+
+    it('takes no other form', () => {
+        expect(hexOfComputedColor('oklch(0.5 0.1 200)')).toBeNull()
+        expect(hexOfComputedColor('color(display-p3 1 0 0)')).toBeNull()
+        expect(hexOfComputedColor('rgb(var(--x))')).toBeNull()
+        expect(hexOfComputedColor('')).toBeNull()
+    })
+})
+
+describe('applyFullPlayer', () => {
+    afterEach(() => {
+        document.documentElement.removeAttribute(fullPlayerAttribute)
+        document.documentElement.style.removeProperty(themeColorVariable)
+        document.documentElement.style.removeProperty(statusBarColorVariable)
+        document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove())
+        localStorage.removeItem(lastThemeColorStorageKey)
+    })
+
+    function themeColorMeta(): string | undefined {
+        return document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content
+    }
+
+    it('marks the open player on the root and hands the color of the status bar on', () => {
+        document.documentElement.style.setProperty(themeColorVariable, '#43484f')
+        document.documentElement.style.setProperty(statusBarColorVariable, '#1b1e23')
+
+        applyFullPlayer(true, document)
+
+        expect(document.documentElement.getAttribute(fullPlayerAttribute)).toBe('open')
+        expect(themeColorMeta()).toBe('#1b1e23')
+    })
+
+    it('removes the mark when the player closes and hands the theme color on again', () => {
+        document.documentElement.setAttribute(fullPlayerAttribute, 'open')
+        document.documentElement.style.setProperty(themeColorVariable, '#43484f')
+
+        applyFullPlayer(false, document)
+
+        expect(document.documentElement.hasAttribute(fullPlayerAttribute)).toBe(false)
+        expect(themeColorMeta()).toBe('#43484f')
     })
 })
 

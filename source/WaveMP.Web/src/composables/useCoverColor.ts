@@ -10,6 +10,7 @@ import {
     dominantColor,
     type Rgb,
 } from '@/themes/coverColor'
+import { fullPlayerAttribute, syncThemeColor } from '@/themes/themes'
 
 /** Smallest size of covers the API delivers; enough for one color. */
 const coverSize = 96
@@ -49,6 +50,11 @@ function setColor(color: Rgb | null): void {
     } else {
         style.removeProperty(coverColorVariable)
         style.removeProperty(coverColorContrastVariable)
+    }
+    // The top of the full-screen player of a theme may mix in the cover color, and the status bar
+    // shows it while the player is open (--wmp-player-theme-color).
+    if (document.documentElement.hasAttribute(fullPlayerAttribute)) {
+        syncThemeColor()
     }
 }
 

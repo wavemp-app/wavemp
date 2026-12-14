@@ -130,6 +130,8 @@
     --wmp-profile-secondary-opacity: 0.85;
     /* The status bar continues the dark end of the title bar. */
     --wmp-theme-color: #0b2a7a;
+    /* The status bar continues the top of the full-screen player while it is open. */
+    --wmp-player-theme-color: #c3c3c3;
 
     --wmp-image-cover-placeholder: url('/themes/classic-9x/images/cover-placeholder.svg')
         center / 100% 100% no-repeat;
@@ -1330,7 +1332,8 @@ a[data-part='breadcrumb-link']:hover {
     --wmp-play-button-size: 4rem;
     --wmp-round-button-size: 2.75rem;
 
-    background: #c3c3c3;
+    /* The status bar continues it (--wmp-player-theme-color). */
+    background: var(--wmp-player-theme-color);
     box-shadow: none;
 }
 

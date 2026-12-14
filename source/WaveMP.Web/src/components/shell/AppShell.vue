@@ -20,6 +20,7 @@ import { useCoverColor } from '@/composables/useCoverColor'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useLayoutOptions } from '@/composables/useLayoutOptions'
 import { useMediaQuery } from '@/composables/useMediaQuery'
+import { useStatusBarColor } from '@/composables/useStatusBarColor'
 import { deviceEntries } from '@/devices/presentation'
 import { miniPlayerShowsVideo } from '@/player/miniPlayer'
 import { useCollectionStore } from '@/stores/collection'
@@ -91,6 +92,7 @@ const layout = useLayoutOptions()
 const queuePaneShown = computed(() => showsQueuePane(layout.value, route.name))
 
 useCoverColor()
+useStatusBarColor()
 
 const sidebarOpen = ref(false)
 /** The desktop sidebar shows only its icons; kept per profile. The mobile drawer is unchanged. */

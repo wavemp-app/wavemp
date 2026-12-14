@@ -249,7 +249,7 @@ describe('status bar of the installed app', () => {
         expect(strip).toMatch(/position: fixed !important;/)
         expect(strip).toMatch(/inset: 0 0 auto !important;/)
         expect(strip).toMatch(/block-size: var\(--wmp-safe-area-top\) !important;/)
-        expect(strip).toMatch(/background-color: var\(--wmp-theme-color, Canvas\) !important;/)
+        expect(strip).toMatch(/background-color: var\(--wmp-status-bar-color, Canvas\) !important;/)
         expect(strip).toMatch(/background-image: none !important;/)
     })
 
@@ -281,7 +281,7 @@ describe('status bar of the installed app', () => {
         expect(side).toMatch(/position: fixed !important;/)
         expect(side).toMatch(/inset: 0 0 0 auto !important;/)
         expect(side).toMatch(/display: none !important;/)
-        expect(side).toMatch(/background-color: var\(--wmp-theme-color, Canvas\) !important;/)
+        expect(side).toMatch(/background-color: var\(--wmp-status-bar-color, Canvas\) !important;/)
         expect(side).toMatch(/background-image: none !important;/)
         // iOS took the color from a strip of 6px, not from one of 1px.
         const width = /inline-size: ([\d.]+)rem !important;/.exec(side)?.[1]
@@ -311,6 +311,36 @@ describe('status bar of the installed app', () => {
         for (const theme of themes) {
             const css = readCss(path.join(webAssets, theme.stylesheet))
             expect(css, theme.id).not.toMatch(/env\(safe-area-inset-top/)
+        }
+    })
+
+    // While the full-screen player is open on a phone, the status bar continues its top instead of
+    // the header (THEMING.md, "Status bar and header").
+    it('takes the color at the top of the full-screen player while it is open on a phone', () => {
+        expect(tokens).toMatch(/--wmp-player-theme-color: var\(--wmp-theme-color\);/)
+        expect(tokens).toMatch(
+            /:root \{\s*--wmp-status-bar-color: var\(--wmp-theme-color\) !important;\s*\}/,
+        )
+        expect(tokens).toMatch(
+            new RegExp(
+                String.raw`@media \(width < 64rem\) \{\s*:root\[data-full-player='open'\] \{\s*` +
+                    String.raw`--wmp-status-bar-color: var\(--wmp-player-theme-color\) !important;`,
+            ),
+        )
+        expect(mobileMediaQuery).toBe('(width < 64rem)')
+    })
+
+    it('continues the top of the full-screen player in every shipped theme', () => {
+        for (const theme of themes) {
+            const css = readCss(path.join(webAssets, theme.stylesheet))
+            expect(css, theme.id).toMatch(/--wmp-player-theme-color:/)
+            // A plain color, which the browser can take for its status bar: no gradient or picture.
+            const values = [...css.matchAll(/--wmp-player-theme-color:\s*([^;]+);/g)].map(
+                (match) => match[1] ?? '',
+            )
+            for (const value of values) {
+                expect(value, theme.id).not.toMatch(/url\(|gradient\(/)
+            }
         }
     })
 })

@@ -60,6 +60,11 @@
          * the top of the header.
          */
         --wmp-theme-color: var(--wmp-color-surface-raised);
+        /*
+         * Plain color at the top of the full-screen player (phones): the status bar shows it while
+         * the player is open. Like the theme color it continues the area below the status bar.
+         */
+        --wmp-player-theme-color: var(--wmp-theme-color);
 
         /* Profiles */
         --wmp-avatar-color: #ffffff;
@@ -549,6 +554,24 @@
 
     :root[data-status-bar-side='right'] {
         --wmp-safe-area-right: max(env(safe-area-inset-right, 0px), 0.75rem);
+    }
+
+    /*
+     * Color of the status bar (set by the base only, THEMING.md): the strips status-bar-backdrop and
+     * status-bar-side show it and the app hands it to the browser as <meta name="theme-color">. It
+     * is the theme color, the color at the top of the header; while the full-screen player is open
+     * on a phone (data-full-player on the root, set by the shell) it is the color at the top of the
+     * player, so the player continues its background behind the status bar, as in native apps. A
+     * layered !important: no theme rule can change it.
+     */
+    :root {
+        --wmp-status-bar-color: var(--wmp-theme-color) !important;
+    }
+
+    @media (width < 64rem) {
+        :root[data-full-player='open'] {
+            --wmp-status-bar-color: var(--wmp-player-theme-color) !important;
+        }
     }
 
     /* The dark variant of a theme shows the dark variant of the logo. */

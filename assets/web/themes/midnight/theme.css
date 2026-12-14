@@ -111,6 +111,8 @@
     --wmp-profile-secondary-opacity: 0.65;
     /* The status bar continues the top of the glossy black header. */
     --wmp-theme-color: #43484f;
+    /* The status bar continues the top of the full-screen player while it is open. */
+    --wmp-player-theme-color: #1b1e23;
 
     --wmp-image-cover-placeholder: url("/themes/midnight/images/cover-placeholder.svg")
         center / 100% 100% no-repeat;
@@ -1105,13 +1107,20 @@ a[data-part="breadcrumb-link"]:hover {
     --wmp-play-button-size: 4.5rem;
     --wmp-icon-size: 1.5rem;
 
+    /*
+     * The status bar continues the top of the player (--wmp-player-theme-color): no edge at its
+     * top, and the blue glow fades in below it.
+     */
+    border-block-start: 0;
+    box-shadow: none;
     background:
+        linear-gradient(var(--wmp-player-theme-color) 0.5rem, transparent 3.5rem),
         radial-gradient(
             circle at 50% 30%,
             rgb(40 110 200 / 35%),
             rgb(0 0 0 / 0%) 60%
         ),
-        linear-gradient(#1b1e23, #000000);
+        linear-gradient(var(--wmp-player-theme-color), #000000);
 }
 
 [data-part="transport"][data-state~="expanded"] [data-part="btn-play"] {

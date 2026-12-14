@@ -184,6 +184,15 @@ export const themeColorMetaName = 'theme-color'
 export const themeColorVariable = '--wmp-theme-color'
 
 /**
+ * Variable of the base with the color of the status bar: the theme color, or the color at the top
+ * of the full-screen player while it is open on a phone (THEMING.md, "Status bar and header").
+ */
+export const statusBarColorVariable = '--wmp-status-bar-color'
+
+/** Attribute on <html> while the full-screen player is open ("open"); the base CSS reads it. */
+export const fullPlayerAttribute = 'data-full-player'
+
+/**
  * Media conditions under which a theme may set another theme color (THEMING.md, "Status bar and
  * header"): the layout (phones have another bar at the top than the desktop), the installed app,
  * where the status bar of iOS lies directly on top of the header, and the accessibility settings
@@ -226,11 +235,64 @@ function setThemeColorMeta(doc: Document, color: string): void {
     }
 }
 
+/** A color without nested functions: a hex value, a name, or rgb() or hsl() of plain numbers. */
+const plainColorPattern = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([^()]*\))$/i
+
 /**
- * Hands the theme color of the active theme (--wmp-theme-color) to the browser: <meta
- * name="theme-color"> colors the status bar of the installed app and the bars of the browser, so
- * they blend into the header. Keeps the current value while the theme sets none. The color is
- * remembered for the next start (restoreThemeColor).
+ * #rrggbb of a computed color as browsers serialize it, rgb() or rgba() with commas or spaces, or
+ * color(srgb ...) with channels from 0 to 1; null for any other form. Its transparency is left out.
+ */
+export function hexOfComputedColor(color: string): string | null {
+    const srgb = /^color\(srgb\s+([^)]*)\)$/i.exec(color.trim())
+    const legacy = srgb ? null : /^rgba?\(([^)]*)\)$/i.exec(color.trim())
+    const values = (srgb ?? legacy)?.[1]
+        ?.split(/[\s,/]+/)
+        .filter(Boolean)
+        .slice(0, 3)
+        .map(Number)
+    if (!values || values.length < 3 || values.some((value) => !Number.isFinite(value))) {
+        return null
+    }
+
+    const scale = srgb ? 255 : 1
+    return `#${values
+        .map((value) => Math.round(Math.min(255, Math.max(0, value * scale))))
+        .map((value) => value.toString(16).padStart(2, '0'))
+        .join('')}`
+}
+
+/**
+ * The color in a form browsers take in <meta name="theme-color">: a plain color as it is, a color
+ * computed from others (color-mix() with the cover color, a relative color) as #rrggbb, read from
+ * the computed style of a probe element. Stays as it is where the browser cannot resolve it.
+ */
+function metaColor(doc: Document, color: string): string {
+    if (plainColorPattern.test(color) || !doc.body || !doc.defaultView) {
+        return color
+    }
+
+    const probe = doc.createElement('span')
+    probe.hidden = true
+    probe.style.color = color
+    if (probe.style.color === '') {
+        return color
+    }
+
+    doc.body.append(probe)
+    try {
+        return hexOfComputedColor(doc.defaultView.getComputedStyle(probe).color) ?? color
+    } finally {
+        probe.remove()
+    }
+}
+
+/**
+ * Hands the color of the status bar to the browser: <meta name="theme-color"> colors the status
+ * bar of the installed app and the bars of the browser, so they blend into the area below them. It
+ * is the theme color of the active theme (--wmp-theme-color, the top of the header), or the color
+ * at the top of the full-screen player while it is open on a phone (--wmp-status-bar-color of the
+ * base). Keeps the current value while the theme sets none. The theme color is remembered for the
+ * next start (restoreThemeColor), which begins with the header.
  */
 export function syncThemeColor(
     doc: Document = document,
@@ -241,20 +303,34 @@ export function syncThemeColor(
         return
     }
 
-    const color = view
-        .getComputedStyle(doc.documentElement)
-        .getPropertyValue(themeColorVariable)
-        .trim()
+    const style = view.getComputedStyle(doc.documentElement)
+    const color = style.getPropertyValue(themeColorVariable).trim()
     if (color === '') {
         return
     }
 
-    setThemeColorMeta(doc, color)
+    const statusBar = style.getPropertyValue(statusBarColorVariable).trim() || color
+    setThemeColorMeta(doc, metaColor(doc, statusBar))
     try {
         storage?.setItem(lastThemeColorStorageKey, color)
     } catch {
         // Storage may be full or blocked; the next start then begins with the color of index.html.
     }
+}
+
+/**
+ * Tells the base CSS whether the full-screen player is open (data-full-player="open" on <html>):
+ * on a phone the status bar then shows the color at the top of the player instead of the header
+ * color, and the header color again once it closes. Hands the new color to the browser at once.
+ */
+export function applyFullPlayer(open: boolean, doc: Document = document): void {
+    const root = doc.documentElement
+    if (open) {
+        root.setAttribute(fullPlayerAttribute, 'open')
+    } else {
+        root.removeAttribute(fullPlayerAttribute)
+    }
+    syncThemeColor(doc)
 }
 
 /**

@@ -123,6 +123,8 @@
     --wmp-profile-secondary-opacity: 0.75;
     /* The status bar continues the frosted top of the header. */
     --wmp-theme-color: #fbfdff;
+    /* The status bar continues the top of the full-screen player while it is open. */
+    --wmp-player-theme-color: #e3eefa;
 
     --wmp-image-cover-placeholder: url('/themes/daylight/images/cover-placeholder.svg') center /
         100% 100% no-repeat;
@@ -1296,13 +1298,20 @@ a[data-part='breadcrumb-link']:hover {
     --wmp-play-button-size: 4.75rem;
     --wmp-icon-size: 1.5rem;
 
+    /*
+     * The status bar continues the top of the player (--wmp-player-theme-color): no hairline or
+     * highlight at its top, and the glow of the cover fades in below it.
+     */
+    border-block-start: 0;
+    box-shadow: none;
     background:
+        linear-gradient(var(--wmp-player-theme-color) 0.5rem, transparent 3.5rem),
         radial-gradient(
             80% 45% at 50% 30%,
             color-mix(in oklab, var(--wmp-cover-color, #9cc8ef) 16%, transparent),
             transparent 75%
         ),
-        linear-gradient(#e3eefa 0%, #f3f8fd 55%, #dceaf8 100%);
+        linear-gradient(var(--wmp-player-theme-color) 0%, #f3f8fd 55%, #dceaf8 100%);
     transition: background 0.6s ease;
 }
 

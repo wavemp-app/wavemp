@@ -334,7 +334,8 @@
 
         /*
          * The full-screen player starts below the area of the shell at the top, like the drawer:
-         * the strip status-bar-backdrop keeps the status bar in the theme color above it.
+         * the strip status-bar-backdrop above it shows the color at the top of the player
+         * (--wmp-player-theme-color, see --wmp-status-bar-color in tokens.css).
          */
         [data-part='app'] > [data-part='transport'][data-state~='expanded'] {
             position: fixed !important;

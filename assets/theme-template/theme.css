@@ -64,6 +64,11 @@
      * continues the status bar as one surface (THEMING.md, "Status bar and header").
      */
     --wmp-theme-color: #f3effc;
+    /*
+     * The color of the status bar while the full-screen player is open on a phone: exactly the top
+     * of the player, here the top of the transport background.
+     */
+    --wmp-player-theme-color: #f3effc;
 
     /* Text color and background of each area: a color, a gradient or pictures. */
     --wmp-header-color: #24203a;
@@ -123,6 +128,7 @@
     --wmp-rating-color: #b8a8f0;
 
     --wmp-theme-color: #262038;
+    --wmp-player-theme-color: #262038;
 
     --wmp-header-color: #ece8f8;
     --wmp-header-background: linear-gradient(#262038, #1e1a2d);
@@ -143,6 +149,11 @@
  */
 [data-part='transport'] {
     border-block-start: 1px solid var(--wmp-color-border);
+}
+
+/* The full-screen player (phones) starts in --wmp-player-theme-color, without an edge at its top. */
+[data-part='transport'][data-state~='expanded'] {
+    border-block-start: 0;
 }
 
 [data-part='transport'] [data-part='btn-play'] {

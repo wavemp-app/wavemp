@@ -105,6 +105,8 @@
     --wmp-rating-color: var(--pet-accent);
     --wmp-backdrop-color: rgb(30 20 25 / 35%);
     --wmp-theme-color: #f4eef2;
+    /* The status bar continues the top of the full-screen player while it is open. */
+    --wmp-player-theme-color: var(--pet-panel);
 
     --wmp-header-color: var(--pet-ink);
     --wmp-header-background: transparent;
@@ -1456,6 +1458,14 @@ a[data-part='breadcrumb-link']:hover {
 
     isolation: isolate;
     background: var(--pet-panel);
+}
+
+/*
+ * The status bar continues the top of the player (--wmp-player-theme-color, the panel): the
+ * artwork fades in below it.
+ */
+[data-part='transport'][data-state~='expanded'] > [data-part='artwork-backdrop'] {
+    mask-image: linear-gradient(transparent 0.5rem, #000000 6rem);
 }
 
 
