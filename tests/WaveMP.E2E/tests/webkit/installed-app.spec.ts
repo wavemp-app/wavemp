@@ -712,6 +712,107 @@ async function ownsTheSafeAreas(
     })
 }
 
+/**
+ * The outer screen of the folded iPhone Duo as the installed app sees it: the page is narrower
+ * than the screen by the column of the status bar beside it, and the display mode is standalone.
+ * Returns the size of the page.
+ */
+async function emulateStatusBarBeside(page: Page): Promise<{ width: number; height: number }> {
+    const outer = { width: 382, height: 678 }
+    await page.setViewportSize(outer)
+    await emulate(page, { insets: { top: 0, right: 0, bottom: 0, left: 0 }, standalone: true })
+    await page.addInitScript(() => {
+        Object.defineProperty(screen, 'width', { get: () => 466 })
+        Object.defineProperty(screen, 'height', { get: () => 678 })
+        const matchMedia = window.matchMedia.bind(window)
+        // A whole MediaQueryList: the app also listens to changes of the display mode.
+        window.matchMedia = (query: string) =>
+            /display-mode:\s*standalone/.test(query)
+                ? ({
+                      matches: true,
+                      media: query,
+                      onchange: null,
+                      addEventListener: () => {},
+                      removeEventListener: () => {},
+                      addListener: () => {},
+                      removeListener: () => {},
+                      dispatchEvent: () => false,
+                  } as MediaQueryList)
+                : matchMedia(query)
+    })
+    return outer
+}
+
+/** What a screenshot shows of the strip beside the page and of the page left of it. */
+interface SideSeam {
+    /** Color of the strip, as #rrggbb. */
+    readonly strip: string
+    /** Color of the last column of the page left of the strip, halfway down. */
+    readonly edge: string
+    /** Largest difference per channel between the strip and the last column of the page. */
+    readonly edgeDifference: number
+    /** Largest difference per channel between the strip and the last 0.5rem of the page. */
+    readonly bandDifference: number
+}
+
+/**
+ * Measures the strip beside the page (status-bar-side) and the right edge of the profile
+ * selection left of it, without the content of the page, at four heights below its top.
+ */
+async function sideSeamOf(page: Page): Promise<SideSeam> {
+    const style = await page.addStyleTag({
+        content:
+            "[data-part='profile-select'] *, [data-part='profile-select']::before, " +
+            "[data-part='profile-select']::after { visibility: hidden !important; }",
+    })
+    try {
+        const shot = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+        return await page.evaluate(async (base64) => {
+            const strip = document.querySelector("[data-part='status-bar-side']")!
+            const rect = strip.getBoundingClientRect()
+            const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+            const canvas = document.createElement('canvas')
+            canvas.width = bitmap.width
+            canvas.height = bitmap.height
+            const context = canvas.getContext('2d', { willReadFrequently: true })!
+            context.drawImage(bitmap, 0, 0)
+            const data = context.getImageData(0, 0, bitmap.width, bitmap.height).data
+            const scale = bitmap.width / window.innerWidth
+            const at = (x: number, y: number) => {
+                const index = (y * bitmap.width + x) * 4
+                return [data[index]!, data[index + 1]!, data[index + 2]!]
+            }
+            const difference = (a: number[], b: number[]) =>
+                Math.max(...a.map((channel, index) => Math.abs(channel - b[index]!)))
+            const hex = (color: number[]) =>
+                `#${color.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+            const stripX = Math.round(((rect.left + rect.right) / 2) * scale)
+            const edgeX = Math.round(rect.left * scale) - 1
+            const bandX = Math.round((rect.left - 8) * scale)
+            let edgeDifference = 0
+            let bandDifference = 0
+            let stripColor = [0, 0, 0]
+            let edgeColor = [0, 0, 0]
+            for (const share of [0.3, 0.5, 0.7, 0.9]) {
+                const y = Math.round(window.innerHeight * share * scale)
+                const stripAt = at(stripX, y)
+                edgeDifference = Math.max(edgeDifference, difference(stripAt, at(edgeX, y)))
+                for (let x = bandX; x <= edgeX; x++) {
+                    bandDifference = Math.max(bandDifference, difference(stripAt, at(x, y)))
+                }
+                if (share === 0.5) {
+                    stripColor = stripAt
+                    edgeColor = at(edgeX, y)
+                }
+            }
+            return { strip: hex(stripColor), edge: hex(edgeColor), edgeDifference, bandDifference }
+        }, shot.toString('base64'))
+    } finally {
+        await style.evaluate((element) => (element as Element).remove())
+    }
+}
+
 test.describe('installed app on the home screen', () => {
     test.use({ serviceWorkers: 'block' })
 
@@ -876,28 +977,7 @@ test.describe('installed app on the home screen', () => {
     // in the background color of a strip along the right edge, else in the color of whatever lies
     // there (white beside the dark header of Midnight).
     test('paints a status bar beside the page in the theme color', async ({ page }) => {
-        const outer = { width: 382, height: 678 }
-        await page.setViewportSize(outer)
-        await emulate(page, { insets: { top: 0, right: 0, bottom: 0, left: 0 }, standalone: true })
-        await page.addInitScript(() => {
-            Object.defineProperty(screen, 'width', { get: () => 466 })
-            Object.defineProperty(screen, 'height', { get: () => 678 })
-            const matchMedia = window.matchMedia.bind(window)
-            // A whole MediaQueryList: the app also listens to changes of the display mode.
-            window.matchMedia = (query: string) =>
-                /display-mode:\s*standalone/.test(query)
-                    ? ({
-                          matches: true,
-                          media: query,
-                          onchange: null,
-                          addEventListener: () => {},
-                          removeEventListener: () => {},
-                          addListener: () => {},
-                          removeListener: () => {},
-                          dispatchEvent: () => false,
-                      } as MediaQueryList)
-                    : matchMedia(query)
-        })
+        const outer = await emulateStatusBarBeside(page)
         await openSongs(page)
         await expect(page.locator(':root')).toHaveAttribute('data-status-bar-side', 'right')
 
@@ -942,6 +1022,38 @@ test.describe('installed app on the home screen', () => {
             // The areas reach under the strip, their content stays beside it.
             expect(side.profileRight).toBeLessThanOrEqual(side.left)
         }).toPass()
+    })
+
+    // The profile selection has no header and no areas of its own along the right edge: its page
+    // fades in from the color of the strip at the side, as it does below the strip at the top.
+    test.describe('beside the profile selection', () => {
+        test.use({ storageState: emptyStorageState })
+
+        for (const target of shippedThemeTargets().filter((item) =>
+            ['midnight', 'daylight'].includes(item.theme),
+        )) {
+            test(`lets the profile selection continue a status bar beside it in ${target.name}`, async ({
+                page,
+            }) => {
+                await emulateStatusBarBeside(page)
+                await page.goto('/profiles')
+                await expect(page.locator(':root')).toHaveAttribute('data-status-bar-side', 'right')
+                await expect(page.locator("[data-part='profile-tile']").first()).toBeVisible()
+                await expect(async () => {
+                    await showTheme(page, target)
+                    const seam = await sideSeamOf(page)
+                    const described =
+                        `${target.theme} ${target.variant}: strip ${seam.strip}, ` +
+                        `right edge of the page ${seam.edge}`
+                    expect(seam.edgeDifference, `${described}, last column`).toBeLessThanOrEqual(
+                        seamTolerance,
+                    )
+                    expect(seam.bandDifference, `${described}, last 0.5rem`).toBeLessThanOrEqual(
+                        edgeTolerance,
+                    )
+                }).toPass({ timeout: 30_000 })
+            })
+        }
     })
 
     test('has no strip at the side while the status bar is above the page', async ({
@@ -998,15 +1110,21 @@ function hex(color: readonly number[]): string {
  * Measures the strip and the area at the top in two screenshots: without the content of the area
  * (its decorations stay) and without its pseudo elements as well (its background only), at five
  * points across the width. kept names content of the area that belongs to its background and
- * stays in the first screenshot (the blurred artwork of the full-screen player).
+ * stays in the first screenshot (the blurred artwork of the full-screen player). The area is a
+ * child of app, or the page of the profile selection, which lies behind the strip as well: its
+ * top counts from the lower edge of the strip.
  */
 async function seamOf(page: Page, kept?: string): Promise<Seam> {
     const probe = await page.evaluate(() => {
         const strip = document.querySelector("[data-part='status-bar-backdrop']")!
-        const app = document.querySelector("[data-part='app']")!
+        const app = document.querySelector("[data-part='app']")
         const bottom = strip.getBoundingClientRect().bottom
         let area = document.elementFromPoint(window.innerWidth / 2, bottom + 0.5)
-        while (area && area.parentElement !== app) {
+        while (
+            area &&
+            area.parentElement !== app &&
+            area.getAttribute('data-part') !== 'profile-select'
+        ) {
             area = area.parentElement
         }
         area?.setAttribute('data-seam-probe', '')
@@ -1014,7 +1132,7 @@ async function seamOf(page: Page, kept?: string): Promise<Seam> {
         return {
             area: area?.getAttribute('data-part') ?? null,
             stripBottom: bottom,
-            top: rect?.top ?? bottom,
+            top: Math.max(rect?.top ?? bottom, bottom),
             bottom: rect?.bottom ?? bottom,
             width: window.innerWidth,
         }
@@ -1381,6 +1499,77 @@ test.describe('status bar and full-screen player of the installed app', () => {
             })
         }
     })
+})
+
+// The profile selection has no header: in the installed app its page starts in the color of the
+// status bar and fades into the background of the theme below it (THEMING.md, "Status bar and
+// header"). The status bar keeps the theme color there, as the iPad keeps the color of the launch
+// while the app runs. The test compares the strip with the top row and the top 0.5rem of the page
+// right below it; further down the page changes into the background of the theme.
+
+/** The status bar and the top of the profile selection are one surface in a shipped theme. */
+async function startsTheProfileSelection(
+    page: Page,
+    testInfo: TestInfo,
+    name: string,
+    target: ThemeTarget,
+): Promise<void> {
+    const screen = screensOf(testInfo).find((item) => item.name === name)!
+    await page.setViewportSize(screen.viewport)
+    await emulate(page, { insets: screen.insets, standalone: true })
+    await page.goto('/profiles')
+    await expect(page.locator("main[data-part='profile-select']")).toHaveAttribute(
+        'data-state',
+        'ready',
+    )
+    await expect(page.locator("[data-part='profile-tile']").first()).toBeVisible()
+
+    const context = `${screen.name}, ${target.theme} ${target.variant}, profile selection`
+    // The stylesheet of the theme arrives and its fonts load; the measurement counts once the
+    // page shows the theme.
+    await expect(async () => {
+        await showTheme(page, target)
+        const seam = await seamOf(page)
+        const described = `${context}: strip ${seam.strip}, top of ${seam.area} ${seam.top}`
+        expect(seam.area, described).toBe('profile-select')
+        expect(seam.topDifference, `${described}, top row`).toBeLessThanOrEqual(seamTolerance)
+        expect(seam.edgeDifference, `${described}, top 0.5rem`).toBeLessThanOrEqual(edgeTolerance)
+        // The status bar keeps the theme color.
+        const themeColor = await page.evaluate(() =>
+            getComputedStyle(document.documentElement).getPropertyValue('--wmp-theme-color').trim(),
+        )
+        expect(
+            channelDifference(await computedColor(page, themeColor), await stripColor(page)),
+            `${context}: strip and theme color ${themeColor}`,
+        ).toBeLessThanOrEqual(1)
+    }).toPass({ timeout: 30_000 })
+    const shot = `${testInfo.project.name}-${screen.name}-profiles-${target.theme}-${target.variant}`
+    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
+    await page.screenshot({ path, animations: 'disabled' })
+    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+}
+
+test.describe('status bar and profile selection of the installed app', () => {
+    test.use({ serviceWorkers: 'block', storageState: emptyStorageState })
+
+    test.beforeEach(({}, testInfo) => {
+        test.skip(screensOf(testInfo).length === 0, 'WebKit with an iPhone or iPad')
+    })
+
+    // One test per screen, theme and variant; the tests of a screen run one after another in one
+    // worker (heavy group).
+    for (const name of ['upright opaque', 'sideways opaque']) {
+        test.describe(`are one surface ${name}`, () => {
+            test.describe.configure({ mode: 'default' })
+
+            for (const target of shippedThemeTargets()) {
+                test(`in ${target.name} ${target.variant}`, async ({ page }, testInfo) => {
+                    test.setTimeout(themeTestTimeout)
+                    await startsTheProfileSelection(page, testInfo, name, target)
+                })
+            }
+        })
+    }
 })
 
 /** Red, green, blue and alpha (0 to 255) of a computed color, rgb() or color(srgb). */

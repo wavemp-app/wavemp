@@ -15,9 +15,10 @@ Commands:
                (unfolded) screen. Each theme of -Theme after a fresh launch of the app; then, in the running
                app, each theme of -SwitchTheme (every shipped theme in each of its variants by default) right
                after it was chosen on the settings page, without a reload. With -Player also the full-screen
-               player after each of these changes, open and closed again. Shuts the simulators down
-               afterwards, also after an error, and removes the tunnel, the Home Screen app and the profile
-               of the run.
+               player after each of these changes, open and closed again. With -ProfileSelection also the
+               profile selection in the default theme of the app, after "Switch profile" and after a fresh
+               launch on it. Shuts the simulators down afterwards, also after an error, and removes the
+               tunnel, the Home Screen app and the profile of the run.
   boot         Boots -Device.
   shutdown     Shuts -Device down (all three without -Device) and stops the tunnel of -Port.
   open         Starts the tunnel of -Port (if not running) and opens -Url (a path of the development build,
@@ -61,6 +62,10 @@ param(
     # homescreen: after each change of -SwitchTheme also open the full-screen player (the run saves a song in
     # the queue of its profile), photograph it, close it and photograph the app again (phones only).
     [switch] $Player,
+
+    # homescreen: also photograph the profile selection, in each variant of the default theme of the app, right
+    # after "Switch profile" and after a fresh launch on it, before the changes of -SwitchTheme.
+    [switch] $ProfileSelection,
 
     # homescreen: folder of the screenshots (default screenshots/ios/<time>, ignored by Git).
     [string] $OutputFolder,
@@ -136,7 +141,8 @@ switch ($Command) {
         $themes = @($Theme | ForEach-Object { ConvertTo-WmpThemeSpec -Spec $_ })
         $registry = Get-Content -Raw (Join-Path $repositoryRoot 'source/WaveMP.Web/src/themes/themes.ts')
         $shipped = Get-WmpShippedTheme -Registry $registry
-        $switchThemes = if ($SwitchTheme -and $SwitchTheme -contains 'none') {
+        # @(): an if that yields no theme ('none') leaves $null, whose Count the strict module cannot read.
+        $switchThemes = @(if ($SwitchTheme -and $SwitchTheme -contains 'none') {
             @()
         } elseif ($SwitchTheme) {
             @($SwitchTheme | ForEach-Object {
@@ -149,7 +155,9 @@ switch ($Command) {
                 })
         } else {
             $shipped
-        }
+        })
+        $defaultTheme = Get-WmpDefaultThemeId -Registry $registry
+        $profileSelectionThemes = $ProfileSelection ? @($shipped | Where-Object Id -eq $defaultTheme) : @()
         if (-not $OutputFolder) {
             $OutputFolder = Join-Path $outputRoot (Get-Date -Format 'yyyyMMdd-HHmmss')
         }
@@ -157,7 +165,7 @@ switch ($Command) {
             -SwitchThemes $switchThemes `
             -OutputFolder $OutputFolder -OutputRoot $outputRoot -EvidenceFolder $EvidenceFolder `
             -EvidenceWidth ($EvidenceFolder ? $EvidenceWidth : 0) -AppName $AppName -ProfileName $ProfileName `
-            -AdminPin $AdminPin -Player:$Player
+            -AdminPin $AdminPin -Player:$Player -ProfileSelectionThemes $profileSelectionThemes
         Write-Host "Screenshots ($($files.Count)) in $OutputFolder"
     }
     'boot' {

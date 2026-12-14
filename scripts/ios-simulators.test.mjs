@@ -262,6 +262,17 @@ describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
         }
     })
 
+    test('names a screenshot of the profile selection after a launch and after a switch of the profile', async () => {
+        const name = (switched) =>
+            pwsh(
+                "$s = Get-WmpSimulator -Name 'iphone-duo'\n" +
+                    "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[1] -Theme 'midnight' " +
+                    `-Variant 'light' -ProfileSelection${switched ? ' -Switched' : ''}`,
+            )
+        assert.equal(await name(false), 'iphone-duo-inner-profiles-midnight-light.png')
+        assert.equal(await name(true), 'iphone-duo-inner-switch-profiles-midnight-light.png')
+    })
+
     test('names a screenshot taken right after a change of the theme in the running app', async () => {
         assert.equal(
             await pwsh(
@@ -297,6 +308,18 @@ describe('Get-WmpShippedTheme', () => {
 
     test('fails without a theme in the registry', async () => {
         assert.match(await pwshError("Get-WmpShippedTheme -Registry 'export const themes = []'"), /No shipped themes/)
+    })
+})
+
+describe('Get-WmpDefaultThemeId', () => {
+    const registry = path.join(scriptsDirectory, '..', 'source', 'WaveMP.Web', 'src', 'themes', 'themes.ts')
+
+    test('reads the theme of the profile selection from the registry of the web app', async () => {
+        assert.equal(await pwsh(`Get-WmpDefaultThemeId -Registry (Get-Content -Raw ${literal(registry)})`), 'midnight')
+    })
+
+    test('fails without a default theme in the registry', async () => {
+        assert.match(await pwshError("Get-WmpDefaultThemeId -Registry 'export const themes = []'"), /No default theme/)
     })
 })
 

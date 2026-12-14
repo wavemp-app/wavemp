@@ -125,9 +125,13 @@
         flex: 1 1 100%;
     }
 
-    /* Samples of full pages keep their content height. */
+    /*
+     * Samples of full pages keep their content height; the sample of the profile selection has no
+     * status bar on its top, also in the installed app.
+     */
     [data-part='dev-sample'] > [data-part='profile-select'] {
         min-block-size: 0;
+        background: var(--wmp-profile-select-background);
     }
 
     [data-part='dev-part-list'] {

@@ -343,6 +343,64 @@ describe('status bar of the installed app', () => {
             }
         }
     })
+
+    // The profile selection has no header: in the installed app its page starts in the color of
+    // the status bar and fades into the background of the theme (THEMING.md, "Status bar and
+    // header"). The status bar itself keeps the theme color there.
+    it('lets the profile selection start in the color of the status bar', () => {
+        const profiles = readCss(path.join(stylesDirectory, 'profiles.css'))
+        const fade = (color: string) =>
+            String.raw`background:\s*linear-gradient\(\s*${color}\s*` +
+            String.raw`calc\(var\(--wmp-safe-area-top\) \+ 0\.5rem\),\s*` +
+            String.raw`transparent calc\(var\(--wmp-safe-area-top\) \+ 3\.5rem\)\s*\),\s*` +
+            String.raw`var\(--wmp-profile-select-background\);`
+        const standalone = profiles.slice(profiles.indexOf('@media (display-mode: standalone)'))
+        expect(standalone).toMatch(
+            new RegExp(
+                String.raw`^@media \(display-mode: standalone\) \{\s*` +
+                    String.raw`\[data-part='profile-select'\] \{\s*` +
+                    fade(String.raw`var\(--wmp-status-bar-color, Canvas\)`),
+            ),
+        )
+        expect(standalone).toMatch(
+            new RegExp(
+                fade(String.raw`rgb\(from var\(--wmp-status-bar-color, Canvas\) r g b / 1\)`),
+            ),
+        )
+        // With the status bar beside the page, the page fades in from its right edge as well.
+        const side = (color: string) =>
+            String.raw`:root\[data-status-bar-side='right'\] \[data-part='profile-select'\] \{\s*` +
+            String.raw`background:\s*linear-gradient\(\s*${color}\s*` +
+            String.raw`calc\(var\(--wmp-safe-area-top\) \+ 0\.5rem\),\s*` +
+            String.raw`transparent calc\(var\(--wmp-safe-area-top\) \+ 3\.5rem\)\s*\),\s*` +
+            String.raw`linear-gradient\(\s*to left,\s*${color}\s*` +
+            String.raw`calc\(var\(--wmp-safe-area-right\) \+ 0\.5rem\),\s*` +
+            String.raw`transparent calc\(var\(--wmp-safe-area-right\) \+ 3\.5rem\)\s*\),\s*` +
+            String.raw`var\(--wmp-profile-select-background\);`
+        expect(standalone).toMatch(
+            new RegExp(side(String.raw`var\(--wmp-status-bar-color, Canvas\)`)),
+        )
+        expect(standalone).toMatch(
+            new RegExp(
+                side(String.raw`rgb\(from var\(--wmp-status-bar-color, Canvas\) r g b / 1\)`),
+            ),
+        )
+    })
+
+    it('keeps the start of the profile selection in every shipped theme', () => {
+        for (const theme of [
+            ...themes.map((item) => item.stylesheet),
+            '../theme-template/theme.css',
+        ]) {
+            const css = readCss(path.join(webAssets, theme))
+            // A background of the page itself would replace the layer of the base; themes set
+            // --wmp-profile-select-background instead.
+            const rules = [...css.matchAll(/\[data-part='profile-select'\]\s*\{([^}]*)\}/g)]
+            for (const rule of rules) {
+                expect(rule[1], theme).not.toMatch(/(^|[\s;])background(-image)?\s*:/)
+            }
+        }
+    })
 })
 
 // Safari on iOS zooms into fields with text below 16 px; the base keeps them at least that large on

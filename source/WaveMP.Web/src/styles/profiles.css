@@ -19,6 +19,70 @@
         text-align: center;
     }
 
+    /*
+     * In the installed app the status bar lies on the top of the profile selection, which has no
+     * header: the page starts in the color of the status bar (the color of the strip
+     * status-bar-backdrop, layout.css) for 0.5rem below the area of the shell at the top and fades
+     * into the background of the theme over the next 3rem, so status bar and page look like one
+     * surface. With the status bar beside the page (outer screen of a foldable iPhone, the strip
+     * status-bar-side) the page fades in from its right edge the same way. The status bar keeps the
+     * theme color on the profile selection: the iPad keeps the color of the launch for as long as
+     * the app runs (THEMING.md, "Status bar and header").
+     */
+    @media (display-mode: standalone) {
+        [data-part='profile-select'] {
+            background:
+                linear-gradient(
+                    var(--wmp-status-bar-color, Canvas) calc(var(--wmp-safe-area-top) + 0.5rem),
+                    transparent calc(var(--wmp-safe-area-top) + 3.5rem)
+                ),
+                var(--wmp-profile-select-background);
+        }
+
+        :root[data-status-bar-side='right'] [data-part='profile-select'] {
+            background:
+                linear-gradient(
+                    var(--wmp-status-bar-color, Canvas) calc(var(--wmp-safe-area-top) + 0.5rem),
+                    transparent calc(var(--wmp-safe-area-top) + 3.5rem)
+                ),
+                linear-gradient(
+                    to left,
+                    var(--wmp-status-bar-color, Canvas) calc(var(--wmp-safe-area-right) + 0.5rem),
+                    transparent calc(var(--wmp-safe-area-right) + 3.5rem)
+                ),
+                var(--wmp-profile-select-background);
+        }
+
+        /* Without transparency, like the strips (relative color syntax). */
+        @supports (color: rgb(from red r g b / 1)) {
+            [data-part='profile-select'] {
+                background:
+                    linear-gradient(
+                        rgb(from var(--wmp-status-bar-color, Canvas) r g b / 1)
+                            calc(var(--wmp-safe-area-top) + 0.5rem),
+                        transparent calc(var(--wmp-safe-area-top) + 3.5rem)
+                    ),
+                    var(--wmp-profile-select-background);
+            }
+
+            :root[data-status-bar-side='right'] [data-part='profile-select'] {
+                background:
+                    linear-gradient(
+                        rgb(from var(--wmp-status-bar-color, Canvas) r g b / 1)
+                            calc(var(--wmp-safe-area-top) + 0.5rem),
+                        transparent calc(var(--wmp-safe-area-top) + 3.5rem)
+                    ),
+                    linear-gradient(
+                        to left,
+                        rgb(from var(--wmp-status-bar-color, Canvas) r g b / 1)
+                            calc(var(--wmp-safe-area-right) + 0.5rem),
+                        transparent calc(var(--wmp-safe-area-right) + 3.5rem)
+                    ),
+                    var(--wmp-profile-select-background);
+            }
+        }
+    }
+
     [data-part='profile-select'] > [data-part='logo'] {
         font-size: var(--wmp-font-size-l);
     }

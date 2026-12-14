@@ -53,6 +53,7 @@ $script:AppLabels = @{
     Appearance = @{ light = 'Light'; dark = 'Dark' }
     OpenPlayer = 'Open player'
     ClosePlayer = 'Close player'
+    SwitchProfile = 'Switch profile'
 }
 
 $script:SystemIds = @{
@@ -485,7 +486,8 @@ function Get-WmpShippedTheme {
 
 <#
 .SYNOPSIS
-File name of a screenshot: <device>[-<display>][-switch]-<theme>-<light|dark>[-player|-closed].png.
+File name of a screenshot:
+<device>[-<display>][-switch][-profiles]-<theme>-<light|dark>[-player|-closed].png.
 #>
 function Get-WmpScreenshotName {
     param(
@@ -496,13 +498,30 @@ function Get-WmpScreenshotName {
         # A screenshot right after the theme was changed in the running app (no new launch).
         [switch] $Switched,
         # The full-screen player open ('player') or closed again ('closed') after such a change.
-        [ValidateSet('', 'player', 'closed')] [string] $Player = ''
+        [ValidateSet('', 'player', 'closed')] [string] $Player = '',
+        # The profile selection instead of the app.
+        [switch] $ProfileSelection
     )
 
     $device = $Display -and $Display.Slug ? "$($Simulator.Slug)-$($Display.Slug)" : $Simulator.Slug
     $kind = $Switched ? '-switch' : ''
+    $page = $ProfileSelection ? '-profiles' : ''
     $moment = $Player ? "-$Player" : ''
-    return "$device$kind-$Theme-$Variant$moment.png"
+    return "$device$kind$page-$Theme-$Variant$moment.png"
+}
+
+<#
+.SYNOPSIS
+Id of the theme the app shows before a profile is selected (defaultThemeId in src/themes/themes.ts): the theme
+of the profile selection, in the light or dark variant of the device.
+#>
+function Get-WmpDefaultThemeId {
+    param([Parameter(Mandatory)] [string] $Registry)
+
+    if ($Registry -notmatch "export const defaultThemeId: ThemeId = '(?<id>[a-z0-9-]+)'") {
+        throw 'No default theme found in the registry of the web app.'
+    }
+    return $Matches.id
 }
 
 <#
@@ -1482,6 +1501,61 @@ function Save-WmpFullPlayerScreenshot {
     return $files.ToArray()
 }
 
+<#
+.SYNOPSIS
+Photographs the profile selection, which the app shows in its default theme, in each variant of -Themes (the
+shipped variants of that theme; the appearance of the device chooses between them): right after "Switch
+profile" in the running app (-switch-profiles-) and after a fresh launch of the app on it (-profiles-).
+Selects the profile of the run again afterwards and returns the paths. On the iPad, iOS keeps the status bar
+of the launch while the app runs, so there only the screenshots of a fresh launch show the status bar of the
+profile selection.
+#>
+function Save-WmpProfileSelectionScreenshot {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        $Display,
+        [Parameter(Mandatory)] [object[]] $Themes,
+        [Parameter(Mandatory)] $RunProfile,
+        [Parameter(Mandatory)] [string] $AppName,
+        [Parameter(Mandatory)] [string] $OutputFolder,
+        [string] $EvidenceFolder,
+        [int] $EvidenceWidth,
+        [double] $SettleSeconds = 5
+    )
+
+    $files = [System.Collections.Generic.List[string]]::new()
+    $profileTile = {
+        $rows = (Get-WmpWebSnapshot -Simulator $Simulator).Rows
+        $rows | Where-Object { $_.Ref -like 'w*' -and $_.Label -ceq $RunProfile.Name } | Select-Object -First 1
+    }.GetNewClosure()
+    foreach ($theme in $Themes) {
+        Set-WmpAppearance -Simulator $Simulator -Appearance $theme.Variant
+        Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
+        Write-Host "$($Simulator.Name): switch profile ($($theme.Id) $($theme.Variant))"
+        Invoke-WmpWebTap -Simulator $Simulator -Label ($script:AppLabels.ProfileMenu -f $RunProfile.Name)
+        Start-Sleep -Seconds 1
+        Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.SwitchProfile
+        foreach ($switched in $true, $false) {
+            if (-not $switched) {
+                # The session has ended, so the app launches on the profile selection.
+                Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
+            }
+            Wait-WmpCondition -Description "the profile selection on $($Simulator.Name)" -TimeoutSeconds 30 `
+                -Condition $profileTile | Out-Null
+            Start-Sleep -Seconds $SettleSeconds
+            $name = Get-WmpScreenshotName -Simulator $Simulator -Display $Display -Theme $theme.Id `
+                -Variant $theme.Variant -Switched:$switched -ProfileSelection
+            $path = Join-Path $OutputFolder $name
+            $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
+            Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
+            $files.Add($path)
+        }
+        Invoke-WmpWebTap -Simulator $Simulator -Label $RunProfile.Name -TimeoutSeconds 30
+        Wait-WmpWebContent -Simulator $Simulator
+    }
+    return $files.ToArray()
+}
+
 function Remove-WmpRunProfile {
     param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile)
 
@@ -1505,7 +1579,9 @@ simulators down afterwards, also after an error.
 Every theme of -Themes is photographed after a fresh launch of the app. Then, in one running app, every theme
 of -SwitchThemes is chosen on the settings page one after the other and photographed right after the change,
 without a reload. With -Player the profile gets a song in its queue, and after each change the full-screen
-player is opened and photographed, then closed and the app photographed again.
+player is opened and photographed, then closed and the app photographed again. The profile selection is photographed
+in each theme of -ProfileSelectionThemes (the variants of the default theme) before the changes, right after
+"Switch profile" and after a fresh launch on it.
 #>
 function Invoke-WmpHomeScreenRun {
     param(
@@ -1521,6 +1597,7 @@ function Invoke-WmpHomeScreenRun {
         [string] $ProfileName = 'iOS check',
         [string] $AdminPin,
         [switch] $Player,
+        [object[]] $ProfileSelectionThemes = @(),
         [double] $SettleSeconds = 5
     )
 
@@ -1541,7 +1618,8 @@ function Invoke-WmpHomeScreenRun {
                 $files = Invoke-WmpSimulatorRun -Simulator $simulator -Port $Port -Themes $Themes `
                     -SwitchThemes $SwitchThemes `
                     -RunProfile $runProfile -OutputFolder $OutputFolder -EvidenceFolder $EvidenceFolder `
-                    -EvidenceWidth $EvidenceWidth -AppName $AppName -SettleSeconds $SettleSeconds -Player:$Player
+                    -EvidenceWidth $EvidenceWidth -AppName $AppName -SettleSeconds $SettleSeconds -Player:$Player `
+                    -ProfileSelectionThemes $ProfileSelectionThemes
                 $written.AddRange([string[]]$files)
             } catch {
                 $failures.Add("$($simulator.Name): $($_.Exception.Message)")
@@ -1581,7 +1659,8 @@ function Invoke-WmpSimulatorRun {
         [int] $EvidenceWidth,
         [string] $AppName,
         [double] $SettleSeconds,
-        [switch] $Player
+        [switch] $Player,
+        [object[]] $ProfileSelectionThemes = @()
     )
 
     $files = [System.Collections.Generic.List[string]]::new()
@@ -1625,6 +1704,13 @@ function Invoke-WmpSimulatorRun {
                 $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
                 Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
                 $files.Add($path)
+            }
+            if ($ProfileSelectionThemes.Count -gt 0) {
+                $profileFiles = Save-WmpProfileSelectionScreenshot -Simulator $Simulator -Display $display `
+                    -Themes $ProfileSelectionThemes -RunProfile $RunProfile -AppName $AppName `
+                    -OutputFolder $OutputFolder -EvidenceFolder $EvidenceFolder -EvidenceWidth $EvidenceWidth `
+                    -SettleSeconds $SettleSeconds
+                $files.AddRange([string[]]@($profileFiles))
             }
             if ($SwitchThemes.Count -gt 0) {
                 # One running app: the settings page, then every theme right after it was chosen there.
