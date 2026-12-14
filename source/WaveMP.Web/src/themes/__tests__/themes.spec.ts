@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultLayoutOptions, layoutOptions } from '../layoutOptions'
 import { themeApiVersion } from '../parts'
 import {
@@ -359,6 +359,19 @@ describe('applyTheme and the theme color', () => {
 
         expect(meta()).toBe('#f4f8fd')
         expect(localStorage.getItem(lastThemeColorStorageKey)).toBe('#f4f8fd')
+    })
+
+    it('reads nothing again when the shown theme is applied again', () => {
+        applyTheme('accent', 'light', document)
+        Object.defineProperty(link(), 'sheet', { configurable: true, value: {} })
+        loaded('#ebf0f5')
+        const read = vi.spyOn(window, 'getComputedStyle')
+
+        applyTheme('accent', 'light', document)
+
+        expect(read).not.toHaveBeenCalled()
+        expect(meta()).toBe('#ebf0f5')
+        read.mockRestore()
     })
 
     it('hands the color of the other variant of the same stylesheet to the browser', () => {

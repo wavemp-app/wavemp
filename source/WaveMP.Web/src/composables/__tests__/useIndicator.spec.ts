@@ -78,9 +78,10 @@ describe('useIndicator', () => {
         vi.unstubAllGlobals()
     })
 
-    it('measures the active element on mount, on changes and on resizes', async () => {
+    it('measures the active element after the layout on mount, on changes and on resizes', async () => {
         let resize: ResizeObserverCallback | undefined
         const observe = vi.fn()
+        const unobserve = vi.fn()
         const disconnect = vi.fn()
         vi.stubGlobal(
             'ResizeObserver',
@@ -89,6 +90,7 @@ describe('useIndicator', () => {
                     resize = callback
                 }
                 observe = observe
+                unobserve = unobserve
                 disconnect = disconnect
             },
         )
@@ -131,12 +133,21 @@ describe('useIndicator', () => {
 
         const wrapper = mount(Probe)
         await wrapper.vm.$nextTick()
+        // Not before the layout: the observer reports the sizes after it.
+        expect(wrapper.attributes('data-width')).toBe('0')
+        expect(observe).toHaveBeenCalledTimes(3)
+        resize?.([], {} as ResizeObserver)
+        await wrapper.vm.$nextTick()
         expect(wrapper.attributes('data-x')).toBe('0')
         expect(wrapper.attributes('data-width')).toBe('40')
-        expect(observe).toHaveBeenCalledTimes(3)
 
+        // Another active element: the container is observed anew, so it reports after the layout.
         active.value = 1
         await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        expect(unobserve).toHaveBeenCalledTimes(1)
+        expect(observe).toHaveBeenCalledTimes(4)
+        resize?.([], {} as ResizeObserver)
         await wrapper.vm.$nextTick()
         expect(wrapper.attributes('data-x')).toBe('40')
         expect(wrapper.attributes('data-width')).toBe('60')

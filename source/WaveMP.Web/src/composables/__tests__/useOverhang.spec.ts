@@ -37,7 +37,7 @@ describe('useOverhang', () => {
         vi.unstubAllGlobals()
     })
 
-    it('measures when the element appears, on resizes and when it goes', async () => {
+    it('measures after the layout when the element appears, on resizes and when it goes', async () => {
         let resize: ResizeObserverCallback | undefined
         const observe = vi.fn()
         const disconnect = vi.fn()
@@ -96,8 +96,12 @@ describe('useOverhang', () => {
         shown.value = true
         await wrapper.vm.$nextTick()
         await wrapper.vm.$nextTick()
+        // Not before the layout: the observer reports the sizes after it.
+        expect(wrapper.attributes('data-space')).toBe('0')
+        expect(observe).toHaveBeenCalledTimes(2)
+        resize?.([], {} as ResizeObserver)
+        await wrapper.vm.$nextTick()
         expect(wrapper.attributes('data-space')).toBe('60')
-        expect(observe).toHaveBeenCalledTimes(3)
 
         // The text wraps to two lines on a narrow screen.
         noticeHeight = 72

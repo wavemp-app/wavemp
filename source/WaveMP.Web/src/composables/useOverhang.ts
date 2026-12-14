@@ -31,8 +31,11 @@ function box(element: Element | null): OverhangBox | null {
 /**
  * Measures how far an element that floats above another one (e.g. a notice positioned above the
  * transport bar) reaches over its top edge, so the area there can make room for it. It measures
- * again when either element appears, goes or changes its size; without ResizeObserver it measures
- * when the elements change only.
+ * when the element appears, after the layout of that frame (the first report of the
+ * ResizeObserver), and again when either element changes its size; without the element the room
+ * is 0 at once. Measuring right after the element appeared would make the browser style and lay
+ * out the whole page an extra time, e.g. next to a list that just got its rows. Without
+ * ResizeObserver it measures when the elements change only.
  */
 export function useOverhang(
     element: Ref<HTMLElement | null>,
@@ -42,7 +45,8 @@ export function useOverhang(
     let observer: ResizeObserver | null = null
 
     function measure(): void {
-        pixels.value = overhang(box(element.value), box(base.value))
+        const shown = element.value
+        pixels.value = shown ? overhang(box(shown), box(base.value)) : 0
     }
 
     function disconnect(): void {
@@ -54,11 +58,12 @@ export function useOverhang(
         [element, base],
         ([shown, below]) => {
             disconnect()
-            measure()
-            if (typeof ResizeObserver === 'undefined') {
+            if (!shown || typeof ResizeObserver === 'undefined') {
+                measure()
                 return
             }
 
+            // Reports the sizes after the next layout, which measures the element.
             observer = new ResizeObserver(measure)
             for (const observed of [shown, below]) {
                 if (observed) {

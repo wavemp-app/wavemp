@@ -124,12 +124,26 @@ export function themePreview(theme: ThemeDefinition, variant: ThemeVariant): str
 /**
  * Activates a theme: sets data-theme, data-theme-variant and data-theme-api on <html> and points
  * the theme <link> at its stylesheet. There is always exactly one theme link. Without a variant
- * the first variant of the theme is shown.
+ * the first variant of the theme is shown. The shown theme again (e.g. the same choice of a
+ * profile, read anew from the server) changes nothing: reading its theme color and layout options
+ * again would make the browser style the whole page an extra time.
  */
 export function applyTheme(id: string, variant?: ThemeVariant, doc: Document = document): void {
     const theme = themeById(id)
     const shown = variant && theme.variants.includes(variant) ? variant : theme.variants[0]
     const root = doc.documentElement
+    const current = doc.querySelectorAll<HTMLLinkElement>(`link#${themeLinkId}`)
+    if (
+        root.dataset.theme === theme.id &&
+        root.dataset.themeVariant === shown &&
+        root.dataset.themeApi === String(themeApiVersion) &&
+        current.length === 1 &&
+        current[0]!.getAttribute('href') === theme.stylesheet &&
+        current[0]!.sheet
+    ) {
+        return
+    }
+
     root.dataset.theme = theme.id
     root.dataset.themeVariant = shown
     root.dataset.themeApi = String(themeApiVersion)

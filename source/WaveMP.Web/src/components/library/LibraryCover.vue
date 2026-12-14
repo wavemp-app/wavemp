@@ -60,6 +60,26 @@ let held: Held | null = null
 /** The version of the picture in the store: of the own cover and of the cover rules. */
 const version = computed(() => covers.versionOf(props.kind, props.version))
 
+function coverElement(): Element | null {
+    const element: unknown = cover.value?.$el
+    return element instanceof Element ? element : null
+}
+
+/**
+ * The larger side of the cover as the ResizeObserver last reported it, read in its report (right
+ * after a layout, so reading costs nothing), or null before its first report. A cover that comes
+ * into view reports its size before (its observer reports after the first layout), so measuring it
+ * never makes the browser lay out the page again in between, e.g. while a list draws its rows.
+ */
+let shownSize: number | null = null
+watch(
+    resized,
+    () => {
+        shownSize = layoutSizeOf(coverElement())
+    },
+    { flush: 'sync' },
+)
+
 /**
  * The size of the API for the shown size of the cover: its larger side, since a cover that fills
  * a tile higher than wide (e.g. in the collage of an artist) is cut to that tile.
@@ -69,9 +89,8 @@ function measure(): CoverSize {
         return props.size
     }
 
-    const element: unknown = cover.value?.$el
-    const shown = element instanceof Element ? element : null
-    return coverSizeFor(layoutSizeOf(shown), pixelRatioOf(shown))
+    const shown = coverElement()
+    return coverSizeFor(shownSize ?? layoutSizeOf(shown), pixelRatioOf(shown))
 }
 
 /** Frees the held picture; a new version of the same cover keeps showing it until it is loaded. */
