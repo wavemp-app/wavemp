@@ -249,6 +249,19 @@ describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
         )
     })
 
+    test('names a screenshot of the full-screen player open and closed again', async () => {
+        for (const moment of ['player', 'closed']) {
+            assert.equal(
+                await pwsh(
+                    "$s = Get-WmpSimulator -Name 'iphone-duo'\n" +
+                        "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[0] -Theme 'accent' " +
+                        `-Variant 'dark' -Switched -Player '${moment}'`,
+                ),
+                `iphone-duo-outer-switch-accent-dark-${moment}.png`,
+            )
+        }
+    })
+
     test('names a screenshot taken right after a change of the theme in the running app', async () => {
         assert.equal(
             await pwsh(

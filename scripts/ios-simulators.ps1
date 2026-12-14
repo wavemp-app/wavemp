@@ -14,7 +14,8 @@ Commands:
                -Device), in standalone mode; on the iPhone Duo of the outer (folded) and the inner
                (unfolded) screen. Each theme of -Theme after a fresh launch of the app; then, in the running
                app, each theme of -SwitchTheme (every shipped theme in each of its variants by default) right
-               after it was chosen on the settings page, without a reload. Shuts the simulators down
+               after it was chosen on the settings page, without a reload. With -Player also the full-screen
+               player after each of these changes, open and closed again. Shuts the simulators down
                afterwards, also after an error, and removes the tunnel, the Home Screen app and the profile
                of the run.
   boot         Boots -Device.
@@ -56,6 +57,10 @@ param(
     # homescreen: themes chosen in the running app one after the other and photographed right after the
     # change (<theme id>:light or <theme id>:dark); every shipped theme and variant if left out, none with 'none'.
     [string[]] $SwitchTheme,
+
+    # homescreen: after each change of -SwitchTheme also open the full-screen player (the run saves a song in
+    # the queue of its profile), photograph it, close it and photograph the app again (phones only).
+    [switch] $Player,
 
     # homescreen: folder of the screenshots (default screenshots/ios/<time>, ignored by Git).
     [string] $OutputFolder,
@@ -152,7 +157,7 @@ switch ($Command) {
             -SwitchThemes $switchThemes `
             -OutputFolder $OutputFolder -OutputRoot $outputRoot -EvidenceFolder $EvidenceFolder `
             -EvidenceWidth ($EvidenceFolder ? $EvidenceWidth : 0) -AppName $AppName -ProfileName $ProfileName `
-            -AdminPin $AdminPin
+            -AdminPin $AdminPin -Player:$Player
         Write-Host "Screenshots ($($files.Count)) in $OutputFolder"
     }
     'boot' {
