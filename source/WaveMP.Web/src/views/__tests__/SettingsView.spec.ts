@@ -11,6 +11,7 @@ import { playerDependencies } from '@/stores/player'
 import { useHealthStore } from '@/stores/health'
 import { useResumeStore } from '@/stores/resume'
 import { useSessionStore } from '@/stores/session'
+import { useThemeRestartStore } from '@/stores/themeRestart'
 import { appVersion } from '@/version'
 
 vi.mock('@/player/api', () => ({
@@ -174,6 +175,38 @@ describe('SettingsView', () => {
         await flushPromises()
         expect(updateTheme).toHaveBeenLastCalledWith({ id: 'pinstripe' })
         expect(option('pinstripe').attributes('tabindex')).toBe('0')
+    })
+
+    it('lets the restart of the installed app follow every change of the theme', async () => {
+        const { wrapper, session } = mountView()
+        const restart = useThemeRestartStore()
+        const tracked = vi.spyOn(restart, 'afterThemeChange').mockImplementation((saving) => saving)
+        vi.spyOn(session, 'updateTheme').mockImplementation(async (change) => {
+            session.theme = { ...session.theme, ...change }
+        })
+
+        expect(wrapper.find('[data-part="field-hint"][data-item="theme-restart"]').exists()).toBe(
+            false,
+        )
+        await wrapper.get('[data-part="theme-option"][data-item="clear-glass"]').trigger('click')
+        await flushPromises()
+        await wrapper
+            .get('[data-field="theme-appearance"] [data-part="segment"][data-item="dark"]')
+            .trigger('click')
+        await flushPromises()
+        expect(tracked).toHaveBeenCalledTimes(2)
+
+        // On the iPad while music plays: the restart waits, and the page says so.
+        restart.waitsForPlayback = true
+        await nextTick()
+        const hint = wrapper.get(
+            '[data-field="theme"] [data-part="field-hint"][data-item="theme-restart"]',
+        )
+        expect(hint.attributes('role')).toBe('status')
+        expect(hint.text()).toBe(
+            'The status bar of this app takes the new look when the app starts again. ' +
+                'It starts again by itself as soon as the music is paused.',
+        )
     })
 
     it('offers the appearance only for themes with a light and a dark variant', async () => {

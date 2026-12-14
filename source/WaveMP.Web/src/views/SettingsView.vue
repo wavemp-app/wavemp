@@ -34,6 +34,7 @@ import { useHealthStore } from '@/stores/health'
 import { usePlayerStore } from '@/stores/player'
 import { useResumeStore } from '@/stores/resume'
 import { useSessionStore } from '@/stores/session'
+import { useThemeRestartStore } from '@/stores/themeRestart'
 import { isThemeAppearance } from '@/themes/choice'
 import {
     availableThemes,
@@ -54,6 +55,7 @@ import {
 /** Settings of the current profile; changes are saved at once. */
 const { t, locale } = useI18n({ useScope: 'global' })
 const session = useSessionStore()
+const themeRestart = useThemeRestartStore()
 const equalizer = useEqualizerStore()
 const health = useHealthStore()
 const cast = useCastStore()
@@ -203,15 +205,17 @@ const appearanceHint = computed(() =>
         : t('settings.themeAppearanceSingle', { theme: chosenTheme.value.name }),
 )
 
+// The installed app on the iPad starts once more after a change, so its status bar follows (see
+// src/themes/launchStatusBar.ts).
 async function changeTheme(id: string): Promise<void> {
     if (id !== session.theme.id) {
-        await save(() => session.updateTheme({ id }))
+        await save(() => themeRestart.afterThemeChange(session.updateTheme({ id })))
     }
 }
 
 async function changeAppearance(value: string): Promise<void> {
     if (isThemeAppearance(value) && value !== session.theme.appearance) {
-        await save(() => session.updateTheme({ appearance: value }))
+        await save(() => themeRestart.afterThemeChange(session.updateTheme({ appearance: value })))
     }
 }
 
@@ -458,6 +462,13 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                     @update:model-value="changeTheme"
                 />
                 <span :id="themeHintId" data-part="field-hint">{{ t('settings.themeHint') }}</span>
+                <span
+                    v-if="themeRestart.waitsForPlayback"
+                    data-part="field-hint"
+                    data-item="theme-restart"
+                    role="status"
+                    >{{ t('settings.themeRestartHint') }}</span
+                >
             </div>
             <BaseSegmentedField
                 :model-value="session.theme.appearance"

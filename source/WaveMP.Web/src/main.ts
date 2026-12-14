@@ -14,6 +14,7 @@ import { defaultThemeChoice } from './themes/choice'
 import { readCustomThemes } from './themes/custom'
 import { applyTheme, customThemes, darkModeMediaQuery, restoreThemeColor } from './themes/themes'
 import { watchStatusBarSide } from './themes/statusBar'
+import { rememberLaunchTheme, restoreScrollAfterRestart } from './themes/launchStatusBar'
 
 // The remembered profile is restored before the first navigation, so the route guard knows it.
 const pinia = createPinia()
@@ -37,6 +38,9 @@ const firstTheme = shownTheme(
     systemDark,
 )
 applyTheme(firstTheme.id, firstTheme.variant)
+// The installed app on the iPad keeps the status bar of this theme while it runs; a change of the
+// theme on the settings page starts the app again (themes/launchStatusBar.ts).
+rememberLaunchTheme()
 
 // A status bar beside the page (outer screen of a foldable iPhone) gets a strip of its own
 // (statusBar.ts, layout.css).
@@ -53,4 +57,8 @@ app.use(createWaveMpI18n(locale))
 app.provide(historyEntriesKey, historyEntries)
 
 // Mount after the first navigation, so that pages without the shell never show it.
-void router.isReady().then(() => app.mount('#app'))
+// After a restart for the status bar the page returns to its place.
+void router.isReady().then(() => {
+    app.mount('#app')
+    restoreScrollAfterRestart()
+})

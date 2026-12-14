@@ -1068,9 +1068,10 @@ function Get-WmpProfileTheme {
 
 <#
 .SYNOPSIS
-Changes the theme in the running app without a reload, as a profile does: the theme on the settings page,
-then the light or dark appearance for a theme with both variants. The settings page must be open; the
-settings of the profile tell whether each tap took effect.
+Changes the theme in the running app as a profile does: the theme on the settings page, then the light or dark
+appearance for a theme with both variants. The settings page must be open; the settings of the profile tell
+whether each tap took effect. On the iPad the app starts once more by itself after each change, so its status bar
+follows; a tap that meets the page while it loads again is repeated.
 #>
 function Set-WmpThemeInApp {
     param(
@@ -1577,11 +1578,11 @@ Photographs the development build as Home Screen web app on the simulators, in e
 simulators down afterwards, also after an error.
 .DESCRIPTION
 Every theme of -Themes is photographed after a fresh launch of the app. Then, in one running app, every theme
-of -SwitchThemes is chosen on the settings page one after the other and photographed right after the change,
-without a reload. With -Player the profile gets a song in its queue, and after each change the full-screen
-player is opened and photographed, then closed and the app photographed again. The profile selection is photographed
-in each theme of -ProfileSelectionThemes (the variants of the default theme) before the changes, right after
-"Switch profile" and after a fresh launch on it.
+of -SwitchThemes is chosen on the settings page one after the other and photographed right after the change
+(the iPad starts the app once more by itself after it). With -Player the profile gets a song in its queue, and
+after each change the full-screen player is opened and photographed, then closed and the app photographed again.
+The profile selection is photographed in each theme of -ProfileSelectionThemes (the variants of the default
+theme) before the changes, right after "Switch profile" and after a fresh launch on it.
 #>
 function Invoke-WmpHomeScreenRun {
     param(
@@ -1720,6 +1721,8 @@ function Invoke-WmpSimulatorRun {
                     Set-WmpAppearance -Simulator $Simulator -Appearance $theme.Variant
                     Set-WmpThemeInApp -Simulator $Simulator -Theme $theme -Port $Port -RunProfile $RunProfile
                     Start-Sleep -Seconds $SettleSeconds
+                    # The iPad starts the app again after the change; the screenshot shows the page once it is back.
+                    Wait-WmpWebContent -Simulator $Simulator
                     $name = Get-WmpScreenshotName -Simulator $Simulator -Display $display -Theme $theme.Id `
                         -Variant $theme.Variant -Switched
                     $path = Join-Path $OutputFolder $name

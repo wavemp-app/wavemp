@@ -14,7 +14,8 @@ Commands:
                -Device), in standalone mode; on the iPhone Duo of the outer (folded) and the inner
                (unfolded) screen. Each theme of -Theme after a fresh launch of the app; then, in the running
                app, each theme of -SwitchTheme (every shipped theme in each of its variants by default) right
-               after it was chosen on the settings page, without a reload. With -Player also the full-screen
+               after it was chosen on the settings page (on the iPad the app then starts once more by itself,
+               so its status bar follows). With -Player also the full-screen
                player after each of these changes, open and closed again. With -ProfileSelection also the
                profile selection in the default theme of the app, after "Switch profile" and after a fresh
                launch on it. Shuts the simulators down afterwards, also after an error, and removes the

@@ -432,6 +432,30 @@ describe('resume store', () => {
 
             expect(savePlaybackState).not.toHaveBeenCalled()
         })
+
+        it('saves at once on flush and waits until the save reached the server', async () => {
+            const { player, resume } = await start(notFound())
+            player.playTracks(abc, 0)
+            await flushPromises()
+            player.pause()
+            await flushPromises()
+            player.seek(42)
+            let finishSave: () => void = () => undefined
+            vi.mocked(savePlaybackState)
+                .mockClear()
+                .mockImplementation(() => new Promise<void>((resolve) => (finishSave = resolve)))
+
+            let flushed = false
+            const flush = resume.flush().then(() => (flushed = true))
+            await flushPromises()
+            expect(savedBodies()).toHaveLength(1)
+            expect(savedBodies()[0]).toMatchObject({ positionMilliseconds: 42_000 })
+            expect(flushed).toBe(false)
+
+            finishSave()
+            await flush
+            expect(flushed).toBe(true)
+        })
     })
 
     describe('other devices', () => {

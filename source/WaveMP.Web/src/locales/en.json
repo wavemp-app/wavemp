@@ -920,6 +920,7 @@
     "appearance": "Appearance",
     "theme": "Theme",
     "themeHint": "Changes the look of WaveMP at once, on every device of this profile.",
+    "themeRestartHint": "The status bar of this app takes the new look when the app starts again. It starts again by itself as soon as the music is paused.",
     "themeVariants": {
       "light": "Light",
       "dark": "Dark",

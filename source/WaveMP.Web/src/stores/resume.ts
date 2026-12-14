@@ -236,6 +236,15 @@ export const useResumeStore = defineStore('resume', () => {
         })
     }
 
+    /**
+     * Saves the state of the player now and waits until the save reached the server (or failed),
+     * e.g. before the app starts again (src/themes/launchStatusBar.ts).
+     */
+    async function flush(): Promise<void> {
+        saveNow()
+        await pending
+    }
+
     /** Saves shortly after a change, so quick changes save once. */
     function saveSoon(): void {
         cancelDelayed()
@@ -355,5 +364,5 @@ export const useResumeStore = defineStore('resume', () => {
         window.addEventListener('focus', () => void checkOtherDevices())
     }
 
-    return { notice, device, resume, dismiss, clear, saveNow, checkOtherDevices }
+    return { notice, device, resume, dismiss, clear, saveNow, flush, checkOtherDevices }
 })

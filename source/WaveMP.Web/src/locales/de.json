@@ -920,6 +920,7 @@
     "appearance": "Darstellung",
     "theme": "Design",
     "themeHint": "Ändert das Aussehen von WaveMP sofort, auf allen Geräten dieses Profils.",
+    "themeRestartHint": "Die Statusleiste dieser App übernimmt das neue Aussehen, wenn die App neu startet. Sie startet von selbst neu, sobald die Musik pausiert.",
     "themeVariants": {
       "light": "Hell",
       "dark": "Dunkel",
