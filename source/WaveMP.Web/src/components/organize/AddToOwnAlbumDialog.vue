@@ -74,6 +74,7 @@ function createNew(): void {
     <BaseDialog
         v-model:open="open"
         data-item="add-to-own-album"
+        scroll="list"
         :title="t('ownAlbums.addDialog.title')"
     >
         <BaseAlert v-if="error" tone="error" :message="error" />

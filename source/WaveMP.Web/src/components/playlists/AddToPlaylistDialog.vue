@@ -83,7 +83,7 @@ function created(playlist: Playlist): void {
 </script>
 
 <template>
-    <BaseDialog v-model:open="open" :title="t('playlists.addDialog.title')">
+    <BaseDialog v-model:open="open" scroll="list" :title="t('playlists.addDialog.title')">
         <BaseAlert v-if="error" tone="error" :message="error" />
         <p v-if="loading">{{ t('playlists.addDialog.loading') }}</p>
         <BaseAlert

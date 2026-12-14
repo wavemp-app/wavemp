@@ -185,6 +185,7 @@ watch(open, async (isOpen, wasOpen) => {
     <BaseDialog
         v-model:open="open"
         data-item="organize-preview"
+        scroll="list"
         :title="isPreview ? t('organize.preview.title') : t('organize.preview.changesTitle')"
     >
         <OrganizePreviewPanel

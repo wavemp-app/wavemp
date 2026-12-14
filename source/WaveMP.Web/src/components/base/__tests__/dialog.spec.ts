@@ -18,6 +18,18 @@ describe('BaseDialog', () => {
         expect(parts).toEqual(['btn-detail-back', 'dialog-title', 'btn-close'])
     })
 
+    it('lets the body scroll unless a long list is to scroll alone', () => {
+        const global = { plugins: [createWaveMpI18n('en')] }
+        const plain = mount(BaseDialog, { props: { title: 'Edit', open: false }, global })
+        expect(plain.get('[data-part="dialog"]').attributes('data-scroll')).toBe('body')
+
+        const list = mount(BaseDialog, {
+            props: { title: 'Add to playlist', open: false, scroll: 'list' },
+            global,
+        })
+        expect(list.get('[data-part="dialog"]').attributes('data-scroll')).toBe('list')
+    })
+
     it('closes when its page goes to the background', async () => {
         const open = ref(true)
         const Page = defineComponent({

@@ -112,7 +112,12 @@ function add(): void {
 </script>
 
 <template>
-    <BaseDialog v-model:open="open" data-item="track-picker" :title="t('ownAlbums.picker.title')">
+    <BaseDialog
+        v-model:open="open"
+        data-item="track-picker"
+        scroll="list"
+        :title="t('ownAlbums.picker.title')"
+    >
         <BaseSearchField
             v-model="query"
             :label="t('ownAlbums.picker.search')"

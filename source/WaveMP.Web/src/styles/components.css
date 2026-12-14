@@ -2736,13 +2736,12 @@
         column-gap: var(--wmp-space-s);
     }
 
+    /* The list of a dialog with data-scroll="list": it scrolls there (see Dialog), not on its own. */
     [data-part='playlist-choices'] {
         display: grid;
         gap: var(--wmp-space-xs);
-        max-block-size: min(50vh, 24rem);
         margin: 0;
         padding: 0;
-        overflow-y: auto;
         list-style: none;
     }
 
@@ -5428,8 +5427,22 @@
 
     /* --- Dialog -------------------------------------------------------------------------- */
 
+    /*
+     * A dialog lies in the middle of the safe area of the screen (the status bar, the notch and the
+     * home indicator stay free) and is never wider or taller than that area less 1rem at each edge.
+     */
     [data-part='dialog'] {
+        --_dialog-inset-top: var(--wmp-safe-area-top);
+        --_dialog-inset-right: var(--wmp-safe-area-right);
+        --_dialog-inset-bottom: env(safe-area-inset-bottom, 0px);
+        --_dialog-inset-left: env(safe-area-inset-left, 0px);
+
+        inset: var(--_dialog-inset-top) var(--_dialog-inset-right) var(--_dialog-inset-bottom)
+            var(--_dialog-inset-left);
         inline-size: min(32rem, calc(100vw - 2rem));
+        max-inline-size: calc(
+            100vw - 2rem - var(--_dialog-inset-left) - var(--_dialog-inset-right)
+        );
         padding: 0;
         border: 1px solid var(--wmp-color-border);
         border-radius: var(--wmp-radius-m);
@@ -5442,12 +5455,18 @@
         background: var(--wmp-backdrop-color);
     }
 
-    /* An open dialog fits the screen and scrolls its body; display only when open, otherwise a
-       closed dialog would show. */
+    /*
+     * An open dialog fits the screen; display only when open, otherwise a closed dialog would show.
+     * The dialog itself never scrolls: its header and footer stay in sight, and only its body (or
+     * the long list in it, see below) scrolls, so there is never a scroll area inside another.
+     */
     [data-part='dialog'][open] {
         display: flex;
         flex-direction: column;
-        max-block-size: calc(100dvh - 2rem);
+        max-block-size: calc(
+            var(--wmp-app-height) - 2rem - var(--_dialog-inset-top) - var(--_dialog-inset-bottom)
+        );
+        overflow: hidden;
     }
 
     [data-part='dialog-header'] {
@@ -5469,10 +5488,74 @@
         flex: 1 1 auto;
     }
 
+    /*
+     * The body scrolls. It is the containing block of its positioned parts as well: a label hidden
+     * for the eye (position absolute) at the end of a long list would otherwise reach below the
+     * body and make the dialog scroll too.
+     */
     [data-part='dialog-body'] {
+        position: relative;
         min-block-size: 0;
         overflow: auto;
         padding: var(--wmp-space-l);
+    }
+
+    /*
+     * A dialog with a long list (data-scroll="list"): its body is a column of its parts, and only
+     * the list scrolls, while everything around it (search, filter, options and notes) stays in
+     * sight. The part that holds the list (the body itself or a child of it, such as the
+     * organize-panel) shrinks with it; the other parts keep the height of their content, since a
+     * part that does not scroll never shrinks below it. On a screen too low for that (a phone
+     * held sideways) the body scrolls as a whole and the list grows with its items, so again only
+     * one area scrolls.
+     */
+    [data-part='dialog'][data-scroll='list'] > [data-part='dialog-body'] {
+        display: flex;
+        flex-direction: column;
+        gap: var(--wmp-space-m);
+    }
+
+    @media (height >= 36rem) {
+        [data-part='dialog'][data-scroll='list'] > [data-part='dialog-body'] {
+            overflow: hidden;
+        }
+
+        [data-part='dialog'][data-scroll='list']
+            > [data-part='dialog-body']
+            > :has(
+                > :is(
+                    [data-part='organize-items'],
+                    [data-part='playlist-choices'],
+                    [data-part='own-album-choices'],
+                    [data-part='track-picker-list']
+                )
+            ) {
+            display: flex;
+            flex: 0 1 auto;
+            flex-direction: column;
+            min-block-size: 0;
+        }
+
+        /*
+         * The list is the containing block of its positioned parts (labels hidden for the eye), so
+         * they scroll with it. Padding as wide as a focus ring, taken back by the margin, keeps
+         * the rings and shadows of the items at its edges from being cut off.
+         */
+        [data-part='dialog'][data-scroll='list']
+            :is(
+                [data-part='organize-items'],
+                [data-part='playlist-choices'],
+                [data-part='own-album-choices'],
+                [data-part='track-picker-list']
+            ) {
+            position: relative;
+            flex: 0 1 auto;
+            min-block-size: 0;
+            margin: calc(-1 * var(--wmp-space-xs));
+            padding: var(--wmp-space-xs);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
     }
 
     [data-part='dialog-footer'] {
@@ -7195,13 +7278,12 @@
         text-decoration: underline;
     }
 
+    /* The list of a dialog with data-scroll="list": it scrolls there (see Dialog), not on its own. */
     [data-part='own-album-choices'] {
         display: grid;
         gap: var(--wmp-space-xs);
-        max-block-size: min(50vh, 24rem);
         margin: 0;
         padding: 0;
-        overflow-y: auto;
         list-style: none;
     }
 
@@ -7646,13 +7728,12 @@
         gap: 0;
     }
 
+    /* The list of a dialog with data-scroll="list": it scrolls there (see Dialog), not on its own. */
     [data-part='track-picker-list'] {
         display: grid;
         gap: var(--wmp-space-xs);
-        max-block-size: min(50vh, 24rem);
         margin: 0;
         padding: 0;
-        overflow-y: auto;
         list-style: none;
     }
 
@@ -7985,15 +8066,14 @@
 
     /*
      * The songs of a playlist of the file: icon, title and artist, duration and what happens to the
-     * song. Narrow dialogs put the duration and the state below the artist.
+     * song. Narrow dialogs put the duration and the state below the artist. The list does not
+     * scroll on its own: the body of the dialog scrolls, so no scroll area lies inside another.
      */
     [data-part='import-song-list'] {
         display: grid;
         justify-self: stretch;
-        max-block-size: 22rem;
         margin: 0;
         padding: 0;
-        overflow-y: auto;
         border: 1px solid var(--wmp-color-border);
         border-radius: var(--wmp-radius-m);
         list-style: none;

@@ -6,10 +6,21 @@ import BaseButton from './BaseButton.vue'
 /**
  * Modal dialog on the native <dialog> element: focus handling and Escape come from the browser.
  * The slot header-start puts e.g. a back button in front of the title.
+ *
+ * The dialog never grows beyond the screen and never scrolls itself; header and footer stay in
+ * sight. With scroll "body" (the default) the body scrolls; with scroll "list" only the long list
+ * in the body scrolls (organize-items, playlist-choices, own-album-choices or track-picker-list),
+ * and the parts around it stay in sight. The choice is in data-scroll, so a theme can tell both
+ * apart.
  */
-defineProps<{
-    title: string
-}>()
+withDefaults(
+    defineProps<{
+        title: string
+        /** What scrolls when the content is taller than the dialog: the body or its long list. */
+        scroll?: 'body' | 'list'
+    }>(),
+    { scroll: 'body' },
+)
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -42,7 +53,13 @@ onDeactivated(close)
 </script>
 
 <template>
-    <dialog ref="dialog" data-part="dialog" :aria-labelledby="titleId" @close="close">
+    <dialog
+        ref="dialog"
+        data-part="dialog"
+        :data-scroll="scroll"
+        :aria-labelledby="titleId"
+        @close="close"
+    >
         <div data-part="dialog-header">
             <slot name="header-start" />
             <h2 :id="titleId" data-part="dialog-title">{{ title }}</h2>

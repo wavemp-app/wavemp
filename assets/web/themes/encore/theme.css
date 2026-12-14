@@ -931,7 +931,8 @@ a[data-part='breadcrumb-link']:hover {
     color: var(--wmp-color-danger);
 }
 
-[data-part='alert'][data-state~='success'] > [data-part='icon'] {
+/* The red of the fills is too dark for an icon on the raised gray; notes take the light red. */
+[data-part='alert']:is([data-state~='success'], [data-state~='info']) > [data-part='icon'] {
     color: var(--enc-red);
 }
 

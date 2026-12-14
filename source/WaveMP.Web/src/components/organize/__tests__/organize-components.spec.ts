@@ -259,6 +259,8 @@ describe('OrganizePreviewDialog', () => {
             offset: 0,
             limit: 100,
         })
+        // Only the list scrolls; summary, filter, options and buttons stay in sight.
+        expect(wrapper.get('[data-part="dialog"]').attributes('data-scroll')).toBe('list')
         const summary = wrapper.get('[data-part="organize-summary"]')
         expect(summary.attributes('data-state')).toBe('conflicts warnings')
         const rows = wrapper.findAll('[data-part="organize-item"]')
