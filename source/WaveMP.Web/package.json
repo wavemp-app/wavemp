@@ -57,6 +57,7 @@
     "npm-run-all2": "^9.0.3",
     "openapi-typescript": "7.13.0",
     "oxlint": "~1.82.0",
+    "postcss": "^8.5.32",
     "prettier": "3.9.6",
     "svgo": "4.1.0",
     "typescript": "~6.0.0",

@@ -8,6 +8,11 @@ import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 import { createManifestIcons } from './scripts/app-icons.ts'
+import {
+    partClassesPostcss,
+    partClassesThemes,
+    partClassesTransform,
+} from './scripts/part-classes.ts'
 import { appIcons } from './scripts/vite-plugin-app-icons.ts'
 
 // Address of WaveMP.Service during development (see Properties/launchSettings.json).
@@ -50,7 +55,10 @@ export default defineConfig({
         __WAVEMP_PREVIEW_THEME__: JSON.stringify(previewTheme),
     },
     plugins: [
-        vue(),
+        // Every element with a data-part also gets the class of its part (scripts/part-classes.ts).
+        vue({ template: { compilerOptions: { nodeTransforms: [partClassesTransform] } } }),
+        // The stylesheets of the shipped themes address the parts by these classes as well.
+        partClassesThemes(),
         ...(previewTheme ? [] : [vueDevTools()]),
         // Favicon, PWA icons and Apple touch icon, generated from the default logo and its dark
         // variant during the build (served under /logo and /favicon.ico).
@@ -111,6 +119,10 @@ export default defineConfig({
             devOptions: { enabled: false },
         }),
     ],
+    css: {
+        // The base styles address the parts by their classes (scripts/part-classes.ts).
+        postcss: { plugins: [partClassesPostcss()] },
+    },
     build: {
         // The preset pack of the visualization (butterchurn-presets, about 650 kB) is one chunk of
         // data that only loads when the visualization is shown; everything else stays far below.

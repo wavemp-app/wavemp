@@ -62,6 +62,30 @@ describe('component overview', () => {
         wrapper.unmount()
     })
 
+    // scripts/part-classes.ts: the build rewrites the part selectors of the styles to classes.
+    it('gives every element of a part the class of its part and no other part class', async () => {
+        const wrapper = await mountOverview()
+
+        const elements = [...wrapper.element.querySelectorAll('[data-part], [class*="wmp-part-"]')]
+        expect(elements.length).toBeGreaterThan(1000)
+        const wrong = elements
+            .map((element) => {
+                const part = element.getAttribute('data-part')
+                const classes = [...element.classList].filter((name) =>
+                    name.startsWith('wmp-part-'),
+                )
+                return { part, classes }
+            })
+            .filter(({ part, classes }) =>
+                part === null
+                    ? classes.length > 0
+                    : classes.length !== 1 || classes[0] !== `wmp-part-${part}`,
+            )
+        expect(wrong).toEqual([])
+
+        wrapper.unmount()
+    })
+
     it('shows both layouts of the real app', async () => {
         const wrapper = await mountOverview()
 
