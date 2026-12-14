@@ -1,6 +1,7 @@
 // Runs `playwright test` in the Playwright image of the CI (the one pinned in
 // .github/workflows/test.yml) against a running WaveMP instance, for the scripts test:image,
-// test:webkit and test:themes. The pages keep the origin of E2E_BASE_URL that the app and the tests
+// test:webkit and test:themes, and other scripts of this folder with the browsers of the image
+// (measure:long-frames:image). The pages keep the origin of E2E_BASE_URL that the app and the tests
 // expect.
 //
 // How the container reaches the instance:
@@ -117,14 +118,29 @@ export function runInPlaywrightImage(
     playwrightArgs: readonly string[],
     environment: Readonly<Record<string, string>> = {},
 ): never {
+    return runNodeInPlaywrightImage(
+        name,
+        ['node_modules/@playwright/test/cli.js', 'test', ...playwrightArgs],
+        environment,
+    )
+}
+
+/**
+ * Runs node with the arguments (a script of this folder and its arguments) in the Playwright image
+ * against the instance of E2E_BASE_URL (default http://localhost:8080), with the environment
+ * variables given, and exits with its status.
+ */
+export function runNodeInPlaywrightImage(
+    name: string,
+    nodeArgs: readonly string[],
+    environment: Readonly<Record<string, string>> = {},
+): never {
     const image = playwrightImage()
     const baseUrl = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:8080')
     const port = baseUrl.port || '80'
     const network = instanceNetwork(port)
     const quote = (arg: string) => `'${arg.replaceAll("'", "'\\''")}'`
-    const test = ['node', 'node_modules/@playwright/test/cli.js', 'test', ...playwrightArgs]
-        .map(quote)
-        .join(' ')
+    const test = ['node', ...nodeArgs].map(quote).join(' ')
     // The tests wait until the instance answers (tests/helpers/instance.ts), also through a port
     // forwarding that starts together with them.
     const command = network.forwarding ? `${network.forwarding} & ${test}` : test

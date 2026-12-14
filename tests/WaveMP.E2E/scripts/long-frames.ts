@@ -5,7 +5,8 @@
 //       [--scroll 0] [--phone] [--theme midnight]
 // --cpu slows the CPU down by the factor (1 = not slowed down), --scroll scrolls to the end of the
 // list as often as given, so more pages of songs load, --phone uses the screen of a phone, --theme
-// shows a theme instead of the one of the profile (with the appearance of the profile). The
+// shows a theme instead of the one of the profile (with the appearance of the profile), from the
+// selection of the profile on, so the app starts with it like for a profile with that theme. The
 // script selects the built-in admin profile itself. It prints the median of the runs: the time
 // until the first rows show and until the list stops growing, the longest frame, the frames of 50
 // ms or more, their summed blocking time, and the scripts that took the most time in them. Needs
@@ -136,9 +137,6 @@ async function selectAdmin(page: Page, baseUrl: string): Promise<void> {
 
 async function measure(page: Page, options: Options): Promise<Run> {
     const mocked = await mockLongTrackList(page)
-    if (options.theme) {
-        await showTheme(page, options.theme)
-    }
     await page.addInitScript(observe)
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: options.cpu })
