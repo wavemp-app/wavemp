@@ -952,8 +952,9 @@ function Invoke-WmpWebTapScrolled {
         $Distance = [math]::Max(-$limit, [math]::Min($limit, $Distance))
         Invoke-WmpPageSwipe -Simulator $Simulator -Screen $screen -Distance $Distance
     }
-    $whole = Get-WmpProbeGrid -X 0 -Y 0 -Width $screen.Width -Height $screen.Height `
-        -Step ([math]::Max(30, [math]::Round($screen.Width / 14)))
+    $step = [math]::Max(30, [math]::Round($screen.Width / 14))
+    $whole = Get-WmpProbeGrid -X 0 -Y 0 -Width $screen.Width -Height $screen.Height -Step $step
+    $missed = 0
     $bandTop = $screen.Height * 0.25
     $bandBottom = $screen.Height * 0.65
     $searched = 0
@@ -973,9 +974,12 @@ function Invoke-WmpWebTapScrolled {
             $probe = Get-WmpProbeCommand -Udid $Simulator.Udid -Grid $whole -Label $row.Label
             $found = ConvertFrom-WmpProbeOutput -Output (Invoke-WmpMac -Command $probe -AllowFailure).Output
             if (-not $found) {
-                # Between the points of the probe: towards the middle, down if among the first controls.
-                $towards = [array]::IndexOf($rows, $row) -lt $rows.Count / 2 ? 1 : -1
-                & $swipe ($towards * $screen.Height * 0.2)
+                # Between the points of the probe: move the page by half a step of the probe, three times
+                # up, then three times down, and so on; at an end of the page one direction does not move it
+                # (a control low on a page that does not scroll further up, e.g. with many rows below it).
+                $towards = [math]::Floor($missed / 3) % 2 -eq 0 ? -1 : 1
+                $missed++
+                & $swipe ($towards * $step / 2)
                 continue
             }
             $frame = ($found.Json | ConvertFrom-Json).frame
