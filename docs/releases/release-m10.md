@@ -55,7 +55,7 @@ WaveMP now reads the mood of a song from its tags: `MOOD` in FLAC, Ogg and Opus 
 - **Replaced lyrics.** A `.lrc` file you replace by choosing lyrics from LRCLIB or uploading your own is kept the same way in `/data/lyrics/replaced`. **Replaced lyrics**, in the lyrics of the page of a song, lists the copies with the first lines and whether they are synced, and **Restore** writes one back byte for byte.
 - **Automatic processes never replace.** Scans, the download of lyrics, the song analysis, the organizing of files and the moves at the start only ever create new files under a free name.
 
-Keep both folders in your backup (see [Backup & Restore](../../README.md#backup--restore)).
+Keep both folders in your backup (see [Backup & Restore](https://github.com/wavemp-app/wavemp/blob/v1.0.211/README.md#backup--restore)).
 
 ### Import playlists and wanted songs
 
@@ -116,7 +116,7 @@ Remove the app from the Home Screen and add it again to get these changes (see [
 
 ### Theme API
 
-The theme API goes from version 10 to version 16: version 11 moves the fanart.tv key to the services page, version 12 adds pictures from files, drops, pastes and addresses, version 13 gives the actions of the current song an area of their own in the transport bar, version 14 takes the letter groups from the server, and versions 15 and 16 let the app own the safe areas of the screen and the strip behind the status bar. It also gains parts for the radio, the thumbs down, moods, replaced pictures and lyrics, the playlist import and wanted songs, the services and their guides, and the streaming services, and a theme may give the installed app a plain header with `@media (display-mode: standalone)`. Uploaded themes written for version 5 to 15 are still accepted; [THEMING.md](../../THEMING.md) describes what changed in each version and the new rules for the status bar and the header.
+The theme API goes from version 10 to version 16: version 11 moves the fanart.tv key to the services page, version 12 adds pictures from files, drops, pastes and addresses, version 13 gives the actions of the current song an area of their own in the transport bar, version 14 takes the letter groups from the server, and versions 15 and 16 let the app own the safe areas of the screen and the strip behind the status bar. It also gains parts for the radio, the thumbs down, moods, replaced pictures and lyrics, the playlist import and wanted songs, the services and their guides, and the streaming services, and a theme may give the installed app a plain header with `@media (display-mode: standalone)`. Uploaded themes written for version 5 to 15 are still accepted; [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.211/THEMING.md) describes what changed in each version and the new rules for the status bar and the header.
 
 ## Fixes
 
@@ -142,7 +142,7 @@ The theme API goes from version 10 to version 16: version 11 moves the fanart.tv
 - **Streaming services.** `GET /api/v1/me/streaming-services` lists the services, `/api/v1/me/spotify/...` connects Spotify and proxies its player, devices, commands, playlists, liked songs and albums, and `GET /api/v1/me/apple-music/developer-token` hands out a developer token for MusicKit.
 - **Rate limits.** Answers with `lookup.rate_limited`, `artist.picture_lookup_rate_limited`, `lyrics.rate_limited` and `streaming.rate_limited` are `503` and carry `Retry-After` in seconds when the wait is known. Candidates of the online lookup of artist pictures carry a signed `previewUrl`.
 - **New error codes:** `key.not_set`, `key.set_by_environment`, `image.not_loaded`, `picture.backup_failed`, `picture.version_not_found`, `picture.version_damaged`, `lyrics.backup_failed`, `lyrics.version_not_found`, `lyrics.version_damaged`, `artist.picture_lookup_rate_limited`, `artist.picture_lookup_no_picture`, `lookup.rate_limited`, `radio.seed_not_found`, `playlist.import_unrecognized`, `playlist.import_empty`, `playlist.import_too_large`, `wanted.not_found`, `wanted.match_not_found` and the `streaming.*` codes.
-- **New settings:** `Analysis__LowPriority`, `OnlineMetadata__RateLimitWait`, `OnlineMetadata__MaxRateLimitWait` and `Streaming__PreviewSignedUrlLifetime`; the [README](../../README.md#settings) describes them.
+- **New settings:** `Analysis__LowPriority`, `OnlineMetadata__RateLimitWait`, `OnlineMetadata__MaxRateLimitWait` and `Streaming__PreviewSignedUrlLifetime`; the [README](https://github.com/wavemp-app/wavemp/blob/v1.0.211/README.md#settings) describes them.
 - **Building from source.** The development compose file publishes the app on `127.0.0.1` only.
 
 All new endpoints and codes are described in the OpenAPI document.
