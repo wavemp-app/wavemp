@@ -160,7 +160,9 @@ test.describe('thumbs down in the radio', () => {
         'Gives the thumbs down with the mouse; the unit tests cover the phone',
     )
 
-    let user: TestUser
+    // Unset while no profile was made: on the phone the tests are skipped before beforeEach, but
+    // afterEach runs all the same.
+    let user: TestUser | undefined
 
     test.beforeEach(async ({ page, request }) => {
         user = await createUser(request, `Radio critic ${uniqueSuffix()}`)
@@ -170,7 +172,10 @@ test.describe('thumbs down in the radio', () => {
     })
 
     test.afterEach(async ({ request }) => {
-        await deleteUser(request, user.id)
+        if (user) {
+            await deleteUser(request, user.id)
+            user = undefined
+        }
     })
 
     /** Starts the personal radio and returns the title of its first song once it plays. */
