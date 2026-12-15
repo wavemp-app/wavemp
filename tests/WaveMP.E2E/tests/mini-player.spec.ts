@@ -205,4 +205,27 @@ test.describe('mini player', () => {
         await clickClosingButton(page, floating, "[data-part='btn-compact-close']")
         await expect(compact).toHaveAttribute('aria-pressed', 'false')
     })
+    test('opens the menu of the current song in the floating window', async ({ page, context }) => {
+        await playAlbumPaused(page)
+        const opened = context.waitForEvent('page')
+        await appPart(page, 'btn-compact').click()
+        const floating = await opened
+        await expect(floating.locator("[data-part='compact-player-title']")).toHaveText(
+            'First Song',
+        )
+
+        // The menu opens in the window it was asked for, with the song of the mini player.
+        await floating.locator("[data-part='compact-player-info']").click({ button: 'right' })
+        const menu = floating.locator(
+            "[data-part='context-menu']:popover-open:not([data-kind='submenu'])",
+        )
+        await expect(menu).toHaveAttribute('data-place', 'compact-player')
+        await expect(menu.locator("[data-item='play-next']")).toBeVisible()
+        await expect(menu.locator("[data-item='play']")).toHaveCount(0)
+        await floating.keyboard.press('Escape')
+        await expect(menu).toHaveCount(0)
+
+        await clickClosingButton(page, floating, "[data-part='btn-compact-close']")
+        await expect(appPart(page, 'btn-compact')).toHaveAttribute('aria-pressed', 'false')
+    })
 })

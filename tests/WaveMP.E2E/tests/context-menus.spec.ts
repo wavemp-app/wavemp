@@ -38,6 +38,11 @@ test.describe('on the desktop', () => {
     }) => {
         await page.goto('/library/albums')
         const tile = part(page, 'tile-item').filter({ hasText: 'E2E Album' }).first()
+        // On the desktop "More options" shows while the pointer is on the tile.
+        await page.mouse.move(0, 0)
+        await expect(tile.locator("[data-part='btn-item-menu']")).toBeHidden()
+        await tile.hover()
+        await expect(tile.locator("[data-part='btn-item-menu']")).toBeVisible()
         await tile.click({ button: 'right' })
 
         await expect(openMenu(page)).toHaveAttribute('aria-label', 'Album actions')
@@ -56,8 +61,7 @@ test.describe('on the desktop', () => {
                 'add-to-own-album',
                 'artist',
             ])
-        // The base shows "More options" only where no pointer can hover.
-        await expect(tile.locator("[data-part='btn-item-menu']")).toBeHidden()
+        await expect(openMenu(page)).toHaveAttribute('data-target', 'album')
 
         await menuEntry(page, 'artist').click()
         await expect(page).toHaveURL(/\/library\/artists\/[0-9a-f-]+$/)
@@ -83,9 +87,8 @@ test.describe('on the desktop', () => {
 
         await row.press('ContextMenu')
         await expect(menuEntry(page, 'play')).toBeFocused()
-        for (let step = 0; step < 7; step++) {
-            await page.keyboard.press('ArrowDown')
-        }
+        // Typing the first letter moves to the entry.
+        await page.keyboard.press('r')
         const rate = menuEntry(page, 'rate')
         await expect(rate).toBeFocused()
         await expect(rate).toHaveAttribute('aria-haspopup', 'menu')
@@ -142,11 +145,12 @@ test.describe('on the desktop', () => {
             .click()
         await expect(part(page, 'queue-item')).toHaveCount(playable)
 
-        // The menu of a queue entry moves the last one up.
+        // The menu of the song of a queue entry moves the last one up.
         const titles = part(page, 'queue-item').locator("[data-part='queue-item-title']")
         const lastTitle = (await titles.last().textContent()) ?? ''
         await part(page, 'queue-item').last().click({ button: 'right' })
-        await expect(openMenu(page)).toHaveAttribute('aria-label', 'Queue entry actions')
+        await expect(openMenu(page)).toHaveAttribute('aria-label', 'Song actions')
+        await expect(openMenu(page)).toHaveAttribute('data-place', 'queue')
         await menuEntry(page, 'move-up').click()
         await expect(titles.nth(playable - 2)).toHaveText(lastTitle)
     })

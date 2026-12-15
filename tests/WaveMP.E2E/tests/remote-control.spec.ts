@@ -241,6 +241,27 @@ test.describe('remote control', () => {
         await part(b, 'btn-play').click()
         await expect(transport(a)).toHaveAttribute('data-state', /^paused\b/)
 
+        // The menu of a song of the queue of A, opened on B, moves it on A; the menu of the
+        // current song in the transport bar of B is the one of the song A plays.
+        const menuOnB = b.locator("[data-part='context-menu']:popover-open:not([data-kind])")
+        await entries.filter({ hasText: 'First Song' }).click({ button: 'right' })
+        await expect(menuOnB).toHaveAttribute('data-place', 'queue')
+        await menuOnB.locator("[data-item='move-up']").click()
+        await expect(entries.locator("[data-part='queue-item-title']")).toHaveText([
+            'First Song',
+            'Loose Song',
+        ])
+        await a.locator("[data-part='app'] a[href='/now-playing']").filter({ visible: true }).click()
+        await expect(queueItems(a).locator("[data-part='queue-item-title']")).toHaveText([
+            'First Song',
+            'Loose Song',
+        ])
+        await part(b, 'now-playing-mini').click({ button: 'right' })
+        await expect(menuOnB).toHaveAttribute('data-place', 'transport')
+        await menuOnB.locator("[data-item='details']").click()
+        await expect(b).toHaveURL(/\/library\/tracks\/[0-9a-f-]+$/)
+        await expect(part(b, 'detail-title')).toHaveText('Loose Song')
+
         // B takes playback over at the position of A; A pauses.
         const paused = await position(a)
         await openPicker(b)
