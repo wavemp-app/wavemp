@@ -184,6 +184,7 @@ public class UserSettingsServiceTests
         result.VideoAmbientMode.Should().BeTrue();
         result.VideoSkipIntroAndOutro.Should().BeTrue();
         result.RadioSkipDisliked.Should().BeTrue();
+        result.VideoSeekSeconds.Should().Be(10);
     }
 
     [Test]
@@ -215,6 +216,23 @@ public class UserSettingsServiceTests
             .RadioSkipDisliked.Should().BeFalse();
         (await _service.UpdateAsync(user.Id, new UpdateUserSettingsCommand(RadioSkipDisliked: true)))!
             .RadioSkipDisliked.Should().BeTrue();
+    }
+
+    [TestCase(5)]
+    [TestCase(10)]
+    [TestCase(15)]
+    public async Task UpdateAsync_WithVideoSeekSeconds_SavesItAndKeepsItOnOtherChanges(int seconds)
+    {
+        User user = Given("en");
+        user.Settings!.VideoAmbientMode = false;
+
+        UserSettings? result = await _service.UpdateAsync(
+            user.Id,
+            new UpdateUserSettingsCommand(VideoSeekSeconds: seconds));
+
+        (result!.VideoSeekSeconds, result.VideoAmbientMode).Should().Be((seconds, false));
+        (await _service.UpdateAsync(user.Id, new UpdateUserSettingsCommand(VideoSkipIntroAndOutro: false)))!
+            .VideoSeekSeconds.Should().Be(seconds);
     }
 
     [Test]
@@ -416,6 +434,9 @@ public class UserSettingsServiceTests
             .SetName("Automatic change 4");
         yield return new TestCaseData(new UpdateUserSettingsCommand(VisualizationAutoChangeSeconds: 601))
             .SetName("Automatic change 601");
+        yield return new TestCaseData(new UpdateUserSettingsCommand(VideoSeekSeconds: 0)).SetName("Video jump 0");
+        yield return new TestCaseData(new UpdateUserSettingsCommand(VideoSeekSeconds: 7)).SetName("Video jump 7");
+        yield return new TestCaseData(new UpdateUserSettingsCommand(VideoSeekSeconds: 30)).SetName("Video jump 30");
         yield return new TestCaseData(new UpdateUserSettingsCommand(VisualizationColorScheme: new string('a', 65)))
             .SetName("Color scheme of 65 characters");
         yield return new TestCaseData(

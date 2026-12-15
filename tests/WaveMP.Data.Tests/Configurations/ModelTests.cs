@@ -213,6 +213,7 @@ public class ModelTests
     [TestCase(nameof(UserSettings.VideoAmbientMode), true)]
     [TestCase(nameof(UserSettings.VideoSkipIntroAndOutro), true)]
     [TestCase(nameof(UserSettings.RadioSkipDisliked), true)]
+    [TestCase(nameof(UserSettings.VideoSeekSeconds), 10)]
     [TestCase(nameof(UserSettings.VisualizationAutoChange), true)]
     [TestCase(nameof(UserSettings.VisualizationAutoChangeSeconds), 30)]
     [TestCase(nameof(UserSettings.VisualizationMilkdropSpeed), 50)]
@@ -242,6 +243,7 @@ public class ModelTests
         settings.VideoAmbientMode.Should().BeTrue();
         settings.VideoSkipIntroAndOutro.Should().BeTrue();
         settings.RadioSkipDisliked.Should().BeTrue();
+        settings.VideoSeekSeconds.Should().Be(10);
         settings.VisualizationModule.Should().Be(VisualizationModule.Milkdrop);
         settings.VisualizationPreset.Should().BeNull();
         settings.VisualizationAutoChange.Should().BeTrue();

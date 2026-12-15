@@ -46,6 +46,9 @@ namespace WaveMP.Core.Users.Settings;
 /// </param>
 /// <param name="RadioSkipDisliked">Whether a thumbs down on the song a radio plays skips to its next song at once.
 /// </param>
+/// <param name="VideoSeekSeconds">
+/// Seconds a double click or double tap on a half of the video jumps, see <see cref="VideoSettingsLimits"/>.
+/// </param>
 public sealed record UpdateUserSettingsCommand(
     string? Language = null,
     ReplayGainMode? ReplayGain = null,
@@ -73,4 +76,5 @@ public sealed record UpdateUserSettingsCommand(
     VisualizationIntensity? VisualizationIntensity = null,
     int? VisualizationMilkdropSpeed = null,
     bool? VideoSkipIntroAndOutro = null,
-    bool? RadioSkipDisliked = null);
+    bool? RadioSkipDisliked = null,
+    int? VideoSeekSeconds = null);

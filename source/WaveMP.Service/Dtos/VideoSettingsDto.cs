@@ -17,4 +17,10 @@ public sealed class VideoSettingsDto
     /// the whole video.
     /// </summary>
     public required bool SkipIntroAndOutro { get; init; }
+
+    /// <summary>
+    /// Seconds a double click or double tap on the left or right half of the video jumps back or forward: 5, 10 or
+    /// 15; 10 by default. Further clicks or taps right after it add the same seconds again.
+    /// </summary>
+    public required int SeekSeconds { get; init; }
 }

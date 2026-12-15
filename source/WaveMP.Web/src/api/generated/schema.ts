@@ -8669,6 +8669,11 @@ export interface components {
             ambientMode?: null | boolean;
             /** @description Whether the cover and the visualization skip intro and outro of the sound of a music video. */
             skipIntroAndOutro?: null | boolean;
+            /**
+             * Format: int32
+             * @description Seconds a double click or double tap on the left or right half of the video jumps: 5, 10 or 15; other values are rejected with `invalid_value`.
+             */
+            seekSeconds?: null | number;
         };
         /** @description Changes the visualization of the current profile. Missing or null values stay unchanged. */
         UpdateVisualizationSettings: {
@@ -8821,6 +8826,11 @@ export interface components {
             ambientMode: boolean;
             /** @description Whether the cover and the visualization skip intro and outro of the sound of a music video for tracks without an audio file, if the song analysis is sure where the song lies; true by default. The video view always plays the whole video. */
             skipIntroAndOutro: boolean;
+            /**
+             * Format: int32
+             * @description Seconds a double click or double tap on the left or right half of the video jumps back or forward: 5, 10 or 15; 10 by default. Further clicks or taps right after it add the same seconds again.
+             */
+            seekSeconds: number;
         };
         /**
          * @description How strongly the visualizations move, react and change their brightness. Players also use Reduced while the device asks for reduced motion.

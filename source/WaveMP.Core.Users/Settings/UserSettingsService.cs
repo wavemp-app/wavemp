@@ -178,6 +178,11 @@ internal sealed class UserSettingsService(IUserRepository users) : IUserSettings
         {
             settings.VideoSkipIntroAndOutro = skip;
         }
+
+        if (command.VideoSeekSeconds is { } seekSeconds)
+        {
+            settings.VideoSeekSeconds = seekSeconds;
+        }
     }
 
     private static void Validate(UpdateUserSettingsCommand command)
@@ -263,6 +268,11 @@ internal sealed class UserSettingsService(IUserRepository users) : IUserSettings
         if (command.VisualizationMilkdropSpeed is { } speed && !VisualizationSettingsLimits.IsValidMilkdropSpeed(speed))
         {
             throw new ArgumentOutOfRangeException(nameof(command), speed, "The Milkdrop speed is out of range.");
+        }
+
+        if (command.VideoSeekSeconds is { } seekSeconds && !VideoSettingsLimits.IsValidSeek(seekSeconds))
+        {
+            throw new ArgumentOutOfRangeException(nameof(command), seekSeconds, "The jump of videos is not allowed.");
         }
     }
 }

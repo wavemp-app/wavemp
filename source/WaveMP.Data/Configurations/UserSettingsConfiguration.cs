@@ -121,6 +121,11 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
             .HasDefaultValue(true)
             .ValueGeneratedNever();
 
+        // Existing profiles jump as far as new ones with a double click or double tap on the video.
+        builder.Property(settings => settings.VideoSeekSeconds)
+            .HasDefaultValue(UserSettings.DefaultVideoSeekSeconds)
+            .ValueGeneratedNever();
+
         // Like the playback settings above: existing rows get the defaults of a new profile, and the entity always
         // writes its values (VisualizationAutoChange and VisualizationAutoChangeSeconds differ from the defaults of
         // their CLR types).

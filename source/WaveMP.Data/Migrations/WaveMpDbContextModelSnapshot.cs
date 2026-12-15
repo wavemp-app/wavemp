@@ -3139,6 +3139,11 @@ namespace WaveMP.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("video_ambient_mode");
 
+                    b.Property<int>("VideoSeekSeconds")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10)
+                        .HasColumnName("video_seek_seconds");
+
                     b.Property<bool>("VideoSkipIntroAndOutro")
                         .HasColumnType("boolean")
                         .HasDefaultValue(true)

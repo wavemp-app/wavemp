@@ -84,6 +84,7 @@ public class SettingsMappingExtensionsTests
             AutoplayIncludeVideoOnly = true,
             VideoAmbientMode = false,
             VideoSkipIntroAndOutro = false,
+            VideoSeekSeconds = 5,
             RadioSkipDisliked = false,
         };
 
@@ -100,7 +101,7 @@ public class SettingsMappingExtensionsTests
         dto.Crossfade.Should().BeEquivalentTo(new { Seconds = 8, AlbumsGapless = false });
         dto.SleepTimer.FadeSeconds.Should().Be(45);
         dto.Autoplay.Should().BeEquivalentTo(new { Enabled = false, IncludeVideoOnly = true });
-        dto.Video.Should().BeEquivalentTo(new { AmbientMode = false, SkipIntroAndOutro = false });
+        dto.Video.Should().BeEquivalentTo(new { AmbientMode = false, SkipIntroAndOutro = false, SeekSeconds = 5 });
         dto.Radio.SkipDisliked.Should().BeFalse();
     }
 
@@ -131,7 +132,7 @@ public class SettingsMappingExtensionsTests
             Crossfade = new UpdateCrossfadeSettingsDto { Seconds = 4, AlbumsGapless = true },
             SleepTimer = new UpdateSleepTimerSettingsDto { FadeSeconds = 20 },
             Autoplay = new UpdateAutoplaySettingsDto { IncludeVideoOnly = false },
-            Video = new UpdateVideoSettingsDto { AmbientMode = false, SkipIntroAndOutro = true },
+            Video = new UpdateVideoSettingsDto { AmbientMode = false, SkipIntroAndOutro = true, SeekSeconds = 15 },
             Radio = new UpdateRadioSettingsDto { SkipDisliked = false },
         };
 
@@ -152,6 +153,7 @@ public class SettingsMappingExtensionsTests
             VideoAmbientMode = false,
             VideoSkipIntroAndOutro = true,
             RadioSkipDisliked = false,
+            VideoSeekSeconds = 15,
         });
     }
 

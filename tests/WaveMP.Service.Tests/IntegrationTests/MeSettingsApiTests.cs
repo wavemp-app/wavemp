@@ -300,6 +300,7 @@ public class MeSettingsApiTests
             settings.Video.AmbientMode.Should().BeTrue();
             settings.Video.SkipIntroAndOutro.Should().BeTrue();
             settings.Radio.SkipDisliked.Should().BeTrue();
+            settings.Video.SeekSeconds.Should().Be(10);
         }
     }
 
@@ -316,7 +317,7 @@ public class MeSettingsApiTests
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             (await response.Content.ReadAsStringAsync()).Should()
-                .Contain("\"video\":{\"ambientMode\":false,\"skipIntroAndOutro\":true}");
+                .Contain("\"video\":{\"ambientMode\":false,\"skipIntroAndOutro\":true,\"seekSeconds\":10}");
             read.Video.AmbientMode.Should().BeFalse();
             read.Video.SkipIntroAndOutro.Should().BeTrue();
             read.Autoplay.Enabled.Should().BeFalse();
@@ -336,6 +337,49 @@ public class MeSettingsApiTests
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             read.Video.Should().BeEquivalentTo(new { AmbientMode = false, SkipIntroAndOutro = false });
+        }
+    }
+
+    [Test]
+    public async Task UpdateMySettings_WithVideoSeekSeconds_KeepsItForTheProfileAndTheOtherVideoSettings()
+    {
+        (Guid _, HttpClient client) = await CreateProfileAsync();
+        using (client)
+        {
+            await PatchAsync(client, new { video = new { ambientMode = false } });
+
+            HttpResponseMessage response = await PatchAsync(client, new { video = new { seekSeconds = 15 } });
+            UserSettingsDto read = await client.GetJsonAsync<UserSettingsDto>("/api/v1/me/settings");
+            await PatchAsync(client, new { video = new { skipIntroAndOutro = false } });
+            UserSettingsDto later = await client.GetJsonAsync<UserSettingsDto>("/api/v1/me/settings");
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            read.Video.Should().BeEquivalentTo(new { AmbientMode = false, SkipIntroAndOutro = true, SeekSeconds = 15 });
+            later.Video.SeekSeconds.Should().Be(15);
+        }
+    }
+
+    [TestCase("0")]
+    [TestCase("7")]
+    [TestCase("30")]
+    public async Task UpdateMySettings_WithVideoSeekSecondsNotOffered_ReturnsInvalidValueAndKeepsTheSetting(
+        string seconds)
+    {
+        (Guid _, HttpClient client) = await CreateProfileAsync();
+        using (client)
+        {
+            using StringContent body = new(
+                "{\"video\":{\"seekSeconds\":" + seconds + "}}",
+                Encoding.UTF8,
+                "application/json");
+
+            HttpResponseMessage response = await client.PatchAsync("/api/v1/me/settings", body);
+
+            IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+            errors.Should().ContainSingle(error => error.Field == "video.seekSeconds")
+                .Which.Code.Should().Be(ValidationErrorCodeDto.InvalidValue);
+            UserSettingsDto read = await client.GetJsonAsync<UserSettingsDto>("/api/v1/me/settings");
+            read.Video.SeekSeconds.Should().Be(10);
         }
     }
 

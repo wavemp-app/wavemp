@@ -36245,6 +36245,14 @@
               "boolean"
             ],
             "description": "Whether the cover and the visualization skip intro and outro of the sound of a music video."
+          },
+          "seekSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Seconds a double click or double tap on the left or right half of the video jumps: 5, 10 or 15; other values are rejected with `invalid_value`.",
+            "format": "int32"
           }
         },
         "description": "Changes the videos of the Now Playing view of the current profile. Missing or null values stay unchanged."
@@ -36655,7 +36663,8 @@
       "VideoSettings": {
         "required": [
           "ambientMode",
-          "skipIntroAndOutro"
+          "skipIntroAndOutro",
+          "seekSeconds"
         ],
         "type": "object",
         "properties": {
@@ -36666,6 +36675,11 @@
           "skipIntroAndOutro": {
             "type": "boolean",
             "description": "Whether the cover and the visualization skip intro and outro of the sound of a music video for tracks without an audio file, if the song analysis is sure where the song lies; true by default. The video view always plays the whole video."
+          },
+          "seekSeconds": {
+            "type": "integer",
+            "description": "Seconds a double click or double tap on the left or right half of the video jumps back or forward: 5, 10 or 15; 10 by default. Further clicks or taps right after it add the same seconds again.",
+            "format": "int32"
           }
         },
         "description": "Videos of the Now Playing view of the current profile."

@@ -41,6 +41,7 @@ public static class SettingsMappingExtensions
             {
                 AmbientMode = settings.VideoAmbientMode,
                 SkipIntroAndOutro = settings.VideoSkipIntroAndOutro,
+                SeekSeconds = settings.VideoSeekSeconds,
             },
             Visualization = new VisualizationSettingsDto
             {
@@ -88,7 +89,8 @@ public static class SettingsMappingExtensions
             request.Visualization?.Intensity?.ToEntity(),
             request.Visualization?.MilkdropSpeed,
             request.Video?.SkipIntroAndOutro,
-            request.Radio?.SkipDisliked);
+            request.Radio?.SkipDisliked,
+            request.Video?.SeekSeconds);
     }
 
     public static ThemeAppearanceDto ToDto(this ThemeAppearance appearance)

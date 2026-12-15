@@ -26,6 +26,12 @@ public class UserSettings
     public const int DefaultVisualizationMilkdropSpeed = 50;
 
     /// <summary>
+    /// Seconds a double click or double tap on a half of the video jumps for new users, see
+    /// <see cref="VideoSeekSeconds"/>.
+    /// </summary>
+    public const int DefaultVideoSeekSeconds = 10;
+
+    /// <summary>
     /// Language of new users.
     /// </summary>
     public const string DefaultLanguage = "en";
@@ -175,6 +181,12 @@ public class UserSettings
     /// default.
     /// </summary>
     public bool VideoSkipIntroAndOutro { get; set; } = true;
+
+    /// <summary>
+    /// Seconds a double click or double tap on the left or right half of a video jumps back or forward (5, 10 or 15);
+    /// <see cref="DefaultVideoSeekSeconds"/> by default.
+    /// </summary>
+    public int VideoSeekSeconds { get; set; } = DefaultVideoSeekSeconds;
 
     /// <summary>
     /// How much detail the visualization draws; <see cref="VisualizationQuality.Auto"/> by default, which lets the
