@@ -11,7 +11,7 @@
 # and replace tag and digest together.
 
 # --- Web app (platform independent output) -------------------------------------
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:61cf3202592df80f42ff3a595636e97039b351d1bd2a1c475f897f328e4870ed AS web
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS web
 WORKDIR /src/source/WaveMP.Web
 COPY source/WaveMP.Web/package.json source/WaveMP.Web/package-lock.json ./
 RUN npm ci
