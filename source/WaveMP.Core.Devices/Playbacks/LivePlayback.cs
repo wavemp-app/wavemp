@@ -116,11 +116,19 @@ internal sealed record LivePlayback(
     /// </summary>
     public bool HasSameQueueAs(LivePlayback other)
     {
+        return HasSameEntriesAs(other) && Waiting.SequenceEqual(other.Waiting);
+    }
+
+    /// <summary>
+    /// Whether the entries of the queue (entries, order, shuffle and source, without the waiting songs) are the same as
+    /// those of <paramref name="other"/>.
+    /// </summary>
+    public bool HasSameEntriesAs(LivePlayback other)
+    {
         return Shuffle == other.Shuffle
             && Source == other.Source
             && Items.SequenceEqual(other.Items)
-            && OriginalOrder.SequenceEqual(other.OriginalOrder)
-            && Waiting.SequenceEqual(other.Waiting);
+            && OriginalOrder.SequenceEqual(other.OriginalOrder);
     }
 
     /// <summary>

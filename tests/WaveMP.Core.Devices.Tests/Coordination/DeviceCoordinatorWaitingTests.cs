@@ -160,16 +160,81 @@ public class DeviceCoordinatorWaitingTests
         _context.Notifier.Of<ReceivedCommand>(_laptop.ConnectionId).Should().BeEmpty();
     }
 
-    private Task<PublishResult> PublishAsync(IReadOnlyList<Guid> waiting, bool claim = true)
+    [Test]
+    public async Task SendCommandAsync_EntryAfterOnlyTheWaitingSongsChanged_IsAccepted()
+    {
+        PublishResult seen = await PublishAsync([_waitingOne, _waitingTwo]);
+        PublishResult changed = await PublishAsync([_waitingTwo], claim: false);
+        _context.Notifier.Clear();
+
+        CommandResult result = await _context.Coordinator.SendCommandAsync(
+            _phone,
+            new DeviceCommand(
+                "laptop",
+                DeviceCommandType.PlayQueueEntry,
+                ExpectedQueueVersion: seen.QueueVersion,
+                Index: 1));
+
+        changed.QueueVersion.Should().BeGreaterThan(seen.QueueVersion);
+        result.Status.Should().Be(CommandStatus.Accepted);
+        _context.Notifier.Of<ReceivedCommand>(_laptop.ConnectionId).Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task SendCommandAsync_WaitingSongAfterOnlyTheEntriesChanged_IsAccepted()
+    {
+        PublishResult seen = await PublishAsync([_waitingOne, _waitingTwo]);
+        await PublishAsync([_waitingOne, _waitingTwo], claim: false, entries: [_second, _first]);
+        _context.Notifier.Clear();
+
+        CommandResult waiting = await _context.Coordinator.SendCommandAsync(
+            _phone,
+            new DeviceCommand(
+                "laptop",
+                DeviceCommandType.PlayWaitingEntry,
+                ExpectedQueueVersion: seen.QueueVersion,
+                Index: 1));
+        CommandResult entry = await _context.Coordinator.SendCommandAsync(
+            _phone,
+            new DeviceCommand(
+                "laptop",
+                DeviceCommandType.PlayQueueEntry,
+                ExpectedQueueVersion: seen.QueueVersion,
+                Index: 1));
+
+        waiting.Status.Should().Be(CommandStatus.Accepted);
+        entry.Status.Should().Be(CommandStatus.Conflict);
+    }
+
+    [Test]
+    public async Task SendCommandAsync_QueueVersionNotSeenYet_IsAConflict()
+    {
+        PublishResult seen = await PublishAsync([_waitingOne]);
+
+        CommandResult result = await _context.Coordinator.SendCommandAsync(
+            _phone,
+            new DeviceCommand(
+                "laptop",
+                DeviceCommandType.PlayQueueEntry,
+                ExpectedQueueVersion: seen.QueueVersion + 1,
+                Index: 0));
+
+        result.Status.Should().Be(CommandStatus.Conflict);
+    }
+
+    private Task<PublishResult> PublishAsync(
+        IReadOnlyList<Guid> waiting,
+        bool claim = true,
+        IReadOnlyList<Guid>? entries = null)
     {
         return _context.Coordinator.PublishAsync(
             _laptop,
             new PublishPlaybackCommand(
                 claim,
-                DeviceTestContext.Playback([_first, _second]) with
+                DeviceTestContext.Playback(entries ?? [_first, _second]) with
                 {
                     Queue = new LiveQueueInput(
-                        [new PlaybackStateItem(_first, false), new PlaybackStateItem(_second, false)],
+                        [.. (entries ?? [_first, _second]).Select(id => new PlaybackStateItem(id, false))],
                         false,
                         [],
                         null,

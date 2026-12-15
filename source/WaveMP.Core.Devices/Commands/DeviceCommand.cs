@@ -8,8 +8,8 @@ namespace WaveMP.Core.Devices.Commands;
 /// </summary>
 /// <param name="TargetDeviceId">The device that should act: the active device, which allows remote control.</param>
 /// <param name="Type">What it should do.</param>
-/// <param name="ExpectedQueueVersion">Commands on entries of the queue: the queue version the remote saw; a queue
-/// that changed since then answers <see cref="CommandStatus.Conflict"/>.</param>
+/// <param name="ExpectedQueueVersion">Commands on entries of the queue and on waiting songs: the queue version the
+/// remote saw; entries (or waiting songs) that changed since then answer <see cref="CommandStatus.Conflict"/>.</param>
 /// <param name="PositionMilliseconds"><see cref="DeviceCommandType.Seek"/>: the new position.</param>
 /// <param name="Volume"><see cref="DeviceCommandType.SetVolume"/>: the volume from 0 to 1.</param>
 /// <param name="Muted"><see cref="DeviceCommandType.SetVolume"/>: mutes or unmutes; <c>null</c> keeps it.</param>

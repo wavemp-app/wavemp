@@ -67,8 +67,9 @@ info:
       lower version than the one they have. The queue itself is not part of `PlaybackChanged`: when its
       `queueVersion` changes, remotes read it with `GetQueue`. The songs a radio or autoplay keeps waiting below
       the queue belong to the queue: the active device publishes them with it, and `GetQueue` returns them as `waiting`.
-      Commands on entries of the queue and on waiting songs name the `queueVersion` the remote saw; a queue that
-      changed since then answers `Conflict`. A hand-over may name
+      Commands on entries of the queue and on waiting songs name the `queueVersion` the remote saw. A command on an
+      entry answers `Conflict` if the entries of the queue changed since then, a command on a waiting song if the
+      waiting songs changed since then; a change of only the other part is no conflict. A hand-over may name
       the `version` the remote saw; two hand-overs at once answer `Conflict` to the second one. After a conflict,
       a client reads the state again and lets the user decide anew; it does not retry on its own.
     - Commands go to the active device only, and only while it is open and allows remote control. The server
@@ -688,7 +689,7 @@ components:
         expectedQueueVersion:
           type: ['null', integer]
           format: int64
-          description: The queueVersion the remote saw; required for commands on entries of the queue and on waiting songs.
+          description: The queueVersion the remote saw; required for commands on entries of the queue and on waiting songs. Conflict if the entries (or, for a waiting song, the waiting songs) changed since then.
         positionMilliseconds:
           type: ['null', integer]
           format: int32

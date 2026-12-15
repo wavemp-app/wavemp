@@ -36,7 +36,32 @@ internal sealed class DeviceSession(Guid userId, DateTimeOffset createdAt)
     /// </summary>
     public long Version { get; set; } = createdAt.ToUnixTimeMilliseconds();
 
+    /// <summary>
+    /// The version at which the queue (its entries or its waiting songs) changed last; remotes read it again then.
+    /// </summary>
     public long QueueVersion { get; set; } = createdAt.ToUnixTimeMilliseconds();
+
+    /// <summary>
+    /// The version at which the entries of the queue (entries, order, shuffle or source) changed last.
+    /// </summary>
+    public long EntriesVersion { get; set; } = createdAt.ToUnixTimeMilliseconds();
+
+    /// <summary>
+    /// The version at which the waiting songs below the queue changed last.
+    /// </summary>
+    public long WaitingVersion { get; set; } = createdAt.ToUnixTimeMilliseconds();
+
+    /// <summary>
+    /// Whether a command that names <paramref name="expectedQueueVersion"/> still finds what the remote saw: the
+    /// entries of the queue, or for a <paramref name="waitingSong"/> the waiting songs, did not change since that queue
+    /// version. A change of only the other part does not matter, so the waiting songs of autoplay, which change often,
+    /// do not turn a command on an entry into a conflict.
+    /// </summary>
+    public bool StillHasQueueOf(long expectedQueueVersion, bool waitingSong)
+    {
+        long changed = waitingSong ? WaitingVersion : EntriesVersion;
+        return expectedQueueVersion >= changed && expectedQueueVersion <= QueueVersion;
+    }
 
     /// <summary>
     /// Since when no connection is registered; <c>null</c> while one is.

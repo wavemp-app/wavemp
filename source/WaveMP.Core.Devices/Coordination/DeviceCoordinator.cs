@@ -187,11 +187,22 @@ internal sealed class DeviceCoordinator(
                     session.Playback.Radio,
                     cancellationToken);
                 var playback = LivePlayback.From(command.Playback, session.Playback, now, radio);
-                bool queueChanged = !playback.HasSameQueueAs(session.Playback);
+                bool entriesChanged = !playback.HasSameEntriesAs(session.Playback);
+                bool waitingChanged = !playback.Waiting.SequenceEqual(session.Playback.Waiting);
                 session.ActiveDeviceId = device.Id;
                 session.Playback = playback;
                 session.Version++;
-                if (queueChanged)
+                if (entriesChanged)
+                {
+                    session.EntriesVersion = session.Version;
+                }
+
+                if (waitingChanged)
+                {
+                    session.WaitingVersion = session.Version;
+                }
+
+                if (entriesChanged || waitingChanged)
                 {
                     session.QueueVersion = session.Version;
                 }
@@ -290,7 +301,9 @@ internal sealed class DeviceCoordinator(
 
                 if (CommandValidator.UsesQueueVersion(command.Type))
                 {
-                    if (command.ExpectedQueueVersion != session.QueueVersion)
+                    if (!session.StillHasQueueOf(
+                        command.ExpectedQueueVersion!.Value,
+                        CommandValidator.UsesWaitingSongs(command.Type)))
                     {
                         return Status(session, CommandStatus.Conflict);
                     }

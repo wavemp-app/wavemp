@@ -14,8 +14,9 @@ public sealed class DeviceCommandDto
     public required DeviceCommandTypeDto Type { get; init; }
 
     /// <summary>
-    /// <c>PlayQueueEntry</c>, <c>RemoveQueueEntry</c>, <c>MoveQueueEntry</c> and <c>ClearQueue</c>: the queue version
-    /// the remote saw (required); a queue that changed since then answers <c>Conflict</c>.
+    /// <c>PlayQueueEntry</c>, <c>RemoveQueueEntry</c>, <c>MoveQueueEntry</c>, <c>ClearQueue</c>,
+    /// <c>PlayWaitingEntry</c> and <c>RemoveWaitingEntry</c>: the queue version the remote saw (required); entries (or,
+    /// for a waiting song, the waiting songs) that changed since then answer <c>Conflict</c>.
     /// </summary>
     public long? ExpectedQueueVersion { get; init; }
 
