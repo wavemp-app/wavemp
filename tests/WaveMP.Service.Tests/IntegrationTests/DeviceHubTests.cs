@@ -636,6 +636,84 @@ public class DeviceHubTests
     }
 
     [Test]
+    public async Task GetQueue_WhileAutoplayGoesOn_ReturnsItsWaitingSongsUntilItIsTurnedOff()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await using DeviceHubClient remote = await ConnectAsync(profile);
+        await speaker.RegisterAsync("speaker", remoteControl: true);
+        await remote.RegisterAsync("remote");
+        LivePlaybackInputDto playing = Playback(LivePlaybackStatusDto.Playing, [_first.Id], 0);
+
+        PublishResultDto published = await speaker.PublishAsync(
+            Variant(playing, waiting: [_second.Id], autoplay: true),
+            claim: true);
+        await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == published.Version);
+        DeviceQueueResultDto queue = await remote.GetQueueAsync();
+        queue.Queue!.Waiting.Should().BeEquivalentTo(
+            [new { Position = 0, TrackId = _second.Id, Track = new { Title = "Second Hub Song" } }]);
+
+        CommandResultDto removed = await remote.SendAsync(new DeviceCommandDto
+        {
+            TargetDeviceId = "speaker",
+            Type = DeviceCommandTypeDto.RemoveWaitingEntry,
+            Index = 0,
+            ExpectedQueueVersion = queue.Queue.QueueVersion,
+        });
+        removed.Status.Should().Be(CommandStatusDto.Accepted);
+        (await speaker.NextAsync<ReceivedCommandDto>(DeviceHubClient.CommandReceived)).Type
+            .Should().Be(DeviceCommandTypeDto.RemoveWaitingEntry);
+
+        // Autoplay turns off: the songs it chose no longer wait, even if the device still names them.
+        PublishResultDto off = await speaker.PublishAsync(Variant(playing, waiting: [_second.Id], autoplay: false));
+        LivePlaybackDto live = await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == off.Version);
+        live.QueueVersion.Should().BeGreaterThan(published.QueueVersion);
+        (await remote.GetQueueAsync()).Queue!.Waiting.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task PublishPlayback_RadioThatCouldNotStart_TellsTheRemotesWhy()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await using DeviceHubClient remote = await ConnectAsync(profile);
+        await speaker.RegisterAsync("speaker", remoteControl: true);
+        await remote.RegisterAsync("remote");
+        LivePlaybackInputDto idle = Playback();
+        RadioStationDto station = new() { Kind = RadioStationKindDto.Personal };
+
+        PublishResultDto starting = await speaker.PublishAsync(
+            Variant(idle, station: station, radioStarting: true),
+            claim: true);
+        LivePlaybackDto startingLive = await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == starting.Version);
+        startingLive.RadioStartFailure.Should().BeNull();
+
+        PublishResultDto failed = await speaker.PublishAsync(Variant(idle, failure: RadioStartFailureDto.Empty));
+        LivePlaybackDto failedLive = await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == failed.Version);
+        failedLive.Should().BeEquivalentTo(new
+        {
+            Radio = (PlayingRadioDto?)null,
+            RadioStarting = false,
+            RadioStartFailure = (RadioStartFailureDto?)RadioStartFailureDto.Empty,
+        });
+
+        // A radio that plays has no failed start.
+        PublishResultDto playing = await speaker.PublishAsync(
+            Variant(idle, station: station, failure: RadioStartFailureDto.Error));
+        (await remote.NextMatchingAsync<LivePlaybackDto>(
+            DeviceHubClient.PlaybackChanged,
+            playback => playback.Version == playing.Version)).RadioStartFailure.Should().BeNull();
+    }
+
+    [Test]
     public async Task SendCommand_StartRadioOfAnUnknownSeed_IsInvalid()
     {
         Profile profile = await CreateProfileAsync();
@@ -991,6 +1069,20 @@ public class DeviceHubTests
         IReadOnlyList<Guid> waiting,
         bool radioStarting)
     {
+        return Variant(playback, waiting, playback.Autoplay, station, radioStarting);
+    }
+
+    /// <summary>
+    /// The playback with its waiting songs, autoplay, radio and the reason why the last radio could not start.
+    /// </summary>
+    private static LivePlaybackInputDto Variant(
+        LivePlaybackInputDto playback,
+        IReadOnlyList<Guid>? waiting = null,
+        bool autoplay = false,
+        RadioStationDto? station = null,
+        bool radioStarting = false,
+        RadioStartFailureDto? failure = null)
+    {
         return new LivePlaybackInputDto
         {
             Status = playback.Status,
@@ -999,7 +1091,7 @@ public class DeviceHubTests
                 Items = playback.Queue!.Items,
                 Shuffle = playback.Queue.Shuffle,
                 Source = playback.Queue.Source,
-                WaitingTrackIds = waiting,
+                WaitingTrackIds = waiting ?? [],
             },
             CurrentIndex = playback.CurrentIndex,
             PositionMilliseconds = playback.PositionMilliseconds,
@@ -1008,9 +1100,10 @@ public class DeviceHubTests
             Volume = playback.Volume,
             Muted = playback.Muted,
             Crossfade = playback.Crossfade,
-            Autoplay = playback.Autoplay,
+            Autoplay = autoplay,
             Radio = station,
             RadioStarting = radioStarting,
+            RadioStartFailure = failure,
         };
     }
 

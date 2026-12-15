@@ -36,8 +36,8 @@ public sealed class DeviceQueueDto
     public required IReadOnlyList<DeviceQueueEntryDto> Items { get; init; }
 
     /// <summary>
-    /// The songs the radio of the active device keeps waiting below the queue, in the order they play next, at most
-    /// 100; empty while no radio plays.
+    /// The songs the radio or autoplay of the active device keeps waiting below the queue, in the order they play next,
+    /// at most 100; empty while none wait.
     /// </summary>
     public required IReadOnlyList<DeviceWaitingEntryDto> Waiting { get; init; }
 }

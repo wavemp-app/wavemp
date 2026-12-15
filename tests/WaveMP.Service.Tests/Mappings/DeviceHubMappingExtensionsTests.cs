@@ -188,6 +188,34 @@ public class DeviceHubMappingExtensionsTests
         playback.Queue!.WaitingTrackIds.Should().Equal(waiting);
         playback.RadioStarting.Should().BeTrue();
         playback.Radio.Should().Be(new PlaybackRadio(PlaybackRadioKind.Personal));
+        playback.RadioStartFailure.Should().BeNull();
+    }
+
+    [TestCase(RadioStartFailureDto.Empty, RadioStartFailure.Empty)]
+    [TestCase(RadioStartFailureDto.Error, RadioStartFailure.Error)]
+    public void ToCommand_RadioThatCouldNotStart_KeepsTheReason(
+        RadioStartFailureDto failure,
+        RadioStartFailure expected)
+    {
+        PublishPlaybackDto request = new()
+        {
+            Claim = false,
+            Playback = new LivePlaybackInputDto
+            {
+                Status = LivePlaybackStatusDto.Idle,
+                CurrentIndex = -1,
+                PositionMilliseconds = 0,
+                DurationMilliseconds = 0,
+                Repeat = RepeatModeDto.Off,
+                Volume = 1,
+                Muted = false,
+                Crossfade = false,
+                Autoplay = false,
+                RadioStartFailure = failure,
+            },
+        };
+
+        request.ToCommand().Playback.RadioStartFailure.Should().Be(expected);
     }
 
     [Test]
@@ -224,7 +252,8 @@ public class DeviceHubMappingExtensionsTests
             false,
             new PlaybackHandover("phone", true),
             null,
-            true);
+            true,
+            RadioStartFailure.Empty);
 
         LivePlaybackDto dto = view.ToDto();
 
@@ -248,6 +277,7 @@ public class DeviceHubMappingExtensionsTests
             Autoplay = false,
             Handover = new { FromDeviceId = "phone", Play = true },
             RadioStarting = true,
+            RadioStartFailure = (RadioStartFailureDto?)RadioStartFailureDto.Empty,
         });
     }
 

@@ -6,8 +6,9 @@ namespace WaveMP.Core.Devices.Playbacks;
 
 /// <summary>
 /// The live playback of a profile as the server keeps it in memory: the last state the active device published, with
-/// the time the position was measured. <paramref name="WaitingTrackIds"/> are the songs its radio keeps waiting below
-/// the queue (empty without a radio); they belong to the queue, so remotes read them with it.
+/// the time the position was measured. <paramref name="WaitingTrackIds"/> are the songs its radio or autoplay keeps
+/// waiting below the queue (empty without both); they belong to the queue, so remotes read them with it.
+/// <paramref name="RadioStartFailure"/> says why the last radio the device started could not start.
 /// </summary>
 internal sealed record LivePlayback(
     LivePlaybackStatus Status,
@@ -26,10 +27,11 @@ internal sealed record LivePlayback(
     bool Autoplay,
     PlayingRadio? Radio = null,
     bool RadioStarting = false,
-    IReadOnlyList<Guid>? WaitingTrackIds = null)
+    IReadOnlyList<Guid>? WaitingTrackIds = null,
+    RadioStartFailure? RadioStartFailure = null)
 {
     /// <summary>
-    /// The songs the radio keeps waiting below the queue, in the order they play next.
+    /// The songs the radio or autoplay keeps waiting below the queue, in the order they play next.
     /// </summary>
     public IReadOnlyList<Guid> Waiting => WaitingTrackIds ?? [];
 
@@ -57,8 +59,8 @@ internal sealed record LivePlayback(
 
     /// <summary>
     /// The state a device published; the queue and the waiting songs stay as they are if the device left the queue
-    /// out. <paramref name="radio"/> is the radio of the input with its name. Without a radio, no songs wait and no
-    /// radio starts.
+    /// out. <paramref name="radio"/> is the radio of the input with its name. Without a radio, no radio starts and
+    /// songs only wait while autoplay is on; with a radio, no start failed.
     /// </summary>
     public static LivePlayback From(
         LivePlaybackInput input,
@@ -68,7 +70,7 @@ internal sealed record LivePlayback(
     {
         LiveQueueInput? queue = input.Queue;
         bool hasRadio = input.Radio is not null;
-        IReadOnlyList<Guid> waiting = !hasRadio
+        IReadOnlyList<Guid> waiting = !hasRadio && !input.Autoplay
             ? []
             : queue is null ? previous.Waiting : [.. queue.WaitingTrackIds ?? []];
         return new LivePlayback(
@@ -88,7 +90,8 @@ internal sealed record LivePlayback(
             input.Autoplay,
             radio,
             hasRadio && input.RadioStarting,
-            waiting);
+            waiting,
+            hasRadio ? null : input.RadioStartFailure);
     }
 
     /// <summary>
@@ -108,7 +111,7 @@ internal sealed record LivePlayback(
     }
 
     /// <summary>
-    /// Whether the queue (entries, order, shuffle, source and the waiting songs of the radio) is the same as the one of
+    /// Whether the queue (entries, order, shuffle, source and the waiting songs) is the same as the one of
     /// <paramref name="other"/>.
     /// </summary>
     public bool HasSameQueueAs(LivePlayback other)
@@ -149,6 +152,7 @@ internal sealed record LivePlayback(
             Autoplay,
             handover,
             Radio,
-            RadioStarting);
+            RadioStarting,
+            RadioStartFailure);
     }
 }

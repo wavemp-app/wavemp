@@ -56,4 +56,10 @@ public sealed class LivePlaybackInputDto
     /// radio.
     /// </summary>
     public bool RadioStarting { get; init; }
+
+    /// <summary>
+    /// Why the last radio the device started could not start; null or missing if it started or none was started.
+    /// Ignored while a radio plays.
+    /// </summary>
+    public RadioStartFailureDto? RadioStartFailure { get; init; }
 }

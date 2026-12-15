@@ -1,7 +1,7 @@
 namespace WaveMP.Service.Dtos;
 
 /// <summary>
-/// A song the radio of the active device keeps waiting below the live queue.
+/// A song the radio or autoplay of the active device keeps waiting below the live queue.
 /// </summary>
 public sealed class DeviceWaitingEntryDto
 {

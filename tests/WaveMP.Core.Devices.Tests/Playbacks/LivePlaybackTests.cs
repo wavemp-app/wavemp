@@ -148,6 +148,46 @@ public class LivePlaybackTests
     }
 
     [Test]
+    public void From_AutoplayWithoutRadio_KeepsItsWaitingSongs()
+    {
+        Guid[] waiting = [Guid.NewGuid(), Guid.NewGuid()];
+        LivePlayback previous = Published(WithRadio(waiting) with { Radio = null, Autoplay = true });
+
+        var next = LivePlayback.From(
+            WithRadio([]) with { Queue = null, Radio = null, Autoplay = true },
+            previous,
+            _now);
+        var off = LivePlayback.From(
+            WithRadio([]) with { Queue = null, Radio = null, Autoplay = false },
+            previous,
+            _now);
+
+        previous.Waiting.Should().Equal(waiting);
+        next.Waiting.Should().Equal(waiting);
+        off.Waiting.Should().BeEmpty();
+        off.HasSameQueueAs(previous).Should().BeFalse();
+    }
+
+    [TestCase(RadioStartFailure.Empty)]
+    [TestCase(RadioStartFailure.Error)]
+    public void From_RadioThatCouldNotStart_KeepsTheReason(RadioStartFailure failure)
+    {
+        LivePlayback playback = Published(WithRadio([]) with { Radio = null, RadioStartFailure = failure });
+
+        playback.RadioStartFailure.Should().Be(failure);
+        playback.ToView(1, 1, "laptop", _now).RadioStartFailure.Should().Be(failure);
+    }
+
+    [Test]
+    public void From_RadioThatPlays_HasNoFailedStart()
+    {
+        LivePlayback playback = Published(WithRadio([]) with { RadioStartFailure = RadioStartFailure.Empty });
+
+        playback.RadioStartFailure.Should().BeNull();
+        playback.ToView(1, 1, "laptop", _now).RadioStartFailure.Should().BeNull();
+    }
+
+    [Test]
     public void HasSameQueueAs_OtherWaitingSongs_IsFalse()
     {
         Guid[] waiting = [Guid.NewGuid(), Guid.NewGuid()];

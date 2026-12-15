@@ -11,9 +11,9 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="OriginalOrder">While shuffled: the positions in <paramref name="Items"/> in the order before
 /// shuffling (each position once); may be empty. Ignored while not shuffled.</param>
 /// <param name="Source">What the list was started from; <c>null</c> for single songs.</param>
-/// <param name="WaitingTrackIds">The songs the radio of the device chose and keeps waiting below the queue, in the
-/// order they play next, at most <see cref="Validations.DeviceLimits.MaxWaitingItems"/>; <c>null</c> or empty while
-/// none wait. Ignored while the device plays no radio.</param>
+/// <param name="WaitingTrackIds">The songs the radio or autoplay of the device chose and keeps waiting below the
+/// queue, in the order they play next, at most <see cref="Validations.DeviceLimits.MaxWaitingItems"/>; <c>null</c> or
+/// empty while none wait. Ignored while the device plays no radio and autoplay is off.</param>
 public sealed record LiveQueueInput(
     IReadOnlyList<PlaybackStateItem> Items,
     bool Shuffle,

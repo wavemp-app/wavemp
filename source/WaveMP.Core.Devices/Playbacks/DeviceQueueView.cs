@@ -11,8 +11,8 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="Shuffle">Whether the queue is shuffled.</param>
 /// <param name="Source">What the list was started from; <c>null</c> for single songs.</param>
 /// <param name="Items">The entries in the order they play.</param>
-/// <param name="Waiting">The songs the radio of the active device keeps waiting below the queue, in the order they
-/// play next; empty while no radio plays.</param>
+/// <param name="Waiting">The songs the radio or autoplay of the active device keeps waiting below the queue, in the
+/// order they play next; empty while none wait.</param>
 public sealed record DeviceQueueView(
     long Version,
     long QueueVersion,

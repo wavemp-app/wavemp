@@ -28,6 +28,8 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// <param name="Handover">Set when this change moved playback to another device.</param>
 /// <param name="Radio">The radio the active device plays; <c>null</c> while none plays.</param>
 /// <param name="RadioStarting">Whether the radio still chooses its first songs before it plays.</param>
+/// <param name="RadioStartFailure">Why the last radio the active device started could not start; <c>null</c> while a
+/// radio plays, after a start that worked and if none was started.</param>
 public sealed record LivePlaybackView(
     long Version,
     long QueueVersion,
@@ -47,4 +49,5 @@ public sealed record LivePlaybackView(
     bool Autoplay,
     PlaybackHandover? Handover,
     PlayingRadio? Radio = null,
-    bool RadioStarting = false);
+    bool RadioStarting = false,
+    RadioStartFailure? RadioStartFailure = null);

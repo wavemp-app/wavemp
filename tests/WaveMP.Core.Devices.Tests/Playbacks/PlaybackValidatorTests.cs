@@ -95,6 +95,29 @@ public class PlaybackValidatorTests
     }
 
     [Test]
+    public void Validate_UnknownRadioStartFailure_IsInvalid()
+    {
+        LivePlaybackInput playback = DeviceTestContext.Playback(_tracks) with
+        {
+            RadioStartFailure = (RadioStartFailure)99,
+        };
+
+        PlaybackValidator.Validate(new PublishPlaybackCommand(true, playback), 0)
+            .Should().ContainSingle()
+            .Which.Should().Be(
+                new DeviceValidationError("playback.radioStartFailure", DeviceValidationCode.InvalidValue));
+    }
+
+    [TestCase(RadioStartFailure.Empty)]
+    [TestCase(RadioStartFailure.Error)]
+    public void Validate_KnownRadioStartFailure_IsValid(RadioStartFailure failure)
+    {
+        LivePlaybackInput playback = DeviceTestContext.Playback(_tracks) with { RadioStartFailure = failure };
+
+        PlaybackValidator.Validate(new PublishPlaybackCommand(true, playback), 0).Should().BeEmpty();
+    }
+
+    [Test]
     public void Validate_ShuffledQueueWithAnIncompleteOrder_IsInvalid()
     {
         LivePlaybackInput playback = DeviceTestContext.Playback(_tracks) with

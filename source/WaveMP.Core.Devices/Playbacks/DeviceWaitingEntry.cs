@@ -3,7 +3,7 @@ using WaveMP.Data.Projections;
 namespace WaveMP.Core.Devices.Playbacks;
 
 /// <summary>
-/// A song the radio of the active device keeps waiting below the live queue.
+/// A song the radio or autoplay of the active device keeps waiting below the live queue.
 /// </summary>
 /// <param name="Position">Its position among the waiting songs; commands name waiting songs by it.</param>
 /// <param name="TrackId">The song.</param>

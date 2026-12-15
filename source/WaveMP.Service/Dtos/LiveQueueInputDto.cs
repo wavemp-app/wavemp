@@ -27,8 +27,9 @@ public sealed class LiveQueueInputDto
     public PlaybackSourceDto? Source { get; init; }
 
     /// <summary>
-    /// The songs the radio of the device chose and keeps waiting below the queue, in the order they play next, at most
-    /// 100; null, missing or empty while none wait. Ignored while the device plays no radio.
+    /// The songs the radio or autoplay of the device chose and keeps waiting below the queue, in the order they play
+    /// next, at most 100; null, missing or empty while none wait. Ignored while the device plays no radio and autoplay
+    /// is off.
     /// </summary>
     public IReadOnlyList<Guid>? WaitingTrackIds { get; init; }
 }

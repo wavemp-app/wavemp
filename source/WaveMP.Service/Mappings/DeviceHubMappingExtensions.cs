@@ -104,6 +104,7 @@ public static class DeviceHubMappingExtensions
                 : null,
             Radio = playback.Radio?.ToDto(),
             RadioStarting = playback.RadioStarting,
+            RadioStartFailure = playback.RadioStartFailure?.ToDto(),
         };
     }
 
@@ -219,6 +220,26 @@ public static class DeviceHubMappingExtensions
             LivePlaybackStatusDto.Playing => LivePlaybackStatus.Playing,
             LivePlaybackStatusDto.Paused => LivePlaybackStatus.Paused,
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown playback status."),
+        };
+    }
+
+    public static RadioStartFailureDto ToDto(this RadioStartFailure failure)
+    {
+        return failure switch
+        {
+            RadioStartFailure.Empty => RadioStartFailureDto.Empty,
+            RadioStartFailure.Error => RadioStartFailureDto.Error,
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown radio start failure."),
+        };
+    }
+
+    public static RadioStartFailure ToEntity(this RadioStartFailureDto failure)
+    {
+        return failure switch
+        {
+            RadioStartFailureDto.Empty => RadioStartFailure.Empty,
+            RadioStartFailureDto.Error => RadioStartFailure.Error,
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown radio start failure."),
         };
     }
 
@@ -340,7 +361,8 @@ public static class DeviceHubMappingExtensions
             playback.Crossfade,
             playback.Autoplay,
             playback.Radio?.ToPlaybackRadio(),
-            playback.RadioStarting);
+            playback.RadioStarting,
+            playback.RadioStartFailure?.ToEntity());
     }
 
     /// <summary>

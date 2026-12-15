@@ -92,4 +92,10 @@ public sealed class LivePlaybackDto
     /// Whether the radio still chooses its first songs before it plays; remotes show that it starts.
     /// </summary>
     public required bool RadioStarting { get; init; }
+
+    /// <summary>
+    /// Why the last radio the active device started could not start, e.g. after a remote started it; null while a radio
+    /// plays, after a start that worked and if none was started.
+    /// </summary>
+    public required RadioStartFailureDto? RadioStartFailure { get; init; }
 }

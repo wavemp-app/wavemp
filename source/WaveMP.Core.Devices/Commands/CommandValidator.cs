@@ -114,7 +114,7 @@ public static class CommandValidator
     }
 
     /// <summary>
-    /// Whether commands of this type name entries of the queue or waiting songs of the radio by their position, so they
+    /// Whether commands of this type name entries of the queue or waiting songs by their position, so they
     /// need the queue version the remote saw.
     /// </summary>
     public static bool UsesQueueVersion(DeviceCommandType type)
@@ -128,7 +128,7 @@ public static class CommandValidator
     }
 
     /// <summary>
-    /// Whether commands of this type name a waiting song of the radio instead of an entry of the queue.
+    /// Whether commands of this type name a waiting song (of the radio or autoplay) instead of an entry of the queue.
     /// </summary>
     public static bool UsesWaitingSongs(DeviceCommandType type)
     {

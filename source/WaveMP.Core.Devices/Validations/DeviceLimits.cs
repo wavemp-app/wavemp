@@ -30,7 +30,7 @@ public static class DeviceLimits
     public const int MaxQueueItems = PlaybackStateLimits.MaxItems;
 
     /// <summary>
-    /// Most songs the radio of the active device publishes as waiting below the queue.
+    /// Most songs the radio or autoplay of the active device publishes as waiting below the queue.
     /// </summary>
     public const int MaxWaitingItems = 100;
 

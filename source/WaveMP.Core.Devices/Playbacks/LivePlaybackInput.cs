@@ -20,6 +20,8 @@ namespace WaveMP.Core.Devices.Playbacks;
 /// plays.</param>
 /// <param name="RadioStarting">Whether the radio still chooses its first songs before it plays; ignored without a
 /// radio.</param>
+/// <param name="RadioStartFailure">Why the last radio the device started could not start; <c>null</c> if it started or
+/// none was started. Ignored while a radio plays.</param>
 public sealed record LivePlaybackInput(
     LivePlaybackStatus Status,
     LiveQueueInput? Queue,
@@ -32,4 +34,5 @@ public sealed record LivePlaybackInput(
     bool Crossfade,
     bool Autoplay,
     PlaybackRadio? Radio = null,
-    bool RadioStarting = false);
+    bool RadioStarting = false,
+    RadioStartFailure? RadioStartFailure = null);

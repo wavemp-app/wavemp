@@ -65,6 +65,11 @@ public static class PlaybackValidator
             ValidateRadio(radio, Prefix + "radio.", errors);
         }
 
+        if (playback.RadioStartFailure is { } failure && !Enum.IsDefined(failure))
+        {
+            errors.Add(new DeviceValidationError(Prefix + "radioStartFailure", DeviceValidationCode.InvalidValue));
+        }
+
         return errors;
     }
 
