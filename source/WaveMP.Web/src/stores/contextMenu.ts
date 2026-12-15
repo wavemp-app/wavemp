@@ -1,7 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import { getTrack } from '@/library/api'
+import type { Track } from '@/api/generated/schema'
 import type { MenuTarget, SongTarget } from '@/menus/targets'
+
+/** Songs the menu of several songs loads at the same time. */
+const loadBatchSize = 8
 
 export interface ContextMenuRequest {
     readonly target: MenuTarget
@@ -59,6 +63,39 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         open({ ...place, type: 'song', tracks: [track] }, x, y)
     }
 
+    /**
+     * Opens the menu of several songs that the place knows only by their ids (e.g. the songs
+     * selected in the review inbox), in their order; the songs are loaded first, a few at a time.
+     * Songs that are gone are left out. A request made while they load wins.
+     */
+    async function openTracks(
+        trackIds: readonly string[],
+        x: number,
+        y: number,
+        place: SongMenuPlace = {},
+    ): Promise<void> {
+        const requested = ++sequence
+        const tracks: Track[] = []
+        for (let start = 0; start < trackIds.length; start += loadBatchSize) {
+            const loaded = await Promise.all(
+                trackIds
+                    .slice(start, start + loadBatchSize)
+                    .map((id) => getTrack(id).catch(() => undefined)),
+            )
+            if (requested !== sequence) {
+                return
+            }
+            tracks.push(...loaded.filter((track): track is Track => !!track))
+        }
+
+        if (tracks.length === 0) {
+            fail('contextMenu.errors.songFailed')
+            return
+        }
+
+        open({ ...place, type: 'song', tracks }, x, y)
+    }
+
     function fail(key: string): void {
         error.value = key
     }
@@ -67,5 +104,5 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         error.value = null
     }
 
-    return { request, error, open, openTrack, fail, clearError }
+    return { request, error, open, openTrack, openTracks, fail, clearError }
 })

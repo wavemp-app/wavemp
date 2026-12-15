@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Component } from 'vue'
-import type { TrackReview } from '@/api/generated/schema'
+import type {
+    TrackMetadataBatchPreview,
+    TrackMetadataBatchResult,
+    TrackReview,
+} from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 import { fixture } from '@/api/__tests__/fixtures'
@@ -14,6 +18,8 @@ const api = vi.hoisted(() => ({
     getTrackReview: vi.fn(),
     setTrackReview: vi.fn(),
     setTrackReviews: vi.fn(),
+    previewTrackMetadataBatch: vi.fn(),
+    updateTrackMetadataBatch: vi.fn(),
 }))
 
 vi.mock('@/review/api', () => api)
@@ -24,6 +30,7 @@ const { default: ReviewBulkBar } = await import('../ReviewBulkBar.vue')
 const { default: ReviewFilters } = await import('../ReviewFilters.vue')
 const { default: ReviewActions } = await import('../ReviewActions.vue')
 const { default: ReviewNav } = await import('../ReviewNav.vue')
+const { default: ReviewBatchEditor } = await import('../ReviewBatchEditor.vue')
 const { useReviewStore } = await import('@/stores/review')
 const { useSessionStore } = await import('@/stores/session')
 const { useContextMenuStore } = await import('@/stores/contextMenu')
@@ -254,6 +261,76 @@ describe('ReviewList', () => {
         expect(wrapper.emitted('select')).toEqual([['a', true]])
         wrapper.unmount()
     })
+
+    it('chooses a song with a click outside its links, with Ctrl and Shift for more', async () => {
+        const { wrapper, router } = await mountWithRouter(ReviewList, {
+            items,
+            reviewed: new Set(['b']),
+            selected: new Set(),
+            label: 'Songs',
+        })
+        const rows = wrapper.findAll('[data-part="review-item"]')
+
+        await rows[0]!.get('[data-part="review-info"]').trigger('click')
+        await rows[0]!.get('[data-part="file-path"]').trigger('click', { ctrlKey: true })
+        await rows[0]!.get('[data-part="review-info"]').trigger('click', { shiftKey: true })
+        await rows[1]!.get('[data-part="review-info"]').trigger('click')
+        await rows[0]!.get('[data-part="review-title"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.emitted('choose')).toEqual([
+            ['a', 'only'],
+            ['a', 'toggle'],
+            ['a', 'range'],
+        ])
+        expect(router.currentRoute.value.path).toBe('/admin/review/a')
+        wrapper.unmount()
+    })
+
+    it('adds and removes songs with a tap in the selection mode, also on the title', async () => {
+        const { wrapper, router } = await mountWithRouter(ReviewList, {
+            items,
+            reviewed: new Set(),
+            selected: new Set(),
+            selecting: true,
+            label: 'Songs',
+        })
+
+        expect(wrapper.get('[data-part="review-list"]').attributes('data-state')).toBe('selecting')
+        await wrapper.findAll('[data-part="review-title"]')[1]!.trigger('click')
+        await flushPromises()
+
+        expect(wrapper.emitted('choose')).toEqual([['b', 'toggle']])
+        expect(router.currentRoute.value.path).toBe('/')
+        wrapper.unmount()
+    })
+
+    it('opens the menu of all selected songs with the entry that edits them together', async () => {
+        const menu = useContextMenuStore()
+        const openTracks = vi.spyOn(menu, 'openTracks').mockResolvedValue()
+        const openTrack = vi.spyOn(menu, 'openTrack').mockResolvedValue()
+        const { wrapper } = await mountWithRouter(ReviewList, {
+            items,
+            reviewed: new Set(),
+            selected: new Set(['a', 'b']),
+            selectionOrder: ['b', 'a'],
+            edited: new Set(['a']),
+            label: 'Songs',
+        })
+        const rows = wrapper.findAll('[data-part="review-item"]')
+
+        expect(rows[0]!.attributes('data-state')).toContain('edited')
+        expect(rows[0]!.find('[data-part="badge"][data-state="edited"]').exists()).toBe(true)
+        await rows[0]!.trigger('contextmenu', { clientX: 4, clientY: 5 })
+
+        expect(openTrack).not.toHaveBeenCalled()
+        const [ids, x, y, place] = openTracks.mock.calls[0]!
+        expect([ids, x, y]).toEqual([['b', 'a'], 4, 5])
+        expect(place?.place).toBe('review')
+        place?.reviewEntry?.editTogether()
+        expect(wrapper.emitted('editSelection')).toHaveLength(1)
+        wrapper.unmount()
+    })
 })
 
 describe('ReviewBulkBar', () => {
@@ -270,6 +347,22 @@ describe('ReviewBulkBar', () => {
 
         expect(wrapper.emitted('markReviewed')).toHaveLength(1)
         expect(wrapper.emitted('selectAll')).toEqual([[true]])
+    })
+
+    it('opens the editor of the selection and turns the selection mode on', async () => {
+        const wrapper = mount(ReviewBulkBar, {
+            props: { selectedCount: 2, selectableCount: 5, selecting: false, editing: true },
+            global: { plugins: [createWaveMpI18n('en')] },
+        })
+
+        const mode = wrapper.get('[data-item="selection-mode"]')
+        expect(mode.attributes('aria-pressed')).toBe('false')
+        expect(wrapper.get('[data-item="edit-selected"]').attributes('aria-pressed')).toBe('true')
+        await mode.trigger('click')
+        await wrapper.get('[data-item="edit-selected"]').trigger('click')
+
+        expect(wrapper.emitted('selecting')).toEqual([[true]])
+        expect(wrapper.emitted('edit')).toHaveLength(1)
     })
 
     it('offers nothing without a selection', () => {
@@ -347,5 +440,208 @@ describe('ReviewActions and ReviewNav', () => {
         expect(wrapper.emitted('next')).toHaveLength(1)
         await wrapper.setProps({ index: -1 })
         expect(wrapper.find('[data-field="position"]').exists()).toBe(false)
+    })
+})
+
+function batchPreview(
+    overrides: Partial<TrackMetadataBatchPreview> = {},
+): TrackMetadataBatchPreview {
+    return {
+        trackCount: 3,
+        editableCount: 2,
+        noAudioCount: 1,
+        notWritableCount: 0,
+        missingCount: 0,
+        changedTrackCount: 0,
+        values: {
+            artists: { state: 'Same', artists: [{ name: 'Band', role: 'Main' }] },
+            album: { state: 'Same', value: 'Album' },
+            albumArtists: { state: 'Same', names: ['Band'] },
+            year: { state: 'Different', value: null },
+            discNumber: { state: 'Same', value: null },
+            genre: { state: 'Same', value: 'Rock' },
+            mood: { state: 'Same', value: null },
+        },
+        changes: [],
+        tracks: [
+            {
+                trackId: 'b',
+                title: 'Second',
+                status: 'Editable',
+                trackNumber: 2,
+                changedFields: [],
+            },
+            { trackId: 'a', title: 'First', status: 'Editable', trackNumber: 1, changedFields: [] },
+            {
+                trackId: 'v',
+                title: 'Clip',
+                status: 'NoAudio',
+                trackNumber: null,
+                changedFields: [],
+            },
+        ],
+        ...overrides,
+    }
+}
+
+const batchResult: TrackMetadataBatchResult = {
+    writtenCount: 2,
+    unchangedCount: 0,
+    skippedCount: 1,
+    coverCount: 0,
+    coverFailedCount: 0,
+    tracks: [],
+}
+
+describe('ReviewBatchEditor', () => {
+    beforeEach(() => {
+        setActivePinia(createPinia())
+        vi.useFakeTimers()
+        api.previewTrackMetadataBatch.mockReset().mockResolvedValue(batchPreview())
+        api.updateTrackMetadataBatch.mockReset().mockResolvedValue(batchResult)
+    })
+
+    afterEach(() => vi.useRealTimers())
+
+    async function mountEditor() {
+        const { wrapper } = await mountWithRouter(ReviewBatchEditor, { trackIds: ['b', 'a', 'v'] })
+        await flushPromises()
+        return wrapper
+    }
+
+    function input(wrapper: Awaited<ReturnType<typeof mountEditor>>, field: string) {
+        return wrapper.get(`[data-part="field"][data-field="${field}"] input`)
+    }
+
+    it('shows the shared values and marks the fields whose songs differ', async () => {
+        const wrapper = await mountEditor()
+
+        expect(api.previewTrackMetadataBatch).toHaveBeenCalledWith({
+            trackIds: ['b', 'a', 'v'],
+            changes: {},
+            numberInSelectionOrder: false,
+            setCover: false,
+        })
+        expect(wrapper.find('[data-field="title"] input').exists()).toBe(false)
+        expect((input(wrapper, 'album').element as HTMLInputElement).value).toBe('Album')
+        expect((input(wrapper, 'genre').element as HTMLInputElement).value).toBe('Rock')
+        const year = wrapper.get('[data-part="field"][data-field="year"]')
+        expect(year.attributes('data-values')).toBe('different')
+        expect(year.get('input').attributes('placeholder')).toBe('Different values')
+        expect(
+            wrapper
+                .findAll('[data-part="review-batch-track"]')
+                .map((track) => [track.attributes('data-state'), track.text()]),
+        ).toEqual([
+            ['editable unchanged', '2SecondMore options'],
+            ['editable unchanged', '1FirstMore options'],
+            ['not-editable unchanged', 'ClipVideo onlyMore options'],
+        ])
+        expect(wrapper.get('[data-part="review-batch-summary"]').attributes('data-state')).toBe(
+            'empty',
+        )
+        expect(wrapper.find('[data-part="alert"][data-state="info"]').exists()).toBe(true)
+        wrapper.unmount()
+    })
+
+    it('asks what a change changes and shows it before saving', async () => {
+        const wrapper = await mountEditor()
+        api.previewTrackMetadataBatch.mockResolvedValue(
+            batchPreview({
+                changedTrackCount: 2,
+                changes: [
+                    { field: 'Year', trackCount: 1 },
+                    { field: 'TrackNumber', trackCount: 2 },
+                ],
+            }),
+        )
+
+        await input(wrapper, 'year').setValue('2001')
+        await wrapper.get('[data-field="number"] input').setValue(true)
+        await vi.advanceTimersByTimeAsync(300)
+        await flushPromises()
+
+        expect(api.previewTrackMetadataBatch).toHaveBeenLastCalledWith({
+            trackIds: ['b', 'a', 'v'],
+            changes: { year: 2001 },
+            numberInSelectionOrder: true,
+            setCover: false,
+        })
+        expect(
+            wrapper.get('[data-part="field"][data-field="year"]').attributes('data-changed'),
+        ).toBe('true')
+        const summary = wrapper.get('[data-part="review-batch-summary"]')
+        expect(summary.attributes('data-state')).toBe('changes')
+        expect(summary.get('[data-field="total"]').text()).toBe('Songs that change: 2 of 3')
+        expect(
+            summary
+                .findAll('[data-part="review-batch-change"]')
+                .map((change) => [change.attributes('data-field'), change.text()]),
+        ).toEqual([
+            ['year', 'Year (songs: 1)'],
+            ['number', 'Track number in selection order (songs: 2)'],
+        ])
+        wrapper.unmount()
+    })
+
+    it('saves only the changed fields and goes on with Save and next', async () => {
+        const wrapper = await mountEditor()
+
+        await input(wrapper, 'genre').setValue('')
+        await wrapper.get('[data-item="save-batch-and-next"]').trigger('click')
+        await flushPromises()
+
+        expect(api.updateTrackMetadataBatch).toHaveBeenCalledWith({
+            trackIds: ['b', 'a', 'v'],
+            changes: { genre: null },
+            numberInSelectionOrder: false,
+        })
+        expect(wrapper.emitted('saved')).toEqual([[batchResult, true]])
+        wrapper.unmount()
+    })
+
+    it('stays with Save, shows what was written and forgets the changes', async () => {
+        const wrapper = await mountEditor()
+
+        await input(wrapper, 'album').setValue('Other')
+        await wrapper.get('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.emitted('saved')).toEqual([[batchResult, false]])
+        expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toContain(
+            'Written: 2, unchanged: 0, skipped: 1.',
+        )
+        expect(api.previewTrackMetadataBatch).toHaveBeenLastCalledWith(
+            expect.objectContaining({ changes: {} }),
+        )
+        expect(
+            wrapper.get('[data-part="field"][data-field="album"]').attributes('data-changed'),
+        ).toBeUndefined()
+        wrapper.unmount()
+    })
+
+    it('goes on without a request when nothing changed', async () => {
+        const wrapper = await mountEditor()
+
+        await wrapper.get('[data-item="save-batch"]').trigger('click')
+        await wrapper.get('form').trigger('submit')
+        await wrapper.get('[data-item="save-batch-and-next"]').trigger('click')
+        await flushPromises()
+
+        expect(api.updateTrackMetadataBatch).not.toHaveBeenCalled()
+        expect(wrapper.emitted('saved')).toEqual([[null, true]])
+        wrapper.unmount()
+    })
+
+    it('rejects a number out of range before saving', async () => {
+        const wrapper = await mountEditor()
+
+        await input(wrapper, 'disc').setValue('0')
+        await wrapper.get('form').trigger('submit')
+        await flushPromises()
+
+        expect(api.updateTrackMetadataBatch).not.toHaveBeenCalled()
+        expect(wrapper.find('[data-field="disc"] [data-part="field-error"]').exists()).toBe(true)
+        wrapper.unmount()
     })
 })

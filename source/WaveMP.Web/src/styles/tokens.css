@@ -265,6 +265,8 @@
         --wmp-icon-review-skip: url('/icons/phosphor/regular/skip-forward.svg');
         --wmp-icon-review-previous: url('/icons/phosphor/regular/caret-left.svg');
         --wmp-icon-review-next: url('/icons/phosphor/regular/caret-right.svg');
+        --wmp-icon-review-select: url('/icons/phosphor/regular/check-square.svg');
+        --wmp-icon-review-save: url('/icons/phosphor/regular/floppy-disk.svg');
         --wmp-icon-go-to-album: url('/icons/phosphor/regular/vinyl-record.svg');
         --wmp-icon-song-audio: url('/icons/phosphor/regular/waveform.svg');
         --wmp-icon-song-video: url('/icons/phosphor/regular/film-strip.svg');

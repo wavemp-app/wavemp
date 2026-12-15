@@ -2133,6 +2133,49 @@
     "errors": {
       "markFailed": "Die Prüfung konnte nicht gespeichert werden.",
       "loadNext": "Die nächsten Titel konnten nicht geladen werden."
+    },
+    "selectionMode": "Songs auswählen",
+    "editSelected": "Auswahl bearbeiten",
+    "edited": "Bearbeitet"
+  },
+  "reviewBatch": {
+    "title": "Ausgewählte Songs bearbeiten",
+    "count": "Ausgewählte Songs: {count}",
+    "loading": "Ausgewählte Songs werden geladen",
+    "hint": "Nur die Felder, die du änderst, werden geschrieben, und zwar in jeden ausgewählten Song. Ein Feld mit unterschiedlichen Werten bleibt in jedem Song, wie es ist, solange du es nicht änderst.",
+    "differentValues": "Unterschiedliche Werte",
+    "numberInOrder": "In Reihenfolge der Auswahl nummerieren",
+    "numberInOrderHint": "Gibt den Songs die Tracknummern 1, 2, 3 und so weiter in der Reihenfolge, in der du sie ausgewählt hast.",
+    "emptyRemoves": "Ein Feld, das du leerst, entfernt seinen Wert aus allen ausgewählten Songs.",
+    "coverTitle": "Cover für alle Songs",
+    "coverHint": "Das Bild wird das eigene Cover jedes ausgewählten Songs. WaveMP schreibt es als JPEG neben die Musikdateien.",
+    "tracksTitle": "Reihenfolge der Auswahl",
+    "noAudio": "Nur Video",
+    "notWritable": "Nicht beschreibbar",
+    "noChanges": "Noch ändert sich nichts.",
+    "changedSongs": "Songs mit Änderungen: {count} von {total}",
+    "changes": {
+      "artists": "Interpreten (Songs: {count})",
+      "album": "Album (Songs: {count})",
+      "albumArtists": "Albuminterpreten (Songs: {count})",
+      "year": "Jahr (Songs: {count})",
+      "trackNumber": "Tracknummer in Reihenfolge der Auswahl (Songs: {count})",
+      "discNumber": "CD-Nummer (Songs: {count})",
+      "genre": "Genre (Songs: {count})",
+      "mood": "Stimmung (Songs: {count})",
+      "cover": "Cover (Songs: {count})"
+    },
+    "saved": "Gespeichert. Geschrieben: {written}, unverändert: {unchanged}, übersprungen: {skipped}.",
+    "skippedHint": "Songs, die nicht geschrieben werden können: {count}. Ihre Tags bleiben, wie sie sind; ein Cover bekommen sie trotzdem.",
+    "actionsLabel": "Ausgewählte Songs bearbeiten",
+    "close": "Schließen",
+    "discard": "Änderungen verwerfen",
+    "save": "Speichern",
+    "saveAndNext": "Speichern und weiter",
+    "errors": {
+      "loadFailed": "Die ausgewählten Songs konnten nicht geladen werden.",
+      "invalid": "Bitte prüfe die markierten Felder.",
+      "saveFailed": "Die Änderungen konnten nicht gespeichert werden."
     }
   },
   "wantedTracks": {
@@ -3030,7 +3073,8 @@
     "errors": {
       "loadFailed": "Die Titel konnten nicht geladen werden. Bitte versuche es erneut.",
       "songFailed": "Der Titel konnte nicht geladen werden. Bitte versuche es erneut."
-    }
+    },
+    "editTogether": "{count} Songs gemeinsam bearbeiten"
   },
   "collection": {
     "favorite": "Favorit",

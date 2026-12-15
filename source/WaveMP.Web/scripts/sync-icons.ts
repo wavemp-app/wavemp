@@ -107,6 +107,7 @@ const icons: Record<IconStyle, string[]> = {
         'caret-up',
         'chart-bar',
         'check-circle',
+        'check-square',
         'clock-clockwise',
         'clock-counter-clockwise',
         'cloud-arrow-down',

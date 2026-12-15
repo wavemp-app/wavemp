@@ -2133,6 +2133,49 @@
     "errors": {
       "markFailed": "The review could not be saved.",
       "loadNext": "The next songs could not be loaded."
+    },
+    "selectionMode": "Select songs",
+    "editSelected": "Edit selected",
+    "edited": "Edited"
+  },
+  "reviewBatch": {
+    "title": "Edit selected songs",
+    "count": "Selected songs: {count}",
+    "loading": "Loading the selected songs",
+    "hint": "Only the fields you change are written, into every selected song. A field whose songs have different values stays as it is in each song unless you change it.",
+    "differentValues": "Different values",
+    "numberInOrder": "Number in selection order",
+    "numberInOrderHint": "Gives the songs the track numbers 1, 2, 3 and so on in the order you selected them.",
+    "emptyRemoves": "A field you empty removes its value from all selected songs.",
+    "coverTitle": "Cover for all songs",
+    "coverHint": "The picture becomes the own cover of every selected song. WaveMP writes it as JPEG next to the music files.",
+    "tracksTitle": "Order of the selection",
+    "noAudio": "Video only",
+    "notWritable": "Cannot be written",
+    "noChanges": "Nothing changes yet.",
+    "changedSongs": "Songs that change: {count} of {total}",
+    "changes": {
+      "artists": "Artists (songs: {count})",
+      "album": "Album (songs: {count})",
+      "albumArtists": "Album artists (songs: {count})",
+      "year": "Year (songs: {count})",
+      "trackNumber": "Track number in selection order (songs: {count})",
+      "discNumber": "Disc number (songs: {count})",
+      "genre": "Genre (songs: {count})",
+      "mood": "Mood (songs: {count})",
+      "cover": "Cover (songs: {count})"
+    },
+    "saved": "Saved. Written: {written}, unchanged: {unchanged}, skipped: {skipped}.",
+    "skippedHint": "Songs that cannot be written: {count}. Their tags stay as they are; a cover is set for them all the same.",
+    "actionsLabel": "Edit selected songs",
+    "close": "Close",
+    "discard": "Discard changes",
+    "save": "Save",
+    "saveAndNext": "Save and next",
+    "errors": {
+      "loadFailed": "The selected songs could not be loaded.",
+      "invalid": "Please check the marked fields.",
+      "saveFailed": "The changes could not be saved."
     }
   },
   "wantedTracks": {
@@ -3030,7 +3073,8 @@
     "errors": {
       "loadFailed": "The songs could not be loaded. Please try again.",
       "songFailed": "The song could not be loaded. Please try again."
-    }
+    },
+    "editTogether": "Edit {count} songs together"
   },
   "collection": {
     "favorite": "Favorite",

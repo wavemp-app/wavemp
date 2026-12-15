@@ -741,6 +741,26 @@ describe('entries of the places of a song', () => {
         await runMenuAction(target(false), 'remove-from-own-album', adminServices())
         expect(remove).toHaveBeenCalledOnce()
     })
+
+    it('edits the songs selected in the review inbox together for admins', async () => {
+        const editTogether = vi.fn()
+        const target: SongTarget = {
+            type: 'song',
+            place: 'review',
+            tracks: [song, { ...song, id: 'other' }],
+            reviewEntry: { editTogether },
+        }
+        const entries = resolveMenu(target, adminServices())
+
+        expect(summary(resolveMenu(target, fakeServices()))).not.toContain('edit-together')
+        expect(summary(entries).slice(-2)).toEqual(['|', 'edit-together'])
+        expect(entries.at(-1)?.labelKey).toBe('contextMenu.editTogether')
+        expect(
+            summary(resolveMenu({ ...target, reviewEntry: undefined }, adminServices())),
+        ).not.toContain('edit-together')
+        await runMenuAction(target, 'edit-together', adminServices())
+        expect(editTogether).toHaveBeenCalledOnce()
+    })
 })
 
 function stage(overrides: Partial<NowPlayingContext> = {}): NowPlayingContext {

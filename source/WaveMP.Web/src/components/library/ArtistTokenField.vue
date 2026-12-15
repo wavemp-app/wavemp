@@ -30,6 +30,8 @@ const props = withDefaults(
         /** Most artists; the input is disabled once the list is full. */
         max?: number
         hint?: string
+        /** Placeholder of the input instead of the default, e.g. "Different values" for several songs. */
+        placeholder?: string
         /** Error message; marks the field as invalid. */
         error?: string
         /** For the component overview: a typed text and its matches, shown open without focus. */
@@ -41,6 +43,7 @@ const props = withDefaults(
         maxlength: undefined,
         max: undefined,
         hint: undefined,
+        placeholder: undefined,
         error: undefined,
         preview: undefined,
     },
@@ -428,7 +431,9 @@ function onBlur(): void {
                 :aria-activedescendant="activeOptionId"
                 :aria-describedby="describedBy"
                 :aria-invalid="error ? 'true' : undefined"
-                :placeholder="full ? t('artistTokens.full') : t('artistTokens.placeholder')"
+                :placeholder="
+                    full ? t('artistTokens.full') : (placeholder ?? t('artistTokens.placeholder'))
+                "
                 :maxlength="maxlength"
                 :disabled="inputDisabled"
                 @input="search"

@@ -3,11 +3,15 @@
 
 import { apiClient, type QueryOf } from '@/api/client'
 import type {
+    PreviewTrackMetadataBatch,
+    TrackMetadataBatchPreview,
+    TrackMetadataBatchResult,
     TrackReviewPage,
     TrackReviewState,
     TrackReviewStatus,
     TrackReviewSummary,
     UpdatedTrackReviews,
+    UpdateTrackMetadataBatch,
 } from '@/api/generated/schema'
 
 export type TrackReviewQuery = QueryOf<'ListTrackReviews'>
@@ -52,4 +56,21 @@ export async function setTrackReviews(
             body: { trackIds: [...trackIds], status },
         })
     ).data
+}
+
+/**
+ * The values a selection of songs shares or that differ, and what the changes would change in how
+ * many songs; nothing is written.
+ */
+export async function previewTrackMetadataBatch(
+    request: PreviewTrackMetadataBatch,
+): Promise<TrackMetadataBatchPreview | undefined> {
+    return (await apiClient.POST('/api/v1/track-metadata/batch/preview', { body: request })).data
+}
+
+/** Writes the changes into up to 500 songs at once, optionally with the same cover for all. */
+export async function updateTrackMetadataBatch(
+    request: UpdateTrackMetadataBatch,
+): Promise<TrackMetadataBatchResult | undefined> {
+    return (await apiClient.POST('/api/v1/track-metadata/batch', { body: request })).data
 }

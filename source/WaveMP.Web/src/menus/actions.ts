@@ -428,6 +428,18 @@ const ownAlbumEntryActions: readonly MenuAction<SongTarget>[] = [
     },
 ]
 
+/** Songs selected in the review inbox (admins): they can be edited together there. */
+const reviewEntryActions: readonly MenuAction<SongTarget>[] = [
+    {
+        id: 'edit-together',
+        group: 'review',
+        label: 'contextMenu.editTogether',
+        icon: 'edit',
+        visible: (target, services) => !!target.reviewEntry && services.can('EditMetadata'),
+        run: (target) => target.reviewEntry?.editTogether(),
+    },
+]
+
 const stageViews: readonly {
     mode: PlayerViewMode
     id: string
@@ -513,6 +525,7 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
     ...autoplayEntryActions,
     ...playlistEntryActions,
     ...ownAlbumEntryActions,
+    ...reviewEntryActions,
     ...nowPlayingActions,
 ]
 

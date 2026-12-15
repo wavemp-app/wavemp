@@ -185,6 +185,8 @@ export const iconSlots = {
     'review-skip': { file: regular('skip-forward'), area: 'general' },
     'review-previous': { file: regular('caret-left'), area: 'general' },
     'review-next': { file: regular('caret-right'), area: 'general' },
+    'review-select': { file: regular('check-square'), area: 'general' },
+    'review-save': { file: regular('floppy-disk'), area: 'general' },
     'go-to-album': { file: regular('vinyl-record'), area: 'general' },
     'song-audio': { file: regular('waveform'), area: 'general' },
     'song-video': { file: regular('film-strip'), area: 'general' },

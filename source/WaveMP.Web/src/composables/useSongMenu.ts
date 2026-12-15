@@ -8,13 +8,21 @@ export interface SongById {
     readonly place: SongMenuPlace
 }
 
+/** Several songs a place knows only by their ids, in their order; the menu loads them first. */
+export interface SongsByIds {
+    readonly trackIds: readonly string[]
+    readonly place: SongMenuPlace
+}
+
 /**
  * The context menu of the songs of a place: resolve turns the payload of an element (e.g. an entry
- * of a list) into the song target, or into the id of a song the menu loads first. open opens it
+ * of a list) into the song target, or into the ids of songs the menu loads first. open opens it
  * at a point (e.g. from the button "More options"); trigger has the handlers of right click, long
  * press and keyboard (see useContextMenuTrigger).
  */
-export function useSongMenu<T>(resolve: (payload: T) => SongTarget | SongById | undefined) {
+export function useSongMenu<T>(
+    resolve: (payload: T) => SongTarget | SongById | SongsByIds | undefined,
+) {
     function open(payload: T, x: number, y: number): void {
         const target = resolve(payload)
         if (!target) {
@@ -23,7 +31,9 @@ export function useSongMenu<T>(resolve: (payload: T) => SongTarget | SongById | 
 
         // The store is taken when the menu opens, so places without a menu need no store.
         const store = useContextMenuStore()
-        if ('trackId' in target) {
+        if ('trackIds' in target) {
+            void store.openTracks(target.trackIds, x, y, target.place)
+        } else if ('trackId' in target) {
             void store.openTrack(target.trackId, x, y, target.place)
         } else {
             store.open(target, x, y)

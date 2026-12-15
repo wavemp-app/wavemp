@@ -89,6 +89,12 @@ export interface OwnAlbumEntryContext {
     remove(): void
 }
 
+/** Songs selected in the review inbox (admins): they can be edited together there. */
+export interface ReviewEntryContext {
+    /** Opens the editor of several songs of the review inbox with the selection. */
+    editTogether(): void
+}
+
 /** A view of the stage of Now Playing and whether the current song offers it. */
 export interface StageViewChoice {
     readonly mode: PlayerViewMode
@@ -123,6 +129,8 @@ export interface SongTarget {
     readonly queueEntry?: QueueEntryContext
     readonly autoplayEntry?: AutoplayEntryContext
     readonly ownAlbumEntry?: OwnAlbumEntryContext
+    /** The songs are selected in the review inbox and can be edited together. */
+    readonly reviewEntry?: ReviewEntryContext
     /** The song is the current song on the stage of Now Playing. */
     readonly nowPlaying?: NowPlayingContext
 }

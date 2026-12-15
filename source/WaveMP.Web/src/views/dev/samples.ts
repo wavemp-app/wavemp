@@ -15,6 +15,7 @@ import {
     type Track,
     type TrackFileSelection,
     type TrackFileSummary,
+    type TrackMetadataBatchPreview,
     type TrackReview,
     type WantedTrack,
 } from '@/api/generated/schema'
@@ -524,6 +525,58 @@ export function sampleTrackReviews(t: Translate): TrackReview[] {
             status: 'Reviewed',
         },
     ])
+}
+
+/**
+ * The editor of several songs: three songs numbered in the order of the selection, one of them a
+ * video only, with a different year and a new genre for two of them.
+ */
+export function sampleTrackMetadataBatch(t: Translate): TrackMetadataBatchPreview {
+    const artist = t('placeholders.artist', { number: 1 })
+    return {
+        trackCount: 3,
+        editableCount: 2,
+        noAudioCount: 1,
+        notWritableCount: 0,
+        missingCount: 0,
+        changedTrackCount: 2,
+        values: {
+            artists: { state: 'Same', artists: [{ name: artist, role: 'Main' }] },
+            album: { state: 'Same', value: t('placeholders.album', { number: 1 }) },
+            albumArtists: { state: 'Same', names: [artist] },
+            year: { state: 'Different', value: null },
+            discNumber: { state: 'Same', value: null },
+            genre: { state: 'Different', value: null },
+            mood: { state: 'Same', value: null },
+        },
+        changes: [
+            { field: 'TrackNumber', trackCount: 2 },
+            { field: 'Genre', trackCount: 2 },
+        ],
+        tracks: [
+            {
+                trackId: 'sample-batch-1',
+                title: t('placeholders.track', { number: 4 }),
+                status: 'Editable',
+                trackNumber: 1,
+                changedFields: ['TrackNumber', 'Genre'],
+            },
+            {
+                trackId: 'sample-batch-2',
+                title: t('placeholders.track', { number: 5 }),
+                status: 'Editable',
+                trackNumber: 2,
+                changedFields: ['TrackNumber', 'Genre'],
+            },
+            {
+                trackId: 'sample-batch-3',
+                title: t('placeholders.track', { number: 6 }),
+                status: 'NoAudio',
+                trackNumber: 3,
+                changedFields: [],
+            },
+        ],
+    }
 }
 
 /**

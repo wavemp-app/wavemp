@@ -2916,6 +2916,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/track-metadata/batch/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Returns the values a selection of tracks shares (state Same with the value) or that differ (state Different), and what the changes of the request would change: per changed field the number of tracks whose value changes, the number of tracks with any change and per track the fields that change and its number. Only tracks whose tags can be written count for the tags; every track that exists counts for the cover. Nothing is written. */
+        post: operations["PreviewTrackMetadataBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/track-metadata/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Changes several tracks at once, one after the other in the order of the selection: the changed fields go into every track that does not have them yet (fields that are missing in the request stay as they are in every track), with numberInSelectionOrder the tracks are numbered from 1 in that order, and a cover becomes the own cover of every track as SetTrackCover sets it. A track without audio file or with a file that cannot be written is skipped and reported; the other tracks are written all the same. The picture is checked before anything is written. */
+        post: operations["UpdateTrackMetadataBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/track-reviews": {
         parameters: {
             query?: never;
@@ -5459,6 +5493,11 @@ export interface components {
          * @enum {string}
          */
         MetadataTag: "Title" | "Artist" | "Album" | "Year" | "TrackNumber" | "Genre";
+        /**
+         * @description Whether the tracks of a selection have the same value in a field.
+         * @enum {string}
+         */
+        MetadataValueState: "Same" | "Different";
         /** @description A mood of the tracks (e.g. "Happy" or "Melancholic"), read from the mood tag of their files; moods whose names differ only in case, diacritics, spaces or punctuation are one mood. */
         Mood: {
             /** Format: uuid */
@@ -6420,6 +6459,16 @@ export interface components {
             /** @description Example songs to show after the tracks, at most 10. */
             samples?: null | components["schemas"]["LayoutTemplateSample"][];
         };
+        /** @description A selection of tracks and the changes the metadata editor of several tracks would write, without the picture of the cover. */
+        PreviewTrackMetadataBatch: {
+            /** @description The tracks in the order of the selection; unknown ids are counted as missing, duplicates count once. */
+            trackIds: string[];
+            changes?: null | components["schemas"]["TrackMetadataBatchChanges"];
+            /** @description Numbers the tracks in the order of the selection, from 1. */
+            numberInSelectionOrder?: boolean;
+            /** @description Whether every track gets the same new cover. */
+            setCover?: boolean;
+        };
         /**
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
@@ -7010,6 +7059,37 @@ export interface components {
         SetPin: {
             /** @description The new PIN, 4 to 8 digits. */
             pin: string;
+        };
+        /** @description The artists of several tracks. */
+        SharedMetadataArtists: {
+            /** @description Whether all tracks have the same artists with the same roles in the same order. */
+            state: components["schemas"]["MetadataValueState"];
+            /** @description The artists of all tracks in their order; empty if they differ or none has artists. */
+            artists: components["schemas"]["ArtistName"][];
+        };
+        /** @description The album artists of several tracks. */
+        SharedMetadataNames: {
+            /** @description Whether all tracks have the same album artists in the same order. */
+            state: components["schemas"]["MetadataValueState"];
+            /** @description The album artists of all tracks in their order; empty if they differ or none has album artists. */
+            names: string[];
+        };
+        /** @description A number field of several tracks. */
+        SharedMetadataNumber: {
+            /** @description Whether all tracks have the same value. */
+            state: components["schemas"]["MetadataValueState"];
+            /**
+             * Format: int32
+             * @description The value of all tracks; null if they differ or none has a value.
+             */
+            value?: null | number;
+        };
+        /** @description A text field of several tracks. */
+        SharedMetadataText: {
+            /** @description Whether all tracks have the same value. */
+            state: components["schemas"]["MetadataValueState"];
+            /** @description The value of all tracks; null if they differ or none has a value. */
+            value?: null | string;
         };
         /** @description A shared recap with the statistics of the profile that shared it. */
         SharedRecap: {
@@ -7834,6 +7914,11 @@ export interface components {
             isDisliked: boolean;
             group?: null | components["schemas"]["ListItemGroup"];
         };
+        /**
+         * @description What the metadata editor of several tracks did with the cover of one track.
+         * @enum {string}
+         */
+        TrackCoverOutcome: "NotSet" | "MediaFolder" | "DataFolder" | "Failed";
         /** @description The file selection of a track: per category the file it uses, the selection of the admin and the files to choose from. */
         TrackFileSelection: {
             /** Format: uuid */
@@ -7922,6 +8007,154 @@ export interface components {
             genre?: null | string;
             /** @description Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD). */
             mood?: null | string;
+        };
+        /** @description The fields that change in every track of a selection, like UpdateTrackMetadata. Missing members stay as they are in every track; null or an empty text removes the value from the tags. The title and the number of a track are not part of it: the title is never changed for several tracks, and the tracks are numbered with numberInSelectionOrder. */
+        TrackMetadataBatchChanges: {
+            /** @description New artists in their order, each with its role; replaces all artists of each file. An empty list removes the artists. */
+            artists?: null | components["schemas"]["ArtistCreditInput"][];
+            /** @description New album. */
+            album?: null | string;
+            /** @description New album artists in their order; replaces all album artists of each file. An empty list removes the album artists. */
+            albumArtists?: null | components["schemas"]["AlbumArtistInput"][];
+            /**
+             * Format: int32
+             * @description New year.
+             */
+            year?: null | number;
+            /**
+             * Format: int32
+             * @description New number of the disc; the number of discs in each file stays.
+             */
+            discNumber?: null | number;
+            /** @description New genre; replaces all genres of each file. */
+            genre?: null | string;
+            /** @description New mood; replaces all moods of each file. */
+            mood?: null | string;
+        };
+        /**
+         * @description A field the metadata editor of several tracks changes.
+         * @enum {string}
+         */
+        TrackMetadataBatchField: "Artists" | "Album" | "AlbumArtists" | "Year" | "TrackNumber" | "DiscNumber" | "Genre" | "Mood" | "Cover";
+        /** @description One track of a change of several tracks. */
+        TrackMetadataBatchItem: {
+            /** Format: uuid */
+            trackId: string;
+            /** @description What happened to the tags of the track. */
+            outcome: components["schemas"]["TrackMetadataBatchOutcome"];
+            /** @description The fields written into its file; empty unless the tags were written. */
+            changedFields: components["schemas"]["TrackMetadataBatchField"][];
+            /** @description What happened to the cover of the track. */
+            cover: components["schemas"]["TrackCoverOutcome"];
+        };
+        /**
+         * @description What the metadata editor of several tracks did with the tags of one track.
+         * @enum {string}
+         */
+        TrackMetadataBatchOutcome: "Written" | "Unchanged" | "NoAudio" | "NotWritable" | "NotFound";
+        /** @description A selection of tracks for the metadata editor of several tracks: the values the tracks share or that differ, and what the changes would change in how many tracks. Nothing is written. */
+        TrackMetadataBatchPreview: {
+            /**
+             * Format: int32
+             * @description Number of tracks of the selection that exist.
+             */
+            trackCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks whose tags can be written.
+             */
+            editableCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks with a video only; their tags are never written.
+             */
+            noAudioCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks whose audio file cannot be written.
+             */
+            notWritableCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks of the selection that do not exist (any more).
+             */
+            missingCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks with at least one change.
+             */
+            changedTrackCount: number;
+            /** @description The shared and different values of the tracks. */
+            values: components["schemas"]["TrackMetadataSelection"];
+            /** @description Every changed field of the request with the number of tracks it changes, in a fixed order (artists, album, album artists, year, track number, disc number, genre, mood, cover). */
+            changes: components["schemas"]["TrackMetadataFieldChange"][];
+            /** @description The tracks that exist, in the order of the selection. */
+            tracks: components["schemas"]["TrackMetadataBatchTrack"][];
+        };
+        /** @description Result of a change of several tracks. */
+        TrackMetadataBatchResult: {
+            /**
+             * Format: int32
+             * @description Number of tracks whose tags were written.
+             */
+            writtenCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks that had every value already; their files were not touched.
+             */
+            unchangedCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks whose tags could not be changed: without audio file, not writable or gone.
+             */
+            skippedCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks that got the new cover.
+             */
+            coverCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks whose cover could not be set.
+             */
+            coverFailedCount: number;
+            /** @description One item per track, in the order of the selection. */
+            tracks: components["schemas"]["TrackMetadataBatchItem"][];
+        };
+        /** @description One track of a selection as the metadata editor of several tracks would change it. */
+        TrackMetadataBatchTrack: {
+            /** Format: uuid */
+            trackId: string;
+            /** @description Title of the track as the metadata editor shows it. */
+            title: string;
+            /** @description Whether the tags of the track can be written; only editable tracks get changed tags. */
+            status: components["schemas"]["TrackMetadataStatus"];
+            /**
+             * Format: int32
+             * @description Number of the track after the change: its number in the order of the selection when the tracks are numbered, otherwise its current number.
+             */
+            trackNumber?: null | number;
+            /** @description The fields that change in this track. */
+            changedFields: components["schemas"]["TrackMetadataBatchField"][];
+        };
+        /** @description How many tracks a changed field changes. */
+        TrackMetadataFieldChange: {
+            field: components["schemas"]["TrackMetadataBatchField"];
+            /**
+             * Format: int32
+             * @description Number of tracks whose value changes; tracks that have the value already, or whose tags cannot be written, do not count. Every track that exists counts for the cover.
+             */
+            trackCount: number;
+        };
+        /** @description The fields of a selection of tracks that the metadata editor of several tracks offers, each with the value all tracks share or as different. Texts are compared as the library stores them (trimmed, white space joined), artists by name and role in their order. The title is not part of it: it is never changed for several tracks. */
+        TrackMetadataSelection: {
+            artists: components["schemas"]["SharedMetadataArtists"];
+            album: components["schemas"]["SharedMetadataText"];
+            albumArtists: components["schemas"]["SharedMetadataNames"];
+            year: components["schemas"]["SharedMetadataNumber"];
+            discNumber: components["schemas"]["SharedMetadataNumber"];
+            genre: components["schemas"]["SharedMetadataText"];
+            mood: components["schemas"]["SharedMetadataText"];
         };
         /**
          * @description Whether the metadata editor can write the tags of a track.
@@ -8578,6 +8811,19 @@ export interface components {
             /** @description New album artists in their order; replaces all album artists of the file. The file gets them as separate values where its format supports it (ALBUMARTISTS) and joined by "; " in the album artist field. An empty list removes the album artists. */
             albumArtists?: null | components["schemas"]["AlbumArtistInput"][];
         };
+        /** @description Changes several tracks at once: the same fields in every track, optionally the tracks numbered in the order of the selection and the same own cover for every track. */
+        UpdateTrackMetadataBatch: {
+            /** @description The tracks in the order of the selection; unknown ids are reported as NotFound, duplicates count once. */
+            trackIds: string[];
+            changes?: null | components["schemas"]["TrackMetadataBatchChanges"];
+            /** @description Numbers the tracks in the order of the selection, from 1. */
+            numberInSelectionOrder?: boolean;
+            /**
+             * Format: byte
+             * @description A JPEG, PNG or WebP picture (base64, 10 MiB at most by default) that becomes the own cover of every track, as SetTrackCover sets it; missing keeps the covers.
+             */
+            cover?: null | string;
+        };
         /** @description Rates a track for the current profile. */
         UpdateTrackRating: {
             /**
@@ -9192,6 +9438,7 @@ export type MediaFileSort = components['schemas']['MediaFileSort'];
 export type MediaSource = components['schemas']['MediaSource'];
 export type MediaSourcePage = components['schemas']['MediaSourcePage'];
 export type MetadataTag = components['schemas']['MetadataTag'];
+export type MetadataValueState = components['schemas']['MetadataValueState'];
 export type Mood = components['schemas']['Mood'];
 export type MoodPage = components['schemas']['MoodPage'];
 export type MoodSort = components['schemas']['MoodSort'];
@@ -9266,6 +9513,7 @@ export type PlaylistSort = components['schemas']['PlaylistSort'];
 export type PreviewedPlaylist = components['schemas']['PreviewedPlaylist'];
 export type PreviewedSong = components['schemas']['PreviewedSong'];
 export type PreviewLayoutTemplate = components['schemas']['PreviewLayoutTemplate'];
+export type PreviewTrackMetadataBatch = components['schemas']['PreviewTrackMetadataBatch'];
 export type ProblemCode = components['schemas']['ProblemCode'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 export type Profile = components['schemas']['Profile'];
@@ -9317,6 +9565,10 @@ export type ServiceKeyStatus = components['schemas']['ServiceKeyStatus'];
 export type Session = components['schemas']['Session'];
 export type SetDeviceTheme = components['schemas']['SetDeviceTheme'];
 export type SetPin = components['schemas']['SetPin'];
+export type SharedMetadataArtists = components['schemas']['SharedMetadataArtists'];
+export type SharedMetadataNames = components['schemas']['SharedMetadataNames'];
+export type SharedMetadataNumber = components['schemas']['SharedMetadataNumber'];
+export type SharedMetadataText = components['schemas']['SharedMetadataText'];
 export type SharedRecap = components['schemas']['SharedRecap'];
 export type SleepTimerSettings = components['schemas']['SleepTimerSettings'];
 export type SmartPlaylist = components['schemas']['SmartPlaylist'];
@@ -9381,10 +9633,20 @@ export type TopArtist = components['schemas']['TopArtist'];
 export type TopGenre = components['schemas']['TopGenre'];
 export type TopTrack = components['schemas']['TopTrack'];
 export type Track = components['schemas']['Track'];
+export type TrackCoverOutcome = components['schemas']['TrackCoverOutcome'];
 export type TrackFileSelection = components['schemas']['TrackFileSelection'];
 export type TrackFileSummary = components['schemas']['TrackFileSummary'];
 export type TrackFileSummaryPage = components['schemas']['TrackFileSummaryPage'];
 export type TrackMetadata = components['schemas']['TrackMetadata'];
+export type TrackMetadataBatchChanges = components['schemas']['TrackMetadataBatchChanges'];
+export type TrackMetadataBatchField = components['schemas']['TrackMetadataBatchField'];
+export type TrackMetadataBatchItem = components['schemas']['TrackMetadataBatchItem'];
+export type TrackMetadataBatchOutcome = components['schemas']['TrackMetadataBatchOutcome'];
+export type TrackMetadataBatchPreview = components['schemas']['TrackMetadataBatchPreview'];
+export type TrackMetadataBatchResult = components['schemas']['TrackMetadataBatchResult'];
+export type TrackMetadataBatchTrack = components['schemas']['TrackMetadataBatchTrack'];
+export type TrackMetadataFieldChange = components['schemas']['TrackMetadataFieldChange'];
+export type TrackMetadataSelection = components['schemas']['TrackMetadataSelection'];
 export type TrackMetadataStatus = components['schemas']['TrackMetadataStatus'];
 export type TrackPage = components['schemas']['TrackPage'];
 export type TrackPlayback = components['schemas']['TrackPlayback'];
@@ -9430,6 +9692,7 @@ export type UpdateSubsonicAccess = components['schemas']['UpdateSubsonicAccess']
 export type UpdateThemeSettings = components['schemas']['UpdateThemeSettings'];
 export type UpdateTrackFileSelection = components['schemas']['UpdateTrackFileSelection'];
 export type UpdateTrackMetadata = components['schemas']['UpdateTrackMetadata'];
+export type UpdateTrackMetadataBatch = components['schemas']['UpdateTrackMetadataBatch'];
 export type UpdateTrackRating = components['schemas']['UpdateTrackRating'];
 export type UpdateTrackReview = components['schemas']['UpdateTrackReview'];
 export type UpdateTrackReviews = components['schemas']['UpdateTrackReviews'];
@@ -22628,6 +22891,148 @@ export interface operations {
             };
         };
     };
+    PreviewTrackMetadataBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tracks in the order of the selection and the changes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewTrackMetadataBatch"];
+                "application/*+json": components["schemas"]["PreviewTrackMetadataBatch"];
+            };
+        };
+        responses: {
+            /** @description The values of the selection and what the changes would change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackMetadataBatchPreview"];
+                };
+            };
+            /** @description The tracks are missing, there are more than 500 or a value is invalid (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateTrackMetadataBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tracks in the order of the selection, the changes and the cover. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTrackMetadataBatch"];
+                "application/*+json": components["schemas"]["UpdateTrackMetadataBatch"];
+            };
+        };
+        responses: {
+            /** @description What happened to each track. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackMetadataBatchResult"];
+                };
+            };
+            /** @description The tracks are missing, there are more than 500 or a value is invalid (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The cover is too large (code `cover.too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The cover is not a JPEG, PNG or WebP picture (code `cover.unsupported_format`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The cover cannot be decoded (code `cover.unreadable`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Pictures cannot be processed (code `service.unavailable`); nothing was changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ListTrackReviews: {
         parameters: {
             query?: {
@@ -25194,6 +25599,7 @@ export const lyricsVersionOriginValues: ReadonlyArray<FlattenedDeepRequired<comp
 export const mediaFileKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaFileKind"]> = ["Audio", "Video", "Image", "Lyrics"];
 export const mediaFileSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaFileSort"]> = ["Kind", "Name", "Size"];
 export const metadataTagValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MetadataTag"]> = ["Title", "Artist", "Album", "Year", "TrackNumber", "Genre"];
+export const metadataValueStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MetadataValueState"]> = ["Same", "Different"];
 export const moodSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MoodSort"]> = ["Name", "TrackCount"];
 export const onlineCoverOutcomeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OnlineCoverOutcome"]> = ["None", "MediaFolder", "DataFolder", "NotSaved", "BackupFailed"];
 export const onlineCoverSizeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OnlineCoverSize"]> = ["Small", "Large"];
@@ -25258,6 +25664,9 @@ export const themeErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const themeStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ThemeStatus"]> = ["Current", "Outdated", "Blocked"];
 export const themeVariantValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ThemeVariant"]> = ["Light", "Dark"];
 export const timelineGranularityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TimelineGranularity"]> = ["Day", "Week", "Month", "Year"];
+export const trackCoverOutcomeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackCoverOutcome"]> = ["NotSet", "MediaFolder", "DataFolder", "Failed"];
+export const trackMetadataBatchFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMetadataBatchField"]> = ["Artists", "Album", "AlbumArtists", "Year", "TrackNumber", "DiscNumber", "Genre", "Mood", "Cover"];
+export const trackMetadataBatchOutcomeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMetadataBatchOutcome"]> = ["Written", "Unchanged", "NoAudio", "NotWritable", "NotFound"];
 export const trackMetadataStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMetadataStatus"]> = ["Editable", "NoAudio", "NotWritable"];
 export const trackReviewSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackReviewSort"]> = ["FirstSeenAt", "Artist", "Album", "Title"];
 export const trackReviewStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackReviewStatus"]> = ["Unreviewed", "Reviewed"];

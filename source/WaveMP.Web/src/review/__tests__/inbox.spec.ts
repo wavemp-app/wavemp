@@ -9,8 +9,6 @@ import {
     nextOpenId,
     openIds,
     reviewPosition,
-    selectionOf,
-    toggled,
 } from '../inbox'
 import { fixture } from '@/api/__tests__/fixtures'
 
@@ -58,15 +56,6 @@ describe('review inbox', () => {
         expect(isReviewed(item('b'), reviewed)).toBe(true)
         expect(isReviewed(item('c'), reviewed)).toBe(false)
         expect(openIds([item('a', 'Reviewed'), item('b'), item('c')], reviewed)).toEqual(['c'])
-    })
-
-    it('keeps only open songs of the list in the selection', () => {
-        const items = [item('a'), item('b'), item('c')]
-        const selected = toggled(toggled(new Set(), 'a', true), 'b', true)
-
-        expect([...selected]).toEqual(['a', 'b'])
-        expect([...toggled(selected, 'a', false)]).toEqual(['b'])
-        expect([...selectionOf(new Set(['a', 'b', 'x']), items, new Set(['b']))]).toEqual(['a'])
     })
 
     it('tells the position and the neighbours of a song in the list', () => {

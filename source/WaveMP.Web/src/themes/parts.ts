@@ -569,6 +569,13 @@ export const parts = [
     'review-tags',
     'review-actions',
     'review-nav',
+    'review-workspace',
+    'review-batch-tracks',
+    'review-batch-track',
+    'review-batch-summary',
+    'review-batch-changes',
+    'review-batch-change',
+    'review-batch-actions',
 
     // Streaming services: the settings of the profile, the page of a service and the transport bar
     // while a service plays

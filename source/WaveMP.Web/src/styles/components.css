@@ -6820,6 +6820,124 @@
     }
 
     /*
+     * The list of the review inbox and the editor of several songs: one below the other, on wide
+     * screens side by side while the editor is open, the editor staying in view.
+     */
+    [data-part='review-workspace'] {
+        display: grid;
+        gap: var(--wmp-space-m);
+        align-items: start;
+        min-inline-size: 0;
+    }
+
+    @media (width >= 64rem) {
+        [data-part='review-workspace'][data-state~='editing'] {
+            grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
+        }
+
+        [data-part='review-workspace'][data-state~='editing'] > [data-item='review-batch'] {
+            position: sticky;
+            inset-block-start: 0;
+            max-block-size: 100dvh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+    }
+
+    [data-part='review-workspace'] > [data-item='review-batch'] {
+        display: grid;
+        gap: var(--wmp-space-m);
+        min-inline-size: 0;
+        padding: var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='review-list'][data-state~='selecting'] > [data-part='review-item'] {
+        cursor: pointer;
+    }
+
+    [data-part='badge'][data-state~='edited'] {
+        --_badge-color: var(--wmp-color-accent);
+    }
+
+    /* A field whose songs have different values: the placeholder says so. */
+    [data-part='field'][data-values='different'] [data-part='input']::placeholder {
+        font-style: italic;
+    }
+
+    [data-part='review-batch-tracks'],
+    [data-part='review-batch-changes'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='review-batch-tracks'] {
+        max-block-size: 16rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    [data-part='review-batch-track'] {
+        display: flex;
+        align-items: center;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='review-batch-track'] > [data-field='number'] {
+        min-inline-size: 2ch;
+        color: var(--wmp-color-text-muted);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+
+    [data-part='review-batch-track'] > [data-field='title'] {
+        flex: 1;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='review-batch-track'][data-state~='not-editable'] > [data-field='title'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='review-batch-track'] > [data-part='badge'] {
+        --_badge-color: var(--wmp-color-warning);
+
+        padding: 0 var(--wmp-space-xs);
+        border: 1px solid var(--_badge-color);
+        border-radius: var(--wmp-radius-s);
+        color: var(--_badge-color);
+        font-size: var(--wmp-font-size-xs);
+    }
+
+    [data-part='review-batch-summary'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='review-batch-summary'][data-state~='changes'] {
+        border-color: var(--wmp-color-accent);
+    }
+
+    [data-part='review-batch-actions'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-s);
+    }
+
+    /*
      * Choice of the theme on the settings page: preview tiles in as many columns as fit. The
      * indicator lies over the chosen tile and is hidden like in the other radio groups.
      */

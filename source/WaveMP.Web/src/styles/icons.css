@@ -651,6 +651,14 @@
         --_icon: var(--wmp-icon-review-next);
     }
 
+    [data-icon='review-select'] {
+        --_icon: var(--wmp-icon-review-select);
+    }
+
+    [data-icon='review-save'] {
+        --_icon: var(--wmp-icon-review-save);
+    }
+
     [data-icon='go-to-album'] {
         --_icon: var(--wmp-icon-go-to-album);
     }

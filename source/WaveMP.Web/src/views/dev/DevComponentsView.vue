@@ -158,6 +158,7 @@ import StatisticsChart from '@/components/recaps/StatisticsChart.vue'
 import StatisticsTable from '@/components/recaps/StatisticsTable.vue'
 import type { RecapSlide } from '@/recaps/slides'
 import ReviewActions from '@/components/review/ReviewActions.vue'
+import ReviewBatchEditor from '@/components/review/ReviewBatchEditor.vue'
 import ReviewBulkBar from '@/components/review/ReviewBulkBar.vue'
 import ReviewFilters from '@/components/review/ReviewFilters.vue'
 import ReviewInboxButton from '@/components/review/ReviewInboxButton.vue'
@@ -227,6 +228,7 @@ import {
     sampleTiles,
     sampleImportedPlaylists,
     sampleImportPlaylists,
+    sampleTrackMetadataBatch,
     sampleTrackReviews,
     sampleTracks,
     sampleWantedTracks,
@@ -531,6 +533,7 @@ const reviewFilter = ref<MissingTagsFilter>('missing')
 const reviewSort = ref<TrackReviewSort>('FirstSeenAt')
 const reviewSearch = ref('')
 const reviewSelected = new Set(['sample-review-missing'])
+const reviewBatch = computed(() => sampleTrackMetadataBatch(t))
 const reviewDone = new Set<string>()
 // The badge of the review inbox shows a sample number; the overview never calls the API.
 useReviewStore().unreviewedCount = 12
@@ -2655,13 +2658,23 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         v-model:filter="reviewFilter"
                         v-model:sort="reviewSort"
                     />
-                    <ReviewBulkBar :selected-count="reviewSelected.size" :selectable-count="2" />
-                    <ReviewList
-                        :items="reviewSamples"
-                        :reviewed="reviewDone"
-                        :selected="reviewSelected"
-                        :label="t('reviewInbox.listLabel')"
+                    <ReviewBulkBar
+                        :selected-count="reviewSelected.size"
+                        :selectable-count="2"
+                        :editing="true"
                     />
+                    <div data-part="review-workspace" data-state="editing">
+                        <ReviewList
+                            :items="reviewSamples"
+                            :reviewed="reviewDone"
+                            :selected="reviewSelected"
+                            :label="t('reviewInbox.listLabel')"
+                        />
+                        <ReviewBatchEditor
+                            :track-ids="reviewBatch.tracks.map((track) => track.trackId ?? '')"
+                            :sample="reviewBatch"
+                        />
+                    </div>
                 </section>
             </div>
             <div data-part="view" data-view="admin-review-track">

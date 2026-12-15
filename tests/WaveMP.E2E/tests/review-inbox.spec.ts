@@ -1,9 +1,17 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
-import { adminHeaders } from './helpers/api'
+import {
+    adminHeaders,
+    findTrackId,
+    updateLibrarySettings,
+    updateTrackMetadata,
+} from './helpers/api'
 
 // The review inbox of the admins with the synthetic test media of scripts/generate-media.sh. Sorted
 // by title, the inbox starts with First Song, Loose Song and Second Song (all with an audio file),
 // followed by Video Only. "Save and mark as reviewed" without changes writes no file.
+// The tests of this file run one after the other: they put the songs back into the inbox and
+// review them, which the others would see.
+test.describe.configure({ mode: 'default' })
 
 function part(page: Page, name: string): Locator {
     return page.locator(`[data-part='app'] [data-part='${name}']`)
@@ -119,4 +127,79 @@ test('reviews three songs in a row and counts the badge down', async ({
     await expect(page).toHaveURL(/\/admin\/review$/)
     await expect(items.and(page.locator("[data-state~='reviewed']"))).toHaveCount(3)
     await expect(items.first()).toHaveAttribute('data-state', /(^| )reviewed( |$)/)
+})
+
+test('edits two selected songs together and writes only the changed field', async ({
+    page,
+    request,
+    cleanup,
+}, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Writes a file; runs in one project only')
+
+    // The save and the restore after it each write the file and read it again, which takes the
+    // server a while on a busy machine.
+    test.slow()
+    await resetReviews(request)
+    const id = await findTrackId(request, 'Second Song')
+    // Without the file watcher, the write starts no scan that could meet the scan tests.
+    await updateLibrarySettings(request, { fileWatcherEnabled: false })
+    cleanup(() => updateLibrarySettings(request, { fileWatcherEnabled: true }))
+    cleanup(() => updateTrackMetadata(request, id, { mood: null }))
+
+    await page.goto('/admin/review')
+    await page.locator("[data-item='review-sort'] [data-item='title']").click()
+    const items = part(page, 'review-item')
+    const second = items.filter({ hasText: 'Second Song' })
+    const video = items.filter({ hasText: 'Video Only' })
+    await second.locator("[data-part='file-path']").click()
+    await video.locator("[data-part='file-path']").click({ modifiers: ['ControlOrMeta'] })
+
+    await expect(second).toHaveAttribute('data-state', /(^| )selected( |$)/)
+    await expect(video).toHaveAttribute('data-state', /(^| )selected( |$)/)
+    await expect(page.locator("[data-field='selected-count']")).toHaveText('2 selected')
+    await page.locator("[data-item='edit-selected']").click()
+
+    const editor = page.locator("[data-part='section'][data-item='review-batch']")
+    await expect(editor).toBeVisible()
+    await expect(part(page, 'review-workspace')).toHaveAttribute('data-state', 'editing')
+    const tracks = editor.locator("[data-part='review-batch-track']")
+    await expect(tracks.locator("[data-field='title']")).toHaveText(['Second Song', 'Video Only'])
+    await expect(tracks.nth(1).locator("[data-part='badge']")).toHaveAttribute(
+        'data-state',
+        'no-audio',
+    )
+    await expect(editor.locator("[data-part='field'][data-field='title']")).toHaveCount(0)
+    const album = editor.locator("[data-part='field'][data-field='album']")
+    await expect(album).toHaveAttribute('data-values', 'different')
+    await expect(album.locator('input')).toHaveAttribute('placeholder', 'Different values')
+
+    // The summary of the server follows the fields: numbering, then a new mood.
+    const summary = editor.locator("[data-part='review-batch-summary']")
+    await expect(summary).toHaveAttribute('data-state', 'empty')
+    const numbered = editor.locator("[data-part='field'][data-field='number'] input")
+    await numbered.check()
+    await expect(summary.locator("[data-part='review-batch-change']")).toHaveAttribute(
+        'data-field',
+        'number',
+    )
+    await numbered.uncheck()
+    await expect(summary).toHaveAttribute('data-state', 'empty')
+    await editor.locator("[data-part='field'][data-field='mood'] input").fill('E2E Batch Mood')
+    await expect(summary.locator("[data-part='review-batch-change']")).toHaveText([
+        'Mood (songs: 1)',
+    ])
+    await expect(summary.locator("[data-field='total']")).toHaveText('Songs that change: 1 of 2')
+
+    await editor.locator("[data-item='save-batch']").click()
+
+    await expect(editor.locator("[data-part='alert'][data-state='success']")).toContainText(
+        'Written: 1, unchanged: 0, skipped: 1.',
+    )
+    await expect(second).toHaveAttribute('data-state', /(^| )edited( |$)/)
+    await expect(summary).toHaveAttribute('data-state', 'empty')
+    const response = await request.get(`/api/v1/tracks/${id}`, {
+        headers: await adminHeaders(request),
+    })
+    expect(response.status()).toBe(200)
+    expect((await response.json()).mood).toBe('E2E Batch Mood')
 })

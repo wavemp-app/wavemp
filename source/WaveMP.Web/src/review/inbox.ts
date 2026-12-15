@@ -79,27 +79,6 @@ export function openIds(items: readonly TrackReview[], reviewed: ReadonlySet<str
     return items.filter((item) => !isReviewed(item, reviewed)).map((item) => item.trackId ?? '')
 }
 
-/** The selection with one song added or removed. */
-export function toggled(selected: ReadonlySet<string>, id: string, on: boolean): Set<string> {
-    const next = new Set(selected)
-    if (on) {
-        next.add(id)
-    } else {
-        next.delete(id)
-    }
-    return next
-}
-
-/** The selection without the songs that are reviewed or no longer in the list. */
-export function selectionOf(
-    selected: ReadonlySet<string>,
-    items: readonly TrackReview[],
-    reviewed: ReadonlySet<string>,
-): Set<string> {
-    const open = new Set(openIds(items, reviewed))
-    return new Set([...selected].filter((id) => open.has(id)))
-}
-
 export interface ReviewPosition {
     /** Position of the song in the list, from 0; -1 if it is not in the list. */
     readonly index: number
