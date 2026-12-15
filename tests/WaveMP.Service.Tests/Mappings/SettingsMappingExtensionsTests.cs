@@ -84,6 +84,7 @@ public class SettingsMappingExtensionsTests
             AutoplayIncludeVideoOnly = true,
             VideoAmbientMode = false,
             VideoSkipIntroAndOutro = false,
+            RadioSkipDisliked = false,
         };
 
         UserSettingsDto dto = settings.ToDto();
@@ -100,6 +101,7 @@ public class SettingsMappingExtensionsTests
         dto.SleepTimer.FadeSeconds.Should().Be(45);
         dto.Autoplay.Should().BeEquivalentTo(new { Enabled = false, IncludeVideoOnly = true });
         dto.Video.Should().BeEquivalentTo(new { AmbientMode = false, SkipIntroAndOutro = false });
+        dto.Radio.SkipDisliked.Should().BeFalse();
     }
 
     [Test]
@@ -130,6 +132,7 @@ public class SettingsMappingExtensionsTests
             SleepTimer = new UpdateSleepTimerSettingsDto { FadeSeconds = 20 },
             Autoplay = new UpdateAutoplaySettingsDto { IncludeVideoOnly = false },
             Video = new UpdateVideoSettingsDto { AmbientMode = false, SkipIntroAndOutro = true },
+            Radio = new UpdateRadioSettingsDto { SkipDisliked = false },
         };
 
         UpdateUserSettingsCommand command = request.ToCommand();
@@ -148,6 +151,7 @@ public class SettingsMappingExtensionsTests
             AutoplayIncludeVideoOnly = false,
             VideoAmbientMode = false,
             VideoSkipIntroAndOutro = true,
+            RadioSkipDisliked = false,
         });
     }
 

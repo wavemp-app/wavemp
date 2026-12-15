@@ -164,6 +164,11 @@ internal sealed class UserSettingsService(IUserRepository users) : IUserSettings
             settings.AutoplayIncludeVideoOnly = videoOnly;
         }
 
+        if (command.RadioSkipDisliked is { } skipDisliked)
+        {
+            settings.RadioSkipDisliked = skipDisliked;
+        }
+
         if (command.VideoAmbientMode is { } ambientMode)
         {
             settings.VideoAmbientMode = ambientMode;

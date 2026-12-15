@@ -33,6 +33,11 @@ public interface IDeviceNotifier
     Task CommandReceivedAsync(string connectionId, ReceivedCommand command, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The profile gave a song the thumbs down; sent to the active device.
+    /// </summary>
+    Task TrackDislikedAsync(string connectionId, Guid trackId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// A newer connection registered the same device; this connection no longer takes part.
     /// </summary>
     Task DeviceReplacedAsync(string connectionId, CancellationToken cancellationToken);

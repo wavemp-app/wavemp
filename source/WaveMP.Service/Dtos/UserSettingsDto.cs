@@ -54,6 +54,11 @@ public sealed class UserSettingsDto
     public required AutoplaySettingsDto Autoplay { get; init; }
 
     /// <summary>
+    /// Radios of the players.
+    /// </summary>
+    public required RadioSettingsDto Radio { get; init; }
+
+    /// <summary>
     /// Videos of the Now Playing view.
     /// </summary>
     public required VideoSettingsDto Video { get; init; }

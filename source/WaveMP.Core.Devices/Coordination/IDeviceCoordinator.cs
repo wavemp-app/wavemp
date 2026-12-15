@@ -70,6 +70,13 @@ public interface IDeviceCoordinator
     Task<DeviceQueueResult> GetQueueAsync(DeviceConnection connection, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The profile gave a song the thumbs down: the active device of the profile learns it, if it is open and allows
+    /// remote control, so a radio it plays skips the song or takes it out of its waiting songs. Nothing happens without
+    /// such a device.
+    /// </summary>
+    Task NotifyTrackDislikedAsync(Guid userId, Guid trackId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Closes the connections of a session that ended.
     /// </summary>
     Task AbortSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);

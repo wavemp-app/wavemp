@@ -16,6 +16,7 @@ internal sealed class DeviceHubClient : IAsyncDisposable
     public const string DevicesChanged = nameof(IDeviceHubClient.DevicesChanged);
     public const string PlaybackChanged = nameof(IDeviceHubClient.PlaybackChanged);
     public const string CommandReceived = nameof(IDeviceHubClient.CommandReceived);
+    public const string TrackDisliked = nameof(IDeviceHubClient.TrackDisliked);
     public const string DeviceReplaced = nameof(IDeviceHubClient.DeviceReplaced);
 
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
@@ -29,6 +30,7 @@ internal sealed class DeviceHubClient : IAsyncDisposable
         Listen<DeviceListDto>(DevicesChanged);
         Listen<LivePlaybackDto>(PlaybackChanged);
         Listen<ReceivedCommandDto>(CommandReceived);
+        Listen<TrackDislikedDto>(TrackDisliked);
         Listen<DeviceReplacedDto>(DeviceReplaced);
         connection.Closed += exception =>
         {

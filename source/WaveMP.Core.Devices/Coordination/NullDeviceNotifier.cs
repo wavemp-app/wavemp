@@ -30,6 +30,11 @@ internal sealed class NullDeviceNotifier : IDeviceNotifier
         return Task.CompletedTask;
     }
 
+    public Task TrackDislikedAsync(string connectionId, Guid trackId, CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
     public Task DeviceReplacedAsync(string connectionId, CancellationToken cancellationToken)
     {
         return Task.CompletedTask;

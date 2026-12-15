@@ -176,6 +176,8 @@ channels:
         $ref: '#/components/messages/PlaybackChanged'
       CommandReceived:
         $ref: '#/components/messages/CommandReceived'
+      TrackDisliked:
+        $ref: '#/components/messages/TrackDisliked'
       DeviceReplaced:
         $ref: '#/components/messages/DeviceReplaced'
 
@@ -301,6 +303,15 @@ operations:
     description: The device runs the command like the same action of its own user and publishes the new state.
     messages:
       - $ref: '#/channels/devices/messages/CommandReceived'
+  TrackDisliked:
+    action: send
+    channel:
+      $ref: '#/channels/devices'
+    title: Track disliked
+    summary: The profile gave a song the thumbs down; only the active device gets it, while it allows remote control.
+    description: The thumbs down came from any device or client of the profile (AddMyDislikedTrack of the REST API). A radio the device plays skips the song at once if it plays now and the profile has `radio.skipDisliked` on (the skip counts like a skip of its user), and takes it out of the songs the radio keeps waiting in any case; the device then publishes the new state. Albums, playlists and the queue never skip because of a thumbs down.
+    messages:
+      - $ref: '#/channels/devices/messages/TrackDisliked'
   DeviceReplaced:
     action: send
     channel:
@@ -426,6 +437,11 @@ components:
       title: A command for this device
       payload:
         $ref: '#/components/schemas/ReceivedCommand'
+    TrackDisliked:
+      name: TrackDisliked
+      title: A song got the thumbs down
+      payload:
+        $ref: '#/components/schemas/TrackDisliked'
     DeviceReplaced:
       name: DeviceReplaced
       title: This connection was replaced
@@ -1017,3 +1033,11 @@ components:
       type: object
       description: No members.
       properties: {}
+    TrackDisliked:
+      type: object
+      description: The profile gave a song the thumbs down.
+      required: [trackId]
+      properties:
+        trackId:
+          type: string
+          format: uuid

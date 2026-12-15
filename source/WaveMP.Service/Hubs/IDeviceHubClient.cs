@@ -25,6 +25,11 @@ public interface IDeviceHubClient
     Task CommandReceived(ReceivedCommandDto command);
 
     /// <summary>
+    /// The profile gave a song the thumbs down. Sent to the active device while it allows remote control.
+    /// </summary>
+    Task TrackDisliked(TrackDislikedDto disliked);
+
+    /// <summary>
     /// A newer connection registered the device of this connection.
     /// </summary>
     Task DeviceReplaced(DeviceReplacedDto replaced);

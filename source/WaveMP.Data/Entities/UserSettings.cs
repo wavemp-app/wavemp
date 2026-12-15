@@ -135,6 +135,12 @@ public class UserSettings
     public bool AutoplayIncludeVideoOnly { get; set; } = true;
 
     /// <summary>
+    /// Whether a thumbs down on the song a radio plays skips to the next song of the radio at once; on by default. Off,
+    /// the song plays on and the thumbs down only keeps it out of later choices.
+    /// </summary>
+    public bool RadioSkipDisliked { get; set; } = true;
+
+    /// <summary>
     /// The visualization the Now Playing stage shows; <see cref="VisualizationModule.Milkdrop"/> by default.
     /// </summary>
     public VisualizationModule VisualizationModule { get; set; } = VisualizationModule.Milkdrop;

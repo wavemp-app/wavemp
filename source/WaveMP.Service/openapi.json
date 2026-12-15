@@ -4263,7 +4263,7 @@
         "tags": [
           "Dislikes"
         ],
-        "summary": "Gives a track the thumbs down of the current profile and takes back its favorite (see AddMyFavoriteTrack). A track disliked before keeps the time of its thumbs down.",
+        "summary": "Gives a track the thumbs down of the current profile and takes back its favorite (see AddMyFavoriteTrack). A track disliked before keeps the time of its thumbs down. The active device of the profile learns it over the real-time connection (TrackDisliked in asyncapi.yaml) while it allows remote control: a radio it plays skips the track at once if it plays now and the setting radio.skipDisliked is on, and takes it out of its waiting songs in any case. Albums, playlists and the queue never skip because of a thumbs down.",
         "operationId": "AddMyDislikedTrack",
         "parameters": [
           {
@@ -30785,6 +30785,19 @@
         },
         "description": "The next songs of a radio."
       },
+      "RadioSettings": {
+        "required": [
+          "skipDisliked"
+        ],
+        "type": "object",
+        "properties": {
+          "skipDisliked": {
+            "type": "boolean",
+            "description": "Whether a thumbs down on the song a radio plays skips to the next song of the radio at once; true by default. While false, the song plays on and the thumbs down only keeps it out of later choices. Either way a song with the thumbs down leaves the songs the radio keeps waiting. Albums, playlists and the queue never skip because of a thumbs down."
+          }
+        },
+        "description": "The radios of the current profile (see SelectMyRadioTracks)."
+      },
       "RadioStation": {
         "required": [
           "kind"
@@ -35675,6 +35688,19 @@
         },
         "description": "Moves an entry of a playlist."
       },
+      "UpdateRadioSettings": {
+        "type": "object",
+        "properties": {
+          "skipDisliked": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether a thumbs down on the song a radio plays skips to the next song of the radio at once."
+          }
+        },
+        "description": "Changes the radios of the current profile. Missing or null values stay unchanged."
+      },
       "UpdateSleepTimerSettings": {
         "type": "object",
         "properties": {
@@ -36167,6 +36193,17 @@
               }
             ]
           },
+          "radio": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Changes of the radios.",
+                "$ref": "#/components/schemas/UpdateRadioSettings"
+              }
+            ]
+          },
           "video": {
             "oneOf": [
               {
@@ -36432,6 +36469,7 @@
           "crossfade",
           "sleepTimer",
           "autoplay",
+          "radio",
           "video",
           "visualization"
         ],
@@ -36472,6 +36510,10 @@
           "autoplay": {
             "description": "Autoplay at the end of a list.",
             "$ref": "#/components/schemas/AutoplaySettings"
+          },
+          "radio": {
+            "description": "Radios of the players.",
+            "$ref": "#/components/schemas/RadioSettings"
           },
           "video": {
             "description": "Videos of the Now Playing view.",

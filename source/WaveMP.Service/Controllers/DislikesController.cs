@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Collection.Dislikes;
+using WaveMP.Core.Devices.Coordination;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 
@@ -17,11 +18,14 @@ namespace WaveMP.Service.Controllers;
 [Authorize]
 [Route("api/v1/me/dislikes")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
-public sealed class DislikesController(IDislikeService dislikes) : ControllerBase
+public sealed class DislikesController(IDislikeService dislikes, IDeviceCoordinator devices) : ControllerBase
 {
     /// <summary>
     /// Gives a track the thumbs down of the current profile and takes back its favorite (see AddMyFavoriteTrack). A
-    /// track disliked before keeps the time of its thumbs down.
+    /// track disliked before keeps the time of its thumbs down. The active device of the profile learns it over the
+    /// real-time connection (TrackDisliked in asyncapi.yaml) while it allows remote control: a radio it plays skips the
+    /// track at once if it plays now and the setting radio.skipDisliked is on, and takes it out of its waiting songs in
+    /// any case. Albums, playlists and the queue never skip because of a thumbs down.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -33,10 +37,15 @@ public sealed class DislikesController(IDislikeService dislikes) : ControllerBas
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> AddMyDislikedTrackAsync(Guid id, CancellationToken cancellationToken)
     {
-        DislikeStatus status = await dislikes.AddAsync(User.GetUserId(), id, cancellationToken);
-        return status == DislikeStatus.Done
-            ? NoContent()
-            : this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound);
+        Guid userId = User.GetUserId();
+        DislikeStatus status = await dislikes.AddAsync(userId, id, cancellationToken);
+        if (status != DislikeStatus.Done)
+        {
+            return this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound);
+        }
+
+        await devices.NotifyTrackDislikedAsync(userId, id, CancellationToken.None);
+        return NoContent();
     }
 
     /// <summary>

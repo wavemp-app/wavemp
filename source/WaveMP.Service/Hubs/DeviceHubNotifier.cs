@@ -36,6 +36,11 @@ public sealed class DeviceHubNotifier(
         return hub.Clients.Client(connectionId).CommandReceived(command.ToDto());
     }
 
+    public Task TrackDislikedAsync(string connectionId, Guid trackId, CancellationToken cancellationToken)
+    {
+        return hub.Clients.Client(connectionId).TrackDisliked(new TrackDislikedDto { TrackId = trackId });
+    }
+
     public Task DeviceReplacedAsync(string connectionId, CancellationToken cancellationToken)
     {
         return hub.Clients.Client(connectionId).DeviceReplaced(new DeviceReplacedDto());

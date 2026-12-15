@@ -472,6 +472,26 @@ internal sealed class DeviceCoordinator(
         return new DeviceQueueResult(CommandStatus.Accepted, queue);
     }
 
+    public Task NotifyTrackDislikedAsync(Guid userId, Guid trackId, CancellationToken cancellationToken = default)
+    {
+        return WithExistingSessionAsync(
+            userId,
+            async session =>
+            {
+                if (session.ActiveDeviceId is not { } activeId
+                    || !session.Devices.TryGetValue(activeId, out LiveDevice? active)
+                    || !active.RemoteControl)
+                {
+                    return false;
+                }
+
+                await notifier.TrackDislikedAsync(active.ConnectionId, trackId, cancellationToken);
+                return true;
+            },
+            false,
+            cancellationToken);
+    }
+
     public async Task AbortSessionAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
         foreach (Guid userId in _sessions.Keys)

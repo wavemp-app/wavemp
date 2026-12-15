@@ -44,6 +44,8 @@ namespace WaveMP.Core.Users.Settings;
 /// <param name="VisualizationMilkdropSpeed">
 /// Speed of the Milkdrop presets in percent, see <see cref="VisualizationSettingsLimits"/>.
 /// </param>
+/// <param name="RadioSkipDisliked">Whether a thumbs down on the song a radio plays skips to its next song at once.
+/// </param>
 public sealed record UpdateUserSettingsCommand(
     string? Language = null,
     ReplayGainMode? ReplayGain = null,
@@ -70,4 +72,5 @@ public sealed record UpdateUserSettingsCommand(
     string? VisualizationColorScheme = null,
     VisualizationIntensity? VisualizationIntensity = null,
     int? VisualizationMilkdropSpeed = null,
-    bool? VideoSkipIntroAndOutro = null);
+    bool? VideoSkipIntroAndOutro = null,
+    bool? RadioSkipDisliked = null);

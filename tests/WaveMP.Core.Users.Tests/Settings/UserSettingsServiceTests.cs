@@ -183,6 +183,7 @@ public class UserSettingsServiceTests
         result.AutoplayIncludeVideoOnly.Should().BeTrue();
         result.VideoAmbientMode.Should().BeTrue();
         result.VideoSkipIntroAndOutro.Should().BeTrue();
+        result.RadioSkipDisliked.Should().BeTrue();
     }
 
     [Test]
@@ -198,6 +199,22 @@ public class UserSettingsServiceTests
         result!.VideoAmbientMode.Should().BeFalse();
         result.AutoplayEnabled.Should().BeFalse();
         await _users.Received(1).UpdateAsync(user, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task UpdateAsync_WithRadioSkipDisliked_SavesItAndKeepsItOnOtherChanges()
+    {
+        User user = Given("en");
+
+        UserSettings? result = await _service.UpdateAsync(
+            user.Id,
+            new UpdateUserSettingsCommand(RadioSkipDisliked: false));
+
+        result!.RadioSkipDisliked.Should().BeFalse();
+        (await _service.UpdateAsync(user.Id, new UpdateUserSettingsCommand(AutoplayEnabled: false)))!
+            .RadioSkipDisliked.Should().BeFalse();
+        (await _service.UpdateAsync(user.Id, new UpdateUserSettingsCommand(RadioSkipDisliked: true)))!
+            .RadioSkipDisliked.Should().BeTrue();
     }
 
     [Test]

@@ -402,6 +402,65 @@ public class DeviceHubTests
     }
 
     [Test]
+    public async Task AddMyDislikedTrack_WhileADeviceAllowsRemoteControl_TellsOnlyTheActiveDevice()
+    {
+        Profile profile = await CreateProfileAsync();
+        Profile other = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await using DeviceHubClient remote = await ConnectAsync(profile);
+        await using DeviceHubClient stranger = await ConnectAsync(other);
+        await speaker.RegisterAsync("speaker", remoteControl: true);
+        await remote.RegisterAsync("remote");
+        await stranger.RegisterAsync("stranger", remoteControl: true);
+        await speaker.PublishAsync(Playback(LivePlaybackStatusDto.Playing, [_first.Id], 0), claim: true);
+        await stranger.PublishAsync(Playback(LivePlaybackStatusDto.Playing, [_first.Id], 0), claim: true);
+
+        HttpResponseMessage response = await profile.Client.PutAsync(
+            $"/api/v1/me/dislikes/tracks/{_first.Id}",
+            null);
+        HttpResponseMessage again = await profile.Client.PutAsync(
+            $"/api/v1/me/dislikes/tracks/{_first.Id}",
+            null);
+        HttpResponseMessage unknown = await profile.Client.PutAsync(
+            $"/api/v1/me/dislikes/tracks/{Guid.NewGuid()}",
+            null);
+        HttpResponseMessage takenBack = await profile.Client.DeleteAsync(
+            $"/api/v1/me/dislikes/tracks/{_first.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        again.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        takenBack.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // Every thumbs down that was given, the one given again too; nothing for an unknown song or a take-back.
+        (await speaker.NextAsync<TrackDislikedDto>(DeviceHubClient.TrackDisliked)).TrackId.Should().Be(_first.Id);
+        (await speaker.NextAsync<TrackDislikedDto>(DeviceHubClient.TrackDisliked)).TrackId.Should().Be(_first.Id);
+        // A call of each connection after the requests: what the server sent before has arrived.
+        await speaker.SetRemoteControlAsync(true);
+        await remote.GetQueueAsync();
+        await stranger.GetQueueAsync();
+        speaker.HasMessage(DeviceHubClient.TrackDisliked).Should().BeFalse();
+        remote.HasMessage(DeviceHubClient.TrackDisliked).Should().BeFalse();
+        stranger.HasMessage(DeviceHubClient.TrackDisliked).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AddMyDislikedTrack_WhileTheActiveDeviceForbidsRemoteControl_TellsNoDevice()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient speaker = await ConnectAsync(profile);
+        await speaker.RegisterAsync("speaker", remoteControl: false);
+        await speaker.PublishAsync(Playback(LivePlaybackStatusDto.Playing, [_first.Id], 0), claim: true);
+
+        HttpResponseMessage response = await profile.Client.PutAsync(
+            $"/api/v1/me/dislikes/tracks/{_second.Id}",
+            null);
+        await speaker.SetRemoteControlAsync(true);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        speaker.HasMessage(DeviceHubClient.TrackDisliked).Should().BeFalse();
+    }
+
+    [Test]
     public async Task SendCommand_ToADeviceThatDoesNotPlay_ReturnsNotActive()
     {
         Profile profile = await CreateProfileAsync();

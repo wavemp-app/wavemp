@@ -3098,6 +3098,11 @@ namespace WaveMP.Data.Migrations
                         .HasDefaultValue("Video")
                         .HasColumnName("player_view_mode");
 
+                    b.Property<bool>("RadioSkipDisliked")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("radio_skip_disliked");
+
                     b.Property<string>("ReplayGain")
                         .IsRequired()
                         .HasMaxLength(16)

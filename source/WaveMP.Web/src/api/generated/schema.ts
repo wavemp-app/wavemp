@@ -585,7 +585,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Gives a track the thumbs down of the current profile and takes back its favorite (see AddMyFavoriteTrack). A track disliked before keeps the time of its thumbs down. */
+        /** Gives a track the thumbs down of the current profile and takes back its favorite (see AddMyFavoriteTrack). A track disliked before keeps the time of its thumbs down. The active device of the profile learns it over the real-time connection (TrackDisliked in asyncapi.yaml) while it allows remote control: a radio it plays skips the track at once if it plays now and the setting radio.skipDisliked is on, and takes it out of its waiting songs in any case. Albums, playlists and the queue never skip because of a thumbs down. */
         put: operations["AddMyDislikedTrack"];
         post?: never;
         /** Takes back the thumbs down of the current profile for a track; also succeeds if the track has none. */
@@ -6500,6 +6500,11 @@ export interface components {
             /** @description The songs in the order they play, at most as many as requested; empty only if the library has no matching song. Songs the client cannot play (e.g. a file that is gone since the last scan) are left out. */
             items: components["schemas"]["RadioTrack"][];
         };
+        /** @description The radios of the current profile (see SelectMyRadioTracks). */
+        RadioSettings: {
+            /** @description Whether a thumbs down on the song a radio plays skips to the next song of the radio at once; true by default. While false, the song plays on and the thumbs down only keeps it out of later choices. Either way a song with the thumbs down leaves the songs the radio keeps waiting. Albums, playlists and the queue never skip because of a thumbs down. */
+            skipDisliked: boolean;
+        };
         /** @description A radio: what it starts from and, except for the personal radio, the id of its genre, mood, artist, album or song. */
         RadioStation: {
             /** @description What the radio starts from. */
@@ -8497,6 +8502,11 @@ export interface components {
              */
             position: null | number;
         };
+        /** @description Changes the radios of the current profile. Missing or null values stay unchanged. */
+        UpdateRadioSettings: {
+            /** @description Whether a thumbs down on the song a radio plays skips to the next song of the radio at once. */
+            skipDisliked?: null | boolean;
+        };
         /** @description Changes the sleep timer of the current profile. Missing or null values stay unchanged. */
         UpdateSleepTimerSettings: {
             /**
@@ -8649,6 +8659,7 @@ export interface components {
             crossfade?: null | components["schemas"]["UpdateCrossfadeSettings"];
             sleepTimer?: null | components["schemas"]["UpdateSleepTimerSettings"];
             autoplay?: null | components["schemas"]["UpdateAutoplaySettings"];
+            radio?: null | components["schemas"]["UpdateRadioSettings"];
             video?: null | components["schemas"]["UpdateVideoSettings"];
             visualization?: null | components["schemas"]["UpdateVisualizationSettings"];
         };
@@ -8755,6 +8766,8 @@ export interface components {
             sleepTimer: components["schemas"]["SleepTimerSettings"];
             /** @description Autoplay at the end of a list. */
             autoplay: components["schemas"]["AutoplaySettings"];
+            /** @description Radios of the players. */
+            radio: components["schemas"]["RadioSettings"];
             /** @description Videos of the Now Playing view. */
             video: components["schemas"]["VideoSettings"];
             /** @description Visualization of the Now Playing view. */
@@ -9250,6 +9263,7 @@ export type ProfilePage = components['schemas']['ProfilePage'];
 export type ProfileReference = components['schemas']['ProfileReference'];
 export type RadioRequest = components['schemas']['RadioRequest'];
 export type RadioResult = components['schemas']['RadioResult'];
+export type RadioSettings = components['schemas']['RadioSettings'];
 export type RadioStation = components['schemas']['RadioStation'];
 export type RadioStationKind = components['schemas']['RadioStationKind'];
 export type RadioStationOption = components['schemas']['RadioStationOption'];
@@ -9400,6 +9414,7 @@ export type UpdatePlaybackState = components['schemas']['UpdatePlaybackState'];
 export type UpdatePlaybackStateItem = components['schemas']['UpdatePlaybackStateItem'];
 export type UpdatePlaylist = components['schemas']['UpdatePlaylist'];
 export type UpdatePlaylistEntry = components['schemas']['UpdatePlaylistEntry'];
+export type UpdateRadioSettings = components['schemas']['UpdateRadioSettings'];
 export type UpdateSleepTimerSettings = components['schemas']['UpdateSleepTimerSettings'];
 export type UpdateSubsonicAccess = components['schemas']['UpdateSubsonicAccess'];
 export type UpdateThemeSettings = components['schemas']['UpdateThemeSettings'];

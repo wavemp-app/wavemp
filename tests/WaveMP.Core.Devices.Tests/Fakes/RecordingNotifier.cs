@@ -67,6 +67,12 @@ internal sealed class RecordingNotifier : IDeviceNotifier
         return Task.CompletedTask;
     }
 
+    public Task TrackDislikedAsync(string connectionId, Guid trackId, CancellationToken cancellationToken)
+    {
+        Messages.Enqueue((connectionId, new DislikedTrack(trackId)));
+        return Task.CompletedTask;
+    }
+
     public Task DeviceReplacedAsync(string connectionId, CancellationToken cancellationToken)
     {
         Replaced.Enqueue(connectionId);

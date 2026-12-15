@@ -299,6 +299,7 @@ public class MeSettingsApiTests
             settings.Autoplay.Should().BeEquivalentTo(new { Enabled = true, IncludeVideoOnly = true });
             settings.Video.AmbientMode.Should().BeTrue();
             settings.Video.SkipIntroAndOutro.Should().BeTrue();
+            settings.Radio.SkipDisliked.Should().BeTrue();
         }
     }
 
@@ -335,6 +336,27 @@ public class MeSettingsApiTests
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             read.Video.Should().BeEquivalentTo(new { AmbientMode = false, SkipIntroAndOutro = false });
+        }
+    }
+
+    [Test]
+    public async Task UpdateMySettings_WithRadioSkipDisliked_KeepsItForTheProfileAndTheOtherSettings()
+    {
+        (Guid _, HttpClient client) = await CreateProfileAsync();
+        using (client)
+        {
+            await PatchAsync(client, new { autoplay = new { enabled = false } });
+
+            HttpResponseMessage response = await PatchAsync(client, new { radio = new { skipDisliked = false } });
+            UserSettingsDto read = await client.GetJsonAsync<UserSettingsDto>("/api/v1/me/settings");
+            await PatchAsync(client, new { video = new { ambientMode = false } });
+            UserSettingsDto later = await client.GetJsonAsync<UserSettingsDto>("/api/v1/me/settings");
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("\"radio\":{\"skipDisliked\":false}");
+            read.Radio.SkipDisliked.Should().BeFalse();
+            read.Autoplay.Enabled.Should().BeFalse();
+            later.Radio.SkipDisliked.Should().BeFalse();
         }
     }
 

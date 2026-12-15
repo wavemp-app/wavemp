@@ -106,6 +106,11 @@ internal sealed class UserSettingsConfiguration : IEntityTypeConfiguration<UserS
             .HasDefaultValue(true)
             .ValueGeneratedNever();
 
+        // Skipping the song of a radio after a thumbs down is on for existing profiles as for new ones.
+        builder.Property(settings => settings.RadioSkipDisliked)
+            .HasDefaultValue(true)
+            .ValueGeneratedNever();
+
         // The ambient light of videos is on for existing profiles as for new ones, like autoplay.
         builder.Property(settings => settings.VideoAmbientMode)
             .HasDefaultValue(true)

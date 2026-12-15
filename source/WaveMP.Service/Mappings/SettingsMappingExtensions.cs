@@ -36,6 +36,7 @@ public static class SettingsMappingExtensions
                 Enabled = settings.AutoplayEnabled,
                 IncludeVideoOnly = settings.AutoplayIncludeVideoOnly,
             },
+            Radio = new RadioSettingsDto { SkipDisliked = settings.RadioSkipDisliked },
             Video = new VideoSettingsDto
             {
                 AmbientMode = settings.VideoAmbientMode,
@@ -86,7 +87,8 @@ public static class SettingsMappingExtensions
             request.Visualization?.ColorScheme,
             request.Visualization?.Intensity?.ToEntity(),
             request.Visualization?.MilkdropSpeed,
-            request.Video?.SkipIntroAndOutro);
+            request.Video?.SkipIntroAndOutro,
+            request.Radio?.SkipDisliked);
     }
 
     public static ThemeAppearanceDto ToDto(this ThemeAppearance appearance)
