@@ -6043,6 +6043,11 @@ export interface components {
          * @enum {string}
          */
         OwnAlbumTrackState: "Member" | "Removed";
+        /**
+         * @description Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission.
+         * @enum {string}
+         */
+        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums";
         /** @description An earlier picture of an album, a song or an artist that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the picture was replaced. */
         PictureVersion: {
             /**
@@ -6955,6 +6960,8 @@ export interface components {
              * @description When the session and its token expire.
              */
             expiresAt: string;
+            /** @description What the profile may do beyond listening; clients offer only the actions of these permissions, e.g. in the context menu of a song. */
+            permissions: components["schemas"]["Permission"][];
         };
         /** @description Sets or changes the PIN of a profile. */
         SetPin: {
@@ -9167,6 +9174,7 @@ export type OwnAlbumTrack = components['schemas']['OwnAlbumTrack'];
 export type OwnAlbumTrackPage = components['schemas']['OwnAlbumTrackPage'];
 export type OwnAlbumTracks = components['schemas']['OwnAlbumTracks'];
 export type OwnAlbumTrackState = components['schemas']['OwnAlbumTrackState'];
+export type Permission = components['schemas']['Permission'];
 export type PictureVersion = components['schemas']['PictureVersion'];
 export type PictureVersionPage = components['schemas']['PictureVersionPage'];
 export type PinStatus = components['schemas']['PinStatus'];
@@ -25038,6 +25046,7 @@ export const organizeWarningValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const ownAlbumSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumSort"]> = ["Title", "UpdatedAt"];
 export const ownAlbumStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumStatus"]> = ["Draft", "Applied", "Changed"];
 export const ownAlbumTrackStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumTrackState"]> = ["Member", "Removed"];
+export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums"];
 export const playbackMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackMethod"]> = ["DirectPlay", "Transcode", "Remux"];
 export const playbackSourceKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackSourceKind"]> = ["Album", "Artist", "Playlist", "SmartPlaylist"];
 export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackTarget"]> = ["Local", "Cast"];

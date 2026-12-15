@@ -29452,6 +29452,15 @@
         "type": "string",
         "description": "Whether a song is a member of an own album, or was taken out after the album was applied (the next apply restores its original tags)."
       },
+      "Permission": {
+        "enum": [
+          "EditMetadata",
+          "ManageFiles",
+          "ManageOwnAlbums"
+        ],
+        "type": "string",
+        "description": "Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission."
+      },
       "PictureVersion": {
         "required": [
           "id",
@@ -31734,7 +31743,8 @@
           "id",
           "profile",
           "createdAt",
-          "expiresAt"
+          "expiresAt",
+          "permissions"
         ],
         "type": "object",
         "properties": {
@@ -31754,6 +31764,13 @@
             "type": "string",
             "description": "When the session and its token expire.",
             "format": "date-time"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "description": "What the profile may do beyond listening; clients offer only the actions of these permissions, e.g. in the context menu of a song."
           }
         },
         "description": "A session of a profile."

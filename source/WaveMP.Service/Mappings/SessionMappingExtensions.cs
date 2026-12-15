@@ -1,3 +1,4 @@
+using WaveMP.Core.Users.Permissions;
 using WaveMP.Core.Users.Sessions;
 using WaveMP.Service.Dtos;
 
@@ -13,6 +14,18 @@ public static class SessionMappingExtensions
             Profile = session.User.ToProfileDto(),
             CreatedAt = session.Session.CreatedAt,
             ExpiresAt = session.Session.ExpiresAt,
+            Permissions = [.. ProfilePermissions.Of(session.User.Role).Select(ToDto)],
+        };
+    }
+
+    public static PermissionDto ToDto(this ProfilePermission permission)
+    {
+        return permission switch
+        {
+            ProfilePermission.EditMetadata => PermissionDto.EditMetadata,
+            ProfilePermission.ManageFiles => PermissionDto.ManageFiles,
+            ProfilePermission.ManageOwnAlbums => PermissionDto.ManageOwnAlbums,
+            _ => throw new ArgumentOutOfRangeException(nameof(permission), permission, "Unknown permission."),
         };
     }
 }

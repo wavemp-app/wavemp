@@ -18,4 +18,10 @@ public sealed class SessionDto
     /// When the session and its token expire.
     /// </summary>
     public required DateTimeOffset ExpiresAt { get; init; }
+
+    /// <summary>
+    /// What the profile may do beyond listening; clients offer only the actions of these permissions, e.g. in the
+    /// context menu of a song.
+    /// </summary>
+    public required IReadOnlyList<PermissionDto> Permissions { get; init; }
 }

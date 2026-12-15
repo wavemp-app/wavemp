@@ -1,0 +1,23 @@
+namespace WaveMP.Core.Users.Permissions;
+
+/// <summary>
+/// Something a profile may do beyond listening, e.g. an entry of the context menu of a song that only some profiles
+/// see. Clients show such actions only if the session of the profile names the permission.
+/// </summary>
+public enum ProfilePermission
+{
+    /// <summary>
+    /// Edit the metadata of a song, including where the song lies in its files (video start and end).
+    /// </summary>
+    EditMetadata,
+
+    /// <summary>
+    /// See the files of a song and choose which of them it plays.
+    /// </summary>
+    ManageFiles,
+
+    /// <summary>
+    /// Gather songs into own albums and take them out again.
+    /// </summary>
+    ManageOwnAlbums,
+}

@@ -86,6 +86,32 @@ public class SessionsApiTests
     }
 
     [Test]
+    public async Task GetCurrentSession_OfAdmin_NamesEveryPermission()
+    {
+        CreatedSessionDto created = await _client.CreateSessionAsync(_admin.Id);
+        using HttpClient client = _factory.CreateAuthorizedClient(created.Token);
+
+        SessionDto session = await client.GetJsonAsync<SessionDto>("/api/v1/sessions/current");
+
+        created.Session.Permissions.Should().BeEquivalentTo(Enum.GetValues<PermissionDto>());
+        session.Permissions.Should().BeEquivalentTo(Enum.GetValues<PermissionDto>());
+    }
+
+    [Test]
+    public async Task GetCurrentSession_OfUser_NamesNoPermission()
+    {
+        using HttpClient admin = await _factory.CreateAdminClientAsync();
+        UserDto user = await admin.CreateUserAsync(new { name = $"Listener {HttpClientExtensions.Unique()}" });
+        CreatedSessionDto created = await _client.CreateSessionAsync(user.Id);
+        using HttpClient client = _factory.CreateAuthorizedClient(created.Token);
+
+        SessionDto session = await client.GetJsonAsync<SessionDto>("/api/v1/sessions/current");
+
+        created.Session.Permissions.Should().BeEmpty();
+        session.Permissions.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task GetCurrentSession_WithoutToken_ReturnsUnauthorizedProblem()
     {
         HttpResponseMessage response = await _client.GetAsync("/api/v1/sessions/current");
