@@ -178,12 +178,20 @@ test.describe('thumbs down in the radio', () => {
         }
     })
 
-    /** Starts the personal radio and returns the title of its first song once it plays. */
-    async function startRadio(page: Page): Promise<string> {
+    /**
+     * Starts the personal radio, pauses it once it plays and returns the title of the paused song.
+     * All songs of the test media but one last 2 seconds, so a playing song can end by itself before
+     * a check: the radio would move on without any thumbs down. A paused song stays until the
+     * player moves on, and a paused radio reacts to a thumbs down like a playing one, only that it
+     * stays paused.
+     */
+    async function startRadioPaused(page: Page): Promise<string> {
         await part(page, 'radio').locator("[data-item='start-radio']").click()
         await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing', {
             timeout: 15_000,
         })
+        await part(page, 'btn-play').click()
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
         const title = part(page, 'now-playing-title')
         await expect(title).not.toBeEmpty()
         return (await title.textContent()) ?? ''
@@ -201,19 +209,17 @@ test.describe('thumbs down in the radio', () => {
         expect((await saved).status()).toBe(204)
     }
 
-    test('skips the song that plays at once while the setting is on', async ({ page }) => {
-        const first = await startRadio(page)
+    test('skips the current song at once while the setting is on', async ({ page }) => {
+        const first = await startRadioPaused(page)
 
         await dislikeCurrent(page)
 
-        await expect(part(page, 'now-playing-title')).not.toHaveText(first, { timeout: 15_000 })
+        await expect(part(page, 'now-playing-title')).not.toHaveText(first)
         await expect(part(page, 'now-playing-title')).not.toBeEmpty()
-        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing', {
-            timeout: 15_000,
-        })
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
     })
 
-    test('plays the song on while the setting is off, also after a reload', async ({ page }) => {
+    test('keeps the song while the setting is off, also after a reload', async ({ page }) => {
         await page.goto('/settings')
         const setting = page.locator("[data-field='radio-skip-disliked'] input")
         await expect(setting).toBeChecked()
@@ -228,12 +234,12 @@ test.describe('thumbs down in the radio', () => {
         await expect(page.locator("[data-field='radio-skip-disliked'] input")).not.toBeChecked()
 
         await page.goto('/')
-        const first = await startRadio(page)
+        const first = await startRadioPaused(page)
         await dislikeCurrent(page)
 
-        // The radio had time to skip: the song still plays.
+        // The radio had time to skip: the song is still the current one.
         await page.waitForTimeout(1500)
         await expect(part(page, 'now-playing-title')).toHaveText(first)
-        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing')
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
     })
 })
