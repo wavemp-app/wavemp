@@ -19423,6 +19423,190 @@
         ]
       }
     },
+    "/api/v1/track-metadata/batch/preview": {
+      "post": {
+        "tags": [
+          "TrackMetadataBatch"
+        ],
+        "summary": "Returns the values a selection of tracks shares (state Same with the value) or that differ (state Different), and what the changes of the request would change: per changed field the number of tracks whose value changes, the number of tracks with any change and per track the fields that change and its number. Only tracks whose tags can be written count for the tags; every track that exists counts for the cover. Nothing is written.",
+        "operationId": "PreviewTrackMetadataBatch",
+        "requestBody": {
+          "description": "The tracks in the order of the selection and the changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewTrackMetadataBatch"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewTrackMetadataBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The values of the selection and what the changes would change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackMetadataBatchPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The tracks are missing, there are more than 500 or a value is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/track-metadata/batch": {
+      "post": {
+        "tags": [
+          "TrackMetadataBatch"
+        ],
+        "summary": "Changes several tracks at once, one after the other in the order of the selection: the changed fields go into every track that does not have them yet (fields that are missing in the request stay as they are in every track), with numberInSelectionOrder the tracks are numbered from 1 in that order, and a cover becomes the own cover of every track as SetTrackCover sets it. A track without audio file or with a file that cannot be written is skipped and reported; the other tracks are written all the same. The picture is checked before anything is written.",
+        "operationId": "UpdateTrackMetadataBatch",
+        "requestBody": {
+          "description": "The tracks in the order of the selection, the changes and the cover.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrackMetadataBatch"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrackMetadataBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What happened to each track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackMetadataBatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The tracks are missing, there are more than 500 or a value is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The cover is too large (code `cover.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The cover is not a JPEG, PNG or WebP picture (code `cover.unsupported_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The cover cannot be decoded (code `cover.unreadable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pictures cannot be processed (code `service.unavailable`); nothing was changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/track-reviews": {
       "get": {
         "tags": [
@@ -28230,6 +28414,14 @@
         "type": "string",
         "description": "A field of the tags that the review inbox checks; a track lists those its file lacks."
       },
+      "MetadataValueState": {
+        "enum": [
+          "Same",
+          "Different"
+        ],
+        "type": "string",
+        "description": "Whether the tracks of a selection have the same value in a field."
+      },
       "Mood": {
         "required": [
           "id",
@@ -30406,6 +30598,44 @@
         },
         "description": "Asks where a layout template would put songs. Without IReadOnlyList&lt;Guid&gt;? PreviewLayoutTemplateDto.TrackIds and IReadOnlyList&lt;LayoutTemplateSampleDto&gt;? PreviewLayoutTemplateDto.Samples the preview shows the first 3 songs of the library (by album artist, album, disc and track number)."
       },
+      "PreviewTrackMetadataBatch": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The tracks in the order of the selection; unknown ids are counted as missing, duplicates count once."
+          },
+          "changes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The fields that change; without it nothing changes and only the values of the tracks are given.",
+                "$ref": "#/components/schemas/TrackMetadataBatchChanges"
+              }
+            ]
+          },
+          "numberInSelectionOrder": {
+            "type": "boolean",
+            "description": "Numbers the tracks in the order of the selection, from 1."
+          },
+          "setCover": {
+            "type": "boolean",
+            "description": "Whether every track gets the same new cover."
+          }
+        },
+        "description": "A selection of tracks and the changes the metadata editor of several tracks would write, without the picture of the cover."
+      },
       "ProblemCode": {
         "enum": [
           "request.invalid",
@@ -32027,6 +32257,89 @@
           }
         },
         "description": "Sets or changes the PIN of a profile."
+      },
+      "SharedMetadataArtists": {
+        "required": [
+          "state",
+          "artists"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "Whether all tracks have the same artists with the same roles in the same order.",
+            "$ref": "#/components/schemas/MetadataValueState"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistName"
+            },
+            "description": "The artists of all tracks in their order; empty if they differ or none has artists."
+          }
+        },
+        "description": "The artists of several tracks."
+      },
+      "SharedMetadataNames": {
+        "required": [
+          "state",
+          "names"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "Whether all tracks have the same album artists in the same order.",
+            "$ref": "#/components/schemas/MetadataValueState"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The album artists of all tracks in their order; empty if they differ or none has album artists."
+          }
+        },
+        "description": "The album artists of several tracks."
+      },
+      "SharedMetadataNumber": {
+        "required": [
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "Whether all tracks have the same value.",
+            "$ref": "#/components/schemas/MetadataValueState"
+          },
+          "value": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The value of all tracks; null if they differ or none has a value.",
+            "format": "int32"
+          }
+        },
+        "description": "A number field of several tracks."
+      },
+      "SharedMetadataText": {
+        "required": [
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "Whether all tracks have the same value.",
+            "$ref": "#/components/schemas/MetadataValueState"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The value of all tracks; null if they differ or none has a value."
+          }
+        },
+        "description": "A text field of several tracks."
       },
       "SharedRecap": {
         "required": [
@@ -33937,6 +34250,16 @@
         },
         "description": "A track of the library: all media files with the same base name in one folder."
       },
+      "TrackCoverOutcome": {
+        "enum": [
+          "NotSet",
+          "MediaFolder",
+          "DataFolder",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "What the metadata editor of several tracks did with the cover of one track."
+      },
       "TrackFileSelection": {
         "required": [
           "trackId",
@@ -34179,6 +34502,342 @@
           }
         },
         "description": "The metadata of a track as the metadata editor shows it: the values of the tags of its audio file; values the tags do not contain come from the library (e.g. derived from the folder and file name)."
+      },
+      "TrackMetadataBatchChanges": {
+        "type": "object",
+        "properties": {
+          "artists": {
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditInput"
+            },
+            "description": "New artists in their order, each with its role; replaces all artists of each file. An empty list removes the artists."
+          },
+          "album": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New album."
+          },
+          "albumArtists": {
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AlbumArtistInput"
+            },
+            "description": "New album artists in their order; replaces all album artists of each file. An empty list removes the album artists."
+          },
+          "year": {
+            "maximum": 9999,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "New year.",
+            "format": "int32"
+          },
+          "discNumber": {
+            "maximum": 9999,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "New number of the disc; the number of discs in each file stays.",
+            "format": "int32"
+          },
+          "genre": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New genre; replaces all genres of each file."
+          },
+          "mood": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New mood; replaces all moods of each file."
+          }
+        },
+        "description": "The fields that change in every track of a selection, like UpdateTrackMetadata. Missing members stay as they are in every track; null or an empty text removes the value from the tags. The title and the number of a track are not part of it: the title is never changed for several tracks, and the tracks are numbered with numberInSelectionOrder."
+      },
+      "TrackMetadataBatchField": {
+        "enum": [
+          "Artists",
+          "Album",
+          "AlbumArtists",
+          "Year",
+          "TrackNumber",
+          "DiscNumber",
+          "Genre",
+          "Mood",
+          "Cover"
+        ],
+        "type": "string",
+        "description": "A field the metadata editor of several tracks changes."
+      },
+      "TrackMetadataBatchItem": {
+        "required": [
+          "trackId",
+          "outcome",
+          "changedFields",
+          "cover"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "description": "What happened to the tags of the track.",
+            "$ref": "#/components/schemas/TrackMetadataBatchOutcome"
+          },
+          "changedFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMetadataBatchField"
+            },
+            "description": "The fields written into its file; empty unless the tags were written."
+          },
+          "cover": {
+            "description": "What happened to the cover of the track.",
+            "$ref": "#/components/schemas/TrackCoverOutcome"
+          }
+        },
+        "description": "One track of a change of several tracks."
+      },
+      "TrackMetadataBatchOutcome": {
+        "enum": [
+          "Written",
+          "Unchanged",
+          "NoAudio",
+          "NotWritable",
+          "NotFound"
+        ],
+        "type": "string",
+        "description": "What the metadata editor of several tracks did with the tags of one track."
+      },
+      "TrackMetadataBatchPreview": {
+        "required": [
+          "trackCount",
+          "editableCount",
+          "noAudioCount",
+          "notWritableCount",
+          "missingCount",
+          "changedTrackCount",
+          "values",
+          "changes",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "trackCount": {
+            "type": "integer",
+            "description": "Number of tracks of the selection that exist.",
+            "format": "int32"
+          },
+          "editableCount": {
+            "type": "integer",
+            "description": "Number of tracks whose tags can be written.",
+            "format": "int32"
+          },
+          "noAudioCount": {
+            "type": "integer",
+            "description": "Number of tracks with a video only; their tags are never written.",
+            "format": "int32"
+          },
+          "notWritableCount": {
+            "type": "integer",
+            "description": "Number of tracks whose audio file cannot be written.",
+            "format": "int32"
+          },
+          "missingCount": {
+            "type": "integer",
+            "description": "Number of tracks of the selection that do not exist (any more).",
+            "format": "int32"
+          },
+          "changedTrackCount": {
+            "type": "integer",
+            "description": "Number of tracks with at least one change.",
+            "format": "int32"
+          },
+          "values": {
+            "description": "The shared and different values of the tracks.",
+            "$ref": "#/components/schemas/TrackMetadataSelection"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMetadataFieldChange"
+            },
+            "description": "Every changed field of the request with the number of tracks it changes, in a fixed order (artists, album, album artists, year, track number, disc number, genre, mood, cover)."
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMetadataBatchTrack"
+            },
+            "description": "The tracks that exist, in the order of the selection."
+          }
+        },
+        "description": "A selection of tracks for the metadata editor of several tracks: the values the tracks share or that differ, and what the changes would change in how many tracks. Nothing is written."
+      },
+      "TrackMetadataBatchResult": {
+        "required": [
+          "writtenCount",
+          "unchangedCount",
+          "skippedCount",
+          "coverCount",
+          "coverFailedCount",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "writtenCount": {
+            "type": "integer",
+            "description": "Number of tracks whose tags were written.",
+            "format": "int32"
+          },
+          "unchangedCount": {
+            "type": "integer",
+            "description": "Number of tracks that had every value already; their files were not touched.",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "description": "Number of tracks whose tags could not be changed: without audio file, not writable or gone.",
+            "format": "int32"
+          },
+          "coverCount": {
+            "type": "integer",
+            "description": "Number of tracks that got the new cover.",
+            "format": "int32"
+          },
+          "coverFailedCount": {
+            "type": "integer",
+            "description": "Number of tracks whose cover could not be set.",
+            "format": "int32"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMetadataBatchItem"
+            },
+            "description": "One item per track, in the order of the selection."
+          }
+        },
+        "description": "Result of a change of several tracks."
+      },
+      "TrackMetadataBatchTrack": {
+        "required": [
+          "trackId",
+          "title",
+          "status",
+          "changedFields"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the track as the metadata editor shows it."
+          },
+          "status": {
+            "description": "Whether the tags of the track can be written; only editable tracks get changed tags.",
+            "$ref": "#/components/schemas/TrackMetadataStatus"
+          },
+          "trackNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Number of the track after the change: its number in the order of the selection when the tracks are numbered, otherwise its current number.",
+            "format": "int32"
+          },
+          "changedFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMetadataBatchField"
+            },
+            "description": "The fields that change in this track."
+          }
+        },
+        "description": "One track of a selection as the metadata editor of several tracks would change it."
+      },
+      "TrackMetadataFieldChange": {
+        "required": [
+          "field",
+          "trackCount"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/TrackMetadataBatchField"
+          },
+          "trackCount": {
+            "type": "integer",
+            "description": "Number of tracks whose value changes; tracks that have the value already, or whose tags cannot be written, do not count. Every track that exists counts for the cover.",
+            "format": "int32"
+          }
+        },
+        "description": "How many tracks a changed field changes."
+      },
+      "TrackMetadataSelection": {
+        "required": [
+          "artists",
+          "album",
+          "albumArtists",
+          "year",
+          "discNumber",
+          "genre",
+          "mood"
+        ],
+        "type": "object",
+        "properties": {
+          "artists": {
+            "$ref": "#/components/schemas/SharedMetadataArtists"
+          },
+          "album": {
+            "$ref": "#/components/schemas/SharedMetadataText"
+          },
+          "albumArtists": {
+            "$ref": "#/components/schemas/SharedMetadataNames"
+          },
+          "year": {
+            "$ref": "#/components/schemas/SharedMetadataNumber"
+          },
+          "discNumber": {
+            "$ref": "#/components/schemas/SharedMetadataNumber"
+          },
+          "genre": {
+            "$ref": "#/components/schemas/SharedMetadataText"
+          },
+          "mood": {
+            "$ref": "#/components/schemas/SharedMetadataText"
+          }
+        },
+        "description": "The fields of a selection of tracks that the metadata editor of several tracks offers, each with the value all tracks share or as different. Texts are compared as the library stores them (trimmed, white space joined), artists by name and role in their order. The title is not part of it: it is never changed for several tracks."
       },
       "TrackMetadataStatus": {
         "enum": [
@@ -35899,6 +36558,48 @@
         },
         "description": "Changes the metadata of a track. Missing members stay unchanged; null or an empty text removes the value from the tags, and the library derives it from the folder and file name again."
       },
+      "UpdateTrackMetadataBatch": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The tracks in the order of the selection; unknown ids are reported as NotFound, duplicates count once."
+          },
+          "changes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The fields that change in every track; missing fields stay as they are.",
+                "$ref": "#/components/schemas/TrackMetadataBatchChanges"
+              }
+            ]
+          },
+          "numberInSelectionOrder": {
+            "type": "boolean",
+            "description": "Numbers the tracks in the order of the selection, from 1."
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A JPEG, PNG or WebP picture (base64, 10 MiB at most by default) that becomes the own cover of every track, as SetTrackCover sets it; missing keeps the covers.",
+            "format": "byte"
+          }
+        },
+        "description": "Changes several tracks at once: the same fields in every track, optionally the tracks numbered in the order of the selection and the same own cover for every track."
+      },
       "UpdateTrackRating": {
         "required": [
           "rating"
@@ -37293,6 +37994,9 @@
     },
     {
       "name": "TrackHls"
+    },
+    {
+      "name": "TrackMetadataBatch"
     },
     {
       "name": "TrackReviews"

@@ -24,6 +24,15 @@ public interface ILibraryCoverService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Decodes a picture an admin added and writes it anew as JPEG without its metadata, like
+    /// <see cref="UploadAsync"/>, but sets it nowhere: a picture for several covers is decoded once and set with
+    /// <see cref="SaveAsync"/> for each of them.
+    /// </summary>
+    /// <param name="picture">The picture as it arrived.</param>
+    /// <param name="cancellationToken">Aborts the decoding.</param>
+    Task<LibraryCoverPicture> PrepareAsync(ReadOnlyMemory<byte> picture, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Sets a picture as it is, without decoding it; <see cref="UploadAsync"/> is the way for new pictures.
     /// </summary>
     /// <param name="owner">The album or song.</param>

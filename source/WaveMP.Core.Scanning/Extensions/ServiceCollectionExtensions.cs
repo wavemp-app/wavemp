@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILibraryScanner, LibraryScanner>();
         services.AddScoped<IScanService, ScanService>();
         services.AddScoped<ITrackMetadataEditor, TrackMetadataEditor>();
+        services.AddScoped<ITrackMetadataBatchEditor, TrackMetadataBatchEditor>();
         services.AddScoped<IFileSelectionService, FileSelectionService>();
         services.AddScoped<IMediaSourceService, MediaSourceService>();
         services.AddScoped<NameKeyUpgrader>();

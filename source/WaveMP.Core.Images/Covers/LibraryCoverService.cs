@@ -33,18 +33,27 @@ internal sealed class LibraryCoverService(
         Guid? releaseId = null,
         CancellationToken cancellationToken = default)
     {
+        LibraryCoverPicture prepared = await PrepareAsync(picture, cancellationToken);
+        return prepared.IsReady
+            ? await SaveAsync(owner, prepared.Content, releaseId, cancellationToken)
+            : LibraryCoverSaveResult.Failed(prepared.Failure ?? LibraryCoverSaveStatus.Unavailable);
+    }
+
+    public async Task<LibraryCoverPicture> PrepareAsync(
+        ReadOnlyMemory<byte> picture,
+        CancellationToken cancellationToken = default)
+    {
         ImageNormalizeResult normalized = await normalizer.NormalizeAsync(
             picture,
             options.Value.MaxSize,
             cancellationToken: cancellationToken);
         return normalized.Status switch
         {
-            ImageNormalizeStatus.Normalized =>
-                await SaveAsync(owner, normalized.Content!, releaseId, cancellationToken),
+            ImageNormalizeStatus.Normalized => new LibraryCoverPicture(normalized.Content!),
             ImageNormalizeStatus.UnsupportedFormat =>
-                LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.UnsupportedFormat),
-            ImageNormalizeStatus.Unreadable => LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.Unreadable),
-            _ => LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.Unavailable),
+                new LibraryCoverPicture(null, LibraryCoverSaveStatus.UnsupportedFormat),
+            ImageNormalizeStatus.Unreadable => new LibraryCoverPicture(null, LibraryCoverSaveStatus.Unreadable),
+            _ => new LibraryCoverPicture(null, LibraryCoverSaveStatus.Unavailable),
         };
     }
 

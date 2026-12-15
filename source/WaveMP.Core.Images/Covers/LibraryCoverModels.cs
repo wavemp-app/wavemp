@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace WaveMP.Core.Images.Covers;
 
 /// <summary>
@@ -94,4 +96,16 @@ public sealed record LibraryCoverSaveResult(LibraryCoverSaveStatus Status, Libra
     {
         return new LibraryCoverSaveResult(LibraryCoverSaveStatus.Saved, storage);
     }
+}
+
+/// <summary>
+/// A picture decoded for covers (see <see cref="ILibraryCoverService.PrepareAsync"/>), or why it cannot be one.
+/// </summary>
+/// <param name="Content">The picture as JPEG; <c>null</c> if it failed.</param>
+/// <param name="Failure">Why the picture cannot be a cover: <see cref="LibraryCoverSaveStatus.UnsupportedFormat"/>,
+/// <see cref="LibraryCoverSaveStatus.Unreadable"/> or <see cref="LibraryCoverSaveStatus.Unavailable"/>.</param>
+public sealed record LibraryCoverPicture(byte[]? Content, LibraryCoverSaveStatus? Failure = null)
+{
+    [MemberNotNullWhen(true, nameof(Content))]
+    public bool IsReady => Content is not null;
 }
