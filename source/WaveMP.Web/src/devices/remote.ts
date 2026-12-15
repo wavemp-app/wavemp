@@ -1,10 +1,11 @@
 // A remote shows the playback of the active device: the live state of the hub (PlaybackChanged) and
-// its queue (GetQueue) with the songs its radio keeps waiting below it. Pure functions, so the store
-// and its tests share the rules.
+// its queue (GetQueue) with the songs its radio or autoplay keeps waiting below it. Pure functions,
+// so the store and its tests share the rules.
 
 import type { PlayingRadio, Track } from '@/api/generated/schema'
 import type { PlaybackState, TransportState } from '@/components/shell/transport'
 import type { AutoplayEntry } from '@/player/autoplay'
+import type { RadioFailure } from '@/player/radio'
 import type { Queue, QueueItem } from '@/player/queue'
 import {
     fromSavedState,
@@ -16,6 +17,7 @@ import {
 import {
     DeviceCommandTypeObject,
     LivePlaybackStatusObject,
+    RadioStartFailureObject,
     type DeviceCommand,
     type DeviceQueue,
     type LivePlayback,
@@ -28,8 +30,8 @@ export function mirrorKey(queueVersion: number, position: number): string {
 }
 
 /**
- * Key of a waiting song of the radio of the active device: the queue version and its position
- * among the waiting songs, unique per version.
+ * Key of a waiting song of the radio or autoplay of the active device: the queue version and its
+ * position among the waiting songs, unique per version.
  */
 export function waitingKey(queueVersion: number, position: number): string {
     return `w${queueVersion}-${position}`
@@ -75,14 +77,29 @@ export function mirrorQueue(queue: DeviceQueue | null, currentIndex?: number): Q
 }
 
 /**
- * The songs the radio of the active device keeps waiting below the live queue, as the player lists
- * them (keys of waitingKey); empty without a queue or radio.
+ * The songs the radio or autoplay of the active device keeps waiting below the live queue, as the
+ * player lists them (keys of waitingKey); empty without a queue or while none wait.
  */
 export function mirrorWaiting(queue: DeviceQueue | null): AutoplayEntry[] {
     return (queue?.waiting ?? []).map((entry) => ({
         key: waitingKey(queue!.queueVersion, entry.position),
         track: entry.track ?? missingTrack(entry.trackId),
     }))
+}
+
+/**
+ * Why the last radio the active device started could not start, as the player names it; null
+ * while a radio plays, after a start that worked, if none was started or for an unknown code.
+ */
+export function radioFailureOf(live: LivePlayback | null | undefined): RadioFailure | null {
+    switch (live?.radioStartFailure) {
+        case RadioStartFailureObject.Empty:
+            return 'empty'
+        case RadioStartFailureObject.Error:
+            return 'error'
+        default:
+            return null
+    }
 }
 
 /** Position of a waiting song of the mirror; null for an unknown key. */
@@ -192,7 +209,8 @@ export function remoteTransportState(
 /**
  * The live playback as a remote shows it right after it sent a command, until the active device
  * publishes the result (which has a higher version and replaces it): play, pause, seek, volume,
- * the switches and a radio that starts (with the name the remote knows, `started`) show at once.
+ * the switches and a radio that starts (with the name the remote knows, `started`, and without the
+ * reason why an earlier one could not start) show at once.
  * The position is measured at now. Null for commands that change nothing the remote can tell
  * beforehand.
  */
@@ -269,6 +287,7 @@ export function optimisticLive(
                       positionMilliseconds: position,
                       radio: started ?? { station: command.radio, name: null },
                       radioStarting: !command.trackIds?.length,
+                      radioStartFailure: null,
                   }
                 : null
         default:

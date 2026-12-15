@@ -53,6 +53,16 @@ export const LivePlaybackStatusObject = {
 export type LivePlaybackStatus =
     (typeof LivePlaybackStatusObject)[keyof typeof LivePlaybackStatusObject]
 
+/** Why the last radio the active device started could not start. */
+export const RadioStartFailureObject = {
+    /** The radio found no songs to play. */
+    Empty: 'Empty',
+    /** The songs of the radio could not be requested. */
+    Error: 'Error',
+} as const
+export type RadioStartFailure =
+    (typeof RadioStartFailureObject)[keyof typeof RadioStartFailureObject]
+
 export const PublishStatusObject = {
     Accepted: 'Accepted',
     NotRegistered: 'NotRegistered',
@@ -147,6 +157,11 @@ export interface LivePlaybackInput {
     radio?: RadioStation | null
     /** Whether the radio still chooses its first songs before it plays; ignored without a radio. */
     radioStarting?: boolean
+    /**
+     * Why the last radio the device started could not start; null if it started or none was
+     * started. Ignored while a radio plays.
+     */
+    radioStartFailure?: RadioStartFailure | null
 }
 
 export interface LiveQueueInput {
@@ -155,8 +170,8 @@ export interface LiveQueueInput {
     originalOrder?: number[] | null
     source?: PlaybackSource | null
     /**
-     * The songs the radio keeps waiting below the queue, in the order they play next (at most
-     * 100); empty while no radio plays.
+     * The songs the radio or autoplay keeps waiting below the queue, in the order they play next
+     * (at most 100); empty while none wait.
      */
     waitingTrackIds?: string[] | null
 }
@@ -189,7 +204,7 @@ export interface DeviceCommand {
     shuffle?: boolean | null
     /**
      * The position of the entry in the live queue; for PlayWaitingEntry and RemoveWaitingEntry the
-     * position among the waiting songs of the radio.
+     * position among the waiting songs of the radio or autoplay.
      */
     index?: number | null
     toIndex?: number | null
@@ -225,8 +240,8 @@ export interface DeviceQueue {
     source: PlaybackSource | null
     items: DeviceQueueEntry[]
     /**
-     * The songs the radio of the active device keeps waiting below the queue, in the order they
-     * play next; empty while no radio plays (and missing from an older server).
+     * The songs the radio or autoplay of the active device keeps waiting below the queue, in the
+     * order they play next; empty while none wait (and missing from an older server).
      */
     waiting?: DeviceWaitingEntry[]
 }
@@ -240,7 +255,7 @@ export interface DeviceQueueEntry {
     track: Track | null
 }
 
-/** A song the radio of the active device keeps waiting below the live queue. */
+/** A song the radio or autoplay of the active device keeps waiting below the live queue. */
 export interface DeviceWaitingEntry {
     /** Its position among the waiting songs; PlayWaitingEntry and RemoveWaitingEntry name it. */
     position: number
@@ -280,6 +295,11 @@ export interface LivePlayback {
     radio?: PlayingRadio | null
     /** Whether the radio still chooses its first songs before it plays (missing from an older server). */
     radioStarting?: boolean
+    /**
+     * Why the last radio the active device started could not start; null while a radio plays,
+     * after a start that worked and if none was started (missing from an older server).
+     */
+    radioStartFailure?: RadioStartFailure | null
 }
 
 export interface PlaybackHandover {

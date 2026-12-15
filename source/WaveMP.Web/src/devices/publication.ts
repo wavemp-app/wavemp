@@ -1,24 +1,27 @@
 // The active device publishes the state of its player to the hub (PublishPlayback). Pure functions
 // for the message: the queue as a window of at most 2000 entries around the current one (the same
-// window the saved playback state uses) with the songs its radio keeps waiting below it, the status,
-// position, volume, the switches and the radio with whether it still picks its first songs.
+// window the saved playback state uses) with the songs its radio or autoplay keeps waiting below it,
+// the status, position, volume, the switches and the radio with whether it still picks its first
+// songs, or why the last one could not start.
 
 import type { PlaybackState, RepeatMode } from '@/components/shell/transport'
 import type { AutoplayEntry } from '@/player/autoplay'
 import type { Queue } from '@/player/queue'
-import { plainStation, playingRadioOf, type RadioChoice } from '@/player/radio'
+import { plainStation, playingRadioOf, type RadioChoice, type RadioFailure } from '@/player/radio'
 import { apiSourceOf, repeatToApi, savedWindow, type PlayerSource } from '@/player/resume'
 import {
     LivePlaybackStatusObject,
+    RadioStartFailureObject,
     type LivePlayback,
     type LivePlaybackInput,
     type LivePlaybackStatus,
     type LiveQueueInput,
+    type RadioStartFailure,
 } from './protocol'
 
 /** Longest position or duration the hub accepts: 24 hours. */
 export const maxLiveMilliseconds = 86_400_000
-/** Most waiting songs of a radio the hub accepts. */
+/** Most waiting songs of a radio or of autoplay the hub accepts. */
 export const maxLiveWaiting = 100
 
 /** The state of the player of this device as it is published. */
@@ -39,8 +42,13 @@ export interface PlayerLiveSnapshot {
     readonly radio: RadioChoice | null
     /** Whether the radio still chooses its first songs; false if missing. */
     readonly radioStarting?: boolean
-    /** The songs waiting below the queue, in their order; published while a radio plays. */
+    /**
+     * The songs the radio or autoplay keeps waiting below the queue, in their order; the player
+     * names them only while one of them goes on after the queue.
+     */
     readonly waiting?: readonly AutoplayEntry[]
+    /** Why the last radio could not start; null or missing if it started or none was started. */
+    readonly radioFailure?: RadioFailure | null
 }
 
 /** A publication: the message, the signature of its queue and where its window starts. */
@@ -50,6 +58,12 @@ export interface Publication {
     readonly queueSignature: string
     /** Index in the queue of the player of the first published entry; commands name positions. */
     readonly windowStart: number
+}
+
+/** The code of the API for why a radio could not start. */
+export const radioFailureToApi: Readonly<Record<RadioFailure, RadioStartFailure>> = {
+    empty: RadioStartFailureObject.Empty,
+    error: RadioStartFailureObject.Error,
 }
 
 /** The live status of the player. */
@@ -119,12 +133,7 @@ export function toPublication(
     publishedSignature: string | null,
     includeQueue = false,
 ): Publication {
-    // Only the songs of a radio are published; those of autoplay stay on the device.
-    const [queue, windowStart] = toLiveQueue(
-        snapshot.queue,
-        snapshot.source,
-        snapshot.radio ? (snapshot.waiting ?? []) : [],
-    )
+    const [queue, windowStart] = toLiveQueue(snapshot.queue, snapshot.source, snapshot.waiting)
     const queueSignature = JSON.stringify(queue)
     const index = snapshot.queue.index - windowStart
     const currentIndex = index >= 0 && index < queue.items.length ? index : -1
@@ -144,6 +153,10 @@ export function toPublication(
         autoplay: snapshot.autoplay,
         radio: snapshot.radio ? plainStation(snapshot.radio.station) : null,
         radioStarting: !!snapshot.radio && snapshot.radioStarting === true,
+        radioStartFailure:
+            !snapshot.radio && snapshot.radioFailure
+                ? radioFailureToApi[snapshot.radioFailure]
+                : null,
     }
     return { input, queueSignature, windowStart }
 }
@@ -180,5 +193,6 @@ export function liveAfterPublication(
         handover: null,
         radio: radio ? playingRadioOf(radio) : null,
         radioStarting: !!radio && input.radioStarting === true,
+        radioStartFailure: radio ? null : (input.radioStartFailure ?? null),
     }
 }

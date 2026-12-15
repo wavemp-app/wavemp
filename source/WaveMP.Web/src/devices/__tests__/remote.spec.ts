@@ -7,6 +7,7 @@ import {
     optimisticLive,
     positionOfKey,
     positionOfWaitingKey,
+    radioFailureOf,
     remoteTransportState,
     restoredFromLive,
     transportPlayback,
@@ -45,6 +46,16 @@ describe('mirrorQueue', () => {
 
     it('is empty without a queue', () => {
         expect(mirrorQueue(null)).toEqual({ items: [], index: -1, shuffle: false, original: null })
+    })
+})
+
+describe('radioFailureOf', () => {
+    it('names why the radio of the active device could not start', () => {
+        expect(radioFailureOf(live({ radioStartFailure: 'Empty' }))).toBe('empty')
+        expect(radioFailureOf(live({ radioStartFailure: 'Error' }))).toBe('error')
+        expect(radioFailureOf(live({ radioStartFailure: null }))).toBeNull()
+        expect(radioFailureOf(live({}))).toBeNull()
+        expect(radioFailureOf(null)).toBeNull()
     })
 })
 
@@ -300,6 +311,15 @@ describe('optimisticLive', () => {
             radio: { station: { kind: 'Personal' }, name: null },
             radioStarting: true,
         })
+        // The reason why an earlier radio could not start does not show for the new one.
+        expect(
+            optimisticLive(
+                { ...playing, radioStartFailure: 'Empty' },
+                { targetDeviceId: 'a', type: 'StartRadio', radio: { kind: 'Personal' } },
+                0,
+                0,
+            ),
+        ).toMatchObject({ radioStartFailure: null })
         expect(
             optimisticLive(
                 playing,

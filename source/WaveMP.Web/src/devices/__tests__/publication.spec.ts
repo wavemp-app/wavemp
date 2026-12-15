@@ -122,7 +122,7 @@ describe('toPublication', () => {
     })
 })
 
-describe('waiting songs of a radio', () => {
+describe('waiting songs of a radio or autoplay', () => {
     const waiting = [track('x'), track('y'), fixture<Track>({ title: 'no id' })].map(
         (value, at) => ({
             key: `a${at}`,
@@ -131,13 +131,15 @@ describe('waiting songs of a radio', () => {
     )
     const radio = { station: { kind: 'Personal' as const } }
 
-    it('publishes the waiting songs of a radio with the queue and only those', () => {
+    it('publishes the waiting songs of a radio or of autoplay with the queue', () => {
         const queue = playTracks(abc, 0, false)
         const withRadio = toPublication(snapshot(queue, { radio, waiting }), null)
         const autoplay = toPublication(snapshot(queue, { waiting }), null)
+        const none = toPublication(snapshot(queue), null)
 
         expect(withRadio.input.queue?.waitingTrackIds).toEqual(['x', 'y'])
-        expect(autoplay.input.queue?.waitingTrackIds).toEqual([])
+        expect(autoplay.input.queue?.waitingTrackIds).toEqual(['x', 'y'])
+        expect(none.input.queue?.waitingTrackIds).toEqual([])
     })
 
     it('publishes the queue again when only the waiting songs changed', () => {
@@ -179,6 +181,34 @@ describe('waiting songs of a radio', () => {
         expect(
             liveAfterPublication(starting.input, starting.input.queue!, 'me', 7, 5, radio),
         ).toMatchObject({ radioStarting: true, radio: { station: { kind: 'Personal' } } })
+    })
+
+    it('says why the last radio could not start, never while a radio plays', () => {
+        const empty = toPublication(
+            snapshot(playTracks([], 0, false), { radioFailure: 'empty' }),
+            null,
+        )
+        const error = toPublication(
+            snapshot(playTracks([], 0, false), { radioFailure: 'error' }),
+            null,
+        )
+        const playing = toPublication(
+            snapshot(playTracks([], 0, false), { radio, radioFailure: 'error' }),
+            null,
+        )
+        const none = toPublication(snapshot(playTracks([], 0, false)), null)
+
+        expect(empty.input.radioStartFailure).toBe('Empty')
+        expect(error.input.radioStartFailure).toBe('Error')
+        expect(playing.input.radioStartFailure).toBeNull()
+        expect(none.input.radioStartFailure).toBeNull()
+        expect(liveAfterPublication(empty.input, empty.input.queue!, 'me', 7, 5)).toMatchObject({
+            radio: null,
+            radioStartFailure: 'Empty',
+        })
+        expect(
+            liveAfterPublication(error.input, error.input.queue!, 'me', 7, 5, radio),
+        ).toMatchObject({ radioStartFailure: null })
     })
 })
 

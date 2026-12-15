@@ -26,7 +26,7 @@ import { getHandoverState } from '@/devices/api'
 import { runCommand, type CommandTarget, type RemoteAction } from '@/devices/commands'
 import { CommandStatusObject } from '@/devices/protocol'
 import { PlaybackPublisher } from '@/devices/publisher'
-import { livePositionMilliseconds } from '@/devices/remote'
+import { livePositionMilliseconds, radioFailureOf } from '@/devices/remote'
 import { artistsOf, artistText, plainArtistSeparators } from '@/library/artists'
 import { getLyrics } from '@/lyrics/api'
 import type { TrackLyrics } from '@/lyrics/timing'
@@ -102,6 +102,7 @@ import {
     radioPlayed,
     radioSkipped,
     type RadioChoice,
+    type RadioFailure,
 } from '@/player/radio'
 import { replayGainFactor } from '@/player/replayGain'
 import { fromSavedState, type PlayerSource, type RestoredState } from '@/player/resume'
@@ -410,8 +411,11 @@ export const usePlayerStore = defineStore('player', () => {
     const ownRadio = shallowRef<RadioChoice | null>(null)
     /** Whether the radio of this device waits for its first songs to start. */
     const ownRadioStarting = ref(false)
-    /** Why the last radio could not start: it had no songs or its request failed; null otherwise. */
-    const radioFailure = ref<'empty' | 'error' | null>(null)
+    /**
+     * Why the last radio of this device could not start (it had no songs or its request failed),
+     * or as a remote why the active device did not accept the start; null otherwise.
+     */
+    const ownRadioFailure = ref<RadioFailure | null>(null)
 
     /**
      * The running radio: the one this device plays, or as a remote the one the active device plays
@@ -428,6 +432,15 @@ export const usePlayerStore = defineStore('player', () => {
         remote.value
             ? radio.value !== null && devices.live?.radioStarting === true
             : ownRadioStarting.value,
+    )
+    /**
+     * Why the last radio could not start: the one of this device, or as a remote the one the active
+     * device could not start (from its live state) or did not accept; null otherwise.
+     */
+    const radioFailure = computed<RadioFailure | null>(() =>
+        remote.value
+            ? (ownRadioFailure.value ?? radioFailureOf(devices.live))
+            : ownRadioFailure.value,
     )
     const current = computed<QueueItem | undefined>(() => currentItem(queue.value))
     const shuffle = computed(() => queue.value.shuffle)
@@ -1226,7 +1239,7 @@ export const usePlayerStore = defineStore('player', () => {
         }
 
         endRadio()
-        radioFailure.value = null
+        ownRadioFailure.value = null
         const shuffled = options.shuffle ?? queue.value.shuffle
         queue.value = playTracks(tracks, start, shuffled, playerDependencies.random)
         listSource.value = options.source ?? null
@@ -1603,7 +1616,7 @@ export const usePlayerStore = defineStore('player', () => {
      * starts the radio as if its own user did and goes on choosing its songs there.
      */
     function startRadio(choice: RadioChoice, first: readonly Track[] = []): void {
-        radioFailure.value = null
+        ownRadioFailure.value = null
         if (remote.value) {
             void startRadioRemotely(choice, first)
             return
@@ -1644,7 +1657,7 @@ export const usePlayerStore = defineStore('player', () => {
     async function startRadioRemotely(choice: RadioChoice, first: readonly Track[]): Promise<void> {
         const status = await devices.sendAction({ kind: 'startRadio', choice, first })
         if (status !== CommandStatusObject.Accepted) {
-            radioFailure.value = 'error'
+            ownRadioFailure.value = 'error'
         }
     }
 
@@ -1662,9 +1675,9 @@ export const usePlayerStore = defineStore('player', () => {
     }
 
     /** A radio could not start: it ends with the reason. */
-    function failRadioStart(failure: 'empty' | 'error'): void {
+    function failRadioStart(failure: RadioFailure): void {
         endRadio()
-        radioFailure.value = failure
+        ownRadioFailure.value = failure
         loading.value = false
     }
 
@@ -2336,7 +2349,7 @@ export const usePlayerStore = defineStore('player', () => {
     /** Stops and empties the queue, e.g. when the profile changes. */
     function clear(): void {
         endRadio()
-        radioFailure.value = null
+        ownRadioFailure.value = null
         restoredKey = null
         sleep.cancel()
         stopPlayback()
@@ -2358,7 +2371,7 @@ export const usePlayerStore = defineStore('player', () => {
      */
     function restore(state: RestoredState): void {
         endRadio()
-        radioFailure.value = null
+        ownRadioFailure.value = null
         stopPlayback()
         queue.value = state.queue
         repeat.value = state.repeat
@@ -2651,6 +2664,7 @@ export const usePlayerStore = defineStore('player', () => {
         publisher.dispose()
         sleep.cancel()
         endRadio()
+        ownRadioFailure.value = null
         stopPlayback()
         resetAutoplay()
         autoplayPlaybacks.clear()
@@ -2692,7 +2706,9 @@ export const usePlayerStore = defineStore('player', () => {
             source: listSource.value,
             radio: ownRadio.value,
             radioStarting: ownRadioStarting.value,
-            waiting: autoplay.value,
+            // The songs that wait while the radio or autoplay goes on after the queue.
+            waiting: autoplayActive.value ? autoplay.value : [],
+            radioFailure: ownRadioFailure.value,
         }),
         playing: () => playback.value === 'playing',
         execute: (command, windowStart, waitingIds) => {
@@ -2742,16 +2758,18 @@ export const usePlayerStore = defineStore('player', () => {
         }
     })
 
-    // A radio that starts, gets its first songs or stops publishes at once, so the remotes show it.
-    watch([ownRadio, ownRadioStarting], () => {
+    // A radio that starts, gets its first songs, stops or cannot start publishes at once, so the
+    // remotes show it (with the reason why it could not start).
+    watch([ownRadio, ownRadioStarting, ownRadioFailure], () => {
         if (publishing()) {
             publisher.now()
         }
     })
 
-    // The songs a radio keeps waiting publish shortly after they change, so remotes list them.
+    // The songs a radio or autoplay keeps waiting publish shortly after they change, so remotes list
+    // them.
     watch(
-        () => (ownRadio.value ? autoplay.value : null),
+        () => (autoplayActive.value ? autoplay.value : null),
         () => {
             if (publishing()) {
                 publisher.soon()

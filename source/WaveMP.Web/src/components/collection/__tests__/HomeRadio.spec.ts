@@ -163,7 +163,6 @@ describe('HomeRadio', () => {
         expect(chips()[0]!.attributes('data-state')).toBe('empty')
         expect(wrapper.get('[data-part="radio-personal"]').attributes('data-state')).toBe('idle')
 
-        player.radioFailure = null
         playRadio(player, { station: stationOf('Artist', 'a1'), name: 'Alpha Band' })
         await flushPromises()
         expect(chips()[0]!.attributes('data-state')).toBe('idle')

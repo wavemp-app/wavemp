@@ -17,6 +17,7 @@ import type { PlaybackPath } from '@/player/backgroundAudio'
 import type { EngineEvents } from '@/player/engine'
 import { getLyrics } from '@/lyrics/api'
 import {
+    getAutoplayTracks,
     getPlayback,
     getPlaybackState,
     getRadioTracks,
@@ -151,6 +152,7 @@ describe('player with devices', () => {
                     playback: direct(trackId),
                 })),
             })
+        vi.mocked(getAutoplayTracks).mockReset().mockResolvedValue(undefined)
         playerDependencies.createEngine = (events) => (engine = new FakeEngine(events))
         playerDependencies.audioFormats = () => ['Mp3']
         playerDependencies.random = () => 0
@@ -459,6 +461,69 @@ describe('player with devices', () => {
             expect(getRadioTracks).not.toHaveBeenCalled()
         })
 
+        it('shows why the active device could not start the radio, until a new one starts', async () => {
+            const { player } = await remote()
+
+            player.startRadio({ station: { kind: 'Personal' } })
+            await flushPromises()
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({
+                    version: 101,
+                    radio: { station: { kind: 'Personal' }, name: null },
+                    radioStarting: true,
+                }),
+            )
+            await flushPromises()
+            expect(player.radioFailure).toBeNull()
+
+            hub.emit('PlaybackChanged', tvPlaying({ version: 102, radioStartFailure: 'Empty' }))
+            await flushPromises()
+            expect(player.radio).toBeNull()
+            expect(player.radioStarting).toBe(false)
+            expect(player.radioFailure).toBe('empty')
+
+            // The next start does not show the reason of the last one.
+            player.startRadio({ station: { kind: 'Personal' } })
+            await flushPromises()
+            expect(player.radioStarting).toBe(true)
+            expect(player.radioFailure).toBeNull()
+
+            hub.emit('PlaybackChanged', tvPlaying({ version: 103, radioStartFailure: 'Error' }))
+            await flushPromises()
+            expect(player.radioFailure).toBe('error')
+        })
+
+        it('lists the waiting songs of autoplay of the active device and plays or removes one there', async () => {
+            const { player } = await remote()
+            hub.answers.set('GetQueue', () => ({
+                status: 'Accepted',
+                queue: deviceQueue(abc, {
+                    currentIndex: 1,
+                    queueVersion: 96,
+                    waiting: [{ position: 0, trackId: idC, track: track(idC) }],
+                }),
+            }))
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({ version: 101, queueVersion: 96, autoplay: true }),
+            )
+            await flushPromises()
+
+            expect(player.radio).toBeNull()
+            expect(player.waiting.map((entry) => entry.track.id)).toEqual([idC])
+
+            player.removeAutoplayEntry(player.waiting[0]!.key)
+            await flushPromises()
+            expect(commands().at(-1)).toMatchObject({
+                type: 'RemoveWaitingEntry',
+                targetDeviceId: 'tv',
+                index: 0,
+                expectedQueueVersion: 96,
+            })
+            expect(getAutoplayTracks).not.toHaveBeenCalled()
+        })
+
         it('shows a radio the active device did not start', async () => {
             const { player } = await remote()
             hub.answers.set('SendCommand', () => ({
@@ -742,6 +807,72 @@ describe('player with devices', () => {
             await flushPromises()
             expect(player.current?.track.id).toBe(idA)
             expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idE])
+        })
+
+        it('publishes the waiting songs of autoplay while it goes on and removes one for a remote', async () => {
+            const { player, session } = await active()
+            const [idD, idE] = [id('d'), id('e')]
+            vi.mocked(getAutoplayTracks).mockResolvedValue({
+                items: [idD, idE].map((trackId) => ({
+                    track: track(trackId),
+                    playback: direct(trackId),
+                })),
+            })
+            session.autoplay = { enabled: true, includeVideoOnly: false }
+            player.playTracks(abc, 0)
+            await flushPromises()
+            timers.runTimeouts()
+            await flushPromises()
+
+            /** The waiting songs of the last publication that carried the queue. */
+            const lastWaiting = () =>
+                (
+                    hub.callsOf('PublishPlayback') as {
+                        playback: { queue?: { waitingTrackIds?: string[] } | null }
+                    }[]
+                )
+                    .filter((call) => call.playback.queue)
+                    .at(-1)!.playback.queue!.waitingTrackIds
+
+            expect(player.radio).toBeNull()
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idD, idE])
+            expect(lastWaiting()).toEqual([idD, idE])
+
+            hub.emit('CommandReceived', received({ type: 'RemoveWaitingEntry', index: 0 }))
+            await flushPromises()
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idE])
+            timers.runTimeouts()
+            await flushPromises()
+            expect(lastWaiting()).toEqual([idE])
+
+            // Autoplay turns off: no songs wait any more.
+            session.autoplay = { enabled: false, includeVideoOnly: false }
+            await flushPromises()
+            timers.runTimeouts()
+            await flushPromises()
+            expect(lastWaiting()).toEqual([])
+        })
+
+        it('publishes why its radio could not start and forgets it with the next list', async () => {
+            const { player } = await active()
+            vi.mocked(getRadioTracks).mockResolvedValue({ items: [] })
+
+            player.startRadio({ station: { kind: 'Personal' } })
+            await flushPromises()
+            timers.runTimeouts()
+            await flushPromises()
+
+            expect(player.radioFailure).toBe('empty')
+            expect(publications().at(-1)!.playback).toMatchObject({
+                radio: null,
+                radioStarting: false,
+                radioStartFailure: 'Empty',
+            })
+
+            player.playTracks(abc, 0)
+            await flushPromises()
+            expect(player.radioFailure).toBeNull()
+            expect(publications().at(-1)!.playback).toMatchObject({ radioStartFailure: null })
         })
 
         it('pauses and becomes a remote when another device takes over, only with permission', async () => {

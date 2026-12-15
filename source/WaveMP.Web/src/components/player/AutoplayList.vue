@@ -19,9 +19,9 @@ import { useContextMenuStore } from '@/stores/contextMenu'
  * "More options" or the keyboard) is the menu of a song; "Play" plays it like choosing it.
  * While a radio plays, the same area shows its next songs (data-mode="radio", data-station with
  * its kind) and its button stops the radio instead. On a remote, the device that plays chooses the
- * songs of its radio: the area lists the songs that device keeps waiting, which play or are removed
- * there, and names the device (autoplay-device); until that device published songs, it shows the
- * radio and its button without songs (data-state="remote").
+ * songs of its radio or autoplay: the area lists the songs that device keeps waiting, which play or
+ * are removed there, and names the device (autoplay-device); until that device published songs, it
+ * shows the radio or autoplay and its button without songs (data-state="remote").
  */
 const props = defineProps<{
     entries: readonly AutoplayEntry[]
@@ -29,8 +29,8 @@ const props = defineProps<{
     /** The running radio; null or missing for autoplay. */
     radio?: RadioChoice | null
     /**
-     * On a remote: the name of the device that plays the radio and chooses its songs; null or
-     * missing on the device that plays.
+     * On a remote: the name of the device that plays and chooses the songs of its radio or autoplay
+     * (empty if it has none); null or missing on the device that plays.
      */
     remoteDevice?: string | null
 }>()
@@ -47,8 +47,8 @@ const format = useFormat()
 const titleId = useId()
 const hintId = useId()
 
-/** Whether the radio plays on another device, which chooses its songs. */
-const remote = computed(() => !!props.radio && typeof props.remoteDevice === 'string')
+/** Whether the radio or autoplay goes on on another device, which chooses its songs. */
+const remote = computed(() => typeof props.remoteDevice === 'string')
 
 const state = computed(() => {
     if (props.entries.length > 0) {
@@ -84,7 +84,7 @@ function openMenu(entry: AutoplayEntry, x: number, y: number): void {
 
 const trigger = useContextMenuTrigger(openMenu)
 
-/** On a remote: which device picks the songs of the radio. */
+/** On a remote: which device picks the songs of the radio or autoplay. */
 const deviceText = computed(() =>
     props.remoteDevice
         ? t('radio.remoteStatus', { device: props.remoteDevice })

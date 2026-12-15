@@ -24,6 +24,9 @@ export interface RadioChoice {
     readonly name?: string
 }
 
+/** Why a radio could not start: it had no songs, or its request failed. */
+export type RadioFailure = 'empty' | 'error'
+
 /** The personal radio of the profile. */
 export const personalStation: RadioStation = { kind: 'Personal' }
 

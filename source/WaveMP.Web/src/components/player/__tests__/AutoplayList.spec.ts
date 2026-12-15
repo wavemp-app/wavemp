@@ -177,6 +177,35 @@ describe('AutoplayList', () => {
         wrapper.unmount()
     })
 
+    it('lists on a remote the waiting songs of autoplay of the device that plays', async () => {
+        const wrapper = mountList({ entries, loading: false, remoteDevice: 'Living room' })
+
+        const section = wrapper.get('[data-part="autoplay"]')
+        expect(section.attributes('data-state')).toBe('ready')
+        expect(section.attributes('data-mode')).toBe('autoplay')
+        expect(section.get('[data-part="section-title"]').text()).toBe('Autoplay')
+        expect(wrapper.get('[data-part="autoplay-device"]').text()).toBe(
+            'The next songs are picked on Living room while it plays.',
+        )
+        const items = wrapper.findAll('[data-part="autoplay-item"]')
+        expect(items).toHaveLength(entries.length)
+
+        await items[1]!.get('[data-part="autoplay-item-info"]').trigger('click')
+        await items[0]!.get('[data-item="remove"]').trigger('click')
+        await wrapper.get('[data-item="turn-off-autoplay"]').trigger('click')
+        expect(wrapper.emitted('play')).toEqual([[entries[1]!.key]])
+        expect(wrapper.emitted('remove')).toEqual([[entries[0]!.key]])
+        expect(wrapper.emitted('turnOff')).toHaveLength(1)
+
+        // Once the device has no more songs waiting, it still names who picks them.
+        await wrapper.setProps({ entries: [] })
+        expect(section.attributes('data-state')).toBe('remote')
+        expect(wrapper.get('[data-part="autoplay-status"]').text()).toBe(
+            'The next songs are picked on Living room while it plays.',
+        )
+        wrapper.unmount()
+    })
+
     it('marks autoplay apart from a radio', () => {
         const wrapper = mountList({ entries, loading: false })
 

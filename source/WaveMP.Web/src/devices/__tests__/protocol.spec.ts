@@ -10,6 +10,7 @@ import {
     hubMethods,
     LivePlaybackStatusObject,
     PublishStatusObject,
+    RadioStartFailureObject,
     RegisterStatusObject,
 } from '../protocol'
 import { toPublication } from '../publication'
@@ -92,6 +93,7 @@ describe('device hub protocol', () => {
         ['PublishStatus', PublishStatusObject],
         ['DeviceCommandType', DeviceCommandTypeObject],
         ['CommandStatus', CommandStatusObject],
+        ['RadioStartFailure', RadioStartFailureObject],
     ])('names the values of %s like asyncapi.yaml', (name, values) => {
         expect(Object.values(values)).toEqual(enumOf(name))
     })
