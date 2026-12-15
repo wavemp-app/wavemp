@@ -117,18 +117,22 @@ describe('NowPlayingStage', () => {
         })
         const target = menu.request?.target
         expect(target).toMatchObject({
-            type: 'now-playing',
-            selected: 'Video',
-            views: [
-                { mode: 'Cover', available: true },
-                { mode: 'Video', available: true },
-                { mode: 'Visualization', available: true },
-                { mode: 'Lyrics', available: false },
-            ],
-            fullscreen: { available: false, active: false },
+            type: 'song',
+            place: 'now-playing',
+            tracks: [{ id: 'a' }],
+            nowPlaying: {
+                selected: 'Video',
+                views: [
+                    { mode: 'Cover', available: true },
+                    { mode: 'Video', available: true },
+                    { mode: 'Visualization', available: true },
+                    { mode: 'Lyrics', available: false },
+                ],
+                fullscreen: { available: false, active: false },
+            },
         })
-        if (target?.type === 'now-playing') {
-            target.selectView('Cover')
+        if (target?.type === 'song') {
+            target.nowPlaying?.selectView('Cover')
         }
         expect(wrapper.emitted('selectMode')).toEqual([['Cover']])
 

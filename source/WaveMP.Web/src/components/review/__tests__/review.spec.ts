@@ -26,6 +26,7 @@ const { default: ReviewActions } = await import('../ReviewActions.vue')
 const { default: ReviewNav } = await import('../ReviewNav.vue')
 const { useReviewStore } = await import('@/stores/review')
 const { useSessionStore } = await import('@/stores/session')
+const { useContextMenuStore } = await import('@/stores/contextMenu')
 
 async function mountWithRouter(
     component: Component,
@@ -146,6 +147,25 @@ describe('ReviewList', () => {
         expect(rows[1]!.attributes('data-state')).toBe('unreviewed')
         expect(rows[1]!.find('[data-part="review-tags"]').exists()).toBe(false)
         expect(rows[1]!.find('[data-field="context"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('opens the song menu of a song once the song is loaded', async () => {
+        const menu = useContextMenuStore()
+        const openTrack = vi.spyOn(menu, 'openTrack').mockResolvedValue()
+        const { wrapper } = await mountWithRouter(ReviewList, {
+            items,
+            reviewed: new Set(),
+            selected: new Set(),
+            label: 'Songs',
+        })
+        const rows = wrapper.findAll('[data-part="review-item"]')
+
+        await rows[1]!.trigger('contextmenu', { clientX: 8, clientY: 9 })
+        await rows[0]!.get('[data-part="btn-item-menu"]').trigger('click')
+
+        expect(openTrack.mock.calls[0]).toEqual(['b', 8, 9, { place: 'review' }])
+        expect(openTrack.mock.calls[1]?.[0]).toBe('a')
         wrapper.unmount()
     })
 

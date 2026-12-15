@@ -109,9 +109,7 @@ async function tracksOf(source: TrackSource): Promise<Track[]> {
 }
 
 const services: MenuServices = {
-    get isAdmin() {
-        return session.isAdmin
-    },
+    can: (permission) => session.can(permission),
     playTracks: (tracks, start, options) => player.playTracks(tracks, start, options),
     playNext: (tracks) => player.playNext(tracks),
     addToQueue: (tracks) => player.addToQueue(tracks),
@@ -157,6 +155,7 @@ const services: MenuServices = {
         openSmartAction(value, 'delete')
     },
     queue: {
+        play: (key) => player.playItem(key),
         playNext: (key) => player.moveItemNext(key),
         move: (key, offset) => player.moveItem(key, offset),
         remove: (key) => player.removeItem(key),
@@ -166,8 +165,9 @@ const services: MenuServices = {
 function toItem(entry: ResolvedMenuEntry, count: number): MenuItem {
     return {
         id: entry.id,
+        group: entry.group,
         separator: entry.separator,
-        label: entry.labelKey ? t(entry.labelKey, { count }) : undefined,
+        label: entry.labelKey ? t(entry.labelKey, { ...entry.labelParams, count }) : undefined,
         icon: entry.icon,
         disabled: entry.disabled,
         checked: entry.checked,
@@ -202,10 +202,6 @@ const label = computed(() => {
             return t('contextMenu.labels.playlist')
         case 'smart-playlist':
             return t('contextMenu.labels.smartPlaylist')
-        case 'queue-entry':
-            return t('contextMenu.labels.queueEntry')
-        case 'now-playing':
-            return t('contextMenu.labels.nowPlaying')
         default:
             return t('contextMenu.labels.song')
     }
@@ -260,6 +256,9 @@ async function uploadCover(event: Event): Promise<void> {
         store.fail(coverFailureKey(problemCodeOf(failure)))
     }
 }
+
+/** Where the menu of a song opens (data-place), for themes. */
+const place = computed(() => (target.value?.type === 'song' ? target.value.place : undefined))
 
 /** After deleting, the page of the playlist (if shown) leads back to the overview. */
 function leaveDeleted(id: string): void {
@@ -337,7 +336,14 @@ async function confirmSmartAction(): Promise<void> {
 </script>
 
 <template>
-    <BaseContextMenu ref="menu" :items="items" :label="label" @select="choose" />
+    <BaseContextMenu
+        ref="menu"
+        :items="items"
+        :label="label"
+        :data-target="target?.type"
+        :data-place="place"
+        @select="choose"
+    />
     <!-- The dialogs exist only while they are open, so the pages do not hold them all the time. -->
     <AddToPlaylistDialog v-if="adding" v-model:open="adding" :track-ids="addingTrackIds" />
     <AddToOwnAlbumDialog

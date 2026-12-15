@@ -4,7 +4,9 @@ import type { WantedTrack, WantedTrackPossibleMatch } from '@/api/generated/sche
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useSongMenu } from '@/composables/useSongMenu'
 import { durationSeconds } from '@/library/presentation'
 import { comparisonOf, wantedStateOf, type ComparisonRow } from '@/wanted/presentation'
 
@@ -14,7 +16,8 @@ import { comparisonOf, wantedStateOf, type ComparisonRow } from '@/wanted/presen
  * and the button "Will not be added" (or "Wanted again"). A possible match of the library stands
  * beside the wanted song field by field; the admin confirms it (the playlists then hold the song
  * of the library), dismisses it or corrects the tags of the song in the metadata editor, after
- * which the song is compared again.
+ * which the song is compared again. The song of the library of a possible match has the context
+ * menu of a song (loaded when it opens); the wanted song itself has no file yet.
  */
 const props = defineProps<{
     items: readonly WantedTrack[]
@@ -33,6 +36,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const format = useFormat()
+
+const { open: openMenu, trigger } = useSongMenu((match: WantedTrackPossibleMatch) =>
+    match.track?.id ? { trackId: match.track.id, place: { place: 'wanted' } } : undefined,
+)
 
 function idOf(item: WantedTrack): string {
     return item.id ?? ''
@@ -144,6 +151,14 @@ function rowStateLabel(row: ComparisonRow): string {
                     v-for="match in item.possibleMatches"
                     :key="match.track?.id ?? ''"
                     data-part="wanted-match"
+                    @contextmenu="trigger.onContextmenu($event, match)"
+                    @keydown="trigger.onKeydown($event, match)"
+                    @pointerdown="trigger.onPointerdown($event, match)"
+                    @pointermove="trigger.onPointermove"
+                    @pointerup="trigger.cancel"
+                    @pointercancel="trigger.cancel"
+                    @pointerleave="trigger.cancel"
+                    @click.capture="trigger.onClickCapture"
                 >
                     <table data-part="wanted-compare">
                         <caption data-part="wanted-compare-caption">
@@ -217,6 +232,10 @@ function rowStateLabel(row: ComparisonRow): string {
                             <BaseIcon name="edit" />
                             <span data-part="label">{{ t('wantedTracks.editMetadata') }}</span>
                         </BaseLink>
+                        <ItemMenuButton
+                            v-if="match.track?.id"
+                            @open="(x: number, y: number) => openMenu(match, x, y)"
+                        />
                     </div>
                 </li>
             </ul>

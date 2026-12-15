@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import type { MenuTarget } from '@/menus/targets'
+import { getTrack } from '@/library/api'
+import type { MenuTarget, SongTarget } from '@/menus/targets'
 
 export interface ContextMenuRequest {
     readonly target: MenuTarget
@@ -9,6 +10,9 @@ export interface ContextMenuRequest {
     /** Increases with every request, so the same target opens again. */
     readonly sequence: number
 }
+
+/** What a place tells about a song it knows only by its id (see openTrack). */
+export type SongMenuPlace = Omit<SongTarget, 'type' | 'tracks'>
 
 /**
  * The one context menu of the app: elements ask it to open for a target at a point, the menu host
@@ -24,6 +28,37 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         request.value = { target, x, y, sequence: ++sequence }
     }
 
+    /**
+     * Opens the menu of a song that the place knows only by its id (e.g. a list of the
+     * administration): the song is loaded first, so the menu has all it needs. A request made
+     * while it loads wins.
+     */
+    async function openTrack(
+        trackId: string,
+        x: number,
+        y: number,
+        place: SongMenuPlace = {},
+    ): Promise<void> {
+        const requested = ++sequence
+        let track
+        try {
+            track = await getTrack(trackId)
+        } catch {
+            track = undefined
+        }
+
+        if (requested !== sequence) {
+            return
+        }
+
+        if (!track) {
+            fail('contextMenu.errors.songFailed')
+            return
+        }
+
+        open({ ...place, type: 'song', tracks: [track] }, x, y)
+    }
+
     function fail(key: string): void {
         error.value = key
     }
@@ -32,5 +67,5 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         error.value = null
     }
 
-    return { request, error, open, fail, clearError }
+    return { request, error, open, openTrack, fail, clearError }
 })

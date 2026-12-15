@@ -18,7 +18,9 @@ import VideoAmbient from '@/components/player/VideoAmbient.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import SleepTimerControl from '@/components/player/SleepTimerControl.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { artworkBackdropSize } from '@/library/covers'
+import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useOverhang } from '@/composables/useOverhang'
@@ -59,6 +61,9 @@ import {
  * of the cover area, not only the square of the cover; the ambient light of the profile fills the
  * free space around its picture. Title and artist scroll when they are too long for their place
  * (BaseMarquee).
+ *
+ * The current song has the context menu of a song (event menu): a right click, a long press or the
+ * menu key on the mini player (now-playing-mini) and the button "More options" in its actions.
  */
 const props = withDefaults(
     defineProps<{
@@ -130,11 +135,20 @@ const emit = defineEmits<{
     attachVideo: [element: HTMLVideoElement]
     /** The video element of the full-screen player closes. */
     detachVideo: [element: HTMLVideoElement]
+    /** Opens the context menu of the current song at the point. */
+    menu: [x: number, y: number]
 }>()
 
 const { t } = useI18n()
 const format = useFormat()
 const isDesktop = useMediaQuery(desktopMediaQuery)
+
+/** The context menu of the current song; without one there is nothing to show. */
+const menuTrigger = useContextMenuTrigger((_: null, x: number, y: number) => {
+    if (props.state.trackId) {
+        emit('menu', x, y)
+    }
+})
 
 const idle = computed(() => props.state.playback === 'idle')
 /** Without a current track there is nothing to play, skip or seek. */
@@ -396,6 +410,14 @@ function onMiniPlayer(): void {
             :aria-expanded="miniPlayerExpanded"
             :aria-controls="expanded && stage ? viewSwitchId : undefined"
             @click="onMiniPlayer"
+            @contextmenu="menuTrigger.onContextmenu($event, null)"
+            @keydown="menuTrigger.onKeydown($event, null)"
+            @pointerdown="menuTrigger.onPointerdown($event, null)"
+            @pointermove="menuTrigger.onPointermove"
+            @pointerup="menuTrigger.cancel"
+            @pointercancel="menuTrigger.cancel"
+            @pointerleave="menuTrigger.cancel"
+            @click.capture="menuTrigger.onClickCapture"
         >
             <span data-part="player-media" :data-state="mediaTokens">
                 <LibraryCover
@@ -464,6 +486,7 @@ function onMiniPlayer(): void {
                 <FavoriteButton type="Track" :id="state.trackId" :favorite="state.isFavorite" />
                 <DislikeButton :id="state.trackId" :disliked="state.isDisliked" />
                 <RatingStars :track-id="state.trackId" :rating="state.rating" />
+                <ItemMenuButton @open="(x: number, y: number) => emit('menu', x, y)" />
             </template>
         </div>
         <p

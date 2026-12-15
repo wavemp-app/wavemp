@@ -242,7 +242,12 @@ function openMenu(rowId: string, x: number, y: number): void {
     const track = tracks.length === 1 ? tracks[0] : undefined
     if (tracks.length > 0) {
         contextMenu.open(
-            { type: 'song', tracks, playFrom: track ? () => playFrom(track) : undefined },
+            {
+                type: 'song',
+                place: 'list',
+                tracks,
+                playFrom: track ? () => playFrom(track) : undefined,
+            },
             x,
             y,
         )

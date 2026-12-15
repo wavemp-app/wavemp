@@ -3,7 +3,7 @@
 // source of truth and refreshes the snapshot on start. Storage can be unavailable (private mode,
 // blocked site data), so every access is guarded and invalid or expired data counts as no session.
 
-import { roleValues, type Role } from '@/api/generated/schema'
+import { permissionValues, roleValues, type Permission, type Role } from '@/api/generated/schema'
 import { canonicalLocale } from '@/i18n/locales'
 import { parseThemeChoice, type ThemeChoice } from '@/themes/choice'
 
@@ -35,12 +35,18 @@ export interface StoredSession {
      * unknown (and for snapshots stored before themes could be chosen).
      */
     readonly theme?: ThemeChoice | null
+    /**
+     * What the profile may do beyond listening, as the server names it; missing in snapshots stored
+     * before the server named them, until the next refresh.
+     */
+    readonly permissions?: readonly Permission[]
 }
 
 /** Key in localStorage; the version changes if the stored format changes. */
 export const sessionStorageKey = 'wavemp.session.v1'
 
 const roles = new Set<string>(roleValues)
+const permissions = new Set<string>(permissionValues)
 
 function defaultStorage(): Storage | null {
     try {
@@ -85,6 +91,15 @@ function avatarPresetIdOf(value: Record<string, unknown>): string | null {
     return isRecord(value.avatar) && isNonEmptyString(value.avatar.presetId)
         ? value.avatar.presetId
         : null
+}
+
+/** The known permissions of a list of the server or a snapshot; unknown values are left out. */
+export function toPermissions(value: unknown): Permission[] {
+    return Array.isArray(value)
+        ? value.filter(
+              (item): item is Permission => typeof item === 'string' && permissions.has(item),
+          )
+        : []
 }
 
 /** A profile snapshot with all fields, or null. */
@@ -141,6 +156,7 @@ function toStoredSession(value: unknown, now: Date): StoredSession | null {
         profile,
         language,
         theme: parseThemeChoice(value.theme),
+        permissions: toPermissions(value.permissions),
     }
 }
 

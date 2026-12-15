@@ -4,14 +4,17 @@ import { useI18n } from 'vue-i18n'
 import type { Track } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useSongMenu } from '@/composables/useSongMenu'
 import { useSortableList } from '@/composables/useSortableList'
 
 /**
  * The songs of an own album in their order; the position is the track number the songs get. Each
  * row (own-album-track) has a drag handle, the buttons "Move up" and "Move down" (also Alt+Arrow up
  * and down on a row) and "Remove". The list changes nothing itself: it reports the moves and
- * removals, and the editor saves them.
+ * removals, and the editor saves them. A row has the context menu of a song with "Remove from own
+ * album" in the group of the place.
  */
 const props = withDefaults(
     defineProps<{
@@ -36,6 +39,24 @@ useSortableList(list, {
     disabled: computed(() => props.disabled),
     onMove: (from, to) => emit('move', from, to),
 })
+
+const { open: openMenu, trigger } = useSongMenu((track: Track) => ({
+    type: 'song',
+    place: 'own-album',
+    tracks: [track],
+    // The rows may move while the menu is open: the song is looked up when it is removed.
+    ownAlbumEntry: {
+        get busy() {
+            return props.disabled
+        },
+        remove() {
+            const index = props.tracks.indexOf(track)
+            if (index >= 0) {
+                emit('remove', index)
+            }
+        },
+    },
+}))
 
 function context(track: Track): string {
     const artist = track.artist?.name ?? ''
@@ -83,6 +104,14 @@ function onKeydown(event: KeyboardEvent, index: number): void {
             data-part="own-album-track"
             :data-state="track.hasAudio ? undefined : 'no-audio'"
             @keydown="onKeydown($event, index)"
+            @contextmenu="trigger.onContextmenu($event, track)"
+            @keydown.capture="trigger.onKeydown($event, track)"
+            @pointerdown="trigger.onPointerdown($event, track)"
+            @pointermove="trigger.onPointermove"
+            @pointerup="trigger.cancel"
+            @pointercancel="trigger.cancel"
+            @pointerleave="trigger.cancel"
+            @click.capture="trigger.onClickCapture"
         >
             <span data-part="drag-handle" :title="t('ownAlbums.tracks.dragHandle')">
                 <BaseIcon name="drag-handle" />
@@ -122,6 +151,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
                     :disabled="disabled"
                     @click="emit('remove', index)"
                 />
+                <ItemMenuButton @open="(x: number, y: number) => openMenu(track, x, y)" />
             </span>
         </li>
     </ol>

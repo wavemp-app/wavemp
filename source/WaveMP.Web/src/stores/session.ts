@@ -7,6 +7,7 @@ import { createRequestQueue } from '@/api/requestQueue'
 import {
     playerViewModeValues,
     replayGainModeValues,
+    type Permission,
     type PlayerViewMode,
     type ReplayGainMode,
     type Session,
@@ -48,6 +49,7 @@ import {
     clearStoredSession,
     loadStoredSession,
     saveStoredSession,
+    toPermissions,
     toStoredProfile,
     type StoredProfile,
     type StoredSession,
@@ -107,6 +109,8 @@ export const useSessionStore = defineStore('session', () => {
     const expiresAt = ref<string | null>(null)
     const profile = ref<StoredProfile | null>(null)
     const language = ref<string | null>(null)
+    /** What the profile may do beyond listening, as the server names it (session.permissions). */
+    const permissions = ref<readonly Permission[]>([])
     /** Theme of the profile; the remembered one, otherwise the default theme until loaded. */
     const theme = ref<ThemeChoice>(defaultThemeChoice)
     /** ReplayGain mode of the profile; Off until the settings are loaded. */
@@ -255,11 +259,17 @@ export const useSessionStore = defineStore('session', () => {
     const isAdmin = computed(() => isAuthenticated.value && profile.value?.role === 'Admin')
     const isBuiltInAdmin = computed(() => isAuthenticated.value && !!profile.value?.isBuiltIn)
 
+    /** Whether the server allows the profile of the session to do this (e.g. edit metadata). */
+    function can(permission: Permission): boolean {
+        return isAuthenticated.value && permissions.value.includes(permission)
+    }
+
     function apply(session: StoredSession | null): void {
         token.value = session?.token ?? null
         sessionId.value = session?.sessionId ?? null
         expiresAt.value = session?.expiresAt ?? null
         profile.value = session?.profile ?? null
+        permissions.value = session?.permissions ?? []
         language.value = session?.language ?? null
         resetProfileSettings()
         theme.value = session?.theme ?? defaultThemeChoice
@@ -321,6 +331,7 @@ export const useSessionStore = defineStore('session', () => {
                 profile: profile.value,
                 language: language.value,
                 theme: theme.value,
+                permissions: permissions.value,
             })
         }
     }
@@ -346,6 +357,7 @@ export const useSessionStore = defineStore('session', () => {
         sessionId.value = session.id
         expiresAt.value = session.expiresAt
         profile.value = snapshot
+        permissions.value = toPermissions(session.permissions)
         return true
     }
 
@@ -636,6 +648,8 @@ export const useSessionStore = defineStore('session', () => {
         isAuthenticated,
         isAdmin,
         isBuiltInAdmin,
+        permissions,
+        can,
         restore,
         select,
         refresh,

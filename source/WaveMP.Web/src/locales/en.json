@@ -2946,11 +2946,10 @@
       "album": "Album actions",
       "artist": "Artist actions",
       "playlist": "Playlist actions",
-      "smartPlaylist": "Smart playlist actions",
-      "queueEntry": "Queue entry actions",
-      "nowPlaying": "Now Playing actions"
+      "smartPlaylist": "Smart playlist actions"
     },
     "play": "Play",
+    "playFromHere": "Play from here",
     "shuffle": "Shuffle",
     "startRadio": "Start radio",
     "playNext": "Play next",
@@ -2969,17 +2968,22 @@
       "four": "4 stars",
       "five": "5 stars"
     },
-    "details": "Show details",
+    "details": "Go to song",
     "album": "Go to album",
     "artist": "Go to artist",
+    "artistNamed": "Go to {name}",
     "watchVideo": "Watch video",
     "editMetadata": "Edit metadata",
     "showFiles": "Show files",
     "addToOwnAlbum": "Add to own album",
     "moveUp": "Move up",
     "moveDown": "Move down",
+    "moveNext": "Move after the current song",
     "removeFromPlaylist": "Remove from playlist",
     "removeFromQueue": "Remove from queue",
+    "removeFromAutoplay": "Remove from autoplay",
+    "removeFromRadio": "Remove from radio",
+    "removeFromOwnAlbum": "Remove from own album",
     "rename": "Rename",
     "changeCover": "Change cover",
     "deletePlaylist": "Delete playlist",
@@ -2992,8 +2996,10 @@
     "viewLyrics": "Lyrics",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
+    "editSongSegments": "Set start and end in the video",
     "errors": {
-      "loadFailed": "The songs could not be loaded. Please try again."
+      "loadFailed": "The songs could not be loaded. Please try again.",
+      "songFailed": "The song could not be loaded. Please try again."
     }
   },
   "collection": {

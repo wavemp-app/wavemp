@@ -3,12 +3,15 @@ import { useI18n } from 'vue-i18n'
 import type { TrackFileSummary } from '@/api/generated/schema'
 import { categoryStateKey, summaryStates, summaryStateTokens } from '@/admin/fileSelections'
 import BaseLink from '@/components/base/BaseLink.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useSongMenu } from '@/composables/useSongMenu'
 
 /**
  * Songs of the file selection: title (opens the files of the song), artist and album, the folder
  * and base name of the files, the categories with a selection (or a selected file that is gone)
- * and the number of audio files, videos and covers.
+ * and the number of audio files, videos and covers. Every song has the context menu of a song
+ * (loaded when it opens).
  */
 defineProps<{
     items: readonly TrackFileSummary[]
@@ -19,6 +22,10 @@ defineProps<{
 
 const { t } = useI18n()
 const format = useFormat()
+
+const { open: openMenu, trigger } = useSongMenu((item: TrackFileSummary) =>
+    item.trackId ? { trackId: item.trackId, place: { place: 'files' } } : undefined,
+)
 
 function location(item: TrackFileSummary): string {
     return [item.directoryPath, item.baseName].filter((part) => !!part).join('/')
@@ -53,6 +60,14 @@ function counts(item: TrackFileSummary): { id: string; text: string }[] {
             :key="item.trackId ?? ''"
             data-part="file-selection-item"
             :data-state="summaryStateTokens(item) || undefined"
+            @contextmenu="trigger.onContextmenu($event, item)"
+            @keydown="trigger.onKeydown($event, item)"
+            @pointerdown="trigger.onPointerdown($event, item)"
+            @pointermove="trigger.onPointermove"
+            @pointerup="trigger.cancel"
+            @pointercancel="trigger.cancel"
+            @pointerleave="trigger.cancel"
+            @click.capture="trigger.onClickCapture"
         >
             <div data-part="file-selection-info">
                 <BaseLink
@@ -84,6 +99,7 @@ function counts(item: TrackFileSummary): { id: string; text: string }[] {
                     </span>
                 </span>
             </div>
+            <ItemMenuButton @open="(x: number, y: number) => openMenu(item, x, y)" />
         </li>
     </ul>
 </template>

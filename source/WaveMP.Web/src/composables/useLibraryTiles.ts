@@ -59,7 +59,7 @@ export function useLibraryTiles() {
             subtitle: key ? t(key) : (item.artist?.name ?? ''),
             to: { name: 'library-track', params: { id: item.id ?? '' } },
             cover: { kind: 'track', id: item.id ?? '', available: item.hasCover ?? false },
-            menu: item.id ? { type: 'song', tracks: [item] } : undefined,
+            menu: item.id ? { type: 'song', place: 'tile', tracks: [item] } : undefined,
         }
     }
 

@@ -1,8 +1,16 @@
-// The entries of the context menus of songs, albums, artists, playlists, smart playlists, queue
-// entries and Now Playing. registerDefaultMenuActions adds them to the registry once; further
-// entries can be registered after them (registerMenuActions).
+// The entries of the context menus of songs, albums, artists, playlists and smart playlists. Songs
+// have one menu wherever they are shown, with the same base entries; a place (the queue, a
+// playlist, Now Playing, ...) adds its entries in a group of its own. registerDefaultMenuActions
+// adds them to the registry once; further entries can be registered after them
+// (registerMenuActions).
 
-import { type FavoriteType, type PlayerViewMode, type Track } from '@/api/generated/schema'
+import {
+    type ArtistCredit,
+    type FavoriteType,
+    type PlayerViewMode,
+    type Track,
+} from '@/api/generated/schema'
+import { artistsOf } from '@/library/artists'
 import { stationOf } from '@/player/radio'
 import type { IconSlotName } from '@/themes/iconSlots'
 import { registerMenuActions, type MenuAction } from './registry'
@@ -10,10 +18,9 @@ import type {
     AlbumTarget,
     ArtistTarget,
     MenuServices,
-    NowPlayingTarget,
     PlaylistTarget,
     SmartPlaylistTarget,
-    QueueEntryTarget,
+    SongPlace,
     SongTarget,
     TrackSource,
 } from './targets'
@@ -87,7 +94,7 @@ function allDisliked(tracks: readonly Track[], services: MenuServices): boolean 
  */
 const dislikeAction: MenuAction<SongTarget> = {
     id: 'dislike',
-    group: 'collection',
+    group: 'opinion',
     label: (target, services) =>
         allDisliked(target.tracks, services)
             ? 'contextMenu.removeDislike'
@@ -122,24 +129,54 @@ function ratingActions(): MenuAction<SongTarget>[] {
     }))
 }
 
-export const songActions: readonly MenuAction<SongTarget>[] = [
-    {
-        id: 'play',
-        group: 'play',
-        label: 'contextMenu.play',
-        icon: 'play-now',
-        enabled: (target) => withAudio(target.tracks).length > 0,
-        run: (target, services) => {
-            if (target.playFrom && single(target)) {
-                target.playFrom()
-            } else {
-                services.playTracks(withAudio(target.tracks), 0)
-            }
-        },
+/** Places where the song plays already: "Play" has nothing to do there. */
+const currentPlaces = new Set<SongPlace>(['now-playing', 'transport', 'compact-player'])
+
+/** The artists of the song with an id to go to, if the menu is that of exactly one song. */
+function artistsToVisit(target: SongTarget): ArtistCredit[] {
+    const track = single(target)
+    return track ? artistsOf(track).filter((artist) => !!artist.id) : []
+}
+
+function goToArtist(id: string, services: MenuServices): void {
+    services.navigate({ name: 'library-artist', params: { id } })
+}
+
+/**
+ * The entry that leads the menu where a song can be started: plays the list from the song on (in
+ * the queue from its entry on), otherwise the songs alone.
+ */
+const playAction: MenuAction<SongTarget> = {
+    id: 'play',
+    group: 'lead',
+    label: (target) => (target.queueEntry ? 'contextMenu.playFromHere' : 'contextMenu.play'),
+    icon: 'play-now',
+    visible: (target) => !target.place || !currentPlaces.has(target.place),
+    enabled: (target) =>
+        target.queueEntry
+            ? target.queueEntry.index !== target.queueEntry.currentIndex
+            : withAudio(target.tracks).length > 0,
+    run: (target, services) => {
+        if (target.queueEntry) {
+            services.queue.play(target.queueEntry.key)
+        } else if (target.playFrom && single(target)) {
+            target.playFrom()
+        } else {
+            services.playTracks(withAudio(target.tracks), 0)
+        }
     },
+}
+
+/**
+ * The base entries of every song menu, in this order wherever a song is shown: play next and add to
+ * the queue; add to a playlist; go to the album, to each artist and to the song; heart, thumbs down
+ * and rating; a radio from the song; for profiles the server allows it, edit the metadata, show the
+ * files and add to an own album. Entries that do not apply to the songs stay, disabled.
+ */
+export const baseSongActions: readonly MenuAction<SongTarget>[] = [
     {
         id: 'play-next',
-        group: 'play',
+        group: 'queue',
         label: 'contextMenu.playNext',
         icon: 'play-next',
         enabled: (target) => withAudio(target.tracks).length > 0,
@@ -147,58 +184,23 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
     },
     {
         id: 'add-to-queue',
-        group: 'play',
+        group: 'queue',
         label: 'contextMenu.addToQueue',
         icon: 'add-to-queue',
         enabled: (target) => withAudio(target.tracks).length > 0,
         run: (target, services) => services.addToQueue(withAudio(target.tracks)),
     },
     {
-        id: 'start-radio',
-        group: 'play',
-        label: 'contextMenu.startRadio',
-        icon: 'start-radio',
-        visible: (target) => target.tracks.length === 1,
-        enabled: (target) => !!single(target)?.id,
-        run: (target, services) => {
-            const track = single(target)!
-            // The song plays first (if it has an audio file), then the radio goes on from it.
-            services.startRadio(
-                { station: stationOf('Track', track.id!), name: track.title ?? undefined },
-                withAudio([track]),
-            )
-        },
-    },
-    {
         id: 'add-to-playlist',
-        group: 'collection',
+        group: 'add',
         label: 'contextMenu.addToPlaylist',
         icon: 'add-to-playlist',
         enabled: (target) => idsOf(target.tracks).length > 0,
         run: (target, services) => services.addToPlaylist(idsOf(target.tracks)),
     },
-    favoriteAction<SongTarget>('Track', 'collection', (target) => target.tracks),
-    dislikeAction,
-    {
-        id: 'rate',
-        group: 'collection',
-        label: 'contextMenu.rate',
-        icon: 'rate',
-        enabled: (target) => idsOf(target.tracks).length > 0,
-        children: ratingActions(),
-    },
-    {
-        id: 'details',
-        group: 'navigation',
-        label: 'contextMenu.details',
-        icon: 'info',
-        enabled: (target) => !!single(target)?.id,
-        run: (target, services) =>
-            services.navigate({ name: 'library-track', params: { id: single(target)!.id! } }),
-    },
     {
         id: 'album',
-        group: 'navigation',
+        group: 'go',
         label: 'contextMenu.album',
         icon: 'go-to-album',
         enabled: (target) => !!single(target)?.album?.id,
@@ -210,19 +212,39 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
     },
     {
         id: 'artist',
-        group: 'navigation',
+        group: 'go',
         label: 'contextMenu.artist',
         icon: 'go-to-artist',
-        enabled: (target) => !!single(target)?.artist?.id,
+        enabled: (target) => artistsToVisit(target).length > 0,
+        run: (target, services) => goToArtist(artistsToVisit(target)[0]!.id!, services),
+        // A song of several artists has one entry per artist, each with the name of the artist.
+        expand: (target) => {
+            const artists = artistsToVisit(target)
+            return artists.length < 2
+                ? undefined
+                : artists.map((artist, index) => ({
+                      id: index === 0 ? 'artist' : `artist-${index + 1}`,
+                      group: 'go',
+                      label: 'contextMenu.artistNamed',
+                      labelParams: { name: artist.name ?? '' },
+                      icon: 'go-to-artist',
+                      run: (_: SongTarget, services: MenuServices) =>
+                          goToArtist(artist.id!, services),
+                  }))
+        },
+    },
+    {
+        id: 'details',
+        group: 'go',
+        label: 'contextMenu.details',
+        icon: 'info',
+        enabled: (target) => !!single(target)?.id,
         run: (target, services) =>
-            services.navigate({
-                name: 'library-artist',
-                params: { id: single(target)!.artist!.id! },
-            }),
+            services.navigate({ name: 'library-track', params: { id: single(target)!.id! } }),
     },
     {
         id: 'watch-video',
-        group: 'navigation',
+        group: 'go',
         label: 'contextMenu.watchVideo',
         icon: 'watch-video',
         // The player plays the music and shows the video with it; songs without audio cannot play.
@@ -232,12 +254,38 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         },
         run: (target, services) => services.watchVideo(single(target)!),
     },
+    favoriteAction<SongTarget>('Track', 'opinion', (target) => target.tracks),
+    dislikeAction,
+    {
+        id: 'rate',
+        group: 'opinion',
+        label: 'contextMenu.rate',
+        icon: 'rate',
+        enabled: (target) => idsOf(target.tracks).length > 0,
+        children: ratingActions(),
+    },
+    {
+        id: 'start-radio',
+        group: 'radio',
+        label: 'contextMenu.startRadio',
+        icon: 'start-radio',
+        // A radio starts from one song.
+        enabled: (target) => !!single(target)?.id,
+        run: (target, services) => {
+            const track = single(target)!
+            // The song plays first (if it has an audio file), then the radio goes on from it.
+            services.startRadio(
+                { station: stationOf('Track', track.id!), name: track.title ?? undefined },
+                withAudio([track]),
+            )
+        },
+    },
     {
         id: 'edit-metadata',
         group: 'admin',
         label: 'contextMenu.editMetadata',
         icon: 'edit',
-        visible: (_, services) => services.isAdmin,
+        visible: (_, services) => services.can('EditMetadata'),
         enabled: (target) => !!single(target)?.id,
         run: (target, services) =>
             services.navigate({
@@ -251,7 +299,7 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         group: 'admin',
         label: 'contextMenu.showFiles',
         icon: 'show-files',
-        visible: (_, services) => services.isAdmin,
+        visible: (_, services) => services.can('ManageFiles'),
         enabled: (target) => !!single(target)?.id,
         run: (target, services) =>
             services.navigate({
@@ -264,11 +312,74 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         group: 'admin',
         label: 'contextMenu.addToOwnAlbum',
         icon: 'add-to-own-album',
-        visible: (_, services) => services.isAdmin,
+        visible: (_, services) => services.can('ManageOwnAlbums'),
         // Own albums write tags, so only songs with an audio file can join one.
         enabled: (target) => idsOf(withAudio(target.tracks)).length > 0,
         run: (target, services) => services.addToOwnAlbum(idsOf(withAudio(target.tracks))),
     },
+]
+
+/** The entries of an entry of the play queue (also of a radio), after the base entries. */
+const queueEntryActions: readonly MenuAction<SongTarget>[] = [
+    {
+        id: 'move-next',
+        group: 'queue-entry',
+        label: 'contextMenu.moveNext',
+        icon: 'play-next',
+        visible: (target) => !!target.queueEntry,
+        enabled: (target) => {
+            const entry = target.queueEntry!
+            return entry.index !== entry.currentIndex && entry.index !== entry.currentIndex + 1
+        },
+        run: (target, services) => services.queue.playNext(target.queueEntry!.key),
+    },
+    {
+        id: 'move-up',
+        group: 'queue-entry',
+        label: 'contextMenu.moveUp',
+        icon: 'move-up',
+        visible: (target) => !!target.queueEntry,
+        enabled: (target) => target.queueEntry!.index > 0,
+        run: (target, services) => services.queue.move(target.queueEntry!.key, -1),
+    },
+    {
+        id: 'move-down',
+        group: 'queue-entry',
+        label: 'contextMenu.moveDown',
+        icon: 'move-down',
+        visible: (target) => !!target.queueEntry,
+        enabled: (target) => target.queueEntry!.index < target.queueEntry!.count - 1,
+        run: (target, services) => services.queue.move(target.queueEntry!.key, 1),
+    },
+    {
+        id: 'remove-from-queue',
+        group: 'queue-entry',
+        label: 'contextMenu.removeFromQueue',
+        icon: 'remove-from-queue',
+        visible: (target) => !!target.queueEntry,
+        // The current entry stays; stopping ends it.
+        enabled: (target) => target.queueEntry!.index !== target.queueEntry!.currentIndex,
+        run: (target, services) => services.queue.remove(target.queueEntry!.key),
+    },
+]
+
+/** The entry of a song autoplay or a radio keeps waiting after the queue. */
+const autoplayEntryActions: readonly MenuAction<SongTarget>[] = [
+    {
+        id: 'remove-from-autoplay',
+        group: 'autoplay',
+        label: (target) =>
+            target.autoplayEntry?.radio
+                ? 'contextMenu.removeFromRadio'
+                : 'contextMenu.removeFromAutoplay',
+        icon: 'remove-from-queue',
+        visible: (target) => !!target.autoplayEntry,
+        run: (target) => target.autoplayEntry?.remove(),
+    },
+]
+
+/** The entries of songs of a playlist on its page. */
+const playlistEntryActions: readonly MenuAction<SongTarget>[] = [
     {
         id: 'move-up',
         group: 'playlist',
@@ -302,6 +413,107 @@ export const songActions: readonly MenuAction<SongTarget>[] = [
         enabled: (target) => !!target.playlistEntry?.canRemove && !target.playlistEntry.busy,
         run: (target) => target.playlistEntry?.remove(),
     },
+]
+
+/** The entry of a song on the page of its own album (admins). */
+const ownAlbumEntryActions: readonly MenuAction<SongTarget>[] = [
+    {
+        id: 'remove-from-own-album',
+        group: 'own-album',
+        label: 'contextMenu.removeFromOwnAlbum',
+        icon: 'remove-from-playlist',
+        visible: (target, services) => !!target.ownAlbumEntry && services.can('ManageOwnAlbums'),
+        enabled: (target) => !target.ownAlbumEntry?.busy,
+        run: (target) => target.ownAlbumEntry?.remove(),
+    },
+]
+
+const stageViews: readonly {
+    mode: PlayerViewMode
+    id: string
+    label: string
+    icon: IconSlotName
+}[] = [
+    {
+        mode: 'Cover',
+        id: 'view-cover',
+        label: 'contextMenu.viewCover',
+        icon: 'view-cover',
+    },
+    {
+        mode: 'Video',
+        id: 'view-video',
+        label: 'contextMenu.viewVideo',
+        icon: 'view-video',
+    },
+    {
+        mode: 'Visualization',
+        id: 'view-visualization',
+        label: 'contextMenu.viewVisualization',
+        icon: 'view-visualization',
+    },
+    {
+        mode: 'Lyrics',
+        id: 'view-lyrics',
+        label: 'contextMenu.viewLyrics',
+        icon: 'view-lyrics',
+    },
+]
+
+/** The entries of the current song on the stage of Now Playing: its views, full screen, ... */
+const nowPlayingActions: readonly MenuAction<SongTarget>[] = [
+    ...stageViews.map(({ mode, id, label, icon }): MenuAction<SongTarget> => ({
+        id,
+        group: 'now-playing-view',
+        label,
+        icon,
+        visible: (target) => !!target.nowPlaying?.views.some((view) => view.mode === mode),
+        enabled: (target) =>
+            !!target.nowPlaying?.views.some((view) => view.mode === mode && view.available),
+        checked: (target) => target.nowPlaying?.selected === mode,
+        run: (target) => target.nowPlaying?.selectView(mode),
+    })),
+    {
+        id: 'fullscreen',
+        group: 'now-playing',
+        label: (target) =>
+            target.nowPlaying?.fullscreen.active
+                ? 'contextMenu.exitFullscreen'
+                : 'contextMenu.fullscreen',
+        icon: (target) => (target.nowPlaying?.fullscreen.active ? 'exit-fullscreen' : 'fullscreen'),
+        visible: (target) => !!target.nowPlaying,
+        enabled: (target) => !!target.nowPlaying?.fullscreen.available,
+        run: (target) => target.nowPlaying?.fullscreen.toggle(),
+    },
+    {
+        id: 'edit-song-segments',
+        group: 'now-playing',
+        label: 'contextMenu.editSongSegments',
+        icon: 'edit',
+        visible: (target, services) => !!target.nowPlaying && services.can('EditMetadata'),
+        // Where the song starts and ends in its video.
+        enabled: (target) => !!single(target)?.id && !!single(target)?.hasVideo,
+        run: (target, services) =>
+            services.navigate({
+                name: 'library-track',
+                params: { id: single(target)!.id! },
+                query: { edit: 'metadata', section: 'song-segments' },
+            }),
+    },
+]
+
+/**
+ * The menu of one or more songs: "Play" where a song can be started, the base entries, then the
+ * entries of the place in a group of their own.
+ */
+export const songActions: readonly MenuAction<SongTarget>[] = [
+    playAction,
+    ...baseSongActions,
+    ...queueEntryActions,
+    ...autoplayEntryActions,
+    ...playlistEntryActions,
+    ...ownAlbumEntryActions,
+    ...nowPlayingActions,
 ]
 
 /** Plays all songs with audio of an album, an artist or a playlist, optionally shuffled. */
@@ -371,7 +583,7 @@ export const albumActions: readonly MenuAction<AlbumTarget>[] = [
         group: 'admin',
         label: 'contextMenu.addToOwnAlbum',
         icon: 'add-to-own-album',
-        visible: (_, services) => services.isAdmin,
+        visible: (_, services) => services.can('ManageOwnAlbums'),
         enabled: (target) => !!albumSource(target) && (target.album.trackCount ?? 0) > 0,
         run: async (target, services) =>
             services.addToOwnAlbum(idsOf(withAudio(await services.tracksOf(albumSource(target)!)))),
@@ -479,97 +691,6 @@ export const smartPlaylistActions: readonly MenuAction<SmartPlaylistTarget>[] = 
     },
 ]
 
-export const queueEntryActions: readonly MenuAction<QueueEntryTarget>[] = [
-    {
-        id: 'play-next',
-        group: 'order',
-        label: 'contextMenu.playNext',
-        icon: 'play-next',
-        enabled: (target) =>
-            target.index !== target.currentIndex && target.index !== target.currentIndex + 1,
-        run: (target, services) => services.queue.playNext(target.key),
-    },
-    {
-        id: 'move-up',
-        group: 'order',
-        label: 'contextMenu.moveUp',
-        icon: 'move-up',
-        enabled: (target) => target.index > 0,
-        run: (target, services) => services.queue.move(target.key, -1),
-    },
-    {
-        id: 'move-down',
-        group: 'order',
-        label: 'contextMenu.moveDown',
-        icon: 'move-down',
-        enabled: (target) => target.index < target.count - 1,
-        run: (target, services) => services.queue.move(target.key, 1),
-    },
-    {
-        id: 'remove',
-        group: 'remove',
-        label: 'contextMenu.removeFromQueue',
-        icon: 'remove-from-queue',
-        // The current entry stays; stopping ends it.
-        enabled: (target) => target.index !== target.currentIndex,
-        run: (target, services) => services.queue.remove(target.key),
-    },
-]
-
-const stageViews: readonly {
-    mode: PlayerViewMode
-    id: string
-    label: string
-    icon: IconSlotName
-}[] = [
-    {
-        mode: 'Cover',
-        id: 'view-cover',
-        label: 'contextMenu.viewCover',
-        icon: 'view-cover',
-    },
-    {
-        mode: 'Video',
-        id: 'view-video',
-        label: 'contextMenu.viewVideo',
-        icon: 'view-video',
-    },
-    {
-        mode: 'Visualization',
-        id: 'view-visualization',
-        label: 'contextMenu.viewVisualization',
-        icon: 'view-visualization',
-    },
-    {
-        mode: 'Lyrics',
-        id: 'view-lyrics',
-        label: 'contextMenu.viewLyrics',
-        icon: 'view-lyrics',
-    },
-]
-
-export const nowPlayingActions: readonly MenuAction<NowPlayingTarget>[] = [
-    ...stageViews.map(({ mode, id, label, icon }): MenuAction<NowPlayingTarget> => ({
-        id,
-        group: 'view',
-        label,
-        icon,
-        visible: (target) => target.views.some((view) => view.mode === mode),
-        enabled: (target) => target.views.some((view) => view.mode === mode && view.available),
-        checked: (target) => target.selected === mode,
-        run: (target) => target.selectView(mode),
-    })),
-    {
-        id: 'fullscreen',
-        group: 'screen',
-        label: (target) =>
-            target.fullscreen.active ? 'contextMenu.exitFullscreen' : 'contextMenu.fullscreen',
-        icon: (target) => (target.fullscreen.active ? 'exit-fullscreen' : 'fullscreen'),
-        enabled: (target) => target.fullscreen.available,
-        run: (target) => target.fullscreen.toggle(),
-    },
-]
-
 let registered = false
 
 /** Registers the entries above once. */
@@ -584,8 +705,6 @@ export function registerDefaultMenuActions(): void {
     registerMenuActions('artist', artistActions)
     registerMenuActions('playlist', playlistActions)
     registerMenuActions('smart-playlist', smartPlaylistActions)
-    registerMenuActions('queue-entry', queueEntryActions)
-    registerMenuActions('now-playing', nowPlayingActions)
 }
 
 /** Allows registerDefaultMenuActions to register again, after clearMenuActions (tests). */

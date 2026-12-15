@@ -2946,11 +2946,10 @@
       "album": "Aktionen für das Album",
       "artist": "Aktionen für den Interpreten",
       "playlist": "Aktionen für die Playlist",
-      "smartPlaylist": "Aktionen für die intelligente Playlist",
-      "queueEntry": "Aktionen für den Eintrag der Warteschlange",
-      "nowPlaying": "Aktionen für die Wiedergabe"
+      "smartPlaylist": "Aktionen für die intelligente Playlist"
     },
     "play": "Abspielen",
+    "playFromHere": "Ab hier abspielen",
     "shuffle": "Zufällig abspielen",
     "startRadio": "Radio starten",
     "playNext": "Als Nächstes abspielen",
@@ -2969,17 +2968,22 @@
       "four": "4 Sterne",
       "five": "5 Sterne"
     },
-    "details": "Details anzeigen",
+    "details": "Zum Titel",
     "album": "Zum Album",
     "artist": "Zum Interpreten",
+    "artistNamed": "Zu {name}",
     "watchVideo": "Video ansehen",
     "editMetadata": "Metadaten bearbeiten",
     "showFiles": "Dateien anzeigen",
     "addToOwnAlbum": "Zu eigenem Album hinzufügen",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
+    "moveNext": "Hinter den aktuellen Titel verschieben",
     "removeFromPlaylist": "Aus der Playlist entfernen",
     "removeFromQueue": "Aus der Warteschlange entfernen",
+    "removeFromAutoplay": "Aus Autoplay entfernen",
+    "removeFromRadio": "Aus dem Radio entfernen",
+    "removeFromOwnAlbum": "Aus dem eigenen Album entfernen",
     "rename": "Umbenennen",
     "changeCover": "Cover ändern",
     "deletePlaylist": "Playlist löschen",
@@ -2992,8 +2996,10 @@
     "viewLyrics": "Songtext",
     "fullscreen": "Vollbild",
     "exitFullscreen": "Vollbild beenden",
+    "editSongSegments": "Start und Ende im Video festlegen",
     "errors": {
-      "loadFailed": "Die Titel konnten nicht geladen werden. Bitte versuche es erneut."
+      "loadFailed": "Die Titel konnten nicht geladen werden. Bitte versuche es erneut.",
+      "songFailed": "Der Titel konnte nicht geladen werden. Bitte versuche es erneut."
     }
   },
   "collection": {

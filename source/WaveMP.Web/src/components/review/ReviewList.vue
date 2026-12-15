@@ -4,8 +4,10 @@ import { type TrackReview } from '@/api/generated/schema'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import ReviewTagHints from './ReviewTagHints.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useSongMenu } from '@/composables/useSongMenu'
 import { isReviewed } from '@/review/inbox'
 
 /**
@@ -14,7 +16,8 @@ import { isReviewed } from '@/review/inbox'
  * song was added, which tags its file lacks and whether the analysis is unsure where the song lies
  * in its files (or its video does not match the audio file), and whether it may be a wanted song of
  * a playlist under other tags (a link to the comparison). Songs reviewed since the list was
- * loaded stay in the list, marked as reviewed, so the list keeps its position.
+ * loaded stay in the list, marked as reviewed, so the list keeps its position. Every song has the
+ * context menu of a song (loaded when it opens).
  */
 const props = defineProps<{
     items: readonly TrackReview[]
@@ -37,6 +40,10 @@ const format = useFormat()
 function idOf(item: TrackReview): string {
     return item.trackId ?? ''
 }
+
+const { open: openMenu, trigger } = useSongMenu((item: TrackReview) =>
+    item.trackId ? { trackId: item.trackId, place: { place: 'review' } } : undefined,
+)
 
 function context(item: TrackReview): string {
     return [item.artist?.name, item.album?.title].filter((part) => !!part).join(' · ')
@@ -79,6 +86,14 @@ function onChange(item: TrackReview, event: Event): void {
             :key="idOf(item)"
             data-part="review-item"
             :data-state="stateOf(item)"
+            @contextmenu="trigger.onContextmenu($event, item)"
+            @keydown="trigger.onKeydown($event, item)"
+            @pointerdown="trigger.onPointerdown($event, item)"
+            @pointermove="trigger.onPointermove"
+            @pointerup="trigger.cancel"
+            @pointercancel="trigger.cancel"
+            @pointerleave="trigger.cancel"
+            @click.capture="trigger.onClickCapture"
         >
             <!-- The label around the box is the area a finger taps (touch target on phones). -->
             <label
@@ -134,6 +149,7 @@ function onChange(item: TrackReview, event: Event): void {
                     </BaseLink>
                 </span>
             </div>
+            <ItemMenuButton @open="(x: number, y: number) => openMenu(item, x, y)" />
         </li>
     </ul>
 </template>

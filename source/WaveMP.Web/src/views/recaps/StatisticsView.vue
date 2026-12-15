@@ -126,6 +126,7 @@ const rankings = computed<Ranking[]>(() => {
     const tracks: StatisticsRow[] = (value.topTracks ?? []).map((entry, index) => ({
         key: entry.track?.id ?? String(index),
         to: entry.track?.id ? { name: 'library-track', params: { id: entry.track.id } } : undefined,
+        track: entry.track?.id ? entry.track : undefined,
         cells: {
             rank: format.number(index + 1),
             title: entry.track?.title ?? '',

@@ -126,6 +126,44 @@ describe('session store', () => {
         })
     })
 
+    it('allows what the server names as permissions of the session and remembers them', async () => {
+        api.createSession.mockResolvedValue({
+            ...created('a', 'token-a', 'Admin'),
+            session: {
+                ...created('a', 'token-a', 'Admin').session,
+                permissions: ['EditMetadata', 'ManageFiles'],
+            },
+        })
+        const session = useSessionStore()
+
+        await session.select('a')
+
+        expect(session.can('EditMetadata')).toBe(true)
+        expect(session.can('ManageFiles')).toBe(true)
+        expect(session.can('ManageOwnAlbums')).toBe(false)
+        expect(loadStoredSession()?.permissions).toEqual(['EditMetadata', 'ManageFiles'])
+
+        session.clear()
+        expect(session.can('EditMetadata')).toBe(false)
+    })
+
+    it('takes the permissions of the session over from the server on refresh', async () => {
+        saveStoredSession({ ...stored('a'), permissions: ['ManageFiles'] })
+        api.getCurrentSession.mockResolvedValue({
+            ...created('a').session,
+            permissions: ['ManageOwnAlbums'],
+        })
+        const session = useSessionStore()
+        session.restore()
+        expect(session.can('ManageFiles')).toBe(true)
+
+        await session.refresh()
+
+        expect(session.can('ManageFiles')).toBe(false)
+        expect(session.can('ManageOwnAlbums')).toBe(true)
+        expect(loadStoredSession()?.permissions).toEqual(['ManageOwnAlbums'])
+    })
+
     it('keeps the session if the language cannot be loaded', async () => {
         api.createSession.mockResolvedValue(created('a'))
         api.getSettings.mockRejectedValue(new TypeError('Failed to fetch'))

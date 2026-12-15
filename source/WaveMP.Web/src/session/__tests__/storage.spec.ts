@@ -27,6 +27,7 @@ const session: StoredSession = {
     },
     language: 'de',
     theme: { id: 'clear-glass', appearance: 'dark' },
+    permissions: ['EditMetadata', 'ManageFiles'],
 }
 
 class MemoryStorage implements Storage {
@@ -179,6 +180,21 @@ describe('session storage', () => {
             expect(loaded?.token).toBe('token')
             expect(loaded?.theme).toBeNull()
         }
+    })
+
+    it('keeps the known permissions and none for snapshots stored before permissions', () => {
+        const { permissions: _, ...withoutPermissions } = session
+        storage.setItem(sessionStorageKey, JSON.stringify(withoutPermissions))
+        expect(loadStoredSession(now, storage)?.permissions).toEqual([])
+
+        storage.setItem(
+            sessionStorageKey,
+            JSON.stringify({ ...session, permissions: ['ManageFiles', 'FlyToTheMoon', 7] }),
+        )
+        expect(loadStoredSession(now, storage)?.permissions).toEqual(['ManageFiles'])
+
+        storage.setItem(sessionStorageKey, JSON.stringify({ ...session, permissions: 'all' }))
+        expect(loadStoredSession(now, storage)?.permissions).toEqual([])
     })
 
     it('keeps the session but drops an invalid language', () => {

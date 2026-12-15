@@ -131,6 +131,29 @@ const compactVideo = computed(() =>
 )
 const compactVideoReady = computed(() => player.videoState === 'ready')
 
+/** The context menu of the current song, from the transport bar or the mini player. */
+function openCurrentSongMenu(place: 'transport' | 'compact-player', x: number, y: number): void {
+    const track = player.current?.track
+    if (track) {
+        contextMenu.open({ type: 'song', place, tracks: [track] }, x, y)
+    }
+}
+
+/**
+ * Where the context menu lies: in the app, beside the compact view while the app is hidden, or in
+ * the floating window of the mini player when it was opened there; null keeps it in the app.
+ */
+const menuHome = computed<string | HTMLElement | null>(() => {
+    if (compactInline.value) {
+        return 'body'
+    }
+
+    const target = contextMenu.request?.target
+    return miniPlayer.target && target?.type === 'song' && target.place === 'compact-player'
+        ? miniPlayer.target
+        : null
+})
+
 // Keyboard shortcuts like a desktop player (src/shortcuts); the overview opens with ?.
 useKeyboardShortcuts(compactInline)
 const shortcutList = shortcutRegistry.definitions()
@@ -347,9 +370,12 @@ onUnmounted(() => {
             @select-view="player.selectViewMode"
             @attach-video="player.attachVideo"
             @detach-video="player.detachVideo"
+            @menu="(x: number, y: number) => openCurrentSongMenu('transport', x, y)"
         />
         <AppBottomNav />
-        <ContextMenuHost />
+        <Teleport :to="menuHome ?? 'body'" :disabled="!menuHome">
+            <ContextMenuHost />
+        </Teleport>
         <ShortcutOverview
             v-if="shortcuts.overviewOpen"
             v-model:open="shortcuts.overviewOpen"
@@ -372,6 +398,7 @@ onUnmounted(() => {
         @close="closeCompact"
         @attach-video="player.attachVideo"
         @detach-video="player.detachVideo"
+        @menu="(x: number, y: number) => openCurrentSongMenu('compact-player', x, y)"
     />
     <Teleport v-if="miniPlayer.target" :to="miniPlayer.target">
         <CompactPlayer
@@ -389,6 +416,7 @@ onUnmounted(() => {
             @close="closeCompact"
             @attach-video="player.attachVideo"
             @detach-video="player.detachVideo"
+            @menu="(x: number, y: number) => openCurrentSongMenu('compact-player', x, y)"
         />
     </Teleport>
 </template>

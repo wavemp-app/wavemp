@@ -6,7 +6,9 @@ import BaseCover from '@/components/base/BaseCover.vue'
 import BaseMarquee from '@/components/base/BaseMarquee.vue'
 import BaseSlider from '@/components/base/BaseSlider.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { transportIcons, type TransportState } from '@/components/shell/transport'
+import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
 import { miniPlayerStateTokens } from '@/player/miniPlayer'
 
@@ -17,7 +19,9 @@ import { miniPlayerStateTokens } from '@/player/miniPlayer'
  * or, where the browser has none, as compact view in the window of the app (kind "inline"); the
  * DOM is the same, the theme can tell both apart by data-kind. While it shows a video, its video
  * element is handed to the player (attach) and taken back before it goes (detach). Title and artist
- * scroll when they are too long for their place (BaseMarquee).
+ * scroll when they are too long for their place (BaseMarquee). The current song has the context
+ * menu of a song (event menu): a right click or the menu key anywhere in the mini player and the
+ * button "More options"; in the floating window the menu opens there.
  */
 const props = withDefaults(
     defineProps<{
@@ -42,6 +46,8 @@ const emit = defineEmits<{
     close: []
     attachVideo: [element: HTMLVideoElement]
     detachVideo: [element: HTMLVideoElement]
+    /** Opens the context menu of the current song at the point. */
+    menu: [x: number, y: number]
 }>()
 
 const { t } = useI18n()
@@ -53,6 +59,13 @@ const idle = computed(() => props.state.playback === 'idle')
 const empty = computed(() => !props.state.trackId)
 const playing = computed(() => props.state.playback === 'playing')
 const icons = computed(() => transportIcons(props.state))
+
+/** The context menu of the current song; without one there is nothing to show. */
+const menuTrigger = useContextMenuTrigger((_: null, x: number, y: number) => {
+    if (props.state.trackId) {
+        emit('menu', x, y)
+    }
+})
 const videoShown = computed(() => props.video && props.videoReady)
 const tokens = computed(() =>
     miniPlayerStateTokens(props.state.playback, props.state.loading ?? false, videoShown.value),
@@ -92,6 +105,14 @@ onBeforeUnmount(() => {
         :data-kind="kind"
         :data-state="tokens"
         :aria-label="t('compactPlayer.label')"
+        @contextmenu="menuTrigger.onContextmenu($event, null)"
+        @keydown="menuTrigger.onKeydown($event, null)"
+        @pointerdown="menuTrigger.onPointerdown($event, null)"
+        @pointermove="menuTrigger.onPointermove"
+        @pointerup="menuTrigger.cancel"
+        @pointercancel="menuTrigger.cancel"
+        @pointerleave="menuTrigger.cancel"
+        @click.capture="menuTrigger.onClickCapture"
     >
         <div data-part="compact-player-panel">
             <div data-part="compact-player-media" :data-state="videoShown ? 'video' : 'cover'">
@@ -192,6 +213,10 @@ onBeforeUnmount(() => {
                     />
                 </div>
             </div>
+            <ItemMenuButton
+                v-if="state.trackId"
+                @open="(x: number, y: number) => emit('menu', x, y)"
+            />
             <BaseButton
                 part="btn-compact-close"
                 variant="icon"

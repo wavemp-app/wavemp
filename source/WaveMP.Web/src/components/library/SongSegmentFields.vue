@@ -57,6 +57,7 @@ const { t } = useI18n()
 const format = useFormat()
 const player = usePlayerStore()
 const titleId = useId()
+const section = ref<HTMLElement | null>(null)
 
 interface Draft {
     start: string
@@ -413,12 +414,18 @@ onBeforeUnmount(() => {
     stopPreview()
 })
 
-defineExpose({ state, saving, dirty, save, load })
+/** Scrolls the section into view, e.g. when the editor opens for where the song lies in a video. */
+function reveal(): void {
+    section.value?.scrollIntoView({ block: 'start' })
+}
+
+defineExpose({ state, saving, dirty, save, load, reveal })
 </script>
 
 <template>
     <section
         v-if="state !== 'ready' || files.length > 0"
+        ref="section"
         data-part="section"
         data-item="song-segments"
         :aria-labelledby="titleId"

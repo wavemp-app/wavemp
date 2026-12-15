@@ -4,19 +4,19 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
 import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
-import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
+import { useSongMenu } from '@/composables/useSongMenu'
 import { artistLine, durationSeconds } from '@/library/presentation'
 import type { Track } from '@/api/generated/schema'
 import type { AutoplayEntry } from '@/player/autoplay'
 import { stationKindName, type RadioChoice } from '@/player/radio'
-import { useContextMenuStore } from '@/stores/contextMenu'
 
 /**
  * Autoplay below the queue: the songs that play after the list has ended, in their order. A song
  * plays at once when it is chosen (the songs before it are skipped), its button removes it, and
  * the button of the area turns autoplay off. The context menu of a song (right click, long press,
- * "More options" or the keyboard) is the menu of a song; "Play" plays it like choosing it.
+ * "More options" or the keyboard) is the menu of a song; "Play" plays it like choosing it, and
+ * "Remove" in the group of the place removes it like its button.
  * While a radio plays, the same area shows its next songs (data-mode="radio", data-station with
  * its kind) and its button stops the radio instead. On a remote, the device that plays chooses the
  * songs of its radio or autoplay: the area lists the songs that device keeps waiting, which play or
@@ -72,17 +72,13 @@ const title = computed(() => {
         : t('radio.personal')
 })
 
-const contextMenu = useContextMenuStore()
-
-function openMenu(entry: AutoplayEntry, x: number, y: number): void {
-    contextMenu.open(
-        { type: 'song', tracks: [entry.track], playFrom: () => emit('play', entry.key) },
-        x,
-        y,
-    )
-}
-
-const trigger = useContextMenuTrigger(openMenu)
+const { open: openMenu, trigger } = useSongMenu((entry: AutoplayEntry) => ({
+    type: 'song',
+    place: 'autoplay',
+    tracks: [entry.track],
+    playFrom: () => emit('play', entry.key),
+    autoplayEntry: { radio: !!props.radio, remove: () => emit('remove', entry.key) },
+}))
 
 /** On a remote: which device picks the songs of the radio or autoplay. */
 const deviceText = computed(() =>

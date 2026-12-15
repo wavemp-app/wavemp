@@ -152,7 +152,7 @@ watch(
 // page does not open it again.
 watch([editing, searchingOnline], ([isEditing, isSearching]) => {
     if (!isEditing && !isSearching && editRequest.value) {
-        void router.replace({ query: { ...route.query, edit: undefined } })
+        void router.replace({ query: { ...route.query, edit: undefined, section: undefined } })
     }
 })
 
@@ -312,6 +312,7 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
                 v-model:open="editing"
                 :track-id="id"
                 :return-to-previous="editRequested"
+                :section="route.query.section === 'song-segments' ? 'song-segments' : undefined"
                 @saved="reload"
                 @cover-saved="reload"
                 @song-segments-saved="(segments) => player.applySongSegments(id, segments)"

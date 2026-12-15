@@ -3022,6 +3022,10 @@
     }
 
     [data-part='file-selection-item'] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--wmp-space-m);
         min-inline-size: 0;
         padding: var(--wmp-space-s) var(--wmp-space-m);
         border: 1px solid var(--wmp-color-border);
@@ -4328,13 +4332,13 @@
     [data-part='compact-player-panel'] {
         display: grid;
         grid-template:
-            'media media media' minmax(0, 1fr)
-            'info info info' auto
-            'seek seek seek' auto
-            'time time time' auto
-            'controls controls controls' auto
-            'volume volume close' auto
-            / minmax(0, 1fr) auto auto;
+            'media media media media' minmax(0, 1fr)
+            'info info info info' auto
+            'seek seek seek seek' auto
+            'time time time time' auto
+            'controls controls controls controls' auto
+            'volume volume menu close' auto
+            / minmax(0, 1fr) auto auto auto;
         align-items: center;
         min-block-size: 0;
         padding: var(--wmp-space-l);
@@ -4446,6 +4450,10 @@
         justify-self: end;
     }
 
+    [data-part='compact-player-panel'] > [data-part='btn-item-menu'] {
+        grid-area: menu;
+    }
+
     /*
      * A wide or low window: the cover on the left, as high as the window (at most 40 % of its
      * width), the controls beside it.
@@ -4453,12 +4461,12 @@
     @container wavemp-compact-player (aspect-ratio > 1.25) or (height < 16rem) {
         [data-part='compact-player-panel'] {
             grid-template:
-                'media info info' minmax(0, 1fr)
-                'media seek seek' auto
-                'media time time' auto
-                'media controls controls' auto
-                'media volume close' auto
-                / min(100cqb - 2 * var(--wmp-space-l), 40cqi) minmax(0, 1fr) auto;
+                'media info info info' minmax(0, 1fr)
+                'media seek seek seek' auto
+                'media time time time' auto
+                'media controls controls controls' auto
+                'media volume menu close' auto
+                / min(100cqb - 2 * var(--wmp-space-l), 40cqi) minmax(0, 1fr) auto auto;
             column-gap: var(--wmp-space-l);
         }
 
@@ -6000,16 +6008,41 @@
     }
 
     /*
-     * The button "More options" opens the context menu of a song, album, artist, playlist, queue
-     * entry or of the stage. Where a pointer can hover, the right click and the keyboard open the
-     * menu, so the base shows the button on touch screens only.
+     * The button "More options" opens the context menu of a song, album, artist, playlist or smart
+     * playlist. On touch screens it always shows. Where a pointer can hover, it shows while its
+     * element is hovered, holds the focus or is selected, and keeps its room meanwhile, so nothing
+     * moves; the right click and the keyboard open the menu as well.
      */
     [data-part='btn-item-menu'] {
         flex: none;
     }
 
     @media (hover: hover) {
-        [data-part='btn-item-menu'] {
+        :is(
+                [data-part='list-row'],
+                [data-part='tile-item'],
+                [data-part='queue-item'],
+                [data-part='autoplay-item'],
+                [data-part='stage'],
+                [data-part='compact-player'],
+                [data-part='own-album-track'],
+                [data-part='recap-slide'],
+                [data-part='recap-ranking-item'],
+                [data-part='stats-table-row'],
+                [data-part='library-issue-item'],
+                [data-part='review-item'],
+                [data-part='wanted-match'],
+                [data-part='file-selection-item']
+            ):not(:hover, :focus-within, [aria-selected='true'])
+            [data-part='btn-item-menu'] {
+            visibility: hidden;
+        }
+
+        /*
+         * The transport bar keeps its room for the controls: there the right click and the menu
+         * key on the current song open its menu, the button shows on touch screens only.
+         */
+        [data-part='now-playing-actions'] > [data-part='btn-item-menu'] {
             display: none;
         }
     }
@@ -6031,7 +6064,15 @@
         [data-part='list-row'],
         [data-part='queue-item'],
         [data-part='autoplay-item'],
-        [data-part='stage-views']
+        [data-part='stage-views'],
+        [data-part='now-playing-mini'],
+        [data-part='compact-player'],
+        [data-part='own-album-track'],
+        [data-part='stats-table-row'],
+        [data-part='library-issue-item'],
+        [data-part='review-item'],
+        [data-part='wanted-match'],
+        [data-part='file-selection-item']
     ) {
         -webkit-touch-callout: none;
     }
@@ -6560,7 +6601,7 @@
 
     [data-part='review-item'] {
         display: grid;
-        grid-template-columns: auto auto minmax(0, 1fr);
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
         align-items: center;
         gap: var(--wmp-space-m);
         min-inline-size: 0;

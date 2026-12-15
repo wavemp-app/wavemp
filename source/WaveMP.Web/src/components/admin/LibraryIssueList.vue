@@ -21,7 +21,9 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import ArtistNames from '@/components/library/ArtistNames.vue'
+import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { useFormat } from '@/composables/useFormat'
+import { useSongMenu } from '@/composables/useSongMenu'
 import { updateTrackMetadata } from '@/library/api'
 
 /**
@@ -31,7 +33,8 @@ import { updateTrackMetadata } from '@/library/api'
  * online search or the files of the song. For the hint that an artist name may stand for several
  * artists it shows the suggested split and answers it at once: "Split" writes the suggested artists
  * into the tags of the audio file, "Keep as one" writes the name as one artist; the hint goes away
- * with the next check.
+ * with the next check. The song of a problem has the context menu of a song (loaded when it
+ * opens).
  */
 defineProps<{
     items: readonly LibraryIssue[]
@@ -42,6 +45,10 @@ defineProps<{
 
 const { t } = useI18n()
 const format = useFormat()
+
+const { open: openMenu, trigger } = useSongMenu((issue: LibraryIssue) =>
+    issue.track?.id ? { trackId: issue.track.id, place: { place: 'library-check' } } : undefined,
+)
 
 function detailText(issue: LibraryIssue): string {
     const detail = issueDetail(issue)
@@ -109,6 +116,14 @@ function length(track: LibraryIssueTrack | null | undefined): string | null {
             data-part="library-issue-item"
             :data-item="issueTypeToken(issue.type)"
             :data-state="severityToken(issue)"
+            @contextmenu="issue.track?.id && trigger.onContextmenu($event, issue)"
+            @keydown="issue.track?.id && trigger.onKeydown($event, issue)"
+            @pointerdown="issue.track?.id && trigger.onPointerdown($event, issue)"
+            @pointermove="trigger.onPointermove"
+            @pointerup="trigger.cancel"
+            @pointercancel="trigger.cancel"
+            @pointerleave="trigger.cancel"
+            @click.capture="trigger.onClickCapture"
         >
             <div data-part="library-issue-info">
                 <span data-part="library-issue-meta">
@@ -200,6 +215,10 @@ function length(track: LibraryIssueTrack | null | undefined): string | null {
                     {{ t(action.labelKey) }}
                 </BaseLink>
             </div>
+            <ItemMenuButton
+                v-if="issue.track?.id"
+                @open="(x: number, y: number) => openMenu(issue, x, y)"
+            />
         </li>
     </ul>
 </template>

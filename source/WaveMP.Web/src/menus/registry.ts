@@ -15,6 +15,8 @@ export interface MenuAction<Target extends MenuTarget = MenuTarget> {
     readonly group: string
     /** i18n key of the label; it gets the number of songs as parameter count. */
     readonly label: string | Getter<Target, string>
+    /** Further parameters of the label, e.g. the name of an artist. */
+    readonly labelParams?: Readonly<Record<string, string>>
     readonly icon?: IconSlotName | Getter<Target, IconSlotName>
     /** Hidden entries are left out, e.g. those for admins only. Default: visible. */
     readonly visible?: Getter<Target, boolean>
@@ -25,12 +27,23 @@ export interface MenuAction<Target extends MenuTarget = MenuTarget> {
     /** Entries of a submenu; an entry with a submenu does nothing itself. */
     readonly children?: readonly MenuAction<Target>[]
     readonly run?: (target: Target, services: MenuServices) => void | Promise<void>
+    /**
+     * Turns the entry into several for the target, e.g. one per artist of a song; undefined keeps
+     * the entry as it is. The entries it returns take its place, so they need ids of their own.
+     */
+    readonly expand?: (
+        target: Target,
+        services: MenuServices,
+    ) => readonly MenuAction<Target>[] | undefined
 }
 
 /** An entry as BaseContextMenu shows it, with the i18n key of its label. */
 export interface ResolvedMenuEntry {
     readonly id: string
+    /** The group of the entry, e.g. queue for the entries of the queue (top level only). */
+    readonly group?: string
     readonly labelKey?: string
+    readonly labelParams?: Readonly<Record<string, string>>
     readonly icon?: IconSlotName
     readonly disabled?: boolean
     readonly separator?: boolean
@@ -80,6 +93,7 @@ function resolveAction(
     return {
         id: action.id,
         labelKey: value(action.label, target, services),
+        ...(action.labelParams ? { labelParams: action.labelParams } : {}),
         icon: value(action.icon, target, services),
         ...(enabled && (!children || children.length > 0) ? {} : { disabled: true }),
         ...(checked === undefined ? {} : { checked }),
@@ -87,11 +101,18 @@ function resolveAction(
     }
 }
 
+/** The actions of the target's menu, each expanded into the entries it stands for. */
+function actionsFor(target: MenuTarget, services: MenuServices): MenuAction[] {
+    return menuActionsOf(target.type).flatMap(
+        (action) => action.expand?.(target, services) ?? [action],
+    )
+}
+
 /** The visible entries of the target's menu, with a separator between groups. */
 export function resolveMenu(target: MenuTarget, services: MenuServices): ResolvedMenuEntry[] {
     const entries: ResolvedMenuEntry[] = []
     let group: string | undefined
-    for (const action of menuActionsOf(target.type)) {
+    for (const action of actionsFor(target, services)) {
         if (!(value(action.visible, target, services) ?? true)) {
             continue
         }
@@ -101,7 +122,7 @@ export function resolveMenu(target: MenuTarget, services: MenuServices): Resolve
         }
 
         group = action.group
-        entries.push(resolveAction(action, target, services))
+        entries.push({ group: action.group, ...resolveAction(action, target, services) })
     }
 
     return entries
@@ -124,7 +145,8 @@ function find(actions: readonly MenuAction[], id: string): MenuAction | undefine
 
 /**
  * Runs the action with the id for the target, unless it is hidden or disabled (also through its
- * parent entry). Returns whether it ran.
+ * parent entry). Places may use the same id (e.g. move-up in the queue and in a playlist); the
+ * visible one runs. Returns whether it ran.
  */
 export async function runMenuAction(
     target: MenuTarget,
@@ -135,9 +157,11 @@ export async function runMenuAction(
         (value(action.visible, target, services) ?? true) &&
         (value(action.enabled, target, services) ?? true)
 
-    for (const action of menuActionsOf(target.type)) {
+    const visible = (action: MenuAction): boolean => value(action.visible, target, services) ?? true
+
+    for (const action of actionsFor(target, services)) {
         const match = action.id === id ? action : find(action.children ?? [], id)
-        if (!match) {
+        if (!match || !visible(action) || !visible(match)) {
             continue
         }
 

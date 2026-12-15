@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TrackMetadata, TrackSongSegments } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -17,15 +17,18 @@ import TrackMetadataForm from './TrackMetadataForm.vue'
  * if nothing changed; cover rule and song segments can be saved also when the file cannot be
  * written. The back button in its header returns to the page the editor was opened
  * from: the previous page if the editor came with the address (the menu of a song in a list),
- * otherwise it closes and shows the song.
+ * otherwise it closes and shows the song. With section song-segments it opens at where the song
+ * starts and ends in its files (the menu of the current song on Now Playing).
  */
 const props = withDefaults(
     defineProps<{
         trackId: string
         /** Opened with the address from another page: back returns to that page. */
         returnToPrevious?: boolean
+        /** The section the editor shows first once it is loaded. */
+        section?: 'song-segments'
     }>(),
-    { returnToPrevious: false },
+    { returnToPrevious: false, section: undefined },
 )
 
 const emit = defineEmits<{
@@ -45,6 +48,25 @@ const coverSource = ref<InstanceType<typeof CoverSourceFields> | null>(null)
 const coverRule = ref<InstanceType<typeof CoverRuleFields> | null>(null)
 const songSegments = ref<InstanceType<typeof SongSegmentFields> | null>(null)
 const finishing = ref(false)
+
+// The requested section comes into view once, as soon as it is loaded.
+let revealed = false
+watch(
+    () => [open.value, songSegments.value?.state] as const,
+    async ([isOpen, state]) => {
+        if (!isOpen) {
+            revealed = false
+            return
+        }
+
+        if (props.section === 'song-segments' && state === 'ready' && !revealed) {
+            revealed = true
+            await nextTick()
+            songSegments.value?.reveal()
+        }
+    },
+    { immediate: true },
+)
 
 const canSave = computed(
     () =>

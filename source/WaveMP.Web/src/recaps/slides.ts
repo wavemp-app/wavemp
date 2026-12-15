@@ -2,7 +2,11 @@
 // The page (RecapStory.vue) and the pictures and videos (canvas.ts) show the same view models, so
 // a picture says exactly what the page says. Sections without data are left out.
 
-import { type ListeningStatistics, type TimelineGranularity } from '@/api/generated/schema'
+import {
+    type ListeningStatistics,
+    type TimelineGranularity,
+    type Track,
+} from '@/api/generated/schema'
 import { dayToDate, parseDay, type CalendarDay } from './periods'
 
 export type RecapSlideKind =
@@ -27,6 +31,8 @@ export interface RecapItem {
     readonly subtitle: string
     readonly value: string
     readonly coverTrackId: string | null
+    /** The song of an entry of the ranking of songs; it has the context menu of a song. */
+    readonly track?: Track
 }
 
 /** A bar of a chart: its share of the highest bar (0 to 1) and its texts. */
@@ -59,6 +65,8 @@ export interface RecapSlide {
     readonly caption?: string
     /** Track whose cover the section shows large. */
     readonly coverTrackId?: string | null
+    /** The song the section is about (the top song); it has the context menu of a song. */
+    readonly track?: Track
     readonly items?: readonly RecapItem[]
     readonly bars?: readonly RecapBar[]
     readonly facts?: readonly RecapFact[]
@@ -272,6 +280,7 @@ export function buildRecapSlides(
             figureLabel: first.track.artist?.name ?? '',
             caption: plays(texts, first.plays),
             coverTrackId: first.track.hasCover ? (first.track.id ?? null) : null,
+            track: first.track,
         })
     }
 
@@ -282,6 +291,7 @@ export function buildRecapSlides(
         subtitle: entry.track?.artist?.name ?? '',
         value: plays(texts, entry.plays),
         coverTrackId: entry.track?.hasCover ? (entry.track.id ?? null) : null,
+        track: entry.track,
     }))
     if (tracks.length > 1) {
         slides.push({ kind: 'top-tracks', title: t('recap.slides.topTracks.title'), items: tracks })

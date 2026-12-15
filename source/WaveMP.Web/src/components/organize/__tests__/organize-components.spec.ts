@@ -38,6 +38,7 @@ const { default: OwnAlbumTrackList } = await import('../OwnAlbumTrackList.vue')
 const { default: PathRoute } = await import('../PathRoute.vue')
 const { default: TrackPickerList } = await import('../TrackPickerList.vue')
 const { routeSegments, templatePresets } = await import('@/admin/organize')
+const { useContextMenuStore } = await import('@/stores/contextMenu')
 
 const dialogPrototype = HTMLDialogElement.prototype as Partial<HTMLDialogElement>
 
@@ -418,6 +419,31 @@ describe('OwnAlbumTrackList', () => {
             [2, 1],
         ])
         expect(wrapper.emitted('remove')).toEqual([[1]])
+        wrapper.unmount()
+    })
+
+    it('opens the song menu of a song with its removal from the own album', async () => {
+        const wrapper = await mountWith(OwnAlbumTrackList, { tracks })
+        const menu = useContextMenuStore()
+        const rows = wrapper.findAll('[data-part="own-album-track"]')
+
+        await rows[1]!.trigger('contextmenu', { clientX: 4, clientY: 5 })
+        const target = menu.request?.target
+        expect(target).toMatchObject({
+            type: 'song',
+            place: 'own-album',
+            tracks: [{ id: 'two' }],
+            ownAlbumEntry: { busy: false },
+        })
+        if (target?.type === 'song') {
+            target.ownAlbumEntry?.remove()
+        }
+        expect(wrapper.emitted('remove')).toEqual([[1]])
+
+        await rows[2]!.trigger('keydown', { key: 'F10', shiftKey: true })
+        expect(menu.request?.target).toMatchObject({ tracks: [{ id: 'three' }] })
+        await rows[0]!.get('[data-part="btn-item-menu"]').trigger('click')
+        expect(menu.request?.target).toMatchObject({ tracks: [{ id: 'one' }] })
         wrapper.unmount()
     })
 

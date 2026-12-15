@@ -172,6 +172,29 @@ describe('AppTransport', () => {
         expect(backdrop.find('[data-part="icon"]').exists()).toBe(false)
     })
 
+    it('opens the menu of the current song from the mini player and its button', async () => {
+        const wrapper = mountTransport({ trackId: 't1', title: 'Song' })
+
+        await wrapper.get('[data-part="now-playing-mini"]').trigger('contextmenu', {
+            clientX: 3,
+            clientY: 4,
+        })
+        await wrapper
+            .get('[data-part="now-playing-mini"]')
+            .trigger('keydown', { key: 'ContextMenu' })
+        await wrapper
+            .get('[data-part="now-playing-actions"] [data-part="btn-item-menu"]')
+            .trigger('click')
+
+        expect(wrapper.emitted('menu')?.length).toBe(3)
+        expect(wrapper.emitted('menu')?.[0]).toEqual([3, 4])
+
+        const empty = mountTransport()
+        await empty.get('[data-part="now-playing-mini"]').trigger('contextmenu')
+        expect(empty.find('[data-part="btn-item-menu"]').exists()).toBe(false)
+        expect(empty.emitted('menu')).toBeUndefined()
+    })
+
     it('enables play, previous and next for a stopped track', () => {
         const wrapper = mountTransport({ trackId: 't1', title: 'Song' })
 

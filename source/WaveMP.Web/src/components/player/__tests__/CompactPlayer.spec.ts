@@ -132,4 +132,33 @@ describe('CompactPlayer', () => {
         wrapper.unmount()
         expect(events.detachVideo).toEqual([[video], [again]])
     })
+
+    it('opens the menu of the current song by right click, keyboard and its button', async () => {
+        const wrapper = mountPlayer(playing)
+        const root = wrapper.get('[data-part="compact-player"]')
+
+        await root.trigger('contextmenu', { clientX: 5, clientY: 6 })
+        await wrapper.get('[data-part="compact-player-title"]').trigger('keydown', {
+            key: 'F10',
+            shiftKey: true,
+        })
+        await wrapper
+            .get('[data-part="compact-player-panel"] > [data-part="btn-item-menu"]')
+            .trigger('click')
+
+        expect(wrapper.emitted('menu')?.length).toBe(3)
+        expect(wrapper.emitted('menu')?.[0]).toEqual([5, 6])
+    })
+
+    it('has no menu without a current song', async () => {
+        const wrapper = mountPlayer()
+
+        await wrapper.get('[data-part="compact-player"]').trigger('contextmenu', {
+            clientX: 5,
+            clientY: 6,
+        })
+
+        expect(wrapper.find('[data-part="btn-item-menu"]').exists()).toBe(false)
+        expect(wrapper.emitted('menu')).toBeUndefined()
+    })
 })

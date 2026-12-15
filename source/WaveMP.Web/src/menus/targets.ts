@@ -8,6 +8,7 @@ import type {
     Album,
     Artist,
     FavoriteType,
+    Permission,
     PlayerViewMode,
     Playlist,
     SmartPlaylist,
@@ -35,14 +36,95 @@ export interface PlaylistEntryContext {
     remove(): void
 }
 
-/** One or more songs, e.g. the selected rows of a list or a tile of the home page. */
+/**
+ * Where the menu of a song opens. The menu tells it themes as data-place; a few base entries follow
+ * it (e.g. "Play" is left out where the song plays already).
+ */
+export type SongPlace =
+    /**
+     * A list of songs: the library, an album, artist, genre or mood, search, favorites, recently
+     * played, a smart playlist or a playlist that cannot be changed here.
+     */
+    | 'list'
+    /** A tile, e.g. a row of the home page. */
+    | 'tile'
+    /** The page of a playlist of the profile, whose songs can be moved and removed. */
+    | 'playlist'
+    | 'queue'
+    /** The songs autoplay or a radio plays after the queue. */
+    | 'autoplay'
+    | 'now-playing'
+    /** The transport bar and, on phones, the mini player and the full-screen player. */
+    | 'transport'
+    /** The mini player (compact mode) of the desktop. */
+    | 'compact-player'
+    | 'recap'
+    | 'statistics'
+    | 'own-album'
+    | 'library-check'
+    | 'review'
+    | 'wanted'
+    | 'files'
+
+/** An entry of the play queue (also of a radio): it can be played, moved and removed there. */
+export interface QueueEntryContext {
+    readonly key: string
+    readonly index: number
+    readonly count: number
+    /** Index of the current entry of the queue. */
+    readonly currentIndex: number
+}
+
+/** A song that autoplay or a radio keeps waiting after the queue: it can be removed there. */
+export interface AutoplayEntryContext {
+    /** The song is one of a radio, not of autoplay. */
+    readonly radio: boolean
+    remove(): void
+}
+
+/** A song of an own album on its page (admins): it can be taken out of the album there. */
+export interface OwnAlbumEntryContext {
+    /** A change of the album is running; the song waits for it. */
+    readonly busy: boolean
+    remove(): void
+}
+
+/** A view of the stage of Now Playing and whether the current song offers it. */
+export interface StageViewChoice {
+    readonly mode: PlayerViewMode
+    readonly available: boolean
+}
+
+/** The stage of Now Playing: its views and the full screen of the view shown. */
+export interface NowPlayingContext {
+    readonly views: readonly StageViewChoice[]
+    readonly selected: PlayerViewMode
+    selectView(mode: PlayerViewMode): void
+    readonly fullscreen: {
+        readonly available: boolean
+        readonly active: boolean
+        toggle(): void
+    }
+}
+
+/**
+ * One or more songs wherever songs are shown, e.g. the selected rows of a list, a tile of the home
+ * page, an entry of the queue or the current song. Every song menu has the same base entries; the
+ * contexts of a place add the entries of that place in a group of their own.
+ */
 export interface SongTarget {
     readonly type: 'song'
     readonly tracks: readonly Track[]
+    readonly place?: SongPlace
     /** Plays the list the song belongs to from this song on (one song only). */
     readonly playFrom?: () => void
     /** The songs are entries of a playlist shown on its page. */
     readonly playlistEntry?: PlaylistEntryContext
+    readonly queueEntry?: QueueEntryContext
+    readonly autoplayEntry?: AutoplayEntryContext
+    readonly ownAlbumEntry?: OwnAlbumEntryContext
+    /** The song is the current song on the stage of Now Playing. */
+    readonly nowPlaying?: NowPlayingContext
 }
 
 export interface AlbumTarget {
@@ -65,44 +147,8 @@ export interface SmartPlaylistTarget {
     readonly smartPlaylist: SmartPlaylist
 }
 
-/** An entry of the play queue. */
-export interface QueueEntryTarget {
-    readonly type: 'queue-entry'
-    readonly key: string
-    readonly track: Track
-    readonly index: number
-    readonly count: number
-    /** Index of the current entry of the queue. */
-    readonly currentIndex: number
-}
-
-/** A view of the stage of Now Playing and whether the current song offers it. */
-export interface StageViewChoice {
-    readonly mode: PlayerViewMode
-    readonly available: boolean
-}
-
-/** The stage of Now Playing: its views and the full screen of the view shown. */
-export interface NowPlayingTarget {
-    readonly type: 'now-playing'
-    readonly views: readonly StageViewChoice[]
-    readonly selected: PlayerViewMode
-    selectView(mode: PlayerViewMode): void
-    readonly fullscreen: {
-        readonly available: boolean
-        readonly active: boolean
-        toggle(): void
-    }
-}
-
 export type MenuTarget =
-    | SongTarget
-    | AlbumTarget
-    | ArtistTarget
-    | PlaylistTarget
-    | SmartPlaylistTarget
-    | QueueEntryTarget
-    | NowPlayingTarget
+    SongTarget | AlbumTarget | ArtistTarget | PlaylistTarget | SmartPlaylistTarget
 
 export type MenuTargetType = MenuTarget['type']
 
@@ -116,7 +162,8 @@ export interface TrackSource {
 
 /** What the actions of the menus can do; the menu host provides it with the stores and the router. */
 export interface MenuServices {
-    readonly isAdmin: boolean
+    /** Whether the server allows the profile to do this (e.g. edit metadata); see session.can. */
+    can(permission: Permission): boolean
     playTracks(
         tracks: readonly Track[],
         start: number,
@@ -150,7 +197,9 @@ export interface MenuServices {
     convertSmartPlaylist(smartPlaylist: SmartPlaylist): void
     /** Asks before the smart playlist is deleted. */
     deleteSmartPlaylist(smartPlaylist: SmartPlaylist): void
+    /** The entries of the play queue; on a remote they act on the device that plays. */
     readonly queue: {
+        play(key: string): void
         playNext(key: string): void
         move(key: string, offset: -1 | 1): void
         remove(key: string): void

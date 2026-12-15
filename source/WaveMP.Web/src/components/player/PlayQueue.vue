@@ -4,19 +4,19 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
 import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
-import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
 import { useKeepInView } from '@/composables/useKeepInView'
+import { useSongMenu } from '@/composables/useSongMenu'
 import { artistLine, durationSeconds } from '@/library/presentation'
 import type { Track } from '@/api/generated/schema'
 import { visibleQueueEntries, type QueueItem } from '@/player/queue'
-import { useContextMenuStore } from '@/stores/contextMenu'
 
 /**
  * The queue: the last played entries, the current one and all that follow, each with its cover.
  * Every entry plays when it is chosen, and its buttons move it up and down or remove it. The
- * current entry cannot be removed, and clearing keeps it. The context menu of an entry (right
- * click, long press, the button "More options" or the keyboard) also plays it next. Where the
+ * current entry cannot be removed, and clearing keeps it. An entry has the context menu of a song
+ * (right click, long press, the button "More options" or the keyboard) with the entries of the
+ * queue: play from here, move it after the current one, up or down and remove it. Where the
  * queue scrolls itself (beside the stage on the desktop), it keeps the current entry in view.
  * Entries autoplay added carry the state autoplay; the songs autoplay plays next follow in the slot
  * below the list.
@@ -46,24 +46,17 @@ useKeepInView(queue, '[data-part="queue-item"][aria-current="true"]', () => [
     props.items[props.currentIndex]?.key,
 ])
 
-const contextMenu = useContextMenuStore()
-
-function openMenu(entry: { item: QueueItem; index: number }, x: number, y: number): void {
-    contextMenu.open(
-        {
-            type: 'queue-entry',
-            key: entry.item.key,
-            track: entry.item.track,
-            index: entry.index,
-            count: props.items.length,
-            currentIndex: props.currentIndex,
-        },
-        x,
-        y,
-    )
-}
-
-const trigger = useContextMenuTrigger(openMenu)
+const { open: openMenu, trigger } = useSongMenu((entry: { item: QueueItem; index: number }) => ({
+    type: 'song',
+    place: 'queue',
+    tracks: [entry.item.track],
+    queueEntry: {
+        key: entry.item.key,
+        index: entry.index,
+        count: props.items.length,
+        currentIndex: props.currentIndex,
+    },
+}))
 
 /** The data-state tokens of an entry: current or played, and autoplay for songs autoplay added. */
 function stateOf(item: QueueItem, state: 'played' | 'current' | undefined): string | undefined {

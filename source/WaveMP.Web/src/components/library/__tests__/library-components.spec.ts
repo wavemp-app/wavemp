@@ -369,16 +369,19 @@ describe('TrackGroupList', () => {
             'play',
             'play-next',
             'add-to-queue',
-            'start-radio',
             'add-to-playlist',
+            'album',
+            'artist',
+            'details',
+            '-watch-video',
             'favorite',
             'dislike',
             'rate',
-            'details',
-            'album',
-            'artist',
-            '-watch-video',
+            'start-radio',
         ])
+        expect(
+            document.querySelector('[data-part="context-menu"]')!.getAttribute('data-place'),
+        ).toBe('list')
         ;(document.querySelector('[data-item="details"]') as HTMLElement).click()
         await flushPromises()
         expect(router.currentRoute.value.fullPath).toBe('/library/tracks/opening')
@@ -397,6 +400,7 @@ describe('TrackGroupList', () => {
                 role: 'Admin',
                 isBuiltIn: true,
             },
+            permissions: ['EditMetadata', 'ManageFiles', 'ManageOwnAlbums'],
         })
         const { wrapper, router } = await mountWith(TrackGroupListWithMenu, {
             groups: groupsOfTheServer(tracks),
@@ -413,15 +417,15 @@ describe('TrackGroupList', () => {
             '-play',
             '-play-next',
             '-add-to-queue',
-            'start-radio',
             'add-to-playlist',
+            '-album',
+            '-artist',
+            'details',
+            '-watch-video',
             'favorite',
             'dislike',
             'rate',
-            'details',
-            '-album',
-            '-artist',
-            '-watch-video',
+            'start-radio',
             'edit-metadata',
             'show-files',
             '-add-to-own-album',
@@ -448,15 +452,15 @@ describe('TrackGroupList', () => {
             '-play',
             '-play-next',
             '-add-to-queue',
-            'start-radio',
             'add-to-playlist',
+            '-album',
+            '-artist',
+            'details',
+            '-watch-video',
             'favorite',
             'dislike',
             'rate',
-            'details',
-            '-album',
-            '-artist',
-            '-watch-video',
+            'start-radio',
         ])
         wrapper.unmount()
     })
@@ -488,13 +492,14 @@ describe('TrackGroupList', () => {
             'play-next',
             'add-to-queue',
             'add-to-playlist',
+            '-album',
+            '-artist',
+            '-details',
+            '-watch-video',
             'favorite',
             'dislike',
             'rate',
-            '-details',
-            '-album',
-            '-artist',
-            '-watch-video',
+            '-start-radio',
         ])
         expect(
             document.querySelector('[data-part="context-menu"]')!.getAttribute('aria-label'),

@@ -324,7 +324,7 @@
 
     [data-part='recap-ranking-item'] {
         display: grid;
-        grid-template-columns: 7cqi 13cqi minmax(0, 1fr) auto;
+        grid-template-columns: 7cqi 13cqi minmax(0, 1fr) auto auto;
         align-items: center;
         gap: 3cqi;
     }

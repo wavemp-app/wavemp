@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import type { TrackMetadata, TrackSongSegments } from '@/api/generated/schema'
@@ -66,9 +66,9 @@ const songSegments: TrackSongSegments = {
     }),
 }
 
-async function mountDialog() {
+async function mountDialog(section?: 'song-segments') {
     const wrapper = mount(TrackMetadataDialog, {
-        props: { trackId: 'song', open: false },
+        props: { trackId: 'song', open: false, section },
         global: { plugins: [createWaveMpI18n('en')] },
         attachTo: document.body,
     })
@@ -395,6 +395,24 @@ describe('TrackMetadataDialog', () => {
         expect(api.setTrackSongSegment).toHaveBeenCalledWith('song', 'audio', 1_500, null)
         expect(wrapper.emitted('songSegmentsSaved')).toEqual([[corrected]])
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false])
+        wrapper.unmount()
+    })
+
+    it('shows the start and end of the song first where it is asked for', async () => {
+        const scroll = vi.fn()
+        const original = HTMLElement.prototype.scrollIntoView
+        HTMLElement.prototype.scrollIntoView = scroll
+        onTestFinished(() => {
+            HTMLElement.prototype.scrollIntoView = original
+        })
+
+        const plain = await mountDialog()
+        expect(scroll).not.toHaveBeenCalled()
+        plain.unmount()
+
+        const wrapper = await mountDialog('song-segments')
+        expect(scroll).toHaveBeenCalledOnce()
+        expect(scroll.mock.contexts[0]).toBe(wrapper.get('[data-item="song-segments"]').element)
         wrapper.unmount()
     })
 

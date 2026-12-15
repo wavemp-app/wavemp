@@ -21,6 +21,8 @@ import type { IconSlotName } from '@/themes/iconSlots'
 
 export interface MenuItem {
     readonly id: string
+    /** The group of the entry, for themes (data-group). */
+    readonly group?: string
     readonly label?: string
     readonly icon?: IconSlotName
     readonly disabled?: boolean
@@ -70,6 +72,21 @@ let typedAt = 0
 /** Typed letters belong together while they follow each other within this time. */
 const typeaheadTimeout = 700
 
+/**
+ * The window the menu lies in: the window of the app, or the floating window of the mini player
+ * when the menu is opened there (its document holds the menu then).
+ */
+function viewOf(element: HTMLElement): { width: number; height: number } {
+    const view = element.ownerDocument.defaultView ?? window
+    return { width: view.innerWidth, height: view.innerHeight }
+}
+
+/** The focused element of the document the menu lies in, to return the focus to it. */
+function focusedIn(element: HTMLElement): HTMLElement | null {
+    const active = element.ownerDocument.activeElement
+    return active instanceof HTMLElement ? active : null
+}
+
 /** A length in pixels for a runtime variable; without a value the variable stays unset. */
 function pixels(value: number | null): string | undefined {
     return value === null ? undefined : `${value}px`
@@ -103,7 +120,7 @@ async function openAt(pointX: number, pointY: number): Promise<void> {
     }
 
     if (!isOpen.value) {
-        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        returnFocus = focusedIn(element)
     }
 
     closeSubmenu()
@@ -118,10 +135,11 @@ async function openAt(pointX: number, pointY: number): Promise<void> {
     isOpen.value = true
     await nextTick()
 
-    const position = clampMenuPosition({ x: pointX, y: pointY }, layoutSize(element), {
-        width: window.innerWidth,
-        height: window.innerHeight,
-    })
+    const position = clampMenuPosition(
+        { x: pointX, y: pointY },
+        layoutSize(element),
+        viewOf(element),
+    )
     x.value = position.x
     y.value = position.y
     focusEntry(element, props.items, firstEnabledIndex(entriesOf(props.items)))
@@ -139,7 +157,7 @@ async function openAnchored(anchor: Rect, where: 'above' | 'sheet'): Promise<voi
     }
 
     if (!isOpen.value) {
-        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        returnFocus = focusedIn(element)
     }
 
     closeSubmenu()
@@ -155,10 +173,7 @@ async function openAnchored(anchor: Rect, where: 'above' | 'sheet'): Promise<voi
     await nextTick()
 
     if (where === 'above') {
-        const layout = menuAbovePosition(anchor, layoutSize(element), {
-            width: window.innerWidth,
-            height: window.innerHeight,
-        })
+        const layout = menuAbovePosition(anchor, layoutSize(element), viewOf(element))
         x.value = layout.x
         y.value = layout.y
     }
@@ -251,7 +266,7 @@ async function openSubmenu(item: MenuItem, focus: 'first' | 'none'): Promise<voi
         { left: menuRect.left, top: entryTop, right: menuRect.right, bottom: entryTop },
         menuRect,
         layoutSize(element),
-        { width: window.innerWidth, height: window.innerHeight },
+        viewOf(element),
     )
     submenuX.value = position.x
     submenuY.value = position.y
@@ -439,6 +454,7 @@ defineExpose({ openAt, openAnchored, close, isOpen })
                 :aria-controls="item.children ? submenuElementId : undefined"
                 tabindex="-1"
                 :data-item="item.id"
+                :data-group="item.group"
                 :disabled="item.disabled"
                 @click="choose(item, $event)"
                 @pointerenter="onPointerenter(item, $event)"

@@ -216,6 +216,10 @@ function fullscreenView() {
           : null
 }
 
+/**
+ * The menu of the current song with the entries of the stage: its views, full screen and, for
+ * admins, where the song lies in its video.
+ */
 function openMenu(_: unknown, x: number, y: number): void {
     if (!props.track) {
         return
@@ -224,17 +228,21 @@ function openMenu(_: unknown, x: number, y: number): void {
     const shown = fullscreenView()
     contextMenu.open(
         {
-            type: 'now-playing',
-            views: viewOptions.value.map((option) => ({
-                mode: option.value as PlayerViewMode,
-                available: !option.disabled,
-            })),
-            selected: selected.value,
-            selectView: (mode) => emit('selectMode', mode),
-            fullscreen: {
-                available: !!shown?.fullscreenAvailable,
-                active: !!shown?.fullscreen,
-                toggle: () => void shown?.toggleFullscreen(),
+            type: 'song',
+            place: 'now-playing',
+            tracks: [props.track],
+            nowPlaying: {
+                views: viewOptions.value.map((option) => ({
+                    mode: option.value as PlayerViewMode,
+                    available: !option.disabled,
+                })),
+                selected: selected.value,
+                selectView: (mode) => emit('selectMode', mode),
+                fullscreen: {
+                    available: !!shown?.fullscreenAvailable,
+                    active: !!shown?.fullscreen,
+                    toggle: () => void shown?.toggleFullscreen(),
+                },
             },
         },
         x,

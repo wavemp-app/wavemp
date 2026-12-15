@@ -91,11 +91,9 @@ describe('PlayQueue', () => {
         await entries[2]!.trigger('contextmenu', { clientX: 7, clientY: 8 })
         expect(menu.request).toMatchObject({
             target: {
-                type: 'queue-entry',
-                key: 'k-d',
-                index: 3,
-                count: 7,
-                currentIndex: 4,
+                type: 'song',
+                place: 'queue',
+                queueEntry: { key: 'k-d', index: 3, count: 7, currentIndex: 4 },
             },
             x: 7,
             y: 8,
@@ -105,10 +103,10 @@ describe('PlayQueue', () => {
             key: 'F10',
             shiftKey: true,
         })
-        expect(menu.request?.target).toMatchObject({ key: 'k-e', index: 4 })
+        expect(menu.request?.target).toMatchObject({ queueEntry: { key: 'k-e', index: 4 } })
 
         await entries[0]!.get('[data-part="btn-item-menu"]').trigger('click')
-        expect(menu.request?.target).toMatchObject({ key: 'k-b', index: 1 })
+        expect(menu.request?.target).toMatchObject({ queueEntry: { key: 'k-b', index: 1 } })
         expect(wrapper.emitted('play')).toBeUndefined()
         wrapper.unmount()
     })

@@ -222,6 +222,7 @@ function openMenu(rowId: string, x: number, y: number): void {
     contextMenu.open(
         {
             type: 'song',
+            place: props.sortable ? 'playlist' : 'list',
             tracks: rows.flatMap((row) => (row.entry.track ? [row.entry.track] : [])),
             // Once the row is gone there is nothing to play on from, and Play plays the song alone.
             get playFrom() {
