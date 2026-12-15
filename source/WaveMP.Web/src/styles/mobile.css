@@ -527,6 +527,25 @@
             background: var(--wmp-stage-view-background);
         }
 
+        /* The jump of a double tap lies over the half of the video it goes to. */
+        [data-part='transport'][data-state~='expanded']
+            [data-part='player-media']
+            > [data-part='video-seek'] {
+            grid-area: 1 / 1 !important;
+            position: relative !important;
+            inset: auto !important;
+            display: grid !important;
+            justify-self: start;
+            inline-size: 50cqi !important;
+            block-size: 100cqb !important;
+        }
+
+        [data-part='transport'][data-state~='expanded']
+            [data-part='player-media']
+            > [data-part='video-seek'][data-kind='forward'] {
+            justify-self: end;
+        }
+
         [data-part='transport'][data-state~='expanded'] [data-part='player-video'] {
             object-fit: contain;
             object-position: center;

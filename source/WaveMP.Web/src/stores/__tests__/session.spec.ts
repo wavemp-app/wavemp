@@ -666,13 +666,25 @@ describe('session store', () => {
             api.createSession.mockResolvedValue(created('a'))
             api.getSettings.mockResolvedValue({ language: 'en', video: { ambientMode: false } })
             const session = useSessionStore()
-            expect(session.video).toEqual({ ambientMode: true, skipIntroAndOutro: true })
+            expect(session.video).toEqual({
+                ambientMode: true,
+                skipIntroAndOutro: true,
+                seekSeconds: 10,
+            })
 
             await session.select('a')
-            expect(session.video).toEqual({ ambientMode: false, skipIntroAndOutro: true })
+            expect(session.video).toEqual({
+                ambientMode: false,
+                skipIntroAndOutro: true,
+                seekSeconds: 10,
+            })
 
             session.clear()
-            expect(session.video).toEqual({ ambientMode: true, skipIntroAndOutro: true })
+            expect(session.video).toEqual({
+                ambientMode: true,
+                skipIntroAndOutro: true,
+                seekSeconds: 10,
+            })
         })
 
         it('switches the ambient light off at once and back when saving fails', async () => {
@@ -689,7 +701,31 @@ describe('session store', () => {
             expect(api.updateSettings).toHaveBeenCalledWith({ video: { ambientMode: false } })
 
             await expect(session.updateVideo({ ambientMode: true })).rejects.toThrow('offline')
-            expect(session.video).toEqual({ ambientMode: false, skipIntroAndOutro: true })
+            expect(session.video).toEqual({
+                ambientMode: false,
+                skipIntroAndOutro: true,
+                seekSeconds: 10,
+            })
+        })
+
+        it('loads the jump of videos with the profile and saves a change of it', async () => {
+            api.createSession.mockResolvedValue(created('a'))
+            api.getSettings.mockResolvedValue({
+                language: 'en',
+                video: { ambientMode: true, skipIntroAndOutro: true, seekSeconds: 15 },
+            })
+            api.updateSettings.mockResolvedValueOnce({
+                video: { ambientMode: true, skipIntroAndOutro: true, seekSeconds: 5 },
+            })
+            const session = useSessionStore()
+            expect(session.video.seekSeconds).toBe(10)
+
+            await session.select('a')
+            expect(session.video.seekSeconds).toBe(15)
+
+            await session.updateVideo({ seekSeconds: 5 })
+            expect(api.updateSettings).toHaveBeenCalledWith({ video: { seekSeconds: 5 } })
+            expect(session.video.seekSeconds).toBe(5)
         })
 
         it('loads the radio settings with the profile, skipping after a thumbs down until loaded', async () => {

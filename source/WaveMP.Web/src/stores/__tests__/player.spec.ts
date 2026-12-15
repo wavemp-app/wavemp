@@ -952,7 +952,7 @@ describe('player store', () => {
                 })
                 expect(engine.load.mock.calls.at(-1)?.[0]).toMatchObject({ start: 10, end: 190 })
 
-                session.video = { ambientMode: true, skipIntroAndOutro: false }
+                session.video = { ...session.video, ambientMode: true, skipIntroAndOutro: false }
                 engine.position = 50
                 await flushPromises()
                 expect(engine.switched.at(-1)).toEqual({

@@ -545,6 +545,7 @@ describe('SettingsView playback', () => {
             session.video = {
                 ambientMode: change.ambientMode ?? session.video.ambientMode,
                 skipIntroAndOutro: change.skipIntroAndOutro ?? session.video.skipIntroAndOutro,
+                seekSeconds: change.seekSeconds ?? session.video.seekSeconds,
             }
         })
         const ambient = field<HTMLInputElement>(wrapper, 'video-ambient', 'input')
@@ -571,6 +572,7 @@ describe('SettingsView playback', () => {
             session.video = {
                 ambientMode: change.ambientMode ?? session.video.ambientMode,
                 skipIntroAndOutro: change.skipIntroAndOutro ?? session.video.skipIntroAndOutro,
+                seekSeconds: change.seekSeconds ?? session.video.seekSeconds,
             }
         })
         const skip = field<HTMLInputElement>(wrapper, 'video-skip-intro-outro', 'input')
@@ -587,6 +589,38 @@ describe('SettingsView playback', () => {
         await skip.setValue(true)
         await flushPromises()
         expect(update).toHaveBeenLastCalledWith({ skipIntroAndOutro: true })
+    })
+
+    it('chooses how far a double click or double tap on the video jumps, as a button group', async () => {
+        const { wrapper, session } = mountView()
+        const update = vi.spyOn(session, 'updateVideo').mockImplementation(async (change) => {
+            session.video = {
+                ...session.video,
+                seekSeconds: change.seekSeconds ?? session.video.seekSeconds,
+            }
+        })
+        const group = wrapper.get('[data-field="video-seek"] [role="radiogroup"]')
+        const options = group.findAll('[role="radio"]')
+        expect(options.map((option) => option.text())).toEqual(['5 s', '10 s', '15 s'])
+        expect(options.map((option) => option.attributes('aria-checked'))).toEqual([
+            'false',
+            'true',
+            'false',
+        ])
+        expect(wrapper.get('[data-field="video-seek"]').text()).toContain(
+            'Jump with a double click or double tap on the video',
+        )
+
+        await options[2]!.trigger('click')
+        await flushPromises()
+        expect(update).toHaveBeenCalledWith({ seekSeconds: 15 })
+        expect(
+            wrapper.get('[data-field="video-seek"] [data-item="15"]').attributes('aria-checked'),
+        ).toBe('true')
+
+        await wrapper.get('[data-field="video-seek"] [data-item="15"]').trigger('click')
+        await flushPromises()
+        expect(update).toHaveBeenCalledTimes(1)
     })
 
     it('turns the skip of a song in the radio after a thumbs down off and on', async () => {

@@ -217,6 +217,8 @@
         --wmp-icon-devices: url('/icons/phosphor/fill/devices-fill.svg');
         --wmp-icon-fullscreen: url('/icons/phosphor/fill/corners-out-fill.svg');
         --wmp-icon-exit-fullscreen: url('/icons/phosphor/fill/corners-in-fill.svg');
+        --wmp-icon-video-seek-backward: url('/icons/phosphor/fill/rewind-fill.svg');
+        --wmp-icon-video-seek-forward: url('/icons/phosphor/fill/fast-forward-fill.svg');
         --wmp-icon-preset-previous: url('/icons/phosphor/fill/caret-left-fill.svg');
         --wmp-icon-preset-next: url('/icons/phosphor/fill/caret-right-fill.svg');
         --wmp-icon-auto-change: url('/icons/phosphor/fill/timer-fill.svg');
@@ -399,6 +401,14 @@
         --wmp-video-diagnostics-color: #ffffff;
         --wmp-video-diagnostics-alert-color: #ffb347;
         --wmp-video-diagnostics-font-size: 0.75rem;
+        --wmp-video-seek-color: #ffffff;
+        --wmp-video-seek-background: radial-gradient(
+            closest-side,
+            rgb(0 0 0 / 0.45),
+            rgb(0 0 0 / 0.2) 70%,
+            transparent
+        );
+        --wmp-video-seek-duration: 0.2s;
         --wmp-lyrics-color: #ffffff;
         --wmp-lyrics-muted-color: rgb(255 255 255 / 0.45);
         --wmp-lyrics-active-scale: 1.12;

@@ -459,6 +459,14 @@
         --_icon: var(--wmp-icon-exit-fullscreen);
     }
 
+    [data-icon='video-seek-backward'] {
+        --_icon: var(--wmp-icon-video-seek-backward);
+    }
+
+    [data-icon='video-seek-forward'] {
+        --_icon: var(--wmp-icon-video-seek-forward);
+    }
+
     [data-icon='preset-previous'] {
         --_icon: var(--wmp-icon-preset-previous);
     }

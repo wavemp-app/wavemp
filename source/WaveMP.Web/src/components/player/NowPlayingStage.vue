@@ -14,6 +14,7 @@ import LyricsStage from './LyricsStage.vue'
 import StageVisualization from './StageVisualization.vue'
 import VideoStage from './VideoStage.vue'
 import type { VideoDiagnosticsSnapshot } from '@/player/videoDiagnostics'
+import { defaultVideoSeekSeconds } from '@/player/videoSettings'
 import VisualizationControls from './VisualizationControls.vue'
 import ArtistNames from '@/components/library/ArtistNames.vue'
 import { artistsOf } from '@/library/artists'
@@ -53,6 +54,12 @@ const props = withDefaults(
         visualization?: VisualizationSettings
         /** Whether videos show the ambient light around their picture. */
         ambient?: boolean
+        /** Seconds a double click or double tap on the video jumps (setting of the profile). */
+        videoSeekSeconds?: number
+        /** The position of the music in its file in seconds, as the transport bar shows it. */
+        filePosition?: number
+        /** The length of the file in seconds, as the transport bar shows it. */
+        fileDuration?: number
         /** The diagnostics of the video, while this device shows them; null otherwise. */
         videoDiagnostics?: VideoDiagnosticsSnapshot | null
         /** The lyrics of the track; null for tracks without lyrics. */
@@ -82,6 +89,9 @@ const props = withDefaults(
         audio: null,
         visualization: () => defaultVisualizationSettings,
         ambient: true,
+        videoSeekSeconds: defaultVideoSeekSeconds,
+        filePosition: 0,
+        fileDuration: 0,
         videoDiagnostics: null,
         lyrics: null,
         playing: false,
@@ -105,6 +115,8 @@ const emit = defineEmits<{
     updateVisualization: [change: VisualizationSettingsChange]
     /** A line of the lyrics was chosen: the music goes to its start, in seconds. */
     seek: [seconds: number]
+    /** The video jumped back or forward: the music goes to this position of its file, in seconds. */
+    jump: [position: number]
 }>()
 
 const { t } = useI18n()
@@ -302,6 +314,10 @@ useShortcut('fullscreen', () => {
                     :active="view === 'video'"
                     :ambient="ambient"
                     :diagnostics="videoDiagnostics"
+                    :seek-seconds="videoSeekSeconds"
+                    :position="filePosition"
+                    :duration="fileDuration"
+                    @seek="emit('jump', $event)"
                     @attach="emit('attachVideo', $event)"
                     @detach="emit('detachVideo', $event)"
                 />

@@ -142,7 +142,7 @@ test.describe('keyboard shortcuts', () => {
         await expect(overview.locator("[data-part='dialog-title']")).toHaveText(
             'Keyboard shortcuts',
         )
-        await expect(overview.locator("[data-part='shortcut-item']")).toHaveCount(14)
+        await expect(overview.locator("[data-part='shortcut-item']")).toHaveCount(16)
         await expect(
             overview.locator("[data-part='shortcut-item'][data-item='group-overview']"),
         ).toContainText('Jump to a group')

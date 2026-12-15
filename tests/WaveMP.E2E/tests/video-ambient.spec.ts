@@ -135,6 +135,7 @@ test('shows the ambient light around a playing video and switches it off', async
     expect((await settings.json()).video).toEqual({
         ambientMode: false,
         skipIntroAndOutro: true,
+        seekSeconds: 10,
     })
 })
 

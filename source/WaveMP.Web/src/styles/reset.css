@@ -70,6 +70,7 @@
             [data-part='app'] > [data-part='sidebar-backdrop'],
             [data-part='content'] > [data-view],
             [data-part='group-overview'],
+            [data-part='video-seek'],
             [data-part='list'],
             [data-part='tile-groups']
         ),

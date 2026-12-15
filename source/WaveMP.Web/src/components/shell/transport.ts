@@ -231,6 +231,8 @@ export interface TransportStage {
     readonly remote?: boolean
     /** Whether the profile shows the ambient light around videos (on without it). */
     readonly ambient?: boolean
+    /** Seconds a double tap on the video jumps (setting of the profile; 10 without it). */
+    readonly seekSeconds?: number
 }
 
 /** Whether the music plays elsewhere: on a casting device or another device of the profile. */

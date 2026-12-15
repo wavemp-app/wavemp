@@ -22,6 +22,21 @@ export const defaultShortcuts: readonly ShortcutDefinition[] = [
         label: 'shortcuts.actions.seekForward',
         repeat: true,
     },
+    // Bound by the video of Now Playing while it has the focus; the arrows above seek there too.
+    {
+        id: 'video-seek-backward',
+        keys: ['j'],
+        group: 'playback',
+        label: 'shortcuts.actions.videoSeekBackward',
+        repeat: true,
+    },
+    {
+        id: 'video-seek-forward',
+        keys: ['l'],
+        group: 'playback',
+        label: 'shortcuts.actions.videoSeekForward',
+        repeat: true,
+    },
     {
         id: 'previous',
         keys: ['mod+arrowleft'],

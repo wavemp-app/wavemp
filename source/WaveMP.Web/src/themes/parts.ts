@@ -86,6 +86,7 @@ export const parts = [
     'video-ambient-canvas',
     'video',
     'btn-fullscreen',
+    'video-seek',
     'video-diagnostics',
     'diagnostics-title',
     'diagnostics-values',

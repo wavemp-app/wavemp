@@ -48,6 +48,8 @@ describe('the default shortcuts', () => {
             'play-pause': ['space'],
             'seek-backward': ['arrowleft'],
             'seek-forward': ['arrowright'],
+            'video-seek-backward': ['j'],
+            'video-seek-forward': ['l'],
             previous: ['mod+arrowleft'],
             next: ['mod+arrowright'],
             shuffle: ['s'],
@@ -101,7 +103,7 @@ describe('conflicts', () => {
         registerDefaultShortcuts(registry)
 
         // A later feature that takes M (mute) for itself.
-        const later = [shortcut('later-feature', ['l']), shortcut('marker', ['M'])]
+        const later = [shortcut('later-feature', ['k']), shortcut('marker', ['M'])]
         let error: unknown
         try {
             registry.define(later)
@@ -114,15 +116,15 @@ describe('conflicts', () => {
             { kind: 'combo', combo: 'm', ids: ['mute', 'marker'] },
         ])
         expect((error as Error).message).toContain('"m" used by mute, marker')
-        expect(registry.find('l')).toBeUndefined()
+        expect(registry.find('k')).toBeUndefined()
         expect(registry.definitions()).toHaveLength(defaultShortcuts.length)
     })
 
     it('allow shortcuts of later features with free keys', () => {
         const registry = createShortcutRegistry(false)
         registerDefaultShortcuts(registry)
-        registry.define([shortcut('later-feature', ['l'])])
-        expect(registry.find('L')?.id).toBe('later-feature')
+        registry.define([shortcut('later-feature', ['k'])])
+        expect(registry.find('K')?.id).toBe('later-feature')
     })
 })
 

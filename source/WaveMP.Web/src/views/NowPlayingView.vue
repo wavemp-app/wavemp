@@ -77,6 +77,9 @@ function updateVisualization(change: VisualizationSettingsChange): void {
             :audio="player.analyser"
             :visualization="session.visualization"
             :ambient="session.video.ambientMode"
+            :video-seek-seconds="session.video.seekSeconds"
+            :file-position="player.state.position"
+            :file-duration="player.state.duration"
             :video-diagnostics="player.videoDiagnostics"
             :lyrics="player.lyrics"
             :playing="player.playback === 'playing'"
@@ -92,6 +95,7 @@ function updateVisualization(change: VisualizationSettingsChange): void {
             @detach-video="player.detachVideo"
             @update-visualization="updateVisualization"
             @seek="player.seekSong"
+            @jump="player.seek"
         />
         <PlayQueue
             v-if="player.queue.items.length > 0"

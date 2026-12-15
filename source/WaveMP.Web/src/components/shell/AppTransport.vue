@@ -15,6 +15,7 @@ import CastButton from '@/components/player/CastButton.vue'
 import DevicesControl from '@/components/player/DevicesControl.vue'
 import PlayerVisualization from '@/components/player/PlayerVisualization.vue'
 import VideoAmbient from '@/components/player/VideoAmbient.vue'
+import VideoSeekOverlay from '@/components/player/VideoSeekOverlay.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import SleepTimerControl from '@/components/player/SleepTimerControl.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
@@ -25,6 +26,8 @@ import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useOverhang } from '@/composables/useOverhang'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
+import { useVideoSeek } from '@/composables/useVideoSeek'
+import { defaultVideoSeekSeconds } from '@/player/videoSettings'
 import { type PlayerViewMode } from '@/api/generated/schema'
 import type { VisualizationSettings } from '@/visualization/settings'
 import { castStatusText } from '@/casting/presentation'
@@ -60,7 +63,9 @@ import {
  * player (attachVideo) and taken back before it goes (detachVideo). The video takes the whole room
  * of the cover area, not only the square of the cover; the ambient light of the profile fills the
  * free space around its picture. Title and artist scroll when they are too long for their place
- * (BaseMarquee).
+ * (BaseMarquee). While it shows the video, a double tap on its left or right half jumps back or
+ * forward by the seconds of the profile, like on Now Playing; a single tap opens the view switch
+ * as before, once the time for a second tap has passed.
  *
  * The current song has the context menu of a song (event menu): a right click, a long press or the
  * menu key on the mini player (now-playing-mini) and the button "More options" in its actions.
@@ -346,13 +351,41 @@ const positionText = computed(() =>
     }),
 )
 
-function onMiniPlayer(): void {
+const {
+    overlay: seekOverlay,
+    shown: seekShown,
+    click: seekClick,
+} = useVideoSeek({
+    step: () => props.stage?.seekSeconds ?? defaultVideoSeekSeconds,
+    position: () => props.state.position,
+    duration: () => props.state.duration,
+    seek: (position) => emit('seek', position),
+})
+
+function toggleViewSwitch(): void {
+    viewSwitchOpen.value = !viewSwitchOpen.value
+}
+
+function onMiniPlayer(event: MouseEvent): void {
+    // A tap on the video of the full-screen player may be the first of a double tap.
+    const video = videoElement.value
+    if (
+        props.expanded &&
+        !isDesktop.value &&
+        shownView.value === 'video' &&
+        video &&
+        video.contains(event.target as Node | null)
+    ) {
+        seekClick(event, video, toggleViewSwitch)
+        return
+    }
+
     if (isDesktop.value) {
         emit('showNowPlaying')
     } else if (!props.expanded) {
         emit('expand')
     } else {
-        viewSwitchOpen.value = !viewSwitchOpen.value
+        toggleViewSwitch()
     }
 }
 </script>
@@ -443,6 +476,12 @@ function onMiniPlayer(): void {
                     playsinline
                     disablepictureinpicture
                 ></video>
+                <VideoSeekOverlay
+                    v-if="needsVideo"
+                    tag="span"
+                    :overlay="seekOverlay"
+                    :shown="seekShown"
+                />
                 <PlayerVisualization
                     v-if="needsVisualization"
                     :active="shownView === 'visualization'"

@@ -107,6 +107,7 @@ const transportStage = computed<TransportStage>(() => ({
     casting: player.casting,
     remote: devices.remote,
     ambient: session.video.ambientMode,
+    seekSeconds: session.video.seekSeconds,
 }))
 /** The devices of the profile for the devices button of the transport bar. */
 const transportDevices = computed<TransportDevices>(() => ({

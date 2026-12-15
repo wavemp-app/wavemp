@@ -3890,7 +3890,8 @@
     :is(
         [data-part='player-video'],
         [data-part='player-visualization'],
-        [data-part='player-media'] > [data-part='video-ambient']
+        [data-part='player-media'] > [data-part='video-ambient'],
+        [data-part='player-media'] > [data-part='video-seek']
     ) {
         display: none;
     }
@@ -5172,6 +5173,64 @@
     [data-part='video-stage']:hover > [data-part='btn-fullscreen'],
     [data-part='btn-fullscreen']:focus-visible {
         opacity: 1;
+    }
+
+    /*
+     * A double tap on the video jumps back or forward instead of zooming the page; pinching still
+     * zooms it.
+     */
+    :is([data-part='video-stage'], [data-part='player-video']) {
+        touch-action: manipulation;
+    }
+
+    /*
+     * The jump of a double click, a double tap or a key on the video: over the left half while it
+     * goes back, over the right half while it goes forward, with the icon above the seconds. It
+     * stays in the page and fades in and out (state active); its icon pops up with every click, tap
+     * or key. With reduced motion it only fades (reset.css). Clicks go through it to the video.
+     */
+    [data-part='video-seek'] {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        z-index: 1;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: var(--wmp-space-xs);
+        inline-size: 50%;
+        font-weight: 600;
+        color: var(--wmp-video-seek-color);
+        background: var(--wmp-video-seek-background);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity var(--wmp-video-seek-duration) ease-out,
+            visibility 0s linear var(--wmp-video-seek-duration);
+    }
+
+    [data-part='video-seek'][data-kind='forward'] {
+        inset-inline-start: 50%;
+    }
+
+    [data-part='video-seek'][data-state~='active'] {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity var(--wmp-video-seek-duration) ease-out;
+    }
+
+    [data-part='video-seek'] > [data-part='icon'] {
+        --wmp-icon-size: var(--wmp-icon-size-l);
+
+        animation: wmp-video-seek-pop var(--wmp-video-seek-duration) ease-out;
+    }
+
+    @keyframes wmp-video-seek-pop {
+        from {
+            opacity: 0.4;
+            scale: 0.7;
+        }
     }
 
     /*

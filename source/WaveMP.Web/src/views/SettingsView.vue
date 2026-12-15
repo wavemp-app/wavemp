@@ -26,6 +26,7 @@ import {
     type VisualizationQuality,
 } from '@/api/generated/schema'
 import { useFormat } from '@/composables/useFormat'
+import { isVideoSeekChoice, videoSeekChoices } from '@/player/videoSettings'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { appLocale, isSupportedLocale, languageName, supportedLocales } from '@/i18n/locales'
 import { maxCrossfadeSeconds, type CrossfadeSettings } from '@/player/crossfade'
@@ -301,6 +302,15 @@ const autoChangeOptions = computed<SelectOption[]>(() => [
 
 const autoChange = computed(() => autoChangeValue(session.visualization))
 
+/** The jumps of a double click or double tap on the video, as a button group. */
+const videoSeekOptions = computed<SegmentOption[]>(() =>
+    videoSeekChoices.map((seconds) => ({
+        value: String(seconds),
+        item: String(seconds),
+        label: t('settings.videoSeekSeconds', { seconds: format.number(seconds) }),
+    })),
+)
+
 const qualityOptions = computed<SegmentOption[]>(() => [
     {
         value: 'Auto',
@@ -420,6 +430,13 @@ async function changeVideoAmbient(value: boolean): Promise<void> {
 async function changeSkipIntroAndOutro(value: boolean): Promise<void> {
     if (value !== session.video.skipIntroAndOutro) {
         await save(() => session.updateVideo({ skipIntroAndOutro: value }))
+    }
+}
+
+async function changeVideoSeek(value: string): Promise<void> {
+    const seconds = Number(value)
+    if (isVideoSeekChoice(seconds) && seconds !== session.video.seekSeconds) {
+        await save(() => session.updateVideo({ seekSeconds: seconds }))
     }
 }
 
@@ -616,6 +633,15 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                 :label="t('settings.videoSkipIntroAndOutro')"
                 :hint="t('settings.videoSkipIntroAndOutroHint')"
                 @update:model-value="changeSkipIntroAndOutro"
+            />
+            <BaseSegmentedField
+                :model-value="String(session.video.seekSeconds)"
+                data-field="video-seek"
+                item="video-seek"
+                :label="t('settings.videoSeek')"
+                :options="videoSeekOptions"
+                :hint="t('settings.videoSeekHint')"
+                @update:model-value="changeVideoSeek"
             />
             <BaseSelect
                 :model-value="sleepTimerFade"

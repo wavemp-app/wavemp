@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import AppTransport from '../AppTransport.vue'
 import type { TransportStage, TransportState } from '../transport'
 import { createWaveMpI18n } from '@/i18n'
+import { doubleTapWindow, seekSeriesWindow } from '@/player/videoSeek'
 
 const playing: TransportState = {
     playback: 'playing',
@@ -113,6 +114,82 @@ describe('full-screen player', () => {
         expect(media.find('[data-part="player-video"]').exists()).toBe(false)
         expect(player.emitted('detachVideo')).toHaveLength(1)
         expect(media.attributes('data-state')).toBe('cover')
+    })
+
+    describe('seeking on the video', () => {
+        const videoStage: TransportStage = { ...coverStage, mode: 'Video', view: 'video' }
+
+        async function showVideo(stage: TransportStage = videoStage) {
+            vi.useFakeTimers()
+            const player = mountFullPlayer(stage)
+            await player.setProps({ state: { ...playing, position: 60, duration: 200 } })
+            const video = player.get('[data-part="player-video"]')
+            vi.spyOn(video.element, 'getBoundingClientRect').mockReturnValue({
+                left: 0,
+                top: 0,
+                width: 300,
+                height: 500,
+                right: 300,
+                bottom: 500,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            })
+            return { player, video }
+        }
+
+        afterEach(() => {
+            vi.useRealTimers()
+            vi.restoreAllMocks()
+        })
+
+        it('jumps with a double tap on the left or right half of the video', async () => {
+            const { player, video } = await showVideo({ ...videoStage, seekSeconds: 5 })
+            const notice = player.get('[data-part="player-media"] > [data-part="video-seek"]')
+            expect(notice.attributes('aria-hidden')).toBe('true')
+
+            await video.trigger('click', { detail: 1, clientX: 40 })
+            await video.trigger('click', { detail: 1, clientX: 40 })
+            await video.trigger('click', { detail: 1, clientX: 40 })
+            expect(notice.attributes('data-state')).toBe('active')
+            expect(notice.get('[data-part="label"]').text()).toBe('−10 s')
+            vi.advanceTimersByTime(seekSeriesWindow)
+            expect(player.emitted('seek')).toEqual([[50]])
+
+            await video.trigger('click', { detail: 1, clientX: 260 })
+            await video.trigger('click', { detail: 1, clientX: 260 })
+            vi.advanceTimersByTime(seekSeriesWindow)
+            expect(player.emitted('seek')).toEqual([[50], [65]])
+            expect(player.get('[data-part="player-view-switch"]').attributes('data-state')).toBe(
+                'closed',
+            )
+        })
+
+        it('opens the view switch with a single tap once the time for a second has passed', async () => {
+            const { player, video } = await showVideo()
+            const viewSwitch = player.get('[data-part="player-view-switch"]')
+
+            await video.trigger('click', { detail: 1, clientX: 40 })
+            expect(viewSwitch.attributes('data-state')).toBe('closed')
+            vi.advanceTimersByTime(doubleTapWindow)
+            await player.vm.$nextTick()
+            expect(viewSwitch.attributes('data-state')).toBe('open')
+            expect(player.emitted('seek')).toBeUndefined()
+
+            // Taps beside the video, on the title, keep switching at once.
+            await player.get('[data-part="now-playing-mini"]').trigger('click')
+            expect(viewSwitch.attributes('data-state')).toBe('closed')
+        })
+
+        it('keeps the taps of the cover as they are', async () => {
+            const { player } = await showVideo({ ...videoStage, view: 'cover' })
+            const media = player.get('[data-part="player-media"]')
+
+            await media.get('[data-part="player-video"]').trigger('click', { detail: 1 })
+            expect(player.get('[data-part="player-view-switch"]').attributes('data-state')).toBe(
+                'open',
+            )
+        })
     })
 
     it('lays the ambient light of the profile behind the video', async () => {
