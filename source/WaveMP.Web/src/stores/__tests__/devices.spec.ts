@@ -43,6 +43,7 @@ function fakePlayer(state: Partial<PlayerLiveSnapshot> = {}) {
         execute: vi.fn(),
         handover: vi.fn(() => Promise.resolve()),
         yieldPlayback: vi.fn(),
+        trackDisliked: vi.fn(),
         unlockAudio: vi.fn(),
         publishNow: vi.fn(),
     } satisfies DevicePlayer
@@ -468,6 +469,18 @@ describe('devices store', () => {
             hub().emit('PlaybackChanged', live({ version: 101, activeDeviceId: 'tv' }))
             hub().emit('CommandReceived', received({ type: 'Play' }))
             expect(player.execute).toHaveBeenCalledOnce()
+        })
+
+        it('passes a thumbs down on to the player only as the active device', async () => {
+            registerAnswer = snapshot({ playback: live({ activeDeviceId: 'me' }) })
+            const { player } = await connected()
+
+            hub().emit('TrackDisliked', { trackId: idA })
+            expect(player.trackDisliked).toHaveBeenCalledWith(idA)
+
+            hub().emit('PlaybackChanged', live({ version: 101, activeDeviceId: 'tv' }))
+            hub().emit('TrackDisliked', { trackId: idB })
+            expect(player.trackDisliked).toHaveBeenCalledOnce()
         })
 
         it('takes the state of the active device over when it stops being a remote', async () => {

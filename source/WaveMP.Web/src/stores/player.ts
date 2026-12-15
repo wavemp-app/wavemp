@@ -63,6 +63,7 @@ import { crossfadeDuration } from '@/player/crossfade'
 import {
     AudioEngine,
     browserAudioEnvironment,
+    sourceSwitchCrossfade,
     type DeckSource,
     type EngineEvents,
 } from '@/player/engine'
@@ -139,6 +140,7 @@ import {
     type VideoDiagnosticsSnapshot,
 } from '@/player/videoDiagnostics'
 import { useCastStore } from './cast'
+import { useCollectionStore } from './collection'
 import { useCoversStore } from './covers'
 import { devicesDependencies, useDevicesStore } from './devices'
 import { useEqualizerStore } from './equalizer'
@@ -933,12 +935,14 @@ export const usePlayerStore = defineStore('player', () => {
     /**
      * Loads the current entry and plays it (autoplay) or waits paused at the position. The position
      * belongs to the file of `before` when given (the playback of the other output): it moves to the
-     * same moment of the song in the file that loads now.
+     * same moment of the song in the file that loads now. With fade, a song playing in the browser
+     * fades into the entry with the short crossfade of a switch of the source (see fadeInto).
      */
     async function startCurrent(
         autoplay = true,
         startPosition = 0,
         before: Loaded | null = null,
+        fade = false,
     ): Promise<void> {
         const item = current.value
         const token = ++generation
@@ -973,6 +977,14 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
+        if (shouldPlay && fade && (await fadeInto(item, result, token))) {
+            return
+        }
+
+        if (token !== generation) {
+            return
+        }
+
         setLoaded(result)
         duration.value = seconds(result.playback.durationMilliseconds) || duration.value
         // A seek of the user while the track loaded wins over the position it was started at; a
@@ -992,6 +1004,46 @@ export const usePlayerStore = defineStore('player', () => {
             playback.value = 'paused'
             loading.value = false
         }
+    }
+
+    /**
+     * Starts the entry while the song before it still plays in the browser: the new song loads on
+     * the other deck and fades in with the short crossfade of a switch of the source while the old
+     * one fades out (see AudioEngine.switchTo). Until then the old song plays on, and its time and
+     * its end move nothing. A pause meanwhile leaves the entry paused at its start. False when it
+     * does not apply (casting, or nothing plays in the browser); the entry then loads as usual.
+     */
+    async function fadeInto(item: QueueItem, result: Loaded, token: number): Promise<boolean> {
+        const player = activeEngine()
+        if (output !== 'local' || !player.switchTo || player.paused !== false) {
+            return false
+        }
+
+        const at = seekWhileLoading ?? (result.source.start || 0)
+        seekWhileLoading = null
+        position.value = at
+        duration.value = seconds(result.playback.durationMilliseconds) || duration.value
+        const switched = await player.switchTo(result.source, () => at, sourceSwitchCrossfade)
+        if (token !== generation) {
+            return true
+        }
+
+        setLoaded(result)
+        history.start(item.track.id ?? '', at)
+        if (!switched) {
+            player.load(result.source, at)
+        } else if (seekWhileLoading !== null) {
+            player.seek(seekWhileLoading)
+        }
+
+        seekWhileLoading = null
+        if (playback.value === 'playing') {
+            await startEngine(player)
+        } else {
+            loading.value = false
+        }
+
+        return true
     }
 
     /** Shows the notice and moves on to the next entry, unless every entry failed. */
@@ -1392,7 +1444,7 @@ export const usePlayerStore = defineStore('player', () => {
         }
     }
 
-    function goTo(index: number | null): void {
+    function goTo(index: number | null, fade = false): void {
         if (index === null) {
             stopPlayback()
             return
@@ -1403,7 +1455,7 @@ export const usePlayerStore = defineStore('player', () => {
         retried = null
         restoredKey = null
         message.value = null
-        void startCurrent(autoplay)
+        void startCurrent(autoplay, 0, null, fade)
     }
 
     /** Skips to the next entry; at the end of a playing list to the next song of autoplay. */
@@ -1412,18 +1464,66 @@ export const usePlayerStore = defineStore('player', () => {
             return
         }
 
-        if (!current.value) {
-            return
+        if (current.value) {
+            skipCurrent(false)
         }
+    }
 
+    /**
+     * The user moves on from the current entry: the skip counts, then the next entry plays. A skip
+     * after a thumbs down in the radio (disliked) fades the current song into the next one with the
+     * short crossfade of a switch of the source, and goes on with the next song of the radio also
+     * while paused (it then waits paused).
+     */
+    function skipCurrent(disliked: boolean): void {
         // First, so a radio choosing its next songs right now already knows the skip.
         noteSkip()
         let index = nextIndex(queue.value, repeat.value, false)
-        if (index === null && playback.value === 'playing') {
+        if (index === null && (disliked || playback.value === 'playing')) {
             index = promoteAutoplay()
         }
 
-        goTo(index)
+        goTo(index, disliked)
+    }
+
+    /**
+     * The profile gave a song the thumbs down, here or (while this device plays) on another device.
+     * Only a radio of this device reacts: the song leaves the songs the radio keeps waiting and put
+     * after the current entry, and if it plays now and the profile skips such songs (setting
+     * radio.skipDisliked), the radio goes on with its next song at once, like a skip of the user.
+     * Albums, playlists and the queue without a radio never skip because of a thumbs down.
+     */
+    function trackDisliked(trackId: string): void {
+        if (remote.value || ownRadio.value === null || !trackId) {
+            return
+        }
+
+        dropUpcomingRadioSong(trackId)
+        if (current.value?.track.id === trackId && session.radio.skipDisliked) {
+            skipCurrent(true)
+        }
+    }
+
+    /** Takes a song out of the songs the radio keeps waiting and put after the current entry. */
+    function dropUpcomingRadioSong(trackId: string): void {
+        const waiting = autoplay.value.filter((entry) => entry.track.id === trackId)
+        if (waiting.length > 0) {
+            dismissAutoplay(waiting)
+            autoplay.value = autoplay.value.filter((entry) => entry.track.id !== trackId)
+            refillAutoplay()
+        }
+
+        const upcoming = queue.value.items.filter(
+            (item, at) => item.autoplay && at > queue.value.index && item.track.id === trackId,
+        )
+        if (upcoming.length > 0) {
+            for (const item of upcoming) {
+                queue.value = remove(queue.value, item.key)
+                autoplayPlaybacks.delete(item.key)
+            }
+
+            forgetPrepared()
+        }
     }
 
     function previous(): void {
@@ -2716,6 +2816,7 @@ export const usePlayerStore = defineStore('player', () => {
         },
         handover: takeOverPlayback,
         yieldPlayback: pauseHere,
+        trackDisliked,
         unlockAudio,
         publishNow: () => {
             if (publishing()) {
@@ -2723,6 +2824,10 @@ export const usePlayerStore = defineStore('player', () => {
             }
         },
     })
+
+    // A thumbs down given on this device reaches its radio at once, one given on another device
+    // through the hub (trackDisliked of attachPlayer).
+    onScopeDispose(useCollectionStore().onDisliked(trackDisliked))
 
     // This device becomes a remote of the active device, or plays on its own again.
     watch(remote, (now, before) => {

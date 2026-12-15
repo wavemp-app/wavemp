@@ -152,3 +152,83 @@ test.describe('radio', () => {
         await expect(chip).toHaveAttribute('aria-pressed', 'false')
     })
 })
+
+test.describe('thumbs down in the radio', () => {
+    test.use({ storageState: emptyStorageState, locale: 'en-US' })
+    test.skip(
+        ({ isMobile }) => isMobile,
+        'Gives the thumbs down with the mouse; the unit tests cover the phone',
+    )
+
+    let user: TestUser
+
+    test.beforeEach(async ({ page, request }) => {
+        user = await createUser(request, `Radio critic ${uniqueSuffix()}`)
+        await page.goto('/profiles')
+        await profileTile(page, user.name).click()
+        await expect(page).toHaveURL(homeUrl)
+    })
+
+    test.afterEach(async ({ request }) => {
+        await deleteUser(request, user.id)
+    })
+
+    /** Starts the personal radio and returns the title of its first song once it plays. */
+    async function startRadio(page: Page): Promise<string> {
+        await part(page, 'radio').locator("[data-item='start-radio']").click()
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing', {
+            timeout: 15_000,
+        })
+        const title = part(page, 'now-playing-title')
+        await expect(title).not.toBeEmpty()
+        return (await title.textContent()) ?? ''
+    }
+
+    /** Gives the current song the thumbs down from its menu in the transport bar. */
+    async function dislikeCurrent(page: Page): Promise<void> {
+        const saved = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'PUT' &&
+                response.url().includes('/api/v1/me/dislikes/tracks/'),
+        )
+        await part(page, 'now-playing-mini').click({ button: 'right' })
+        await page.locator("[data-part='context-menu'] [data-item='dislike']").click()
+        expect((await saved).status()).toBe(204)
+    }
+
+    test('skips the song that plays at once while the setting is on', async ({ page }) => {
+        const first = await startRadio(page)
+
+        await dislikeCurrent(page)
+
+        await expect(part(page, 'now-playing-title')).not.toHaveText(first, { timeout: 15_000 })
+        await expect(part(page, 'now-playing-title')).not.toBeEmpty()
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing', {
+            timeout: 15_000,
+        })
+    })
+
+    test('plays the song on while the setting is off, also after a reload', async ({ page }) => {
+        await page.goto('/settings')
+        const setting = page.locator("[data-field='radio-skip-disliked'] input")
+        await expect(setting).toBeChecked()
+        const saved = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'PATCH' &&
+                response.url().endsWith('/api/v1/me/settings'),
+        )
+        await setting.uncheck()
+        expect((await saved).status()).toBe(200)
+        await page.reload()
+        await expect(page.locator("[data-field='radio-skip-disliked'] input")).not.toBeChecked()
+
+        await page.goto('/')
+        const first = await startRadio(page)
+        await dislikeCurrent(page)
+
+        // The radio had time to skip: the song still plays.
+        await page.waitForTimeout(1500)
+        await expect(part(page, 'now-playing-title')).toHaveText(first)
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing')
+    })
+})

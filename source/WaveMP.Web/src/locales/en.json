@@ -975,6 +975,8 @@
     "autoplay": "Autoplay: play similar songs when the queue ends",
     "autoplayHint": "Chosen by the artists of the list, then by its genres and decades. Applies while repeat is off. The autoplay button of the player turns it on and off.",
     "autoplayVideoOnly": "Include songs that only have a music video",
+    "radioSkipDisliked": "Skip a song in the radio when I give it a thumbs down",
+    "radioSkipDislikedHint": "The radio goes on with its next song at once. Off, the song plays on and only stays out of later choices. Albums, playlists and the queue never skip.",
     "videoAmbient": "Ambient light around videos",
     "videoAmbientHint": "Fills the dark area around a video with soft light in the colors of the picture.",
     "videoSkipIntroAndOutro": "Skip intro and outro of music videos without an audio file",

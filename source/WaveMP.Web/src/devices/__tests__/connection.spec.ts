@@ -16,6 +16,7 @@ function setup(prepare: (hub: FakeHubConnection) => void = () => undefined) {
         devicesChanged: vi.fn(),
         playbackChanged: vi.fn(),
         commandReceived: vi.fn(),
+        trackDisliked: vi.fn(),
         deviceReplaced: vi.fn(),
     } satisfies ConnectionEvents
     const ticket = vi.fn(() => Promise.resolve('ticket-1'))
@@ -133,6 +134,8 @@ describe('DeviceConnection', () => {
         })
         hub.emit('PlaybackChanged', { version: 3 })
         hub.emit('CommandReceived', { type: 'Play', tracks: null })
+        hub.emit('TrackDisliked', { trackId: 'track-1' })
+        hub.emit('TrackDisliked', {})
         hub.emit('DeviceReplaced', {})
 
         expect(events.devicesChanged).toHaveBeenCalledWith({
@@ -140,6 +143,8 @@ describe('DeviceConnection', () => {
         })
         expect(events.playbackChanged).toHaveBeenCalledWith({ version: 3 })
         expect(events.commandReceived).toHaveBeenCalledWith({ type: 'Play', tracks: null })
+        // A message without its song is ignored.
+        expect(events.trackDisliked.mock.calls).toEqual([[{ trackId: 'track-1' }]])
         expect(events.deviceReplaced).toHaveBeenCalledOnce()
     })
 

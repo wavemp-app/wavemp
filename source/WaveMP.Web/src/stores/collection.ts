@@ -36,6 +36,8 @@ export const useCollectionStore = defineStore('collection', () => {
     const error = ref<CollectionError | null>(null)
     /** Increases with every saved change, e.g. to load the home page again. */
     const revision = ref(0)
+    /** Listeners for songs the profile gave the thumbs down here (see onDisliked). */
+    const dislikeListeners = new Set<(id: string) => void>()
 
     /** Whether the item is a favorite: the latest change or the state of the API. */
     function isFavorite(type: FavoriteType, id: string, fallback?: boolean | null): boolean {
@@ -118,13 +120,14 @@ export const useCollectionStore = defineStore('collection', () => {
 
     /**
      * Gives or takes back the thumbs down of a song; returns whether the API saved it. A song with
-     * the thumbs down loses its heart.
+     * the thumbs down loses its heart. Once a thumbs down is saved, the listeners of onDisliked learn
+     * it.
      */
-    function setDisliked(id: string, value: boolean): Promise<boolean> {
+    async function setDisliked(id: string, value: boolean): Promise<boolean> {
         const favoriteKey = key('Track', id)
         const previous = dislikes.value.get(id)
         const previousFavorite = favorites.value.get(favoriteKey)
-        return change(
+        const saved = await change(
             favoriteKey,
             () => {
                 dislikes.value.set(id, value)
@@ -141,6 +144,24 @@ export const useCollectionStore = defineStore('collection', () => {
             () => (value ? addDislike(id) : removeDislike(id)),
             'dislike',
         )
+        if (saved && value) {
+            for (const listener of dislikeListeners) {
+                listener(id)
+            }
+        }
+
+        return saved
+    }
+
+    /**
+     * Calls the listener with every song the profile gives the thumbs down on this device, once the
+     * API saved it (e.g. so the radio skips it); returns the function that stops listening.
+     */
+    function onDisliked(listener: (id: string) => void): () => void {
+        dislikeListeners.add(listener)
+        return () => {
+            dislikeListeners.delete(listener)
+        }
     }
 
     function toggleDislike(id: string, fallback?: boolean | null): Promise<boolean> {
@@ -201,6 +222,7 @@ export const useCollectionStore = defineStore('collection', () => {
         toggleFavorite,
         setDisliked,
         toggleDislike,
+        onDisliked,
         rate,
         clearError,
         clear,

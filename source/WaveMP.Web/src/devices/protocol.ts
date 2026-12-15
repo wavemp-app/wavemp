@@ -35,6 +35,7 @@ export const hubEvents = {
     devicesChanged: 'DevicesChanged',
     playbackChanged: 'PlaybackChanged',
     commandReceived: 'CommandReceived',
+    trackDisliked: 'TrackDisliked',
     deviceReplaced: 'DeviceReplaced',
 } as const
 
@@ -326,6 +327,11 @@ export interface ReceivedCommand {
     toIndex: number | null
     /** StartRadio: the radio with its name; tracks are the songs that play first. */
     radio?: PlayingRadio | null
+}
+
+/** The profile gave a song the thumbs down. */
+export interface TrackDisliked {
+    trackId: string
 }
 
 /** No members. */

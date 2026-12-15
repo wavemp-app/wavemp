@@ -63,6 +63,13 @@ import {
     type ThemeChoice,
 } from '@/themes/choice'
 import {
+    applyRadioSettingsChange,
+    defaultRadioSettings,
+    toRadioSettings,
+    type RadioSettings,
+    type RadioSettingsChange,
+} from '@/player/radioSettings'
+import {
     applyVideoSettingsChange,
     defaultVideoSettings,
     toVideoSettings,
@@ -131,6 +138,8 @@ export const useSessionStore = defineStore('session', () => {
     const visualization = ref<VisualizationSettings>(defaultVisualizationSettings)
     /** Videos of Now Playing of the profile; the ambient light is on until the settings are loaded. */
     const video = ref<VideoSettings>(defaultVideoSettings)
+    /** Radios of the profile; a thumbs down skips the song of a radio until the settings are loaded. */
+    const radio = ref<RadioSettings>(defaultRadioSettings)
     /** Increases with every change of the equalizer, so older answers do not overwrite newer ones. */
     const requests = { equalizer: 0 }
     /**
@@ -231,6 +240,16 @@ export const useSessionStore = defineStore('session', () => {
         request: (change: VideoSettingsChange) => patchSettings({ video: { ...change } }),
         read: (settings) => toVideoSettings(settings?.video),
     })
+    const radioSaver = createSettingSaver({
+        get: () => radio.value,
+        set: (value: RadioSettings) => {
+            radio.value = value
+        },
+        apply: applyRadioSettingsChange,
+        merge: mergeChanges,
+        request: (change: RadioSettingsChange) => patchSettings({ radio: { ...change } }),
+        read: (settings) => toRadioSettings(settings?.radio),
+    })
     /**
      * Save view mode and sidebar one request after the other and only the latest choice, so quick
      * changes cannot reach the server out of order and leave an older value stored.
@@ -302,6 +321,7 @@ export const useSessionStore = defineStore('session', () => {
         sleepTimer.value = defaultSleepTimerSettings
         visualization.value = defaultVisualizationSettings
         video.value = defaultVideoSettings
+        radio.value = defaultRadioSettings
         requests.equalizer++
         equalizerChanges.reset()
         crossfadeSaver.reset()
@@ -309,6 +329,7 @@ export const useSessionStore = defineStore('session', () => {
         sleepTimerSaver.reset()
         visualizationSaver.reset()
         videoSaver.reset()
+        radioSaver.reset()
     }
 
     /** Takes over the playback settings of an answer; incomplete groups keep their values. */
@@ -320,6 +341,7 @@ export const useSessionStore = defineStore('session', () => {
         visualization.value =
             toVisualizationSettings(settings?.visualization) ?? visualization.value
         video.value = toVideoSettings(settings?.video) ?? video.value
+        radio.value = toRadioSettings(settings?.radio) ?? radio.value
     }
 
     function persist(): void {
@@ -423,6 +445,7 @@ export const useSessionStore = defineStore('session', () => {
             sleepTimerSaver.load(),
             visualizationSaver.load(),
             videoSaver.load(),
+            radioSaver.load(),
         ]
         const mayShowPlayerViewMode = playerViewModeChanges.read()
         const mayShowSidebarCollapsed = sidebarCollapsedChanges.read()
@@ -616,6 +639,14 @@ export const useSessionStore = defineStore('session', () => {
         return videoSaver.save(change)
     }
 
+    /**
+     * Changes the radio settings of the profile at once and saves them like updateCrossfade. Errors
+     * are passed on.
+     */
+    function updateRadio(change: RadioSettingsChange): Promise<void> {
+        return radioSaver.save(change)
+    }
+
     /** Ends the session on the server (if reachable) and forgets it. */
     async function signOut(): Promise<void> {
         if (token.value) {
@@ -645,6 +676,7 @@ export const useSessionStore = defineStore('session', () => {
         sleepTimer,
         visualization,
         video,
+        radio,
         isAuthenticated,
         isAdmin,
         isBuiltInAdmin,
@@ -666,6 +698,7 @@ export const useSessionStore = defineStore('session', () => {
         updateSleepTimer,
         updateVisualization,
         updateVideo,
+        updateRadio,
         signOut,
         clear,
     }

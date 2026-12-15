@@ -692,6 +692,36 @@ describe('session store', () => {
             expect(session.video).toEqual({ ambientMode: false, skipIntroAndOutro: true })
         })
 
+        it('loads the radio settings with the profile, skipping after a thumbs down until loaded', async () => {
+            api.createSession.mockResolvedValue(created('a'))
+            api.getSettings.mockResolvedValue({ language: 'en', radio: { skipDisliked: false } })
+            const session = useSessionStore()
+            expect(session.radio).toEqual({ skipDisliked: true })
+
+            await session.select('a')
+            expect(session.radio).toEqual({ skipDisliked: false })
+
+            session.clear()
+            expect(session.radio).toEqual({ skipDisliked: true })
+        })
+
+        it('turns the skip after a thumbs down off at once and back when saving fails', async () => {
+            saveStoredSession(stored('a'))
+            api.updateSettings
+                .mockResolvedValueOnce({ radio: { skipDisliked: false } })
+                .mockRejectedValueOnce(new Error('offline'))
+            const session = useSessionStore()
+            session.restore()
+
+            const saving = session.updateRadio({ skipDisliked: false })
+            expect(session.radio.skipDisliked).toBe(false)
+            await saving
+            expect(api.updateSettings).toHaveBeenCalledWith({ radio: { skipDisliked: false } })
+
+            await expect(session.updateRadio({ skipDisliked: true })).rejects.toThrow('offline')
+            expect(session.radio).toEqual({ skipDisliked: false })
+        })
+
         it('saves the fade-out of the sleep timer and passes errors on', async () => {
             saveStoredSession(stored('a'))
             api.updateSettings.mockResolvedValueOnce({ sleepTimer: { fadeSeconds: 60 } })

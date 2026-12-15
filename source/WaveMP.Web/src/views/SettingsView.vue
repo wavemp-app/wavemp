@@ -405,6 +405,12 @@ async function changeAutoplayVideoOnly(value: boolean): Promise<void> {
     }
 }
 
+async function changeRadioSkipDisliked(value: boolean): Promise<void> {
+    if (value !== session.radio.skipDisliked) {
+        await save(() => session.updateRadio({ skipDisliked: value }))
+    }
+}
+
 async function changeVideoAmbient(value: boolean): Promise<void> {
     if (value !== session.video.ambientMode) {
         await save(() => session.updateVideo({ ambientMode: value }))
@@ -589,6 +595,13 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                 :label="t('settings.autoplayVideoOnly')"
                 :disabled="!session.autoplay.enabled"
                 @update:model-value="changeAutoplayVideoOnly"
+            />
+            <BaseCheckbox
+                :model-value="session.radio.skipDisliked"
+                data-field="radio-skip-disliked"
+                :label="t('settings.radioSkipDisliked')"
+                :hint="t('settings.radioSkipDislikedHint')"
+                @update:model-value="changeRadioSkipDisliked"
             />
             <BaseCheckbox
                 :model-value="session.video.ambientMode"

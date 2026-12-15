@@ -29,6 +29,9 @@ A radio or autoplay always chooses its songs on the device that plays, also when
   waiting below the queue, in the same order, and names the device that picks them. Choose one to play it there at
   once (the songs before it are skipped) or remove one you do not want. **Stop radio** ends the radio, **Turn off
   autoplay** turns autoplay off for your profile.
+- **Thumbs down.** A thumbs down on a remote reaches the radio of the device that plays: the song that plays
+  there is skipped at once, and a song among its next songs leaves them (see [Radio](radio.md)). This needs remote
+  control to be allowed on the device that plays, like every other control.
 - **Starting a radio.** Start a radio on the home page of a remote or with **Start radio** in the context menu of a
   song, an album or an artist. While the device that plays picks the first songs, the radio says **Picking songs…** on
   the remote as well.

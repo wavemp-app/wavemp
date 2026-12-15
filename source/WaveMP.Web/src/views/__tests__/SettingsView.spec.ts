@@ -589,6 +589,27 @@ describe('SettingsView playback', () => {
         expect(update).toHaveBeenLastCalledWith({ skipIntroAndOutro: true })
     })
 
+    it('turns the skip of a song in the radio after a thumbs down off and on', async () => {
+        const { wrapper, session } = mountView()
+        const update = vi.spyOn(session, 'updateRadio').mockImplementation(async (change) => {
+            session.radio = { skipDisliked: change.skipDisliked ?? session.radio.skipDisliked }
+        })
+        const skip = field<HTMLInputElement>(wrapper, 'radio-skip-disliked', 'input')
+        expect(skip.element.checked).toBe(true)
+        expect(wrapper.get('[data-field="radio-skip-disliked"]').text()).toContain(
+            'Skip a song in the radio when I give it a thumbs down',
+        )
+
+        await skip.setValue(false)
+        await flushPromises()
+        expect(update).toHaveBeenCalledWith({ skipDisliked: false })
+        expect(session.radio.skipDisliked).toBe(false)
+
+        await skip.setValue(true)
+        await flushPromises()
+        expect(update).toHaveBeenLastCalledWith({ skipDisliked: true })
+    })
+
     it('follows the switch of the transport bar', async () => {
         const { wrapper, session } = mountView()
         session.crossfade = { enabled: true, seconds: 8, albumsGapless: true }

@@ -64,6 +64,11 @@ export interface DevicePlayer {
     handover(play: boolean): Promise<void>
     /** Another device took playback over: this one pauses. */
     yieldPlayback(): void
+    /**
+     * The profile gave a song the thumbs down (on any device): a radio of this device skips it or
+     * takes it out of its waiting songs.
+     */
+    trackDisliked(trackId: string): void
     /** Unlocks audio playback within a click, so remote commands may start it later. */
     unlockAudio(): void
     /** Publishes the state at once (after registering as the active device). */
@@ -244,6 +249,11 @@ export const useDevicesStore = defineStore('devices', () => {
                             windowStart,
                             publishedQueue?.waitingTrackIds ?? [],
                         )
+                    }
+                },
+                trackDisliked: (disliked) => {
+                    if (isActive.value) {
+                        player.value?.trackDisliked(disliked.trackId)
                     }
                 },
                 deviceReplaced: () => {

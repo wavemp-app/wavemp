@@ -25,6 +25,7 @@ import {
     reportNowPlaying,
     savePlaybackState,
 } from '@/player/api'
+import { useCollectionStore } from '../collection'
 import { devicesDependencies, useDevicesStore } from '../devices'
 import {
     playerDependencies,
@@ -51,6 +52,14 @@ vi.mock('@/player/api', () => ({
     getPlaybackState: vi.fn(),
     savePlaybackState: vi.fn(),
     clearPlaybackState: vi.fn(),
+}))
+
+vi.mock('@/collection/api', () => ({
+    addDislike: vi.fn(() => Promise.resolve()),
+    removeDislike: vi.fn(() => Promise.resolve()),
+    addFavorite: vi.fn(),
+    removeFavorite: vi.fn(),
+    setTrackRating: vi.fn(),
 }))
 
 vi.mock('@/devices/api', () => ({
@@ -461,6 +470,24 @@ describe('player with devices', () => {
             expect(getRadioTracks).not.toHaveBeenCalled()
         })
 
+        it('leaves the skip after a thumbs down to the active device, which the server tells', async () => {
+            const { player } = await remote()
+            hub.emit(
+                'PlaybackChanged',
+                tvPlaying({ version: 101, radio: { station: { kind: 'Personal' }, name: null } }),
+            )
+            await flushPromises()
+            const sent = commands().length
+
+            await useCollectionStore().setDisliked(idB, true)
+            await flushPromises()
+
+            // Saving it is enough: the server passes it on to the active device (TrackDisliked).
+            expect(commands()).toHaveLength(sent)
+            expect(player.current?.track.id).toBe(idB)
+            expect(getPlayback).not.toHaveBeenCalled()
+        })
+
         it('shows why the active device could not start the radio, until a new one starts', async () => {
             const { player } = await remote()
 
@@ -676,6 +703,34 @@ describe('player with devices', () => {
             timers.tickIntervals()
             await flushPromises()
             expect(publications()).toHaveLength(paused)
+        })
+
+        it('skips the song of its radio after a thumbs down on another device', async () => {
+            const { player, session } = await active()
+            vi.mocked(getRadioTracks)
+                .mockReset()
+                .mockResolvedValueOnce({
+                    items: abc.map((song) => ({ track: song, playback: direct(song.id!) })),
+                })
+                .mockResolvedValue({ items: [] })
+            player.startRadio({ station: { kind: 'Personal' } })
+            await flushPromises()
+            expect(player.current?.track.id).toBe(idA)
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idB, idC])
+
+            // A waiting song leaves the radio, the song that plays is skipped like a skip here.
+            hub.emit('TrackDisliked', { trackId: idC })
+            await flushPromises()
+            expect(player.autoplay.map((entry) => entry.track.id)).toEqual([idB])
+            hub.emit('TrackDisliked', { trackId: idA })
+            await flushPromises()
+            expect(player.current?.track.id).toBe(idB)
+
+            // With the setting off, the song plays on.
+            session.radio = { skipDisliked: false }
+            hub.emit('TrackDisliked', { trackId: idB })
+            await flushPromises()
+            expect(player.current?.track.id).toBe(idB)
         })
 
         it('runs the commands of remotes through its own player', async () => {

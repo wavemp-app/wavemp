@@ -975,6 +975,8 @@
     "autoplay": "Autoplay: ähnliche Titel spielen, wenn die Warteschlange endet",
     "autoplayHint": "Ausgewählt nach den Interpreten der Liste, dann nach ihren Genres und Jahrzehnten. Gilt, solange Wiederholen aus ist. Der Autoplay-Button des Players schaltet es ein und aus.",
     "autoplayVideoOnly": "Titel einbeziehen, die nur ein Musikvideo haben",
+    "radioSkipDisliked": "Einen Titel im Radio überspringen, wenn ich ihm den Daumen runter gebe",
+    "radioSkipDislikedHint": "Das Radio spielt sofort seinen nächsten Titel. Ausgeschaltet läuft der Titel weiter und kommt nur später nicht mehr. Alben, Playlists und die Warteschlange springen nie weiter.",
     "videoAmbient": "Umgebungslicht um Videos",
     "videoAmbientHint": "Füllt die dunkle Fläche um ein Video mit weichem Licht in den Farben des Bildes.",
     "videoSkipIntroAndOutro": "Intro und Outro von Musikvideos ohne Audiodatei überspringen",

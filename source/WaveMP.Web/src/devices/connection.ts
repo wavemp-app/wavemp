@@ -17,6 +17,7 @@ import {
     type DeviceList,
     type LivePlayback,
     type ReceivedCommand,
+    type TrackDisliked,
 } from './protocol'
 import { decodeDeviceList, decodeReceivedCommand } from './wire'
 
@@ -63,6 +64,8 @@ export interface ConnectionEvents {
     devicesChanged(list: DeviceList): void
     playbackChanged(playback: LivePlayback): void
     commandReceived(command: ReceivedCommand): void
+    /** The profile gave a song the thumbs down; only the active device gets it. */
+    trackDisliked(disliked: TrackDisliked): void
     deviceReplaced(): void
 }
 
@@ -226,6 +229,11 @@ export class DeviceConnection {
         connection.on(hubEvents.commandReceived, (command: ReceivedCommand) => {
             if (own()) {
                 this.events.commandReceived(decodeReceivedCommand(command))
+            }
+        })
+        connection.on(hubEvents.trackDisliked, (disliked: TrackDisliked) => {
+            if (own() && typeof disliked?.trackId === 'string') {
+                this.events.trackDisliked({ trackId: disliked.trackId })
             }
         })
         connection.on(hubEvents.deviceReplaced, () => {
