@@ -11,8 +11,8 @@ namespace WaveMP.Core.Devices.Coordination;
 public interface IDeviceNotifier
 {
     /// <summary>
-    /// The devices of the profile changed: one opened or closed, was renamed or forgotten, allowed or forbade remote
-    /// control, or the active device changed.
+    /// The devices of the profile changed: one opened or closed, was renamed, got a theme of its own or the theme of
+    /// the profile again, or was forgotten, allowed or forbade remote control, or the active device changed.
     /// </summary>
     Task DevicesChangedAsync(
         IReadOnlyCollection<string> connectionIds,

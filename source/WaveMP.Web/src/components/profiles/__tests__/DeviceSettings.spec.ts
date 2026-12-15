@@ -28,6 +28,7 @@ function device(id: string, extra: Partial<Device> = {}): Device {
         remoteControl: false,
         active: false,
         lastActiveAt: '2026-11-20T08:00:00Z',
+        ownTheme: null,
         ...extra,
     }
 }

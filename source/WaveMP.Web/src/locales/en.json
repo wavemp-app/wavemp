@@ -919,7 +919,28 @@
     "languageHint": "Applies to this profile on all devices.",
     "appearance": "Appearance",
     "theme": "Theme",
-    "themeHint": "Changes the look of WaveMP at once, on every device of this profile.",
+    "themeHint": "Changes the look of WaveMP at once, on every device of this profile that has no theme of its own.",
+    "themeHintDevice": "Changes the look of WaveMP at once, only on this device.",
+    "themeScope": "Theme for",
+    "themeScopes": {
+      "profile": "All devices",
+      "device": "This device"
+    },
+    "themeScopeHint": "All devices: the theme of this profile. This device: a theme and light or dark only for this browser or app, also after a restart; other devices keep theirs.",
+    "deviceThemes": {
+      "title": "Devices with their own theme",
+      "hint": "These devices show a theme of their own instead of the theme of the profile.",
+      "theme": "{theme}, {appearance}",
+      "current": "This device · {theme}",
+      "reset": "Use the theme of the profile",
+      "resetDevice": "{device}: use the theme of the profile",
+      "resetDone": "{device} shows the theme of the profile again.",
+      "loadError": "The devices with their own theme could not be loaded.",
+      "errors": {
+        "notFound": "This device is no longer known.",
+        "resetFailed": "The theme of the device could not be reset. Try again."
+      }
+    },
     "themeRestartHint": "The status bar of this app takes the new look when the app starts again. It starts again by itself as soon as the music is paused.",
     "themeVariants": {
       "light": "Light",

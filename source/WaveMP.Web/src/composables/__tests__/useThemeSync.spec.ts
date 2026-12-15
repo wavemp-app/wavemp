@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
+import { useDeviceThemeStore } from '@/stores/deviceTheme'
+import { useSessionStore } from '@/stores/session'
 import { mobileMediaQuery } from '@/themes/breakpoints'
 import { themeColorMediaQueries } from '@/themes/themes'
 import { shownTheme, useThemeSync } from '../useThemeSync'
@@ -102,6 +104,56 @@ describe('useThemeSync', () => {
             wrapper.unmount()
         },
     )
+
+    it('shows the own theme of this device instead of the theme of the profile', async () => {
+        vi.stubGlobal('matchMedia', () => ({
+            matches: false,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }))
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.reject(new Error('offline'))),
+        )
+        setActivePinia(createPinia())
+        const session = useSessionStore()
+        session.$patch({
+            token: 'token',
+            sessionId: 'session',
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            profile: {
+                id: 'anna',
+                name: 'Anna',
+                initials: 'A',
+                color: '#2e7d32',
+                role: 'User',
+                isBuiltIn: false,
+                hasPin: false,
+                avatarVersion: null,
+                avatarPresetId: null,
+            },
+            theme: { id: 'daylight', appearance: 'light' },
+        })
+        const wrapper = mount(
+            defineComponent({
+                setup() {
+                    useThemeSync()
+                    return () => h('div')
+                },
+            }),
+        )
+        const root = document.documentElement
+        expect(root.dataset.theme).toBe('daylight')
+
+        useDeviceThemeStore().state = { own: { id: 'accent', appearance: 'dark' } }
+        await nextTick()
+        expect([root.dataset.theme, root.dataset.themeVariant]).toEqual(['accent', 'dark'])
+
+        useDeviceThemeStore().state = { own: null }
+        await nextTick()
+        expect(root.dataset.theme).toBe('daylight')
+        wrapper.unmount()
+    })
 
     it('watches the installed app and the settings that change the header of a theme', () => {
         expect(themeColorMediaQueries).toEqual(

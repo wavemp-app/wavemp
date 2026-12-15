@@ -4301,6 +4301,54 @@
         gap: var(--wmp-space-s);
     }
 
+    /* The devices with a theme of their own, in the section appearance of the settings page. */
+    [data-part='device-themes'] {
+        container: wavemp-device-themes / inline-size;
+        display: grid;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='device-themes-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-m);
+    }
+
+    [data-part='device-theme-list'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='device-theme-item'] {
+        display: grid;
+        grid-template-columns: var(--wmp-icon-size-l) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--wmp-space-s) var(--wmp-space-m);
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+    }
+
+    [data-part='device-theme-item'] > [data-part='icon'] {
+        justify-self: center;
+    }
+
+    [data-part='device-theme-info'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    /* On narrow screens the button goes below the name of the device. */
+    @container wavemp-device-themes (width < 30rem) {
+        [data-part='device-theme-item'] > [data-part='button'] {
+            grid-column: 2 / -1;
+            justify-self: start;
+        }
+    }
+
     /* --- Mini player (compact mode) ------------------------------------------------------ */
 
     /*

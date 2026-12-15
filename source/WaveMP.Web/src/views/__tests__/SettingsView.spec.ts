@@ -8,6 +8,7 @@ import { FakeCastLayer } from '@/casting/__tests__/fakes'
 import { createWaveMpI18n } from '@/i18n'
 import { castDependencies } from '@/stores/cast'
 import { playerDependencies } from '@/stores/player'
+import { useDeviceThemeStore } from '@/stores/deviceTheme'
 import { useHealthStore } from '@/stores/health'
 import { useResumeStore } from '@/stores/resume'
 import { useSessionStore } from '@/stores/session'
@@ -175,6 +176,63 @@ describe('SettingsView', () => {
         await flushPromises()
         expect(updateTheme).toHaveBeenLastCalledWith({ id: 'pinstripe' })
         expect(option('pinstripe').attributes('tabindex')).toBe('0')
+    })
+
+    it('chooses the theme for all devices or only for this device', async () => {
+        const { wrapper, session } = mountView()
+        const deviceTheme = useDeviceThemeStore()
+        const updateTheme = vi.spyOn(session, 'updateTheme')
+        const setScope = vi.spyOn(deviceTheme, 'setScope').mockImplementation(async (scope) => {
+            deviceTheme.state = { own: scope === 'device' ? session.theme : null }
+        })
+        const update = vi.spyOn(deviceTheme, 'update').mockImplementation(async (change) => {
+            deviceTheme.state = { own: { ...deviceTheme.shown, ...change } }
+        })
+        const scope = () =>
+            wrapper.get('[data-field="theme-scope"] [data-part="segmented-control"]')
+        const themeHint = () => wrapper.get('[data-field="theme"] [data-part="field-hint"]').text()
+
+        expect(scope().attributes('role')).toBe('radiogroup')
+        expect(
+            scope()
+                .findAll('[data-part="segment"]')
+                .map((segment) => [
+                    segment.attributes('data-item'),
+                    segment.text(),
+                    segment.attributes('aria-checked'),
+                ]),
+        ).toEqual([
+            ['profile', 'All devices', 'true'],
+            ['device', 'This device', 'false'],
+        ])
+        expect(themeHint()).toBe(
+            'Changes the look of WaveMP at once, on every device of this profile that has no ' +
+                'theme of its own.',
+        )
+
+        await scope().get('[data-part="segment"][data-item="device"]').trigger('click')
+        await flushPromises()
+        expect(setScope).toHaveBeenCalledWith('device')
+        expect(themeHint()).toBe('Changes the look of WaveMP at once, only on this device.')
+
+        await wrapper.get('[data-part="theme-option"][data-item="accent"]').trigger('click')
+        await flushPromises()
+        expect(update).toHaveBeenLastCalledWith({ id: 'accent' })
+        expect(updateTheme).not.toHaveBeenCalled()
+        expect(
+            wrapper
+                .get('[data-part="theme-option"][data-item="accent"]')
+                .attributes('aria-checked'),
+        ).toBe('true')
+
+        await scope().get('[data-part="segment"][data-item="profile"]').trigger('click')
+        await flushPromises()
+        expect(setScope).toHaveBeenLastCalledWith('profile')
+        expect(
+            wrapper
+                .get('[data-part="theme-option"][data-item="midnight"]')
+                .attributes('aria-checked'),
+        ).toBe('true')
     })
 
     it('lets the restart of the installed app follow every change of the theme', async () => {

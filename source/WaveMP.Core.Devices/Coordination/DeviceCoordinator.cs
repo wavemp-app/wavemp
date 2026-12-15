@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using WaveMP.Core.Devices.Commands;
 using WaveMP.Core.Devices.Devices;
 using WaveMP.Core.Devices.Playbacks;
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Devices.Validations;
 using WaveMP.Core.Streaming.PlaybackStates;
 using WaveMP.Data.Entities;
@@ -579,6 +580,37 @@ internal sealed class DeviceCoordinator(
                         live.Name = device.CustomName ?? device.ReportedName;
                     }
 
+                    await NotifyDevicesChangedAsync(session, cancellationToken);
+                }
+
+                return device;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Gives a device of the profile a theme of its own, or lets it show the theme of the profile again
+    /// (<c>null</c>), and tells the open devices.
+    /// </summary>
+    internal Task<Device?> SetThemeAsync(
+        Guid userId,
+        string deviceId,
+        ThemeChoice? theme,
+        CancellationToken cancellationToken)
+    {
+        return WithSessionAsync(
+            userId,
+            async session =>
+            {
+                Device? device;
+                await using (AsyncServiceScope scope = scopeFactory.CreateAsyncScope())
+                {
+                    device = await scope.ServiceProvider.GetRequiredService<IDeviceRepository>()
+                        .SetThemeAsync(userId, deviceId, theme?.ThemeId, theme?.Appearance, cancellationToken);
+                }
+
+                if (device is not null)
+                {
                     await NotifyDevicesChangedAsync(session, cancellationToken);
                 }
 

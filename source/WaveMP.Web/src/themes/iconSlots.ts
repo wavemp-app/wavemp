@@ -173,6 +173,7 @@ export const iconSlots = {
     'dismiss-match': { file: regular('x'), area: 'general' },
     'decline-wanted': { file: regular('prohibit'), area: 'general' },
     'restore-wanted': { file: regular('arrow-counter-clockwise'), area: 'general' },
+    'reset-device-theme': { file: regular('arrow-counter-clockwise'), area: 'general' },
     'image-drop': { file: regular('image-square'), area: 'content' },
     'load-image': { file: regular('link-simple'), area: 'general' },
     copy: { file: regular('copy'), area: 'general' },

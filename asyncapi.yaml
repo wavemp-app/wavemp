@@ -280,7 +280,7 @@ operations:
       $ref: '#/channels/devices'
     title: Devices changed
     summary: The devices of the profile changed, sent to its registered devices.
-    description: A device opened or closed, was renamed or forgotten (also through the REST API), allowed or forbade remote control, or the active device changed.
+    description: A device opened or closed, was renamed, got a theme of its own or the theme of the profile again, or was forgotten (also through the REST API), allowed or forbade remote control, or the active device changed.
     messages:
       - $ref: '#/channels/devices/messages/DevicesChanged'
   PlaybackChanged:

@@ -69,6 +69,40 @@ internal sealed class DeviceRepository(WaveMpDbContext dbContext) : IDeviceRepos
         return updated == 0 ? null : await FindAsync(userId, deviceId, cancellationToken);
     }
 
+    public async Task<Device?> SetThemeAsync(
+        Guid userId,
+        string deviceId,
+        string? themeId,
+        ThemeAppearance? appearance,
+        CancellationToken cancellationToken = default)
+    {
+        // Both or neither, as the check constraint of the table demands.
+        if ((themeId is null) != (appearance is null))
+        {
+            throw new ArgumentException("A theme of a device needs both its id and its appearance.");
+        }
+
+        int updated = await dbContext.Devices
+            .Where(device => device.UserId == userId && device.DeviceId == deviceId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(device => device.ThemeId, themeId)
+                    .SetProperty(device => device.ThemeAppearance, appearance),
+                cancellationToken);
+        return updated == 0 ? null : await FindAsync(userId, deviceId, cancellationToken);
+    }
+
+    public Task<int> ResetThemeAsync(string themeId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Devices
+            .Where(device => device.ThemeId == themeId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(device => device.ThemeId, (string?)null)
+                    .SetProperty(device => device.ThemeAppearance, (ThemeAppearance?)null),
+                cancellationToken);
+    }
+
     public async Task<bool> DeleteAsync(Guid userId, string deviceId, CancellationToken cancellationToken = default)
     {
         int deleted = await dbContext.Devices

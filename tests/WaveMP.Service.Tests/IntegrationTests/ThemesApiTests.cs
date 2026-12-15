@@ -6,6 +6,9 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using WaveMP.Core.Devices.Coordination;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Policies;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
@@ -442,6 +445,35 @@ public class ThemesApiTests
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "theme.file_not_found");
         await (await _admin.GetAsync("/api/v1/themes/aurora"))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "theme.not_found");
+    }
+
+    [Test]
+    public async Task DeleteTheme_OwnThemeOfADevice_LetsTheDeviceShowTheThemeOfItsProfile()
+    {
+        await InstallAuroraAsync();
+        UserDto user = await _admin.CreateUserAsync(new { name = $"Devices {HttpClientExtensions.Unique()}" });
+        CreatedSessionDto session = await _anonymous.CreateSessionAsync(user.Id);
+        using HttpClient client = _factory.CreateAuthorizedClient(session.Token);
+        IDeviceCoordinator coordinator = _factory.Services.GetRequiredService<IDeviceCoordinator>();
+        DeviceConnection connection = new(user.Id, session.Session.Id, $"phone-{HttpClientExtensions.Unique()}");
+        (await coordinator.RegisterAsync(
+                connection,
+                new RegisterDeviceCommand("phone", "Safari · iPhone", DeviceType.Phone, false)))
+            .IsRegistered.Should().BeTrue();
+        (await client.PutAsJsonAsync(
+                "/api/v1/me/devices/phone/theme",
+                new { scope = "Device", id = "aurora", appearance = "Dark" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await _admin.DeleteAsync("/api/v1/themes/aurora")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        DeviceThemeDto theme = await client.GetJsonAsync<DeviceThemeDto>("/api/v1/me/devices/phone/theme");
+        theme.Should().BeEquivalentTo(new
+        {
+            Scope = DeviceThemeScopeDto.Profile,
+            Theme = new { Id = "midnight", Appearance = ThemeAppearanceDto.System },
+        });
+        await coordinator.DisconnectAsync(connection);
     }
 
     [Test]

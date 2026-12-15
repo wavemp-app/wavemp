@@ -1,3 +1,4 @@
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Devices.Devices;
@@ -31,6 +32,7 @@ internal static class DeviceViews
             online,
             online && remoteControl,
             device.DeviceId == live.ActiveDeviceId,
-            device.LastActiveAt);
+            device.LastActiveAt,
+            DeviceThemes.OwnThemeOf(device));
     }
 }

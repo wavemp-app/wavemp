@@ -919,7 +919,28 @@
     "languageHint": "Gilt für dieses Profil auf allen Geräten.",
     "appearance": "Darstellung",
     "theme": "Design",
-    "themeHint": "Ändert das Aussehen von WaveMP sofort, auf allen Geräten dieses Profils.",
+    "themeHint": "Ändert das Aussehen von WaveMP sofort, auf allen Geräten dieses Profils ohne eigenes Design.",
+    "themeHintDevice": "Ändert das Aussehen von WaveMP sofort, nur auf diesem Gerät.",
+    "themeScope": "Design für",
+    "themeScopes": {
+      "profile": "Alle Geräte",
+      "device": "Dieses Gerät"
+    },
+    "themeScopeHint": "Alle Geräte: das Design dieses Profils. Dieses Gerät: ein Design und hell oder dunkel nur für diesen Browser oder diese App, auch nach einem Neustart; andere Geräte behalten ihres.",
+    "deviceThemes": {
+      "title": "Geräte mit eigenem Design",
+      "hint": "Diese Geräte zeigen ein eigenes Design statt des Designs des Profils.",
+      "theme": "{theme}, {appearance}",
+      "current": "Dieses Gerät · {theme}",
+      "reset": "Design des Profils verwenden",
+      "resetDevice": "{device}: Design des Profils verwenden",
+      "resetDone": "{device} zeigt wieder das Design des Profils.",
+      "loadError": "Die Geräte mit eigenem Design konnten nicht geladen werden.",
+      "errors": {
+        "notFound": "Dieses Gerät ist nicht mehr bekannt.",
+        "resetFailed": "Das Design des Geräts konnte nicht zurückgesetzt werden. Versuche es noch einmal."
+      }
+    },
     "themeRestartHint": "Die Statusleiste dieser App übernimmt das neue Aussehen, wenn die App neu startet. Sie startet von selbst neu, sobald die Musik pausiert.",
     "themeVariants": {
       "light": "Hell",

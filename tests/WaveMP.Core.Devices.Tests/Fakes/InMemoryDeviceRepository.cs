@@ -95,6 +95,47 @@ internal sealed class InMemoryDeviceRepository : IDeviceRepository
         }
     }
 
+    public Task<Device?> SetThemeAsync(
+        Guid userId,
+        string deviceId,
+        string? themeId,
+        ThemeAppearance? appearance,
+        CancellationToken cancellationToken = default)
+    {
+        if ((themeId is null) != (appearance is null))
+        {
+            throw new ArgumentException("A theme of a device needs both its id and its appearance.");
+        }
+
+        lock (_lock)
+        {
+            Device? device = Find(userId, deviceId);
+            if (device is null)
+            {
+                return Task.FromResult<Device?>(null);
+            }
+
+            device.ThemeId = themeId;
+            device.ThemeAppearance = appearance;
+            return Task.FromResult<Device?>(Copy(device));
+        }
+    }
+
+    public Task<int> ResetThemeAsync(string themeId, CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            Device[] changed = [.. _devices.Where(device => device.ThemeId == themeId)];
+            foreach (Device device in changed)
+            {
+                device.ThemeId = null;
+                device.ThemeAppearance = null;
+            }
+
+            return Task.FromResult(changed.Length);
+        }
+    }
+
     public Task<bool> DeleteAsync(Guid userId, string deviceId, CancellationToken cancellationToken = default)
     {
         lock (_lock)
@@ -164,6 +205,8 @@ internal sealed class InMemoryDeviceRepository : IDeviceRepository
             ReportedName = device.ReportedName,
             CustomName = device.CustomName,
             Type = device.Type,
+            ThemeId = device.ThemeId,
+            ThemeAppearance = device.ThemeAppearance,
             CreatedAt = device.CreatedAt,
             LastActiveAt = device.LastActiveAt,
         };

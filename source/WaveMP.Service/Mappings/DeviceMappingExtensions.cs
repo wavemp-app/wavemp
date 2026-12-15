@@ -1,4 +1,5 @@
 using WaveMP.Core.Devices.Devices;
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Devices.Validations;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
@@ -20,7 +21,46 @@ public static class DeviceMappingExtensions
             RemoteControl = device.RemoteControl,
             Active = device.Active,
             LastActiveAt = device.LastActiveAt,
+            OwnTheme = device.OwnTheme?.ToDto(),
         };
+    }
+
+    public static ThemeSettingsDto ToDto(this ThemeChoice theme)
+    {
+        return new ThemeSettingsDto { Id = theme.ThemeId, Appearance = theme.Appearance.ToDto() };
+    }
+
+    public static DeviceThemeDto ToDto(this DeviceThemeView theme)
+    {
+        return new DeviceThemeDto { Scope = theme.Scope.ToDto(), Theme = theme.Theme.ToDto() };
+    }
+
+    public static DeviceThemeScopeDto ToDto(this DeviceThemeScope scope)
+    {
+        return scope switch
+        {
+            DeviceThemeScope.Profile => DeviceThemeScopeDto.Profile,
+            DeviceThemeScope.Device => DeviceThemeScopeDto.Device,
+            _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown scope of a device theme."),
+        };
+    }
+
+    public static DeviceThemeScope ToEntity(this DeviceThemeScopeDto scope)
+    {
+        return scope switch
+        {
+            DeviceThemeScopeDto.Profile => DeviceThemeScope.Profile,
+            DeviceThemeScopeDto.Device => DeviceThemeScope.Device,
+            _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown scope of a device theme."),
+        };
+    }
+
+    public static SetDeviceThemeCommand ToCommand(this SetDeviceThemeDto request)
+    {
+        return new SetDeviceThemeCommand(
+            request.Scope!.Value.ToEntity(),
+            request.Id,
+            request.Appearance?.ToEntity());
     }
 
     public static ValidationErrorCodeDto ToDto(this DeviceValidationCode code)

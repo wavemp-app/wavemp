@@ -41,6 +41,24 @@ public interface IDeviceRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gives the device its own theme with an appearance, or lets it show the theme of the profile again (both
+    /// <c>null</c>). Returns the device as saved, or <c>null</c> if the profile has no device with this id.
+    /// </summary>
+    /// <exception cref="ArgumentException">Only one of id and appearance is given.</exception>
+    Task<Device?> SetThemeAsync(
+        Guid userId,
+        string deviceId,
+        string? themeId,
+        ThemeAppearance? appearance,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lets every device with the theme <paramref name="themeId"/> as its own theme show the theme of its profile
+    /// again, e.g. after the theme was deleted. Returns the number of changed devices.
+    /// </summary>
+    Task<int> ResetThemeAsync(string themeId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Forgets the device of the profile. Returns <c>false</c> if the profile has no device with this id.
     /// </summary>
     Task<bool> DeleteAsync(Guid userId, string deviceId, CancellationToken cancellationToken = default);

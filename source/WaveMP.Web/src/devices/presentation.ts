@@ -166,6 +166,7 @@ export function deviceEntries(
                   active: false,
                   // Not shown for an open device.
                   lastActiveAt: '',
+                  ownTheme: null,
               },
           ]
     return list.map((device) => ({

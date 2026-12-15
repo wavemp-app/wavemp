@@ -55,11 +55,166 @@ public class MyDevicesApiTests
         HttpResponseMessage update = await _anonymous.PatchAsJsonAsync($"{Path}/phone", new { name = "Phone" });
         HttpResponseMessage delete = await _anonymous.DeleteAsync($"{Path}/phone");
         HttpResponseMessage ticket = await _anonymous.PostAsync(TicketPath, null);
+        HttpResponseMessage theme = await _anonymous.GetAsync($"{Path}/phone/theme");
+        HttpResponseMessage setTheme = await _anonymous.PutAsJsonAsync(
+            $"{Path}/phone/theme",
+            new { scope = "Profile" });
 
         await list.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
         await update.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
         await delete.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
         await ticket.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+        await theme.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+        await setTheme.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+    }
+
+    [Test]
+    public async Task GetMyDeviceTheme_ForAllDevices_ReturnsTheThemeOfTheProfile()
+    {
+        Profile profile = await CreateProfileAsync();
+        await SetProfileThemeAsync(profile, "daylight", "Light");
+        await RegisterAsync(profile, "laptop", "Edge · Windows", DeviceType.Desktop, false);
+
+        HttpResponseMessage response = await profile.Client.GetAsync($"{Path}/laptop/theme");
+        DeviceThemeDto unknown = await profile.Client.GetJsonAsync<DeviceThemeDto>($"{Path}/new-browser/theme");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        DeviceThemeDto theme = (await response.Content.ReadFromJsonAsync<DeviceThemeDto>(
+            HttpClientExtensions.JsonOptions))!;
+        theme.Should().BeEquivalentTo(new
+        {
+            Scope = DeviceThemeScopeDto.Profile,
+            Theme = new { Id = "daylight", Appearance = ThemeAppearanceDto.Light },
+        });
+        unknown.Should().BeEquivalentTo(theme);
+    }
+
+    [Test]
+    public async Task SetMyDeviceTheme_ForThisDevice_OnlyThisDeviceShowsIt()
+    {
+        Profile profile = await CreateProfileAsync();
+        await SetProfileThemeAsync(profile, "daylight", "Light");
+        await RegisterAsync(profile, "windows", "Edge · Windows", DeviceType.Desktop, false);
+        await RegisterAsync(profile, "mac", "Safari · macOS", DeviceType.Desktop, false);
+        await RegisterAsync(profile, "iphone", "Safari · iPhone", DeviceType.Phone, false);
+
+        DeviceThemeDto mac = await PutThemeAsync(
+            profile,
+            "mac",
+            new { scope = "Device", id = "pinstripe", appearance = "System" });
+        DeviceThemeDto iphone = await PutThemeAsync(
+            profile,
+            "iphone",
+            new { scope = "Device", id = "petal", appearance = "Dark" });
+        await SetProfileThemeAsync(profile, "clear-glass", "Dark");
+
+        mac.Should().BeEquivalentTo(new
+        {
+            Scope = DeviceThemeScopeDto.Device,
+            Theme = new { Id = "pinstripe", Appearance = ThemeAppearanceDto.System },
+        });
+        iphone.Theme.Id.Should().Be("petal");
+        (await profile.Client.GetJsonAsync<DeviceThemeDto>($"{Path}/windows/theme")).Should().BeEquivalentTo(new
+        {
+            Scope = DeviceThemeScopeDto.Profile,
+            Theme = new { Id = "clear-glass", Appearance = ThemeAppearanceDto.Dark },
+        });
+        (await profile.Client.GetJsonAsync<DeviceThemeDto>($"{Path}/mac/theme")).Theme.Id.Should().Be("pinstripe");
+        (await profile.Client.GetJsonAsync<DeviceThemeDto>($"{Path}/iphone/theme")).Theme.Id.Should().Be("petal");
+    }
+
+    [Test]
+    public async Task ListMyDevices_OwnTheme_ListsTheDevicesWithTheirOwnTheme()
+    {
+        Profile profile = await CreateProfileAsync();
+        await RegisterAsync(profile, "windows", "Edge · Windows", DeviceType.Desktop, false);
+        await RegisterAsync(profile, "iphone", "Safari · iPhone", DeviceType.Phone, false);
+        await PutThemeAsync(profile, "iphone", new { scope = "Device", id = "petal", appearance = "Dark" });
+
+        PageDto<DeviceDto> own = await profile.Client.GetJsonAsync<PageDto<DeviceDto>>($"{Path}?ownTheme=true");
+        PageDto<DeviceDto> other = await profile.Client.GetJsonAsync<PageDto<DeviceDto>>($"{Path}?ownTheme=false");
+        PageDto<DeviceDto> all = await profile.Client.GetJsonAsync<PageDto<DeviceDto>>(Path);
+
+        own.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Id = "iphone",
+            OwnTheme = new { Id = "petal", Appearance = ThemeAppearanceDto.Dark },
+        });
+        other.Items.Should().ContainSingle().Which.Id.Should().Be("windows");
+        all.Items.Single(device => device.Id == "windows").OwnTheme.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SetMyDeviceTheme_ForAllDevices_ResetsTheDeviceToTheThemeOfTheProfile()
+    {
+        Profile profile = await CreateProfileAsync();
+        await SetProfileThemeAsync(profile, "daylight", "Light");
+        await RegisterAsync(profile, "iphone", "Safari · iPhone", DeviceType.Phone, false);
+        await PutThemeAsync(profile, "iphone", new { scope = "Device", id = "petal", appearance = "Dark" });
+
+        DeviceThemeDto theme = await PutThemeAsync(profile, "iphone", new { scope = "Profile" });
+
+        theme.Should().BeEquivalentTo(new
+        {
+            Scope = DeviceThemeScopeDto.Profile,
+            Theme = new { Id = "daylight", Appearance = ThemeAppearanceDto.Light },
+        });
+        (await profile.Client.GetJsonAsync<PageDto<DeviceDto>>($"{Path}?ownTheme=true")).Items.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task SetMyDeviceTheme_ForThisDeviceWithoutIdAndAppearance_ReturnsRequired()
+    {
+        Profile profile = await CreateProfileAsync();
+        await RegisterAsync(profile, "iphone", "Safari · iPhone", DeviceType.Phone, false);
+
+        HttpResponseMessage response = await profile.Client.PutAsJsonAsync(
+            $"{Path}/iphone/theme",
+            new { scope = "Device" });
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        errors.Should().BeEquivalentTo(
+        [
+            new { Field = "id", Code = ValidationErrorCodeDto.Required },
+            new { Field = "appearance", Code = ValidationErrorCodeDto.Required },
+        ]);
+    }
+
+    [TestCase("{}", "scope")]
+    [TestCase("{\"scope\":\"Device\",\"id\":\"Not Valid\",\"appearance\":\"Dark\"}", "id")]
+    [TestCase("{\"scope\":\"Everywhere\"}", null)]
+    public async Task SetMyDeviceTheme_InvalidRequest_ReturnsValidationProblem(string body, string? field)
+    {
+        Profile profile = await CreateProfileAsync();
+        await RegisterAsync(profile, "iphone", "Safari · iPhone", DeviceType.Phone, false);
+
+        HttpResponseMessage response = await profile.Client.PutAsync(
+            $"{Path}/iphone/theme",
+            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        if (field is not null)
+        {
+            errors.Select(error => error.Field).Should().Contain(field);
+        }
+    }
+
+    [Test]
+    public async Task SetMyDeviceTheme_UnknownDeviceOrDeviceOfAnotherProfile_ReturnsNotFound()
+    {
+        Profile profile = await CreateProfileAsync();
+        Profile other = await CreateProfileAsync();
+        await RegisterAsync(other, "iphone", "Safari · iPhone", DeviceType.Phone, false);
+        object request = new { scope = "Device", id = "petal", appearance = "Dark" };
+
+        HttpResponseMessage unknown = await profile.Client.PutAsJsonAsync($"{Path}/tablet/theme", request);
+        HttpResponseMessage foreign = await profile.Client.PutAsJsonAsync($"{Path}/iphone/theme", request);
+
+        await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "device.not_found");
+        await foreign.ShouldBeProblemAsync(HttpStatusCode.NotFound, "device.not_found");
+        (await other.Client.GetJsonAsync<DeviceThemeDto>($"{Path}/iphone/theme")).Scope
+            .Should().Be(DeviceThemeScopeDto.Profile);
     }
 
     [Test]
@@ -234,9 +389,11 @@ public class MyDevicesApiTests
 
         HttpResponseMessage update = await profile.Client.PatchAsJsonAsync($"{Path}/bad%20id", new { name = "x" });
         HttpResponseMessage delete = await profile.Client.DeleteAsync($"{Path}/{new string('a', 65)}");
+        HttpResponseMessage theme = await profile.Client.GetAsync($"{Path}/bad%20id/theme");
 
         update.StatusCode.Should().Be(HttpStatusCode.NotFound);
         delete.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        theme.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -352,6 +509,21 @@ public class MyDevicesApiTests
         HttpResponseMessage response = await profile.Client.PatchAsJsonAsync($"{Path}/{deviceId}", request);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<DeviceDto>(HttpClientExtensions.JsonOptions))!;
+    }
+
+    private static async Task<DeviceThemeDto> PutThemeAsync(Profile profile, string deviceId, object request)
+    {
+        HttpResponseMessage response = await profile.Client.PutAsJsonAsync($"{Path}/{deviceId}/theme", request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<DeviceThemeDto>(HttpClientExtensions.JsonOptions))!;
+    }
+
+    private static async Task SetProfileThemeAsync(Profile profile, string id, string appearance)
+    {
+        HttpResponseMessage response = await profile.Client.PatchAsJsonAsync(
+            "/api/v1/me/settings",
+            new { theme = new { id, appearance } });
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
     }
 
     private static LivePlaybackInput Playback()

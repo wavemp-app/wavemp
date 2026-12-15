@@ -160,6 +160,7 @@ export function device(id: string, extra: Partial<Device> = {}): Device {
         remoteControl: false,
         active: false,
         lastActiveAt: '2026-11-25T10:00:00Z',
+        ownTheme: null,
         ...extra,
     }
 }

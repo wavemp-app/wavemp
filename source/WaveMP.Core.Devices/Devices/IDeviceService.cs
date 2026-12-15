@@ -8,12 +8,14 @@ namespace WaveMP.Core.Devices.Devices;
 public interface IDeviceService
 {
     /// <summary>
-    /// One page of the devices of the profile: open devices first, then the most recently active.
+    /// One page of the devices of the profile: open devices first, then the most recently active. With
+    /// <paramref name="ownTheme"/> only the devices with (<c>true</c>) or without (<c>false</c>) a theme of their own.
     /// </summary>
     Task<Page<DeviceView>> ListAsync(
         Guid userId,
         int offset,
         int limit,
+        bool? ownTheme = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

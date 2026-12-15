@@ -19,6 +19,7 @@ public class ThemeServiceTests
     private TemporaryDirectory _folder = null!;
     private ThemeStore _store = null!;
     private IUserRepository _users = null!;
+    private IDeviceRepository _devices = null!;
     private ThemeService _service = null!;
 
     [SetUp]
@@ -30,7 +31,8 @@ public class ThemeServiceTests
         _store = new ThemeStore(options, TimeProvider.System, NullLogger<ThemeStore>.Instance);
         await _store.InitializeAsync();
         _users = Substitute.For<IUserRepository>();
-        _service = new ThemeService(_store, _users, options, NullLogger<ThemeService>.Instance);
+        _devices = Substitute.For<IDeviceRepository>();
+        _service = new ThemeService(_store, _users, _devices, options, NullLogger<ThemeService>.Instance);
     }
 
     [TearDown]
@@ -119,7 +121,7 @@ public class ThemeServiceTests
     }
 
     [Test]
-    public async Task DeleteAsync_InstalledTheme_GivesItsProfilesTheDefaultTheme()
+    public async Task DeleteAsync_InstalledTheme_GivesItsProfilesTheDefaultThemeAndItsDevicesTheProfileTheme()
     {
         using MemoryStream package = new ThemePackageBuilder().BuildStream();
         await _service.InstallAsync(package);
@@ -127,6 +129,7 @@ public class ThemeServiceTests
         (await _service.DeleteAsync("aurora")).Should().BeTrue();
 
         await _users.Received(1).ResetThemeAsync("aurora", Arg.Any<CancellationToken>());
+        await _devices.Received(1).ResetThemeAsync("aurora", Arg.Any<CancellationToken>());
         _service.List().Should().BeEmpty();
     }
 
@@ -136,5 +139,6 @@ public class ThemeServiceTests
         (await _service.DeleteAsync("aurora")).Should().BeFalse();
 
         await _users.DidNotReceiveWithAnyArgs().ResetThemeAsync(default!, default);
+        await _devices.DidNotReceiveWithAnyArgs().ResetThemeAsync(default!, default);
     }
 }

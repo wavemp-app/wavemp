@@ -519,6 +519,16 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("reported_name");
 
+                    b.Property<string>("ThemeAppearance")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("theme_appearance");
+
+                    b.Property<string>("ThemeId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("theme_id");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -528,7 +538,10 @@ namespace WaveMP.Data.Migrations
                     b.HasKey("UserId", "DeviceId")
                         .HasName("pk_devices");
 
-                    b.ToTable("devices", (string)null);
+                    b.ToTable("devices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_devices_theme", "(theme_id IS NULL) = (theme_appearance IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.Favorite", b =>

@@ -11,6 +11,7 @@ namespace WaveMP.Core.Themes.Services;
 internal sealed class ThemeService(
     IThemeStore store,
     IUserRepository users,
+    IDeviceRepository devices,
     IOptions<ThemeOptions> options,
     ILogger<ThemeService> logger) : IThemeService
 {
@@ -48,11 +49,16 @@ internal sealed class ThemeService(
             return false;
         }
 
+        // Profiles with the theme get the default theme; devices with the theme as their own theme show the theme of
+        // their profile again.
         int changed = await users.ResetThemeAsync(id, cancellationToken);
+        int changedDevices = await devices.ResetThemeAsync(id, cancellationToken);
         logger.LogInformation(
-            "Deleted the theme {ThemeId}; {Count} profiles got the default theme",
+            "Deleted the theme {ThemeId}; {Count} profiles got the default theme, {DeviceCount} devices the theme of "
+                + "their profile",
             id,
-            changed);
+            changed,
+            changedDevices);
         return true;
     }
 

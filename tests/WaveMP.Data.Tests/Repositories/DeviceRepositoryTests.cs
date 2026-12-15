@@ -127,6 +127,94 @@ public class DeviceRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task SetThemeAsync_KnownDevice_SetsAndClearsItsOwnTheme()
+    {
+        User user = await AddUserAsync();
+        await CreateRepository().RegisterAsync(user.Id, "phone", "Safari · iPhone", DeviceType.Phone, _start);
+
+        Device? own = await CreateRepository().SetThemeAsync(user.Id, "phone", "petal", ThemeAppearance.Dark);
+        Device? registered = await CreateRepository().RegisterAsync(
+            user.Id,
+            "phone",
+            "Safari · iPhone",
+            DeviceType.Phone,
+            _start.AddHours(1));
+        Device? cleared = await CreateRepository().SetThemeAsync(user.Id, "phone", null, null);
+
+        own!.ThemeId.Should().Be("petal");
+        own.ThemeAppearance.Should().Be(ThemeAppearance.Dark);
+        registered.ThemeId.Should().Be("petal");
+        registered.ThemeAppearance.Should().Be(ThemeAppearance.Dark);
+        cleared!.ThemeId.Should().BeNull();
+        cleared.ThemeAppearance.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SetThemeAsync_DeviceOfAnotherProfile_ReturnsNullAndKeepsIt()
+    {
+        User user = await AddUserAsync();
+        User other = await AddUserAsync();
+        await CreateRepository().RegisterAsync(other.Id, "phone", "Phone", DeviceType.Phone, _start);
+
+        Device? changed = await CreateRepository().SetThemeAsync(user.Id, "phone", "petal", ThemeAppearance.Light);
+
+        changed.Should().BeNull();
+        (await CreateRepository().FindAsync(other.Id, "phone"))!.ThemeId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task SetThemeAsync_OnlyIdOrAppearance_Throws()
+    {
+        User user = await AddUserAsync();
+        await CreateRepository().RegisterAsync(user.Id, "phone", "Phone", DeviceType.Phone, _start);
+
+        Func<Task> onlyId = () => CreateRepository().SetThemeAsync(user.Id, "phone", "petal", null);
+        Func<Task> onlyAppearance = () => CreateRepository().SetThemeAsync(
+            user.Id,
+            "phone",
+            null,
+            ThemeAppearance.Dark);
+
+        await onlyId.Should().ThrowAsync<ArgumentException>();
+        await onlyAppearance.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Test]
+    public async Task ThemeColumns_OnlyOneOfThem_IsRejectedByTheDatabase()
+    {
+        User user = await AddUserAsync();
+        await CreateRepository().RegisterAsync(user.Id, "phone", "Phone", DeviceType.Phone, _start);
+
+        await using WaveMpDbContext dbContext = CreateDbContext();
+        Func<Task> update = () => dbContext.Devices
+            .Where(device => device.UserId == user.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(device => device.ThemeId, "petal"));
+
+        await update.Should().ThrowAsync<Exception>();
+    }
+
+    [Test]
+    public async Task ResetThemeAsync_Always_LetsTheDevicesWithTheThemeShowTheirProfileTheme()
+    {
+        User user = await AddUserAsync();
+        User other = await AddUserAsync();
+        string deleted = "deleted-" + Guid.NewGuid().ToString("N")[..8];
+        await CreateRepository().RegisterAsync(user.Id, "phone", "Phone", DeviceType.Phone, _start);
+        await CreateRepository().RegisterAsync(user.Id, "laptop", "Laptop", DeviceType.Desktop, _start);
+        await CreateRepository().RegisterAsync(other.Id, "tablet", "Tablet", DeviceType.Tablet, _start);
+        await CreateRepository().SetThemeAsync(user.Id, "phone", deleted, ThemeAppearance.Dark);
+        await CreateRepository().SetThemeAsync(user.Id, "laptop", "petal", ThemeAppearance.Light);
+        await CreateRepository().SetThemeAsync(other.Id, "tablet", deleted, ThemeAppearance.System);
+
+        int changed = await CreateRepository().ResetThemeAsync(deleted);
+
+        changed.Should().Be(2);
+        (await CreateRepository().FindAsync(user.Id, "phone"))!.ThemeId.Should().BeNull();
+        (await CreateRepository().FindAsync(other.Id, "tablet"))!.ThemeAppearance.Should().BeNull();
+        (await CreateRepository().FindAsync(user.Id, "laptop"))!.ThemeId.Should().Be("petal");
+    }
+
+    [Test]
     public async Task DeleteAsync_KnownDevice_RemovesOnlyThisDevice()
     {
         User user = await AddUserAsync();

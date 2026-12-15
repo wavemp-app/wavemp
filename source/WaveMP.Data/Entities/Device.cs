@@ -2,9 +2,9 @@ namespace WaveMP.Data.Entities;
 
 /// <summary>
 /// A device a profile has used WaveMP on, one row per profile and device id: the name the device reports, the name
-/// the user gave it, its kind and when it was last active. Whether a device is open right now, allows remote control
-/// or plays is not stored; the server keeps that in memory while the device is connected. The devices disappear with
-/// their profile.
+/// the user gave it, its kind, its own theme and when it was last active. Whether a device is open right now, allows
+/// remote control or plays is not stored; the server keeps that in memory while the device is connected. The devices
+/// disappear with their profile.
 /// </summary>
 public class Device
 {
@@ -41,6 +41,18 @@ public class Device
     /// Kind of the device as it reports it. Stored as its name.
     /// </summary>
     public required DeviceType Type { get; set; }
+
+    /// <summary>
+    /// Id of the own theme of the device, e.g. "petal"; <c>null</c> while the device shows the theme of the profile
+    /// (<see cref="UserSettings.ThemeId"/>). Set together with <see cref="ThemeAppearance"/>.
+    /// </summary>
+    public string? ThemeId { get; set; }
+
+    /// <summary>
+    /// Which variant of its own theme the device shows; <c>null</c> while the device shows the theme of the profile.
+    /// Stored as its name.
+    /// </summary>
+    public ThemeAppearance? ThemeAppearance { get; set; }
 
     /// <summary>
     /// When the device registered for the first time.

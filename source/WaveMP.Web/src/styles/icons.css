@@ -611,6 +611,10 @@
         --_icon: var(--wmp-icon-restore-wanted);
     }
 
+    [data-icon='reset-device-theme'] {
+        --_icon: var(--wmp-icon-reset-device-theme);
+    }
+
     [data-icon='copy'] {
         --_icon: var(--wmp-icon-copy);
     }

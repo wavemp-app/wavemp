@@ -1,4 +1,5 @@
 using WaveMP.Core.Devices.Coordination;
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Devices.Validations;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Queries;
@@ -12,9 +13,15 @@ internal sealed class DeviceService(IDeviceRepository devices, DeviceCoordinator
         Guid userId,
         int offset,
         int limit,
+        bool? ownTheme = null,
         CancellationToken cancellationToken = default)
     {
         IReadOnlyList<Device> stored = await devices.ListAsync(userId, cancellationToken);
+        if (ownTheme is { } withOwnTheme)
+        {
+            stored = [.. stored.Where(device => (DeviceThemes.OwnThemeOf(device) is not null) == withOwnTheme)];
+        }
+
         LiveDevices live = await coordinator.GetLiveDevicesAsync(userId, cancellationToken);
         IReadOnlyList<DeviceView> all = DeviceViews.Build(stored, live);
         return new Page<DeviceView>([.. all.Skip(offset).Take(limit)], offset, limit, all.Count);

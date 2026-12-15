@@ -12,6 +12,7 @@ import BaseSelect, { type SelectOption } from '@/components/base/BaseSelect.vue'
 import AvatarDialog, { type AvatarDialogProfile } from '@/components/profiles/AvatarDialog.vue'
 import ProfileSummary from '@/components/profiles/ProfileSummary.vue'
 import DeviceSettings from '@/components/profiles/DeviceSettings.vue'
+import DeviceThemes from '@/components/profiles/DeviceThemes.vue'
 import ScrobblingServices from '@/components/profiles/ScrobblingServices.vue'
 import StreamingServices from '@/components/profiles/StreamingServices.vue'
 import SubsonicAccess from '@/components/profiles/SubsonicAccess.vue'
@@ -29,13 +30,15 @@ import { useMediaQuery } from '@/composables/useMediaQuery'
 import { appLocale, isSupportedLocale, languageName, supportedLocales } from '@/i18n/locales'
 import { maxCrossfadeSeconds, type CrossfadeSettings } from '@/player/crossfade'
 import { useCastStore } from '@/stores/cast'
+import { useDeviceThemeStore } from '@/stores/deviceTheme'
 import { useEqualizerStore } from '@/stores/equalizer'
 import { useHealthStore } from '@/stores/health'
 import { usePlayerStore } from '@/stores/player'
 import { useResumeStore } from '@/stores/resume'
 import { useSessionStore } from '@/stores/session'
 import { useThemeRestartStore } from '@/stores/themeRestart'
-import { isThemeAppearance } from '@/themes/choice'
+import { isThemeAppearance, type ThemeChange } from '@/themes/choice'
+import type { DeviceThemeScope } from '@/themes/deviceTheme'
 import {
     availableThemes,
     darkModeMediaQuery,
@@ -56,6 +59,7 @@ import {
 const { t, locale } = useI18n({ useScope: 'global' })
 const session = useSessionStore()
 const themeRestart = useThemeRestartStore()
+const deviceTheme = useDeviceThemeStore()
 const equalizer = useEqualizerStore()
 const health = useHealthStore()
 const cast = useCastStore()
@@ -186,9 +190,11 @@ async function changeLanguage(value: string): Promise<void> {
     await save(() => session.updateLanguage(value))
 }
 
-// The theme shows at once (useThemeSync) and is saved in the background like the other settings.
+// The theme shows at once (useThemeSync) and is saved in the background like the other settings:
+// for the profile, or with "This device" only for this device (stores/deviceTheme.ts).
 const systemDark = useMediaQuery(darkModeMediaQuery)
-const themeId = computed(() => resolveThemeId(session.theme.id))
+const shownChoice = computed(() => deviceTheme.shown)
+const themeId = computed(() => resolveThemeId(shownChoice.value.id))
 const chosenTheme = computed(() => themeById(themeId.value))
 // The shipped themes and the themes admins uploaded (loaded once a profile is selected).
 const themeChoices = computed(() => availableThemes())
@@ -198,6 +204,16 @@ const appearanceOptions = computed<SegmentOption[]>(() =>
         label: t(`settings.themeAppearances.${value}`),
     })),
 )
+const scopeOptions = computed<SegmentOption[]>(() =>
+    (['profile', 'device'] as const).map((value) => ({
+        value,
+        label: t(`settings.themeScopes.${value}`),
+    })),
+)
+const themeHint = computed(() =>
+    deviceTheme.scope === 'device' ? t('settings.themeHintDevice') : t('settings.themeHint'),
+)
+
 /** The appearance only applies to themes with a light and a dark variant. */
 const appearanceHint = computed(() =>
     hasVariants(chosenTheme.value)
@@ -207,15 +223,29 @@ const appearanceHint = computed(() =>
 
 // The installed app on the iPad starts once more after a change, so its status bar follows (see
 // src/themes/launchStatusBar.ts).
+function updateShownTheme(change: ThemeChange): Promise<void> {
+    return deviceTheme.scope === 'device' ? deviceTheme.update(change) : session.updateTheme(change)
+}
+
 async function changeTheme(id: string): Promise<void> {
-    if (id !== session.theme.id) {
-        await save(() => themeRestart.afterThemeChange(session.updateTheme({ id })))
+    if (id !== shownChoice.value.id) {
+        await save(() => themeRestart.afterThemeChange(updateShownTheme({ id })))
     }
 }
 
 async function changeAppearance(value: string): Promise<void> {
-    if (isThemeAppearance(value) && value !== session.theme.appearance) {
-        await save(() => themeRestart.afterThemeChange(session.updateTheme({ appearance: value })))
+    if (isThemeAppearance(value) && value !== shownChoice.value.appearance) {
+        await save(() => themeRestart.afterThemeChange(updateShownTheme({ appearance: value })))
+    }
+}
+
+function isScope(value: string): value is DeviceThemeScope {
+    return value === 'profile' || value === 'device'
+}
+
+async function changeScope(value: string): Promise<void> {
+    if (isScope(value) && value !== deviceTheme.scope) {
+        await save(() => themeRestart.afterThemeChange(deviceTheme.setScope(value)))
     }
 }
 
@@ -450,6 +480,15 @@ async function changeSleepTimerFade(value: string): Promise<void> {
             <h2 :id="appearanceTitleId" data-part="section-title">
                 {{ t('settings.appearance') }}
             </h2>
+            <BaseSegmentedField
+                :model-value="deviceTheme.scope"
+                data-field="theme-scope"
+                item="theme-scope"
+                :label="t('settings.themeScope')"
+                :options="scopeOptions"
+                :hint="t('settings.themeScopeHint')"
+                @update:model-value="changeScope"
+            />
             <div data-part="field" data-field="theme">
                 <span :id="themeLabelId" data-part="label">{{ t('settings.theme') }}</span>
                 <ThemePicker
@@ -457,11 +496,11 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                     :themes="themeChoices"
                     :labelledby="themeLabelId"
                     :describedby="themeHintId"
-                    :appearance="session.theme.appearance"
+                    :appearance="shownChoice.appearance"
                     :system-dark="systemDark"
                     @update:model-value="changeTheme"
                 />
-                <span :id="themeHintId" data-part="field-hint">{{ t('settings.themeHint') }}</span>
+                <span :id="themeHintId" data-part="field-hint">{{ themeHint }}</span>
                 <span
                     v-if="themeRestart.waitsForPlayback"
                     data-part="field-hint"
@@ -471,7 +510,7 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                 >
             </div>
             <BaseSegmentedField
-                :model-value="session.theme.appearance"
+                :model-value="shownChoice.appearance"
                 data-field="theme-appearance"
                 item="theme-appearance"
                 :label="t('settings.themeAppearance')"
@@ -480,6 +519,7 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                 :disabled="!hasVariants(chosenTheme)"
                 @update:model-value="changeAppearance"
             />
+            <DeviceThemes />
         </section>
         <form data-part="form" @submit.prevent>
             <BaseSelect

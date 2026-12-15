@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using WaveMP.Core.Devices.Devices;
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Devices.Validations;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
@@ -22,7 +23,8 @@ public class DeviceMappingExtensionsTests
             true,
             true,
             false,
-            DateTimeOffset.UnixEpoch);
+            DateTimeOffset.UnixEpoch,
+            new ThemeChoice("petal", ThemeAppearance.Dark));
 
         DeviceDto dto = device.ToDto();
 
@@ -37,7 +39,60 @@ public class DeviceMappingExtensionsTests
             RemoteControl = true,
             Active = false,
             LastActiveAt = DateTimeOffset.UnixEpoch,
+            OwnTheme = new { Id = "petal", Appearance = ThemeAppearanceDto.Dark },
         });
+    }
+
+    [Test]
+    public void ToDto_DeviceWithoutOwnTheme_HasNoOwnTheme()
+    {
+        DeviceView device = new(
+            "phone",
+            "Phone",
+            "Phone",
+            null,
+            DeviceType.Phone,
+            false,
+            false,
+            false,
+            DateTimeOffset.UnixEpoch,
+            null);
+
+        device.ToDto().OwnTheme.Should().BeNull();
+    }
+
+    [Test]
+    public void ToDto_DeviceTheme_CarriesScopeAndTheme()
+    {
+        DeviceThemeView theme = new(DeviceThemeScope.Device, new ThemeChoice("pinstripe", ThemeAppearance.Light));
+
+        theme.ToDto().Should().BeEquivalentTo(new
+        {
+            Scope = DeviceThemeScopeDto.Device,
+            Theme = new { Id = "pinstripe", Appearance = ThemeAppearanceDto.Light },
+        });
+    }
+
+    [TestCase(DeviceThemeScope.Profile, DeviceThemeScopeDto.Profile)]
+    [TestCase(DeviceThemeScope.Device, DeviceThemeScopeDto.Device)]
+    public void DeviceThemeScope_Always_MapsBothWays(DeviceThemeScope scope, DeviceThemeScopeDto dto)
+    {
+        scope.ToDto().Should().Be(dto);
+        dto.ToEntity().Should().Be(scope);
+    }
+
+    [Test]
+    public void ToCommand_SetDeviceTheme_CarriesAllValues()
+    {
+        SetDeviceThemeDto request = new()
+        {
+            Scope = DeviceThemeScopeDto.Device,
+            Id = "petal",
+            Appearance = ThemeAppearanceDto.System,
+        };
+
+        request.ToCommand().Should().Be(
+            new SetDeviceThemeCommand(DeviceThemeScope.Device, "petal", ThemeAppearance.System));
     }
 
     [TestCase(DeviceType.Desktop, DeviceTypeDto.Desktop)]

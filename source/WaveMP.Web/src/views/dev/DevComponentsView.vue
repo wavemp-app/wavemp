@@ -141,6 +141,7 @@ import ProfileAvatar from '@/components/profiles/ProfileAvatar.vue'
 import ProfileSelect from '@/components/profiles/ProfileSelect.vue'
 import ProfileSummary from '@/components/profiles/ProfileSummary.vue'
 import KnownDeviceList from '@/components/profiles/KnownDeviceList.vue'
+import DeviceThemeList from '@/components/profiles/DeviceThemeList.vue'
 import ScrobbleList from '@/components/profiles/ScrobbleList.vue'
 import ServiceKeyItem from '@/components/services/ServiceKeyItem.vue'
 import StreamingList from '@/components/streaming/StreamingList.vue'
@@ -975,6 +976,7 @@ const sampleKnownDevices = computed(() => [
         remoteControl: false,
         active: false,
         lastActiveAt: sampleTime,
+        ownTheme: null,
     },
     {
         id: 'living-room',
@@ -986,6 +988,7 @@ const sampleKnownDevices = computed(() => [
         remoteControl: true,
         active: true,
         lastActiveAt: sampleTime,
+        ownTheme: null,
     },
     {
         id: 'tv',
@@ -997,6 +1000,16 @@ const sampleKnownDevices = computed(() => [
         remoteControl: false,
         active: false,
         lastActiveAt: sampleTime,
+        ownTheme: null,
+    },
+])
+
+/** The devices of the profile with a theme of their own, as the settings page lists them. */
+const sampleThemedDevices = computed(() => [
+    { ...sampleKnownDevices.value[0]!, ownTheme: { id: 'petal', appearance: 'Dark' as const } },
+    {
+        ...sampleKnownDevices.value[1]!,
+        ownTheme: { id: 'pinstripe', appearance: 'System' as const },
     },
 ])
 
@@ -2416,6 +2429,20 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         :errors="{ tv: t('validation.required') }"
                     />
                     <KnownDeviceList :devices="[]" current-id="this" />
+                </section>
+                <section data-part="section" data-item="appearance">
+                    <DeviceThemeList
+                        :devices="sampleThemedDevices"
+                        current-id="this"
+                        busy="living-room"
+                        :message="{
+                            tone: 'success',
+                            text: t('settings.deviceThemes.resetDone', {
+                                device: t('dev.deviceSamples.tv'),
+                            }),
+                        }"
+                    />
+                    <DeviceThemeList :devices="[]" current-id="this" status="error" />
                 </section>
             </div>
             <div data-part="view" data-view="admin-files">

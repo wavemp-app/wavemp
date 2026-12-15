@@ -50,7 +50,8 @@ public class DeviceCoordinatorRegistrationTests
             true,
             true,
             false,
-            DeviceTestContext.Start));
+            DeviceTestContext.Start,
+            null));
         snapshot.Playback.Version.Should().Be(DeviceTestContext.InitialVersion);
         snapshot.Playback.QueueVersion.Should().Be(DeviceTestContext.InitialVersion);
         snapshot.Playback.ActiveDeviceId.Should().BeNull();

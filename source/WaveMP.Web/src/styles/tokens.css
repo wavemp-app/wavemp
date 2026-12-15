@@ -253,6 +253,7 @@
         --wmp-icon-dismiss-match: url('/icons/phosphor/regular/x.svg');
         --wmp-icon-decline-wanted: url('/icons/phosphor/regular/prohibit.svg');
         --wmp-icon-restore-wanted: url('/icons/phosphor/regular/arrow-counter-clockwise.svg');
+        --wmp-icon-reset-device-theme: url('/icons/phosphor/regular/arrow-counter-clockwise.svg');
         --wmp-icon-image-drop: url('/icons/phosphor/regular/image-square.svg');
         --wmp-icon-load-image: url('/icons/phosphor/regular/link-simple.svg');
         --wmp-icon-copy: url('/icons/phosphor/regular/copy.svg');

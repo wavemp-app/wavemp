@@ -110,6 +110,31 @@ public class DeviceServiceTests
     }
 
     [Test]
+    public async Task ListAsync_OwnTheme_ListsOnlyTheDevicesWithOrWithoutATheme()
+    {
+        foreach (string id in new[] { "laptop", "phone", "tablet" })
+        {
+            await _context.Repository.RegisterAsync(_userId, id, id, DeviceType.Desktop, DeviceTestContext.Start);
+        }
+
+        await _context.Repository.SetThemeAsync(_userId, "phone", "petal", ThemeAppearance.Dark);
+
+        Page<DeviceView> own = await _context.Service.ListAsync(_userId, 0, 10, ownTheme: true);
+        Page<DeviceView> profile = await _context.Service.ListAsync(_userId, 0, 10, ownTheme: false);
+        Page<DeviceView> all = await _context.Service.ListAsync(_userId, 0, 10);
+
+        own.Total.Should().Be(1);
+        own.Items.Single().Should().BeEquivalentTo(new
+        {
+            Id = "phone",
+            OwnTheme = new { ThemeId = "petal", Appearance = ThemeAppearance.Dark },
+        });
+        profile.Items.Select(device => device.Id).Should().BeEquivalentTo(["laptop", "tablet"]);
+        profile.Items.Should().AllSatisfy(device => device.OwnTheme.Should().BeNull());
+        all.Total.Should().Be(3);
+    }
+
+    [Test]
     public async Task RenameAsync_KnownDevice_GivesItTheNameAndTellsTheOpenDevices()
     {
         DeviceConnection laptop = await _context.RegisterAsync(_userId, "laptop");

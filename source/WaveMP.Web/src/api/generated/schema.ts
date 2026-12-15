@@ -1342,6 +1342,24 @@ export interface paths {
         patch: operations["UpdateMyDevice"];
         trace?: never;
     };
+    "/api/v1/me/devices/{deviceId}/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads the theme a device of the current profile shows: its own theme, otherwise the theme of the profile. A device the profile does not know yet (it has not opened the real-time connection) shows the theme of the profile. Clients read the theme of the device they run on at start and show it. */
+        get: operations["GetMyDeviceTheme"];
+        /** Chooses the theme of a device of the current profile: with the scope Device the device shows a theme of its own (also an uploaded theme) and other devices keep theirs; with the scope Profile it shows the theme of the profile again. The open devices of the profile learn it at once. If the own theme of a device is deleted, the device shows the theme of the profile again. */
+        put: operations["SetMyDeviceTheme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/service-keys": {
         parameters: {
             query?: never;
@@ -4219,6 +4237,7 @@ export interface components {
              * @description When the device was last active: opened, played, sent a command or closed.
              */
             lastActiveAt: string;
+            ownTheme: null | components["schemas"]["ThemeSettings"];
         };
         /** @description A short-lived ticket that opens the real-time connection of the devices (asyncapi.yaml) for the current session. Browsers cannot send a header when they open a WebSocket or an event stream, so the ticket goes into the query parameter `access_token` instead of the session token: it ends after a minute and is accepted by nothing but the connection of the devices, so a copy in an access log is of no use. */
         DeviceHubTicket: {
@@ -4250,6 +4269,18 @@ export interface components {
              */
             total: number;
         };
+        /** @description The theme a device of the current profile shows: its own theme, otherwise the theme of the profile. */
+        DeviceTheme: {
+            /** @description Whether the device shows the theme of the profile or a theme of its own. */
+            scope: components["schemas"]["DeviceThemeScope"];
+            /** @description The theme the device shows, with its appearance. */
+            theme: components["schemas"]["ThemeSettings"];
+        };
+        /**
+         * @description Whose theme a device shows.
+         * @enum {string}
+         */
+        DeviceThemeScope: "Profile" | "Device";
         /**
          * @description Kind of a device; clients show an icon for it.
          * @enum {string}
@@ -6963,6 +6994,13 @@ export interface components {
             /** @description What the profile may do beyond listening; clients offer only the actions of these permissions, e.g. in the context menu of a song. */
             permissions: components["schemas"]["Permission"][];
         };
+        /** @description Chooses the theme of a device of the current profile: the theme of the profile, or a theme only this device shows. */
+        SetDeviceTheme: {
+            scope: null | components["schemas"]["DeviceThemeScope"];
+            /** @description Id of the own theme of the device, up to 64 lower-case letters and digits in words separated by single hyphens, e.g. "petal"; required with the scope Device. The server keeps any valid id; the clients offer the themes they know. */
+            id?: null | string;
+            appearance?: null | components["schemas"]["ThemeAppearance"];
+        };
         /** @description Sets or changes the PIN of a profile. */
         SetPin: {
             /** @description The new PIN, 4 to 8 digits. */
@@ -7610,7 +7648,7 @@ export interface components {
             errors: components["schemas"]["ThemeError"][];
             code: components["schemas"]["ProblemCode"];
         };
-        /** @description Theme of the web app of the current profile. */
+        /** @description A theme with the variant to show of it: the theme of the current profile, or the own theme of one of its devices. */
         ThemeSettings: {
             /** @description Id of the theme, e.g. "midnight" or "clear-glass"; "midnight" by default. The ids are not a closed list: the clients know their themes and show their default theme for an id they do not know. */
             id: string;
@@ -9037,6 +9075,8 @@ export type CrossfadeSettings = components['schemas']['CrossfadeSettings'];
 export type Device = components['schemas']['Device'];
 export type DeviceHubTicket = components['schemas']['DeviceHubTicket'];
 export type DevicePage = components['schemas']['DevicePage'];
+export type DeviceTheme = components['schemas']['DeviceTheme'];
+export type DeviceThemeScope = components['schemas']['DeviceThemeScope'];
 export type DeviceType = components['schemas']['DeviceType'];
 export type Equalizer = components['schemas']['Equalizer'];
 export type EqualizerBand = components['schemas']['EqualizerBand'];
@@ -9251,6 +9291,7 @@ export type ServiceKeys = components['schemas']['ServiceKeys'];
 export type ServiceKeySource = components['schemas']['ServiceKeySource'];
 export type ServiceKeyStatus = components['schemas']['ServiceKeyStatus'];
 export type Session = components['schemas']['Session'];
+export type SetDeviceTheme = components['schemas']['SetDeviceTheme'];
 export type SetPin = components['schemas']['SetPin'];
 export type SharedRecap = components['schemas']['SharedRecap'];
 export type SleepTimerSettings = components['schemas']['SleepTimerSettings'];
@@ -15239,6 +15280,8 @@ export interface operations {
                 offset?: number;
                 /** @description Maximum number of devices of the page. */
                 limit?: number;
+                /** @description Only the devices with (true) or without (false) a theme of their own; all devices if missing. */
+                ownTheme?: boolean;
             };
             header?: never;
             path?: never;
@@ -15369,6 +15412,103 @@ export interface operations {
                 };
             };
             /** @description The current profile has no device with this id (code `device.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMyDeviceTheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the device. */
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The theme of the device. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceTheme"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The current profile does not exist any more (code `user.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetMyDeviceTheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the device. */
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The choice. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDeviceTheme"];
+                "application/*+json": components["schemas"]["SetDeviceTheme"];
+            };
+        };
+        responses: {
+            /** @description The theme the device shows now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceTheme"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`): no `scope` (`required`), or with the scope Device no `id` or `appearance` (`required`), an `id` longer than 64 characters (`max_length`) or of another form (`invalid_format`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The current profile has no device with this id (code `device.not_found`); a device is known once it opened the real-time connection. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -24991,6 +25131,7 @@ export const audioFormatValues: ReadonlyArray<FlattenedDeepRequired<components>[
 export const backupTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BackupTrigger"]> = ["Schedule", "Manual", "Migration"];
 export const coverPriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CoverPriority"]> = ["AlbumFirst", "TrackFirst", "TrackOnly"];
 export const coverRuleOptionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CoverRuleOption"]> = ["Inherit", "AlbumFirst", "TrackFirst", "TrackOnly"];
+export const deviceThemeScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceThemeScope"]> = ["Profile", "Device"];
 export const deviceTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceType"]> = ["Desktop", "Phone", "Tablet", "Tv", "Watch", "Other"];
 export const equalizerFilterTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerFilterType"]> = ["LowShelf", "Peaking", "HighShelf"];
 export const equalizerPresetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerPreset"]> = ["Flat", "Rock", "Pop", "Jazz", "Classical", "Dance", "Bass", "Treble", "Vocal", "Custom"];

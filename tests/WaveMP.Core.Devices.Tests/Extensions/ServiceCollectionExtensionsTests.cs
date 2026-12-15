@@ -5,6 +5,7 @@ using WaveMP.Core.Devices.Coordination;
 using WaveMP.Core.Devices.Devices;
 using WaveMP.Core.Devices.Extensions;
 using WaveMP.Core.Devices.Tests.Fakes;
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Streaming.PlaybackStates;
 using WaveMP.Data.Repositories;
 
@@ -24,6 +25,7 @@ public class ServiceCollectionExtensionsTests
         using IServiceScope scope = provider.CreateScope();
 
         scope.ServiceProvider.GetRequiredService<IDeviceService>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<IDeviceThemeService>().Should().NotBeNull();
         provider.GetRequiredService<IDeviceCoordinator>().Should().BeSameAs(
             provider.GetRequiredService<DeviceCoordinator>());
         provider.GetRequiredService<IDeviceNotifier>().Should().BeOfType<NullDeviceNotifier>();
@@ -45,6 +47,7 @@ public class ServiceCollectionExtensionsTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddScoped(_ => Substitute.For<IDeviceRepository>());
+        services.AddScoped(_ => Substitute.For<IUserRepository>());
         services.AddScoped(_ => Substitute.For<ITrackRepository>());
         services.AddScoped(_ => Substitute.For<IPlaybackStateService>());
         services.AddWaveMpDevices();

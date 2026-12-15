@@ -8937,6 +8937,14 @@
               "format": "int32",
               "default": 50
             }
+          },
+          {
+            "name": "ownTheme",
+            "in": "query",
+            "description": "Only the devices with (true) or without (false) a theme of their own; all devices if missing.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -9105,6 +9113,146 @@
           },
           "409": {
             "description": "The device is open right now (code `device.online`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/devices/{deviceId}/theme": {
+      "get": {
+        "tags": [
+          "MyDevices"
+        ],
+        "summary": "Reads the theme a device of the current profile shows: its own theme, otherwise the theme of the profile. A device the profile does not know yet (it has not opened the real-time connection) shows the theme of the profile. Clients read the theme of the device they run on at start and show it.",
+        "operationId": "GetMyDeviceTheme",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "description": "Id of the device.",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The theme of the device.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTheme"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The current profile does not exist any more (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "MyDevices"
+        ],
+        "summary": "Chooses the theme of a device of the current profile: with the scope Device the device shows a theme of its own (also an uploaded theme) and other devices keep theirs; with the scope Profile it shows the theme of the profile again. The open devices of the profile learn it at once. If the own theme of a device is deleted, the device shows the theme of the profile again.",
+        "operationId": "SetMyDeviceTheme",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "description": "Id of the device.",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The choice.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDeviceTheme"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDeviceTheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The theme the device shows now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTheme"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`): no `scope` (`required`), or with the scope Device no `id` or `appearance` (`required`), an `id` longer than 64 characters (`max_length`) or of another form (`invalid_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The current profile has no device with this id (code `device.not_found`); a device is known once it opened the real-time connection.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25109,7 +25257,8 @@
           "online",
           "remoteControl",
           "active",
-          "lastActiveAt"
+          "lastActiveAt",
+          "ownTheme"
         ],
         "type": "object",
         "properties": {
@@ -25152,6 +25301,17 @@
             "type": "string",
             "description": "When the device was last active: opened, played, sent a command or closed.",
             "format": "date-time"
+          },
+          "ownTheme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The theme only this device shows; null while it shows the theme of the profile (see /api/v1/me/devices/{deviceId}/theme).",
+                "$ref": "#/components/schemas/ThemeSettings"
+              }
+            ]
           }
         },
         "description": "A device the current profile has used WaveMP on, with its live state. The same schema is used by the real-time connection of the devices (asyncapi.yaml)."
@@ -25208,6 +25368,32 @@
           }
         },
         "description": "One page of a collection."
+      },
+      "DeviceTheme": {
+        "required": [
+          "scope",
+          "theme"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "description": "Whether the device shows the theme of the profile or a theme of its own.",
+            "$ref": "#/components/schemas/DeviceThemeScope"
+          },
+          "theme": {
+            "description": "The theme the device shows, with its appearance.",
+            "$ref": "#/components/schemas/ThemeSettings"
+          }
+        },
+        "description": "The theme a device of the current profile shows: its own theme, otherwise the theme of the profile."
+      },
+      "DeviceThemeScope": {
+        "enum": [
+          "Profile",
+          "Device"
+        ],
+        "type": "string",
+        "description": "Whose theme a device shows."
       },
       "DeviceType": {
         "enum": [
@@ -31775,6 +31961,46 @@
         },
         "description": "A session of a profile."
       },
+      "SetDeviceTheme": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whose theme the device shows. Profile lets the device show the theme of the profile again; id and appearance are then ignored.",
+                "$ref": "#/components/schemas/DeviceThemeScope"
+              }
+            ]
+          },
+          "id": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Id of the own theme of the device, up to 64 lower-case letters and digits in words separated by single hyphens, e.g. \"petal\"; required with the scope Device. The server keeps any valid id; the clients offer the themes they know."
+          },
+          "appearance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Which variant of its own theme the device shows; required with the scope Device.",
+                "$ref": "#/components/schemas/ThemeAppearance"
+              }
+            ]
+          }
+        },
+        "description": "Chooses the theme of a device of the current profile: the theme of the profile, or a theme only this device shows."
+      },
       "SetPin": {
         "required": [
           "pin"
@@ -33346,7 +33572,7 @@
             "$ref": "#/components/schemas/ThemeAppearance"
           }
         },
-        "description": "Theme of the web app of the current profile."
+        "description": "A theme with the variant to show of it: the theme of the current profile, or the own theme of one of its devices."
       },
       "ThemeStatus": {
         "enum": [

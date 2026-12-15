@@ -506,6 +506,13 @@ export const parts = [
     'known-device-info',
     'known-device-actions',
 
+    // Devices with a theme of their own (settings page, section appearance)
+    'device-themes',
+    'device-themes-title',
+    'device-theme-list',
+    'device-theme-item',
+    'device-theme-info',
+
     // Online search for album info
     'online-search',
     'online-search-form',

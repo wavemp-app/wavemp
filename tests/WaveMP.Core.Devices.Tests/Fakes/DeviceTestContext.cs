@@ -4,6 +4,7 @@ using NSubstitute;
 using WaveMP.Core.Devices.Coordination;
 using WaveMP.Core.Devices.Devices;
 using WaveMP.Core.Devices.Playbacks;
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Streaming.PlaybackStates;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
@@ -12,7 +13,8 @@ using WaveMP.Data.Repositories;
 namespace WaveMP.Core.Devices.Tests.Fakes;
 
 /// <summary>
-/// A coordinator with devices in memory, recorded messages, a library of known songs and a clock the test moves.
+/// A coordinator with devices in memory, recorded messages, a library of known songs, profiles with their settings and
+/// a clock the test moves.
 /// </summary>
 internal sealed class DeviceTestContext : IDisposable
 {
@@ -20,6 +22,7 @@ internal sealed class DeviceTestContext : IDisposable
 
     private readonly ServiceProvider _services;
     private readonly Dictionary<Guid, TrackRow> _library = [];
+    private readonly Dictionary<Guid, User> _users = [];
 
     public DeviceTestContext()
     {
@@ -37,6 +40,10 @@ internal sealed class DeviceTestContext : IDisposable
         States.ResolveRadioAsync(Arg.Any<PlaybackRadio>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult(Resolve(call.Arg<PlaybackRadio>())));
 
+        Users = Substitute.For<IUserRepository>();
+        Users.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(_users.GetValueOrDefault(call.Arg<Guid>())));
+
         ServiceCollection services = new();
         services.AddScoped<IDeviceRepository>(_ => Repository);
         services.AddScoped(_ => Tracks);
@@ -48,6 +55,7 @@ internal sealed class DeviceTestContext : IDisposable
             Clock,
             NullLogger<DeviceCoordinator>.Instance);
         Service = new DeviceService(Repository, Coordinator);
+        Themes = new DeviceThemeService(Repository, Users, Coordinator);
     }
 
     public ManualClock Clock { get; }
@@ -61,6 +69,11 @@ internal sealed class DeviceTestContext : IDisposable
     public IPlaybackStateService States { get; }
 
     /// <summary>
+    /// The profiles added with <see cref="AddProfile"/>; other profiles do not exist.
+    /// </summary>
+    public IUserRepository Users { get; }
+
+    /// <summary>
     /// The names of the genres, moods, artists, albums and songs radios start from, by their id.
     /// </summary>
     public Dictionary<Guid, string> RadioSeeds { get; } = [];
@@ -69,10 +82,33 @@ internal sealed class DeviceTestContext : IDisposable
 
     public DeviceService Service { get; }
 
+    public DeviceThemeService Themes { get; }
+
     /// <summary>
     /// The version a new live state starts with.
     /// </summary>
     public static long InitialVersion => Start.ToUnixTimeMilliseconds();
+
+    /// <summary>
+    /// Adds a profile with the theme and returns its id.
+    /// </summary>
+    public Guid AddProfile(string themeId = "midnight", ThemeAppearance appearance = ThemeAppearance.System)
+    {
+        User user = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "Listener",
+            NormalizedName = "LISTENER",
+            Initials = "L",
+            Color = "#336699",
+            Role = UserRole.User,
+            IsBuiltIn = false,
+            CreatedAt = Start,
+        };
+        user.Settings = new UserSettings { UserId = user.Id, ThemeId = themeId, ThemeAppearance = appearance };
+        _users[user.Id] = user;
+        return user.Id;
+    }
 
     /// <summary>
     /// Adds a song to the library and returns its id.

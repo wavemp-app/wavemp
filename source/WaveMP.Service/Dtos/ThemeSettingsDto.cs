@@ -1,7 +1,7 @@
 namespace WaveMP.Service.Dtos;
 
 /// <summary>
-/// Theme of the web app of the current profile.
+/// A theme with the variant to show of it: the theme of the current profile, or the own theme of one of its devices.
 /// </summary>
 public sealed class ThemeSettingsDto
 {

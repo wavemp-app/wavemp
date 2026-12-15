@@ -52,4 +52,10 @@ public sealed class DeviceDto
     /// When the device was last active: opened, played, sent a command or closed.
     /// </summary>
     public required DateTimeOffset LastActiveAt { get; init; }
+
+    /// <summary>
+    /// The theme only this device shows; null while it shows the theme of the profile (see
+    /// /api/v1/me/devices/{deviceId}/theme).
+    /// </summary>
+    public required ThemeSettingsDto? OwnTheme { get; init; }
 }

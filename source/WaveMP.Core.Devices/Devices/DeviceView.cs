@@ -1,3 +1,4 @@
+using WaveMP.Core.Devices.Themes;
 using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Devices.Devices;
@@ -15,6 +16,8 @@ namespace WaveMP.Core.Devices.Devices;
 /// <param name="Active">Whether the device is the active playback device of the profile (also while it is closed:
 /// it continues when it comes back, unless another device takes over).</param>
 /// <param name="LastActiveAt">When the device was last active.</param>
+/// <param name="OwnTheme">The theme only this device shows; <c>null</c> while it shows the theme of the
+/// profile.</param>
 public sealed record DeviceView(
     string Id,
     string Name,
@@ -24,4 +27,5 @@ public sealed record DeviceView(
     bool Online,
     bool RemoteControl,
     bool Active,
-    DateTimeOffset LastActiveAt);
+    DateTimeOffset LastActiveAt,
+    ThemeChoice? OwnTheme);
