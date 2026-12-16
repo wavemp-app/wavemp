@@ -19,7 +19,7 @@ The songs of a large library, and every other long list, now appear and grow wit
 
 - **Lyrics stored by WaveMP are kept as well.** When the folder of a song cannot be written, WaveMP stores chosen and uploaded lyrics in its database. Before such lyrics are replaced, by choosing, uploading or restoring other lyrics or by **Download lyrics**, WaveMP now keeps a copy of them in `/data/lyrics/replaced`, just like a replaced `.lrc` file. If the copy cannot be made, nothing is replaced and WaveMP says so.
 - **Replaced lyrics.** The list **Replaced lyrics** in the lyrics of a song shows these copies as **stored by WaveMP**, next to replaced lyrics files, and **Restore** puts them back: as the `.lrc` file of the song, or in the database while its folder still cannot be written.
-- **A guide.** The new page [Lyrics](../guide/lyrics.md) describes where lyrics come from and how they are downloaded, replaced and restored.
+- **A guide.** The new page [Lyrics](https://github.com/wavemp-app/wavemp/blob/v1.0.226/docs/guide/lyrics.md) describes where lyrics come from and how they are downloaded, replaced and restored.
 
 ## Replaced pictures and lyrics follow their song
 
@@ -54,7 +54,7 @@ The web app no longer works out values of its own, but shows what the server wor
 
 ### Theme API
 
-The theme API stays at version 16; [THEMING.md](../../THEMING.md) describes the additions:
+The theme API stays at version 16; [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.226/THEMING.md) describes the additions:
 
 - **Classes of the parts.** Every element with a `data-part` also carries the class `wmp-part-<name>`. The base styles and the shipped themes are rewritten to these classes when WaveMP is built, which makes long lists much faster to style. Themes keep writing attribute selectors; uploaded themes are not rewritten and keep working, but may use the classes where speed matters.
 - **`:has()` in the last compound.** A new rule: put `:has()` only in the last compound of a selector, the element the rule styles. A `:has()` followed by another compound makes the browser style the whole page again whenever a list grows. The base styles and the shipped themes follow it without a change of their look.
@@ -65,14 +65,14 @@ The theme API stays at version 16; [THEMING.md](../../THEMING.md) describes the 
 
 - **New values.** `GET /api/v1/backups/summary` returns the `count` and `totalSizeBytes` of all exports. `GET /api/v1/me/stats` takes a `period` (`LastMonth`, `LastThreeMonths`, `LastYear`, `CurrentYear`, `AllTime` or `Custom`) and the server counts its days; a recap share of such a period needs no `to` any more. Possible matches of wanted songs carry a `comparison` per field (`Same`, `Different` or `Unknown`) and wanted songs their `profiles`; the playlist import preview carries the counts of each playlist; problems of the library check name their `fixes`; song segments name their `state`; replaced lyrics name their `origin`. All changes add to `/api/v1`.
 - **Bad request bodies.** A request body that cannot be read is answered with its status code as Problem Details instead of `500`.
-- **The API client of the web app.** The web app calls the API with [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) and types that [openapi-typescript](https://openapi-ts.dev/) generates from the OpenAPI document; answers stay the plain JSON of the API. The [README](../../README.md#api-client) describes it.
-- **Dependency updates.** Dependabot checks the npm and NuGet packages, the GitHub Actions and the base images every week ([README](../../README.md#dependency-updates)).
+- **The API client of the web app.** The web app calls the API with [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) and types that [openapi-typescript](https://openapi-ts.dev/) generates from the OpenAPI document; answers stay the plain JSON of the API. The [README](https://github.com/wavemp-app/wavemp/blob/v1.0.226/README.md#api-client) describes it.
+- **Dependency updates.** Dependabot checks the npm and NuGet packages, the GitHub Actions and the base images every week ([README](https://github.com/wavemp-app/wavemp/blob/v1.0.226/README.md#dependency-updates)).
 
 All new endpoints and values are described in the OpenAPI document.
 
 ## Upgrade notes
 
-- **Uploaded themes.** They keep working unchanged. Themes that use `:has()` before another compound of a selector should follow the new rule of [THEMING.md](../../THEMING.md#rules) to keep long lists fast.
+- **Uploaded themes.** They keep working unchanged. Themes that use `:has()` before another compound of a selector should follow the new rule of [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.226/THEMING.md#rules) to keep long lists fast.
 
 ## Known limitations
 
