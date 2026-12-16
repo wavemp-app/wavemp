@@ -9,6 +9,7 @@ import {
     findBranchLinks,
     findReleaseTag,
     isFixedRef,
+    compareMilestones,
     parseArguments,
     parseRepositoryUrl,
     pinReleaseNotes,
@@ -157,6 +158,26 @@ describe('parseArguments', () => {
         })
         assert.equal(parseArguments(['--pin', '--milestone', '5']).milestone, '5')
         assert.equal(parseArguments(['--milestone', '5', '--pin']).pin, true)
+    })
+
+    test('reads a polish milestone and rejects other forms', () => {
+        assert.equal(parseArguments(['--milestone', '11.1', '--tag', 'v1.0.80']).milestone, '11.1')
+        assert.throws(() => parseArguments(['--milestone', '11.', '--tag', 'v1.0.80']), /invalid/)
+        assert.throws(() => parseArguments(['--milestone', '11.0', '--tag', 'v1.0.80']), /invalid/)
+        assert.throws(() => parseArguments(['--milestone', '11.1.1', '--tag', 'v1.0.80']), /invalid/)
+    })
+})
+
+describe('compareMilestones', () => {
+    test('orders milestones and their polish milestones by number', () => {
+        assert.deepEqual(['11.1', '2', '11', '10', '11.10', '11.2'].sort(compareMilestones), [
+            '2',
+            '10',
+            '11',
+            '11.1',
+            '11.2',
+            '11.10',
+        ])
     })
 })
 

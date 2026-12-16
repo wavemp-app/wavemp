@@ -41,8 +41,9 @@ export const releaseNotesDirectory = 'docs/releases'
 
 export const tagPattern = /^v\d+\.\d+\.\d+$/
 const commitPattern = /^[0-9a-f]{40}$/
-const milestonePattern = /^[1-9]\d*$/
-const releaseNotesPattern = /^release-m([1-9]\d*)\.md$/
+// A milestone is a number (5) or a polish milestone after it (11.1).
+const milestonePattern = /^[1-9]\d*(?:\.[1-9]\d*)?$/
+const releaseNotesPattern = /^release-m([1-9]\d*(?:\.[1-9]\d*)?)\.md$/
 
 const escapedRepository = githubRepository.replace(/[.]/g, '\\.')
 /** Addresses of files of this repository: prefix, ref (branch, tag or commit), path and suffix. */
@@ -196,6 +197,13 @@ export function findReleaseTag(milestone, tags, exists = existsAt) {
     return tags.find((tag) => exists(tag, releaseNotesPath(milestone))) ?? null
 }
 
+/** Compares two milestones (5, 11, 11.1) by their numbers. */
+export function compareMilestones(a, b) {
+    const [majorA, polishA = 0] = a.split('.').map(Number)
+    const [majorB, polishB = 0] = b.split('.').map(Number)
+    return majorA - majorB || polishA - polishB
+}
+
 /** The milestones with release notes in docs/releases, in ascending order. */
 export function releaseNotesMilestones(
     directory = path.join(repositoryRoot, releaseNotesDirectory),
@@ -203,7 +211,7 @@ export function releaseNotesMilestones(
     return readdirSync(directory)
         .map((name) => releaseNotesPattern.exec(name)?.[1])
         .filter(Boolean)
-        .sort((a, b) => Number(a) - Number(b))
+        .sort(compareMilestones)
 }
 
 /** Reads the options of the command line: --milestone, --tag, --output and --pin. */

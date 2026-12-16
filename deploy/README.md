@@ -83,7 +83,8 @@ are raised in a commit of their own after the release notes, and the GitHub rele
 that commit. Every milestone release follows these steps, in this order:
 
 1. **Release notes.** After the last issue of the milestone (with green CI), write
-   `docs/releases/release-m<M>.md`. Link pictures and files of the repository with relative paths
+   `docs/releases/release-m<M>.md` (a polish milestone such as M11.1: `release-m11.1.md`, and
+   `-f milestone=11.1` in step 3). Link pictures and files of the repository with relative paths
    (`../../assets/screenshots/...`), not with addresses at `main`. Then pin the release notes of
    the earlier milestones to the tags of their releases with
    `node .github/scripts/release-notes.mjs --pin` (needs the tags: `git fetch --tags`), so their
