@@ -2,7 +2,7 @@ name: wavemp
 services:
   wavemp:
     container_name: wavemp
-    image: wavemp/wavemp:1.0.226
+    image: wavemp/wavemp:1.0.239
     # CasaOS creates the folders of the bind mounts as root. WaveMP starts as root, hands its data
     # folder to the user PUID and the group PGID (set by CasaOS and ZimaOS) and runs as them.
     restart: unless-stopped
@@ -159,11 +159,11 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "1.0.226"
-  update_at: "2026-12-14"
+  version: "1.0.239"
+  update_at: "2026-12-16"
   release_notes:
-    en_US: "Much faster long lists, lyrics stored by WaveMP are kept when replaced, replaced pictures and lyrics follow moved songs, and security updates. All changes: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.226"
-    de_DE: "Deutlich schnellere lange Listen, von WaveMP gespeicherte Songtexte bleiben beim Ersetzen erhalten, ersetzte Bilder und Songtexte folgen verschobenen Songs, dazu Sicherheitsupdates. Alle Änderungen: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.226"
+    en_US: "One context menu for every song, a theme per device, editing several songs at once, a radio that skips a song after a thumbs down, double tap to seek in videos, and a status bar that follows the app on iPhone and iPad. All changes: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.239"
+    de_DE: "Ein Kontextmenü für jeden Song, ein Theme pro Gerät, mehrere Songs auf einmal bearbeiten, ein Radio, das nach einem Daumen runter weiterspringt, Spulen per Doppeltipp im Video und eine Statusleiste, die auf iPhone und iPad der App folgt. Alle Änderungen: https://github.com/wavemp-app/wavemp/releases/tag/v1.0.239"
   website: https://wavemp-app.github.io
   repo: https://github.com/wavemp-app/wavemp
   support: https://github.com/wavemp-app/wavemp/issues
