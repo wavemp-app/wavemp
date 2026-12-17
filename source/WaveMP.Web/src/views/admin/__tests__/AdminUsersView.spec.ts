@@ -28,6 +28,7 @@ const admin = {
     role: 'Admin' as const,
     isBuiltIn: true,
     hasPin: false,
+    canImportFiles: false,
     createdAt: new Date(Date.UTC(2026, 10, 1)).toISOString(),
 }
 const anna = {
@@ -38,6 +39,7 @@ const anna = {
     role: 'User' as const,
     isBuiltIn: false,
     hasPin: false,
+    canImportFiles: false,
     createdAt: new Date(Date.UTC(2026, 10, 2)).toISOString(),
 }
 

@@ -466,6 +466,18 @@ export const parts = [
     'trash-path',
     'trash-meta',
     'trash-actions',
+
+    // Import of audio and video files
+    'media-import-drop',
+    'media-import-refusals',
+    'media-import-refusal',
+    'media-import-list',
+    'media-import-item',
+    'media-import-info',
+    'media-import-name',
+    'media-import-path',
+    'media-import-meta',
+    'media-import-actions',
     'theme-list',
     'theme-item',
     'theme-info',

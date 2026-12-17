@@ -1693,6 +1693,7 @@
     [data-part='transcode-list'],
     [data-part='backup-list'],
     [data-part='trash-list'],
+    [data-part='media-import-list'],
     [data-part='theme-list'],
     [data-part='theme-errors'],
     [data-part='scrobble-list'],
@@ -1717,6 +1718,7 @@
     [data-part='transcode-meta'],
     [data-part='backup-meta'],
     [data-part='trash-meta'],
+    [data-part='media-import-meta'],
     [data-part='theme-meta'],
     [data-part='scrobble-meta'],
     [data-part='service-meta'] {
@@ -1733,6 +1735,7 @@
     [data-part='transcode-item'],
     [data-part='backup-item'],
     [data-part='trash-item'],
+    [data-part='media-import-item'],
     [data-part='theme-item'],
     [data-part='scrobble-item'] {
         display: flex;
@@ -1749,6 +1752,7 @@
     [data-part='transcode-info'],
     [data-part='backup-info'],
     [data-part='trash-info'],
+    [data-part='media-import-info'],
     [data-part='theme-info'],
     [data-part='scrobble-info'],
     [data-part='service-info'] {
@@ -1758,14 +1762,36 @@
         min-inline-size: 0;
     }
 
-    [data-part='transcode-info'] > [data-part='progress'] {
+    [data-part='transcode-info'] > [data-part='progress'],
+    [data-part='media-import-info'] > [data-part='progress'] {
         margin-block-start: var(--wmp-space-xs);
+    }
+
+    /* Files the server did not take for the import: a note each, with the button that closes it. */
+    [data-part='media-import-refusals'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='media-import-refusal'] {
+        display: flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+    }
+
+    [data-part='media-import-refusal'] > [data-part='alert'] {
+        flex: 1 1 auto;
+        min-inline-size: 0;
     }
 
     [data-part='job-name'],
     [data-part='transcode-title'],
     [data-part='backup-name'],
     [data-part='trash-name'],
+    [data-part='media-import-name'],
     [data-part='theme-name'],
     [data-part='scrobble-name'],
     [data-part='service-name'] {
@@ -1774,7 +1800,8 @@
     }
 
     /* The folder of a file in the trash: a long path breaks anywhere. */
-    [data-part='trash-path'] {
+    [data-part='trash-path'],
+    [data-part='media-import-path'] {
         color: var(--wmp-color-text-muted);
         font-size: var(--wmp-font-size-s);
         overflow-wrap: anywhere;
@@ -1784,6 +1811,7 @@
     [data-part='transcode-actions'],
     [data-part='backup-actions'],
     [data-part='trash-actions'],
+    [data-part='media-import-actions'],
     [data-part='theme-actions'],
     [data-part='scrobble-actions'] {
         display: flex;
@@ -1799,6 +1827,7 @@
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
             [data-part='trash-meta'],
+            [data-part='media-import-meta'],
             [data-part='scrobble-meta'],
             [data-part='service-meta'],
             [data-part='theme-meta'],
@@ -1829,6 +1858,7 @@
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
             [data-part='trash-meta'],
+            [data-part='media-import-meta'],
             [data-part='theme-meta'],
             [data-part='service-meta'],
             [data-part='stat-value'],
@@ -1882,6 +1912,24 @@
 
     /* A transcode slower than real time makes its video wait for parts. */
     [data-part='transcode-meta'] > [data-part='badge'][data-state~='slow'] {
+        --_badge-color: var(--wmp-color-warning);
+    }
+
+    /* An import on its way, in the library, rejected, or a possible duplicate of a song. */
+    [data-part='media-import-meta']
+        > [data-part='badge']:is([data-state~='uploading'], [data-state~='processing']) {
+        --_badge-color: var(--wmp-color-accent);
+    }
+
+    [data-part='media-import-meta'] > [data-part='badge'][data-state~='imported'] {
+        --_badge-color: var(--wmp-color-success);
+    }
+
+    [data-part='media-import-meta'] > [data-part='badge'][data-state~='rejected'] {
+        --_badge-color: var(--wmp-color-danger);
+    }
+
+    [data-part='media-import-meta'] > [data-part='badge'][data-state~='duplicate'] {
         --_badge-color: var(--wmp-color-warning);
     }
 
@@ -2723,6 +2771,7 @@
     [data-part='list'][data-state~='busy'],
     [data-part='backup-item'][data-state~='busy'],
     [data-part='trash-item'][data-state~='busy'],
+    [data-part='media-import-item'][data-state~='busy'],
     [data-part='theme-item'][data-state~='busy'],
     [data-part='scrobble-item'][data-state~='busy'],
     [data-part='service-item'][data-state~='busy'] {
@@ -7669,7 +7718,8 @@
      * Where a new picture comes from: a framed zone that takes drops and pastes, with the button for
      * a file and the address of a picture below it. The frame shows where to drop.
      */
-    [data-part='image-source'] {
+    [data-part='image-source'],
+    [data-part='media-import-drop'] {
         display: grid;
         justify-items: center;
         gap: var(--wmp-space-s);
@@ -7679,7 +7729,8 @@
         text-align: center;
     }
 
-    [data-part='image-source'][data-state='dragging'] {
+    [data-part='image-source'][data-state='dragging'],
+    [data-part='media-import-drop'][data-state='dragging'] {
         border-color: var(--wmp-color-accent);
         background: var(--wmp-color-hover);
     }
@@ -7688,19 +7739,22 @@
         border-style: solid;
     }
 
-    [data-part='image-source'] > [data-part='icon'] {
+    [data-part='image-source'] > [data-part='icon'],
+    [data-part='media-import-drop'] > [data-part='icon'] {
         --wmp-icon-fill: var(--wmp-color-text-muted);
 
         inline-size: var(--wmp-icon-size-l);
         block-size: var(--wmp-icon-size-l);
     }
 
-    [data-part='image-source'] > [data-field='drop-hint'] {
+    [data-part='image-source'] > [data-field='drop-hint'],
+    [data-part='media-import-drop'] > [data-field='drop-hint'] {
         color: var(--wmp-color-text-muted);
         font-size: var(--wmp-font-size-s);
     }
 
-    [data-part='image-source'] > [data-part='view-actions'] {
+    [data-part='image-source'] > [data-part='view-actions'],
+    [data-part='media-import-drop'] > [data-part='view-actions'] {
         justify-content: center;
         margin: 0;
     }

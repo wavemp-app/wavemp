@@ -18,6 +18,7 @@ function setup(prepare: (hub: FakeHubConnection) => void = () => undefined) {
         commandReceived: vi.fn(),
         trackDisliked: vi.fn(),
         deviceReplaced: vi.fn(),
+        importChanged: vi.fn(),
     } satisfies ConnectionEvents
     const ticket = vi.fn(() => Promise.resolve('ticket-1'))
     const connection = new DeviceConnection(
@@ -137,6 +138,8 @@ describe('DeviceConnection', () => {
         hub.emit('TrackDisliked', { trackId: 'track-1' })
         hub.emit('TrackDisliked', {})
         hub.emit('DeviceReplaced', {})
+        hub.emit('ImportChanged', { id: 'import-1', status: 'Imported' })
+        hub.emit('ImportChanged', {})
 
         expect(events.devicesChanged).toHaveBeenCalledWith({
             devices: [{ id: 'tv', type: 'Tv', lastActiveAt: '2026-11-25T10:00:00Z' }],
@@ -146,6 +149,8 @@ describe('DeviceConnection', () => {
         // A message without its song is ignored.
         expect(events.trackDisliked.mock.calls).toEqual([[{ trackId: 'track-1' }]])
         expect(events.deviceReplaced).toHaveBeenCalledOnce()
+        // A change of an import without its id is ignored.
+        expect(events.importChanged.mock.calls).toEqual([[{ id: 'import-1', status: 'Imported' }]])
     })
 
     it('calls methods of the hub only while connected', async () => {

@@ -872,7 +872,8 @@
     "settings": "Settings",
     "switchProfile": "Switch profile",
     "administration": "Administration",
-    "shortcuts": "Keyboard shortcuts"
+    "shortcuts": "Keyboard shortcuts",
+    "import": "Import files"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -1396,7 +1397,9 @@
       "currentColor": "Current color",
       "role": "Role",
       "roleBuiltInHint": "The built-in admin profile always stays an admin.",
-      "save": "Save"
+      "save": "Save",
+      "canImportFiles": "May import files",
+      "canImportFilesHint": "The profile may upload audio and video files into the library. Admins always may."
     },
     "colors": {
       "blue": "Blue",
@@ -1431,7 +1434,8 @@
       "text": "Remove the PIN of {name}? Anyone can then select this profile until a new PIN is set.",
       "confirm": "Remove"
     },
-    "changeAvatar": "Change the picture of {name}"
+    "changeAvatar": "Change the picture of {name}",
+    "importsFiles": "Imports files"
   },
   "admin": {
     "title": "Administration",
@@ -2489,6 +2493,73 @@
     "errors": {
       "retention": "Choose a number between {min} and {max}."
     }
+  },
+  "imports": {
+    "title": "Import files",
+    "uploadTitle": "Upload",
+    "intro": "Upload audio and video files. WaveMP checks each file, files it into the library with the layout template of Organize and lists the new songs in the review inbox.",
+    "dropHint": "Drop audio and video files here",
+    "chooseFiles": "Choose files",
+    "waiting": "Files waiting for their upload: {count}",
+    "refusals": "Files that were not taken",
+    "refused": "{name}: {reason}",
+    "dismiss": "Dismiss the note on {name}",
+    "listTitle": "Imports",
+    "list": "Imports",
+    "scopeLabel": "Show imports",
+    "scopes": {
+      "all": "All profiles",
+      "mine": "Mine"
+    },
+    "loadError": "The imports could not be loaded.",
+    "empty": "No imports yet.",
+    "statuses": {
+      "uploading": "Uploading",
+      "queued": "Waiting",
+      "processing": "In progress",
+      "imported": "Imported",
+      "rejected": "Rejected",
+      "failed": "Failed",
+      "unknown": "Unknown"
+    },
+    "stages": {
+      "checking": "Checking the file",
+      "readingTags": "Reading the tags",
+      "detectingDuplicates": "Looking for duplicates",
+      "moving": "Moving into the library",
+      "addingToLibrary": "Adding to the library",
+      "lookingUpMetadata": "Looking up metadata"
+    },
+    "errors": {
+      "unsupportedFormat": "This is not an audio or video file WaveMP plays.",
+      "unreadable": "The file is damaged or cannot be read.",
+      "protected": "The file is copy-protected (DRM).",
+      "alreadyExists": "A file already exists at its place in the library.",
+      "tooLarge": "The file is too large.",
+      "empty": "The file is empty.",
+      "incomplete": "The file did not arrive completely.",
+      "uploadExpired": "The upload was not finished in time.",
+      "noMediaSource": "There is no active media folder to file it into.",
+      "mediaSourceNotWritable": "The media folder is read-only.",
+      "invalidTarget": "Its path in the library would be too long or invalid.",
+      "fileMissing": "The uploaded file is gone.",
+      "unexpected": "Something went wrong.",
+      "invalidName": "The file name is invalid.",
+      "uploadFailed": "The upload failed."
+    },
+    "stopped": "The upload stopped. Remove it and upload the file again.",
+    "possibleDuplicate": "Possible duplicate",
+    "lookupMatched": "Match found online ({score} %)",
+    "lookupNoMatch": "No match found online",
+    "uploadProgress": "Upload of {name}",
+    "uploaded": "{received} of {size}",
+    "processing": "Import of {name}",
+    "openTrack": "Open song",
+    "cancel": "Cancel the upload of {name}",
+    "remove": "Remove {name} from the list",
+    "removeNotFound": "{name} is no longer in the list.",
+    "removeInProgress": "{name} is being imported right now and cannot be removed.",
+    "removeError": "{name} could not be removed."
   },
   "adminThemes": {
     "title": "Themes",

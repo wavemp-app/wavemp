@@ -311,6 +311,8 @@
         --wmp-icon-organize-undo: url('/icons/phosphor/regular/arrow-u-up-left.svg');
         --wmp-icon-restore-picture: url('/icons/phosphor/regular/clock-counter-clockwise.svg');
         --wmp-icon-restore-file: url('/icons/phosphor/regular/arrow-u-up-left.svg');
+        --wmp-icon-import-files: url('/icons/phosphor/regular/upload-simple.svg');
+        --wmp-icon-remove-import: url('/icons/phosphor/regular/x.svg');
         --wmp-icon-restore-lyrics: url('/icons/phosphor/regular/clock-counter-clockwise.svg');
         --wmp-icon-organize-stop: url('/icons/phosphor/regular/stop-circle.svg');
         --wmp-icon-device-desktop: url('/icons/phosphor/regular/desktop.svg');

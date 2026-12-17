@@ -68,6 +68,36 @@ describe('ProfileMenu', () => {
         wrapper.unmount()
     })
 
+    it('offers the import to profiles that may import files', async () => {
+        useSessionStore().$patch({
+            token: 'token',
+            sessionId: 'session',
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            profile: {
+                id: 'anna',
+                name: 'Anna Bell',
+                initials: 'AB',
+                color: '#2e7d32',
+                role: 'User',
+                isBuiltIn: false,
+                hasPin: false,
+                avatarVersion: null,
+                avatarPresetId: null,
+            },
+            permissions: ['ImportFiles'],
+        })
+        const { wrapper, router } = await mountMenu()
+
+        const items = wrapper.findAll('[data-part="menu-item"]').map((item) => item.text())
+        expect(items).toEqual(['Settings', 'Keyboard shortcuts', 'Import files', 'Switch profile'])
+
+        await wrapper.get('[data-item="import"]').trigger('click')
+        await flushPromises()
+
+        expect(router.currentRoute.value.name).toBe('import')
+        wrapper.unmount()
+    })
+
     it('opens the overview of the keyboard shortcuts', async () => {
         const { wrapper } = await mountMenu()
         const shortcuts = useShortcutsStore()

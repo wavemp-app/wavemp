@@ -11,6 +11,7 @@ import {
     LogLevel,
     type HubConnection,
 } from '@microsoft/signalr'
+import type { Import } from '@/api/generated/schema'
 import {
     deviceHubPath,
     hubEvents,
@@ -67,6 +68,8 @@ export interface ConnectionEvents {
     /** The profile gave a song the thumbs down; only the active device gets it. */
     trackDisliked(disliked: TrackDisliked): void
     deviceReplaced(): void
+    /** An import of the profile changed its status or stage (the type of the REST API). */
+    importChanged(item: Import): void
 }
 
 /** The SignalR client of the browser with the delays above and without logs (they name URLs). */
@@ -239,6 +242,11 @@ export class DeviceConnection {
         connection.on(hubEvents.deviceReplaced, () => {
             if (own()) {
                 this.events.deviceReplaced()
+            }
+        })
+        connection.on(hubEvents.importChanged, (item: Import) => {
+            if (own() && typeof item?.id === 'string') {
+                this.events.importChanged(item)
             }
         })
         connection.onreconnecting(() => {

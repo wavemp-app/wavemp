@@ -22,6 +22,7 @@ const { previewPlaylistImport } = await import('@/playlists/importApi')
 const { convertRecapVideo } = await import('@/recaps/api')
 const { uploadArtistPicture } = await import('@/library/artistPictureApi')
 const { uploadAvatar } = await import('@/profiles/avatarApi')
+const { appendImportPart } = await import('@/imports/api')
 const { useThemesStore } = await import('@/stores/themes')
 
 interface SentRequest {
@@ -83,7 +84,7 @@ function partType(request: SentRequest): string | undefined {
 }
 
 interface UploadCase {
-    readonly method: 'POST' | 'PUT'
+    readonly method: 'POST' | 'PUT' | 'PATCH'
     readonly path: string
     /** Content type of the request; for multipart/form-data that of the file part. */
     readonly type: string
@@ -157,6 +158,13 @@ const uploads: Record<string, UploadCase> = {
         send: () =>
             uploadAvatar({ kind: 'me' }, new Blob([png], { type: 'image/webp' }), 'me.webp'),
     },
+    // A part of a file of the import: the bytes as they are, whatever the file is.
+    AppendImportUpload: {
+        method: 'PATCH',
+        path: `/api/v1/imports/${id}/content`,
+        type: 'application/octet-stream',
+        send: () => appendImportPart(id, 0, new Blob([png], { type: 'audio/flac' })),
+    },
     SetUserAvatar: {
         method: 'PUT',
         path: `/api/v1/users/${id}/avatar`,
@@ -166,6 +174,12 @@ const uploads: Record<string, UploadCase> = {
             uploadAvatar({ kind: 'user', id }, new Blob([png], { type: 'image/jpeg' }), 'u.jpg'),
     },
 }
+
+/**
+ * Operations with a file the web app does not send: the import of whole files in one multipart
+ * request is there for other clients; the web app sends every file in parts (AppendImportUpload).
+ */
+const unusedOperations = new Set(['UploadImportFiles'])
 
 /** The operationIds of the OpenAPI document whose request body is not JSON. */
 function fileOperations(): string[] {
@@ -188,6 +202,7 @@ function fileOperations(): string[] {
             ),
         )
         .map((operation) => operation.operationId ?? '')
+        .filter((operationId) => !unusedOperations.has(operationId))
         .sort()
 }
 

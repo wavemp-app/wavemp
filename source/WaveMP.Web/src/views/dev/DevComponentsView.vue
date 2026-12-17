@@ -29,6 +29,7 @@ import type {
     TranscodingStatus,
     TrashedFile,
     TrashSummary,
+    Import,
     Artist,
     Genre,
     Mood,
@@ -41,6 +42,9 @@ import { fileCategories, fileChoices } from '@/admin/fileSelections'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupList from '@/components/admin/BackupList.vue'
 import TrashList from '@/components/admin/TrashList.vue'
+import ImportDropZone from '@/components/imports/ImportDropZone.vue'
+import ImportList from '@/components/imports/ImportList.vue'
+import ImportRefusalList from '@/components/imports/ImportRefusalList.vue'
 import TrashStatusPanel from '@/components/admin/TrashStatus.vue'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import ThemeList from '@/components/admin/ThemeList.vue'
@@ -1064,6 +1068,7 @@ const sampleUsers = computed<UserListItem[]>(() =>
         ...profile,
         isAdmin: profile.isBuiltIn || index === 1,
         hasPin: !!profile.hasPin,
+        canImportFiles: index === 2,
         createdAt: new Date(Date.UTC(2026, 10, 1 + index)).toISOString(),
         avatarVersion: null,
         avatarPresetId: null,
@@ -1450,6 +1455,29 @@ const sampleTrashedFiles: TrashedFile[] = [
     sampleTrashedFile('unknown', 'Loose.flac', 'Unknown'),
 ]
 const sampleTrashSummary: TrashSummary = { count: 3, totalSizeBytes: 546_000, retentionDays: 30 }
+const sampleImport = (id: string, fileName: string, changes: Partial<Import>): Import => ({
+    id,
+    origin: 'Upload',
+    fileName,
+    kind: fileName.endsWith('.mkv') ? 'Video' : 'Audio',
+    sizeBytes: 38_000_000,
+    receivedBytes: 38_000_000,
+    status: 'Imported',
+    createdAt: sampleTime,
+    updatedAt: sampleTime,
+    ...changes,
+})
+const sampleImports: Import[] = [
+    sampleImport('uploading', 'Concert.mkv', { receivedBytes: 14_000_000, status: 'Uploading' }),
+    sampleImport('processing', 'Song.flac', { status: 'Processing', stage: 'Moving' }),
+    sampleImport('imported', 'upload.mp3', {
+        targetPath: 'Band/Album/03 Song.mp3',
+        trackId: 'track',
+        duplicateTrackId: 'other',
+        lookup: { status: 'Matched', score: 92 },
+    }),
+    sampleImport('rejected', 'Bought.m4a', { status: 'Rejected', errorCode: 'protected' }),
+]
 const sampleThemeFile = (hash: string, extension: string, id = 'aurora') =>
     `/api/v1/themes/${id}/files/${hash.repeat(32)}.${extension}`
 const sampleThemes: Theme[] = [
@@ -2382,6 +2410,20 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <section data-part="section" data-item="trash">
                     <h2 data-part="section-title">{{ t('adminTrash.filesTitle') }}</h2>
                     <TrashList :files="sampleTrashedFiles" busy="deleted" />
+                </section>
+            </div>
+            <div data-part="view" data-view="media-import">
+                <section data-part="section" data-item="upload">
+                    <h2 data-part="section-title">{{ t('imports.uploadTitle') }}</h2>
+                    <ImportDropZone />
+                    <ImportDropZone busy />
+                    <ImportRefusalList
+                        :refused="[{ key: 1, fileName: 'notes.txt', reason: 'unsupportedFormat' }]"
+                    />
+                </section>
+                <section data-part="section" data-item="imports">
+                    <h2 data-part="section-title">{{ t('imports.listTitle') }}</h2>
+                    <ImportList :items="sampleImports" :stopped="new Set(['uploading'])" />
                 </section>
             </div>
             <div data-part="view" data-view="admin-themes">

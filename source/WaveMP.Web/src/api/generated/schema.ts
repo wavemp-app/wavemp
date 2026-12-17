@@ -820,6 +820,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the imports, the newest first: of all profiles for admins (only their own with `mine`), otherwise the own ones. Finished imports stay in the list for 30 days by default. */
+        get: operations["ListImports"];
+        put?: never;
+        /** Uploads one or more whole audio or video files as multipart/form-data (each in a field `files`; 100 files and 1 GiB together at most). Each file becomes an import of its own: a file whose extension the library does not use as audio or video is rejected at once (status Rejected, code `unsupported_format`), the others wait for the pipeline. */
+        post: operations["UploadImportFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts an upload of a file in parts, e.g. for a large video. The parts follow through AppendImportUpload. */
+        post: operations["CreateImportUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sends the next part of an upload in parts as raw bytes (64 MiB at most). The part must start at the received bytes of the import (`offset`); after an interruption, GetImport tells where to go on, and a part sent again replaces the bytes from its offset. The import waits for the pipeline as soon as the file is complete. */
+        patch: operations["AppendImportUpload"];
+        trace?: never;
+    };
+    "/api/v1/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns an import with its progress and result. */
+        get: operations["GetImport"];
+        put?: never;
+        post?: never;
+        /** Removes an import from the list. An upload that is not complete or a file that waits for the pipeline is canceled and its received bytes are deleted; a file already in the library stays there. */
+        delete: operations["DeleteImport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -4215,6 +4285,16 @@ export interface components {
             token: string;
             session: components["schemas"]["Session"];
         };
+        /** @description Starts an upload of a file in parts. */
+        CreateImportUpload: {
+            /** @description The name of the file with its extension, e.g. "01 Song.flac"; a path is cut to its last part. */
+            fileName: string;
+            /**
+             * Format: int64
+             * @description The size of the whole file in bytes.
+             */
+            sizeBytes: number;
+        };
         /** @description Adds a media source. */
         CreateMediaSource: {
             /** @description Name of the source, unique without regard to case. */
@@ -4322,6 +4402,8 @@ export interface components {
             /** @description Color as #rrggbb; the least used color of the palette if missing. */
             color?: null | string;
             role?: null | components["schemas"]["Role"];
+            /** @description Whether the profile may import audio and video files into the library; false if missing. Admins always may. */
+            canImportFiles?: null | boolean;
         };
         /** @description Crossfade between tracks of the current profile. */
         CrossfadeSettings: {
@@ -4732,6 +4814,60 @@ export interface components {
              */
             playlistId?: null | string;
         };
+        /** @description A file on its way into the library through the import pipeline, with its progress and result. */
+        Import: {
+            /** Format: uuid */
+            id: string;
+            origin: components["schemas"]["ImportOrigin"];
+            /**
+             * Format: uuid
+             * @description The profile that imported the file; null for imports without a profile or after the profile was deleted.
+             */
+            userId?: null | string;
+            /** @description The name of the file as it came in; the name in the library comes from the layout template. */
+            fileName: string;
+            /** @description Audio or Video, by the extension of the file. */
+            kind: components["schemas"]["MediaFileKind"];
+            /**
+             * Format: int64
+             * @description Size of the whole file in bytes; for a file of a multipart form 0 until it is received.
+             */
+            sizeBytes: number;
+            /**
+             * Format: int64
+             * @description Bytes received so far. An upload in parts goes on with the part that starts here.
+             */
+            receivedBytes: number;
+            status: components["schemas"]["ImportStatus"];
+            stage?: null | components["schemas"]["ImportStage"];
+            errorCode?: null | components["schemas"]["ImportErrorCode"];
+            /** @description The place of the file in its media source after the layout template (relative, with /); null before it is known. */
+            targetPath?: null | string;
+            /**
+             * Format: uuid
+             * @description The song the file became part of; null until it is in the library or after the song was removed. New songs start unreviewed, so they are listed in the review inbox.
+             */
+            trackId?: null | string;
+            /**
+             * Format: uuid
+             * @description A song that was already in the library with the same artist and title and a similar duration; a hint for the review, nothing is merged.
+             */
+            duplicateTrackId?: null | string;
+            lookup?: null | components["schemas"]["ImportLookup"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @description When the import ended (Imported, Rejected or Failed); null before.
+             */
+            completedAt?: null | string;
+        };
+        /** @description The imports of the files of one upload as multipart form, in the order of the files. */
+        ImportBatch: {
+            items: components["schemas"]["Import"][];
+        };
         /** @description A playlist an import created. */
         ImportedPlaylist: {
             playlist: components["schemas"]["Playlist"];
@@ -4745,6 +4881,52 @@ export interface components {
              * @description Number of its songs without file, which wait for their file as wanted songs.
              */
             wantedCount: number;
+        };
+        /** @enum {string} */
+        ImportErrorCode: "unsupported_format" | "unreadable" | "protected" | "already_exists" | "too_large" | "incomplete" | "upload_expired" | "no_media_source" | "media_source_not_writable" | "invalid_target" | "file_missing" | "unexpected";
+        /** @description The result of the lookup of the metadata of an imported song in the online services. Nothing is applied; the admin applies a match from the review. */
+        ImportLookup: {
+            status: components["schemas"]["ImportLookupStatus"];
+            /**
+             * Format: int32
+             * @description How well the best match agrees with the song, 0 to 100; with Matched only.
+             */
+            score?: null | number;
+            /**
+             * Format: uuid
+             * @description The MusicBrainz recording of the best match; with Matched only.
+             */
+            recordingId?: null | string;
+        };
+        /**
+         * @description The result of the lookup of the metadata of an imported song in the online services.
+         * @enum {string}
+         */
+        ImportLookupStatus: "Matched" | "NoMatch" | "Skipped" | "Failed";
+        /**
+         * @description Where a file of the import pipeline came from.
+         * @enum {string}
+         */
+        ImportOrigin: "Upload";
+        /** @description One page of a collection. */
+        ImportPage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["Import"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
         };
         /** @description A playlist to import with its songs in their order. */
         ImportPlaylist: {
@@ -4778,6 +4960,13 @@ export interface components {
          * @enum {string}
          */
         ImportSongStatus: "InLibrary" | "Wanted" | "Missing";
+        /** @enum {string} */
+        ImportStage: "Checking" | "ReadingTags" | "DetectingDuplicates" | "Moving" | "AddingToLibrary" | "LookingUpMetadata";
+        /**
+         * @description Where a file of the import pipeline stands.
+         * @enum {string}
+         */
+        ImportStatus: "Uploading" | "Queued" | "Processing" | "Imported" | "Rejected" | "Failed";
         /** @description A background job with its schedule, its next and its last run. */
         Job: {
             id: components["schemas"]["JobId"];
@@ -6204,7 +6393,7 @@ export interface components {
          * @description Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission.
          * @enum {string}
          */
-        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums";
+        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums" | "ImportFiles";
         /** @description An earlier picture of an album, a song or an artist that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the picture was replaced. */
         PictureVersion: {
             /**
@@ -6560,7 +6749,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -9083,6 +9272,8 @@ export interface components {
             /** @description New color as #rrggbb. */
             color?: null | string;
             role?: null | components["schemas"]["Role"];
+            /** @description Whether the profile may import audio and video files into the library. Admins always may. */
+            canImportFiles?: null | boolean;
         };
         /** @description Changes the settings of the current profile. Missing or null values stay unchanged, also within the groups. */
         UpdateUserSettings: {
@@ -9162,6 +9353,8 @@ export interface components {
             isBuiltIn: boolean;
             /** @description True if the profile is protected by a PIN, which selecting it needs. */
             hasPin: boolean;
+            /** @description True if the admin allowed the profile to import audio and video files into the library. Admins always may, whatever the value. */
+            canImportFiles: boolean;
             avatar?: null | components["schemas"]["Avatar"];
             /**
              * Format: date-time
@@ -9523,6 +9716,7 @@ export type CoverRule = components['schemas']['CoverRule'];
 export type CoverRuleOption = components['schemas']['CoverRuleOption'];
 export type CreateArtistAlias = components['schemas']['CreateArtistAlias'];
 export type CreatedSession = components['schemas']['CreatedSession'];
+export type CreateImportUpload = components['schemas']['CreateImportUpload'];
 export type CreateMediaSource = components['schemas']['CreateMediaSource'];
 export type CreateOrganizePreview = components['schemas']['CreateOrganizePreview'];
 export type CreateOwnAlbum = components['schemas']['CreateOwnAlbum'];
@@ -9570,11 +9764,20 @@ export type HlsMedia = components['schemas']['HlsMedia'];
 export type Home = components['schemas']['Home'];
 export type HourStatistics = components['schemas']['HourStatistics'];
 export type ImageDownloadRequest = components['schemas']['ImageDownloadRequest'];
+export type Import = components['schemas']['Import'];
+export type ImportBatch = components['schemas']['ImportBatch'];
 export type ImportedPlaylist = components['schemas']['ImportedPlaylist'];
+export type ImportErrorCode = components['schemas']['ImportErrorCode'];
+export type ImportLookup = components['schemas']['ImportLookup'];
+export type ImportLookupStatus = components['schemas']['ImportLookupStatus'];
+export type ImportOrigin = components['schemas']['ImportOrigin'];
+export type ImportPage = components['schemas']['ImportPage'];
 export type ImportPlaylist = components['schemas']['ImportPlaylist'];
 export type ImportPlaylists = components['schemas']['ImportPlaylists'];
 export type ImportSong = components['schemas']['ImportSong'];
 export type ImportSongStatus = components['schemas']['ImportSongStatus'];
+export type ImportStage = components['schemas']['ImportStage'];
+export type ImportStatus = components['schemas']['ImportStatus'];
 export type Job = components['schemas']['Job'];
 export type JobErrorCode = components['schemas']['JobErrorCode'];
 export type JobId = components['schemas']['JobId'];
@@ -13426,6 +13629,389 @@ export interface operations {
             };
             /** @description The picture could not be loaded (code `image.not_loaded`). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListImports: {
+        parameters: {
+            query?: {
+                /** @description Number of imports to skip. */
+                offset?: number;
+                /** @description Maximum number of imports of the page. */
+                limit?: number;
+                /** @description Only imports with this status. */
+                status?: components["schemas"]["ImportStatus"];
+                /** @description Only the imports of the current profile; for admins, who see all otherwise. */
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of imports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UploadImportFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The files (100 at most, 1 GiB together); larger files are uploaded in parts. */
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files?: Blob[];
+                };
+            };
+        };
+        responses: {
+            /** @description The imports of the files, in their order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatch"];
+                };
+            };
+            /** @description No file, or more than 100 files (`files`: `required`, `max_length`; code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The request is larger than 1 GiB (code `import.too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateImportUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The name and size of the file. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateImportUpload"];
+                "application/*+json": components["schemas"]["CreateImportUpload"];
+            };
+        };
+        responses: {
+            /** @description The import, which waits for the parts; Location points to it. */
+            201: {
+                headers: {
+                    /** @description Address of the created resource. */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            /** @description The name or the size is missing or invalid (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The file is larger than an import takes (code `import.too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The library does not use files with this extension as audio or video (code `import.unsupported_format`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AppendImportUpload: {
+        parameters: {
+            query: {
+                /** @description Position of the part in the file: the received bytes of the import. */
+                offset: number;
+            };
+            header?: never;
+            path: {
+                /** @description Id of the import. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": Blob;
+            };
+        };
+        responses: {
+            /** @description The import after the part. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            /** @description The offset is missing or negative (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no import with this id that the profile may see (code `import.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The part does not start at the received bytes (`import.offset_mismatch`) or the import takes no more parts (`import.not_uploading`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The part is larger than 64 MiB or goes beyond the size of the file (code `import.too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the import. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no import with this id that the profile may see (code `import.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the import. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import is removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no import with this id that the profile may see (code `import.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The pipeline works on the file (code `import.in_progress`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26115,7 +26701,12 @@ export const hardwareAcceleratorValues: ReadonlyArray<FlattenedDeepRequired<comp
 export const hardwareUnavailableReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HardwareUnavailableReason"]> = ["ffmpeg_missing", "no_device", "test_failed", "encode_failed"];
 export const healthStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HealthStatus"]> = ["Healthy", "Degraded", "Unhealthy"];
 export const hlsMediaValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HlsMedia"]> = ["Audio", "Video", "VideoSound"];
+export const importErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportErrorCode"]> = ["unsupported_format", "unreadable", "protected", "already_exists", "too_large", "incomplete", "upload_expired", "no_media_source", "media_source_not_writable", "invalid_target", "file_missing", "unexpected"];
+export const importLookupStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportLookupStatus"]> = ["Matched", "NoMatch", "Skipped", "Failed"];
+export const importOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportOrigin"]> = ["Upload"];
 export const importSongStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportSongStatus"]> = ["InLibrary", "Wanted", "Missing"];
+export const importStageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStage"]> = ["Checking", "ReadingTags", "DetectingDuplicates", "Moving", "AddingToLibrary", "LookingUpMetadata"];
+export const importStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStatus"]> = ["Uploading", "Queued", "Processing", "Imported", "Rejected", "Failed"];
 export const jobErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobErrorCode"]> = ["job.failed", "job.interrupted", "scan.media_folder_not_found", "scan.media_folder_unreadable", "scan.media_folder_empty", "scan.probe_unavailable", "scan.no_media_sources", "cache.ffmpeg_unavailable", "cache.folder_unwritable", "backup.folder_unwritable", "backup.pg_dump_unavailable", "backup.failed", "lyrics.download_disabled", "lyrics.service_unavailable"];
 export const jobIdValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobId"]> = ["library-scan", "cover-cache", "database-backup", "lyrics-download", "library-check", "song-analysis", "library-organize", "trash-cleanup"];
 export const jobRunStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobRunStatus"]> = ["Queued", "Running", "Succeeded", "Failed", "Canceled", "Interrupted"];
@@ -26155,7 +26746,7 @@ export const organizeWarningValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const ownAlbumSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumSort"]> = ["Title", "UpdatedAt"];
 export const ownAlbumStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumStatus"]> = ["Draft", "Applied", "Changed"];
 export const ownAlbumTrackStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumTrackState"]> = ["Member", "Removed"];
-export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums"];
+export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums", "ImportFiles"];
 export const playbackMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackMethod"]> = ["DirectPlay", "Transcode", "Remux"];
 export const playbackSourceKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackSourceKind"]> = ["Album", "Artist", "Playlist", "SmartPlaylist"];
 export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackTarget"]> = ["Local", "Cast"];
@@ -26163,7 +26754,7 @@ export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];

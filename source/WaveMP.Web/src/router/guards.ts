@@ -1,11 +1,15 @@
 // Access to the pages: without a selected profile, only public pages (the profile selection) are
-// reachable; admin pages need a profile with the role admin.
+// reachable; admin pages need a profile with the role admin, pages of a permission (e.g. the
+// import) a profile with that permission.
 
 import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router'
+import type { Permission } from '@/api/generated/schema'
 
 export interface AccessState {
     readonly isAuthenticated: boolean
     readonly isAdmin: boolean
+    /** Whether the profile has the permission; admins have every permission. */
+    can(permission: Permission): boolean
 }
 
 export type AccessTarget = Pick<RouteLocationNormalized, 'fullPath' | 'meta' | 'redirectedFrom'>
@@ -23,6 +27,10 @@ export function resolveAccess(to: AccessTarget, state: AccessState): true | Rout
     }
 
     if (to.meta.admin && !state.isAdmin) {
+        return { name: 'home' }
+    }
+
+    if (to.meta.permission && !state.can(to.meta.permission)) {
         return { name: 'home' }
     }
 

@@ -231,6 +231,8 @@ export const iconSlots = {
     'organize-undo': { file: regular('arrow-u-up-left'), area: 'general' },
     'restore-picture': { file: regular('clock-counter-clockwise'), area: 'general' },
     'restore-file': { file: regular('arrow-u-up-left'), area: 'general' },
+    'import-files': { file: regular('upload-simple'), area: 'general' },
+    'remove-import': { file: regular('x'), area: 'general' },
     'restore-lyrics': { file: regular('clock-counter-clockwise'), area: 'general' },
     'organize-stop': { file: regular('stop-circle'), area: 'general' },
     'device-desktop': { file: regular('desktop'), area: 'general' },

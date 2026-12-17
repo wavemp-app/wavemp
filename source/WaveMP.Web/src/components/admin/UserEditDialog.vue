@@ -6,6 +6,7 @@ import { type CreateUser, type Role, type UpdateUser, type User } from '@/api/ge
 import { problemCodeOf, statusOf, validationErrorsOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseColorPicker, { type ColorOption } from '@/components/base/BaseColorPicker.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import type { SegmentOption } from '@/components/base/BaseSegmentedControl.vue'
@@ -37,6 +38,7 @@ const name = ref('')
 const initials = ref('')
 const color = ref<string | null>(null)
 const role = ref<Role>('User')
+const canImportFiles = ref(false)
 const nameError = ref<string | undefined>(undefined)
 const initialsError = ref<string | undefined>(undefined)
 const error = ref<string | null>(null)
@@ -67,6 +69,7 @@ function reset(): void {
     initials.value = props.user?.initials ?? ''
     color.value = props.user?.color ?? null
     role.value = props.user?.isAdmin ? 'Admin' : 'User'
+    canImportFiles.value = !!props.user?.canImportFiles
     nameError.value = undefined
     initialsError.value = undefined
     error.value = null
@@ -95,6 +98,9 @@ function changes(user: UserListItem): UpdateUser {
     if (role.value !== userRole && !user.isBuiltIn) {
         update.role = role.value
     }
+    if (canImportFiles.value !== user.canImportFiles) {
+        update.canImportFiles = canImportFiles.value
+    }
     return update
 }
 
@@ -104,6 +110,7 @@ function newUser(): CreateUser {
         initials: initials.value.trim() || undefined,
         color: color.value ?? undefined,
         role: role.value,
+        canImportFiles: canImportFiles.value,
     }
 }
 
@@ -202,6 +209,12 @@ async function save(): Promise<void> {
                 :options="roleOptions"
                 :disabled="builtIn"
                 :hint="builtIn ? t('adminUsers.dialog.roleBuiltInHint') : undefined"
+            />
+            <BaseCheckbox
+                v-model="canImportFiles"
+                data-field="can-import-files"
+                :label="t('adminUsers.dialog.canImportFiles')"
+                :hint="t('adminUsers.dialog.canImportFilesHint')"
             />
         </form>
         <template #footer>

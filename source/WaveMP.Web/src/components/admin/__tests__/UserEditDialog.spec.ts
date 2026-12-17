@@ -14,6 +14,7 @@ const anna: UserListItem = {
     color: '#2e7d32',
     isAdmin: false,
     isBuiltIn: false,
+    canImportFiles: false,
     hasPin: false,
     createdAt: new Date().toISOString(),
     avatarVersion: null,
@@ -57,6 +58,7 @@ describe('UserEditDialog', () => {
             initials: undefined,
             color: '#2e7d32',
             role: 'User',
+            canImportFiles: false,
         })
         expect(wrapper.emitted('saved')).toEqual([[{ id: 'new', name: 'Carla' }]])
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false])
@@ -76,6 +78,20 @@ describe('UserEditDialog', () => {
         await submit(wrapper)
 
         expect(update).toHaveBeenCalledWith('anna', { initials: 'XY', role: 'Admin' })
+        wrapper.unmount()
+    })
+
+    it('lets the admin allow a profile to import files', async () => {
+        const users = useUsersStore()
+        const update = vi.spyOn(users, 'update').mockResolvedValue(fixture({ id: 'anna' }))
+        const wrapper = await mountDialog(anna)
+
+        const field = wrapper.get('[data-field="can-import-files"]')
+        expect(field.text()).toContain('May import files')
+        await field.get('input').setValue(true)
+        await submit(wrapper)
+
+        expect(update).toHaveBeenCalledWith('anna', { canImportFiles: true })
         wrapper.unmount()
     })
 

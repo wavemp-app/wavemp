@@ -1538,6 +1538,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcode-item'],
         [data-part='backup-item'],
         [data-part='trash-item'],
+        [data-part='media-import-item'],
         [data-part='scrobble-item'],
         [data-part='service-item'],
         [data-part='user-item'],
@@ -1648,7 +1649,8 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='issue-path'],
 [data-part='issue-source'],
 [data-part='backup-name'],
-[data-part='trash-name'] {
+[data-part='trash-name'],
+[data-part='media-import-name'] {
     overflow-wrap: anywhere;
 }
 
@@ -1900,11 +1902,13 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Where a new picture comes from: framed like the zone of an own album cover. */
 [data-part='image-source'],
+[data-part='media-import-drop'],
 [data-part='import-source'] {
     border-radius: var(--wmp-radius-m);
 }
 
 [data-part='image-source'][data-state='dragging'],
+[data-part='media-import-drop'][data-state='dragging'],
 [data-part='import-source'][data-state='dragging'] {
     border-color: var(--bks-green);
     background: rgb(42 212 110 / 10%);

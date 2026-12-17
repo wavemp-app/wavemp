@@ -37,6 +37,7 @@ export const hubEvents = {
     commandReceived: 'CommandReceived',
     trackDisliked: 'TrackDisliked',
     deviceReplaced: 'DeviceReplaced',
+    importChanged: 'ImportChanged',
 } as const
 
 export const RegisterStatusObject = {

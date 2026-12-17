@@ -22,7 +22,8 @@ export interface ProfileMenuProfile {
 
 /**
  * Button with the avatar of the current profile; opens the settings, the overview of the keyboard
- * shortcuts, the administration (admins only) and the profile switch.
+ * shortcuts, the import of files (profiles that may import), the administration (admins only) and
+ * the profile switch.
  */
 const props = defineProps<{
     profile: ProfileMenuProfile
@@ -42,6 +43,9 @@ const isAdmin = computed(() => props.profile.role === 'Admin')
 const items = computed<MenuItem[]>(() => [
     { id: 'settings', label: t('profileMenu.settings'), icon: 'settings' },
     { id: 'shortcuts', label: t('profileMenu.shortcuts'), icon: 'keyboard-shortcuts' },
+    ...(session.can('ImportFiles')
+        ? [{ id: 'import', label: t('profileMenu.import'), icon: 'import-files' as const }]
+        : []),
     ...(isAdmin.value
         ? [
               {
@@ -72,6 +76,9 @@ async function choose(id: string): Promise<void> {
             break
         case 'shortcuts':
             shortcuts.openOverview()
+            break
+        case 'import':
+            await router.push({ name: 'import' })
             break
         case 'administration':
             await router.push({ name: 'admin-library' })

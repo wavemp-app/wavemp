@@ -1611,6 +1611,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-item'],
 [data-part='backup-item'],
 [data-part='trash-item'],
+[data-part='media-import-item'],
 [data-part='scrobble-item'],
 [data-part='service-item'],
 [data-part='file-selection-item'],
@@ -1681,6 +1682,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='job-name'],
 [data-part='backup-name'],
 [data-part='trash-name'],
+[data-part='media-import-name'],
 [data-part='scrobble-name'],
 [data-part='service-name'],
 [data-part='theme-name'],
@@ -1701,6 +1703,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='stat-value'] > *,
         [data-part='backup-meta'] > *,
         [data-part='trash-meta'] > *,
+        [data-part='media-import-meta'] > *,
         [data-part='scrobble-meta'] > *,
         [data-part='service-meta'] > *,
         [data-part='theme-meta'] > *,
@@ -2332,12 +2335,14 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Where a new picture comes from: framed like the zone of an own album cover. */
 [data-part='image-source'],
+[data-part='media-import-drop'],
 [data-part='import-source'] {
     border-radius: 0;
     border: 1px dotted #000000;
 }
 
 [data-part='image-source'][data-state='dragging'],
+[data-part='media-import-drop'][data-state='dragging'],
 [data-part='import-source'][data-state='dragging'] {
     border: 1px dotted #000000;
     background: var(--c9-dither);

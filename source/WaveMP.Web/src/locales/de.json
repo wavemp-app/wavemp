@@ -872,7 +872,8 @@
     "settings": "Einstellungen",
     "switchProfile": "Profil wechseln",
     "administration": "Administration",
-    "shortcuts": "Tastenkürzel"
+    "shortcuts": "Tastenkürzel",
+    "import": "Dateien importieren"
   },
   "shortcuts": {
     "title": "Tastenkürzel",
@@ -1396,7 +1397,9 @@
       "currentColor": "Aktuelle Farbe",
       "role": "Rolle",
       "roleBuiltInHint": "Das integrierte Admin-Profil bleibt immer Admin.",
-      "save": "Speichern"
+      "save": "Speichern",
+      "canImportFiles": "Darf Dateien importieren",
+      "canImportFilesHint": "Das Profil darf Audio- und Videodateien in die Bibliothek hochladen. Admins dürfen es immer."
     },
     "colors": {
       "blue": "Blau",
@@ -1431,7 +1434,8 @@
       "text": "PIN von {name} entfernen? Bis eine neue PIN festgelegt wird, kann jeder dieses Profil auswählen.",
       "confirm": "Entfernen"
     },
-    "changeAvatar": "Bild von {name} ändern"
+    "changeAvatar": "Bild von {name} ändern",
+    "importsFiles": "Importiert Dateien"
   },
   "admin": {
     "title": "Administration",
@@ -2489,6 +2493,73 @@
     "errors": {
       "retention": "Wähle eine Zahl zwischen {min} und {max}."
     }
+  },
+  "imports": {
+    "title": "Dateien importieren",
+    "uploadTitle": "Hochladen",
+    "intro": "Lade Audio- und Videodateien hoch. WaveMP prüft jede Datei, legt sie nach der Vorlage für den Aufbau unter Organisieren in der Bibliothek ab und zeigt die neuen Songs im Prüf-Eingang.",
+    "dropHint": "Audio- und Videodateien hier ablegen",
+    "chooseFiles": "Dateien auswählen",
+    "waiting": "Dateien, die auf das Hochladen warten: {count}",
+    "refusals": "Nicht angenommene Dateien",
+    "refused": "{name}: {reason}",
+    "dismiss": "Hinweis zu {name} schließen",
+    "listTitle": "Importe",
+    "list": "Importe",
+    "scopeLabel": "Importe anzeigen",
+    "scopes": {
+      "all": "Alle Profile",
+      "mine": "Meine"
+    },
+    "loadError": "Die Importe konnten nicht geladen werden.",
+    "empty": "Noch keine Importe.",
+    "statuses": {
+      "uploading": "Wird hochgeladen",
+      "queued": "Wartet",
+      "processing": "In Arbeit",
+      "imported": "Importiert",
+      "rejected": "Abgelehnt",
+      "failed": "Fehlgeschlagen",
+      "unknown": "Unbekannt"
+    },
+    "stages": {
+      "checking": "Datei wird geprüft",
+      "readingTags": "Tags werden gelesen",
+      "detectingDuplicates": "Duplikate werden gesucht",
+      "moving": "Wird in die Bibliothek verschoben",
+      "addingToLibrary": "Wird in die Bibliothek aufgenommen",
+      "lookingUpMetadata": "Metadaten werden gesucht"
+    },
+    "errors": {
+      "unsupportedFormat": "Das ist keine Audio- oder Videodatei, die WaveMP abspielt.",
+      "unreadable": "Die Datei ist beschädigt oder nicht lesbar.",
+      "protected": "Die Datei ist kopiergeschützt (DRM).",
+      "alreadyExists": "An ihrem Platz in der Bibliothek liegt schon eine Datei.",
+      "tooLarge": "Die Datei ist zu groß.",
+      "empty": "Die Datei ist leer.",
+      "incomplete": "Die Datei ist nicht vollständig angekommen.",
+      "uploadExpired": "Das Hochladen wurde nicht rechtzeitig beendet.",
+      "noMediaSource": "Es gibt keinen aktiven Medienordner, in den sie gehört.",
+      "mediaSourceNotWritable": "Der Medienordner ist schreibgeschützt.",
+      "invalidTarget": "Ihr Pfad in der Bibliothek wäre zu lang oder ungültig.",
+      "fileMissing": "Die hochgeladene Datei ist nicht mehr da.",
+      "unexpected": "Etwas ist schiefgegangen.",
+      "invalidName": "Der Dateiname ist ungültig.",
+      "uploadFailed": "Das Hochladen ist fehlgeschlagen."
+    },
+    "stopped": "Das Hochladen wurde unterbrochen. Entferne den Eintrag und lade die Datei erneut hoch.",
+    "possibleDuplicate": "Mögliches Duplikat",
+    "lookupMatched": "Online gefunden ({score} %)",
+    "lookupNoMatch": "Online nichts gefunden",
+    "uploadProgress": "Hochladen von {name}",
+    "uploaded": "{received} von {size}",
+    "processing": "Import von {name}",
+    "openTrack": "Song öffnen",
+    "cancel": "Hochladen von {name} abbrechen",
+    "remove": "{name} aus der Liste entfernen",
+    "removeNotFound": "{name} ist nicht mehr in der Liste.",
+    "removeInProgress": "{name} wird gerade importiert und kann nicht entfernt werden.",
+    "removeError": "{name} konnte nicht entfernt werden."
   },
   "adminThemes": {
     "title": "Designs",

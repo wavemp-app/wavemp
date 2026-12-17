@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref, shallowRef, watch } from 'vue'
-import type { Device } from '@/api/generated/schema'
+import type { Device, Import } from '@/api/generated/schema'
 import { createHubTicket } from '@/devices/api'
 import { commandFor, type RemoteAction } from '@/devices/commands'
 import {
@@ -145,6 +145,8 @@ export const useDevicesStore = defineStore('devices', () => {
     const lastStatus = ref<CommandStatus | null>(null)
     /** Whether playback is being handed over to this device right now. */
     const handingOver = ref(false)
+    /** Listeners for changed imports of the profile (see onImportChanged). */
+    const importListeners = new Set<(item: Import) => void>()
     const player = shallowRef<DevicePlayer | null>(null)
 
     let started = false
@@ -259,6 +261,11 @@ export const useDevicesStore = defineStore('devices', () => {
                 deviceReplaced: () => {
                     registered.value = false
                     replaced.value = true
+                },
+                importChanged: (item) => {
+                    for (const listener of importListeners) {
+                        listener(item)
+                    }
                 },
             },
         ),
@@ -650,6 +657,17 @@ export const useDevicesStore = defineStore('devices', () => {
         )
     }
 
+    /**
+     * Calls the listener with every import of the profile that changed its status or stage (e.g.
+     * the import page); returns the function that stops listening.
+     */
+    function onImportChanged(listener: (item: Import) => void): () => void {
+        importListeners.add(listener)
+        return () => {
+            importListeners.delete(listener)
+        }
+    }
+
     function dismissStatus(): void {
         lastStatus.value = null
     }
@@ -709,5 +727,6 @@ export const useDevicesStore = defineStore('devices', () => {
         onResumeFromRemote,
         resumeFromRemote,
         dismissStatus,
+        onImportChanged,
     }
 })

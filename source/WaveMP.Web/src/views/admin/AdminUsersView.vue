@@ -51,6 +51,7 @@ function toItem(user: User): UserListItem | null {
         color: user.color,
         isAdmin: user.role === 'Admin',
         isBuiltIn: !!user.isBuiltIn,
+        canImportFiles: !!user.canImportFiles,
         hasPin: !!user.hasPin,
         createdAt: user.createdAt ?? null,
         avatarVersion: user.avatar?.version ?? null,

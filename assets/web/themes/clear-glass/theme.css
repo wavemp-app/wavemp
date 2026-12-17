@@ -1123,6 +1123,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-meta'] > [data-part='badge'],
 [data-part='backup-meta'] > [data-part='badge'],
 [data-part='trash-meta'] > [data-part='badge'],
+[data-part='media-import-meta'] > [data-part='badge'],
 [data-part='scrobble-meta'] > [data-part='badge'],
 [data-part='service-meta'] > [data-part='badge'],
 [data-part='stat-value'] > [data-part='badge'],
@@ -1151,6 +1152,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcode-meta'],
         [data-part='backup-meta'],
         [data-part='trash-meta'],
+        [data-part='media-import-meta'],
         [data-part='scrobble-meta'],
         [data-part='service-meta'],
         [data-part='stat-value'],
@@ -1733,12 +1735,14 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Where a new picture comes from: framed like the zone of an own album cover. */
 [data-part='image-source'],
+[data-part='media-import-drop'],
 [data-part='import-source'] {
     border-radius: calc(var(--cg-cover-radius) + 0.25rem);
     border-color: color-mix(in srgb, var(--cg-edge), transparent 50%);
 }
 
 [data-part='image-source'][data-state='dragging'],
+[data-part='media-import-drop'][data-state='dragging'],
 [data-part='import-source'][data-state='dragging'] {
     border-color: var(--cg-edge);
     background: var(--cg-hover);
@@ -2570,6 +2574,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-item'],
 [data-part='backup-item'],
 [data-part='trash-item'],
+[data-part='media-import-item'],
 [data-part='user-item'],
 [data-part='source-item'],
 [data-part='scrobble-item'],
@@ -2606,6 +2611,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcode-item'],
         [data-part='backup-item'],
         [data-part='trash-item'],
+        [data-part='media-import-item'],
         [data-part='user-item'],
         [data-part='source-item'],
         [data-part='scrobble-item'],
@@ -2663,6 +2669,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='transcode-title'],
 [data-part='backup-name'],
 [data-part='trash-name'],
+[data-part='media-import-name'],
 [data-part='scrobble-name'],
 [data-part='service-name'],
 [data-part='file-selection-title'],

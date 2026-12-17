@@ -835,6 +835,14 @@
         --_icon: var(--wmp-icon-restore-file);
     }
 
+    [data-icon='import-files'] {
+        --_icon: var(--wmp-icon-import-files);
+    }
+
+    [data-icon='remove-import'] {
+        --_icon: var(--wmp-icon-remove-import);
+    }
+
     [data-icon='restore-lyrics'] {
         --_icon: var(--wmp-icon-restore-lyrics);
     }

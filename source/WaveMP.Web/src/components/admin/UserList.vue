@@ -12,6 +12,8 @@ export interface UserListItem {
     readonly color: string
     readonly isAdmin: boolean
     readonly isBuiltIn: boolean
+    /** The admin allowed the profile to import files (admins always may). */
+    readonly canImportFiles: boolean
     /** Selecting the profile needs its PIN. */
     readonly hasPin: boolean
     readonly createdAt: string | null
@@ -58,6 +60,13 @@ const format = useFormat()
                         <span data-part="label">{{
                             user.isAdmin ? t('adminUsers.roles.admin') : t('adminUsers.roles.user')
                         }}</span>
+                    </span>
+                    <span
+                        v-if="user.canImportFiles && !user.isAdmin"
+                        data-part="badge"
+                        data-state="import-files"
+                    >
+                        <span data-part="label">{{ t('adminUsers.importsFiles') }}</span>
                     </span>
                     <span v-if="user.isBuiltIn" data-part="badge" data-state="built-in">
                         <span data-part="label">{{ t('adminUsers.builtIn') }}</span>

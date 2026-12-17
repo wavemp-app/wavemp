@@ -3,9 +3,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { resolveAccess, safeRedirect, type AccessState } from '../guards'
 import { createRoutes, devRoutes } from '../routes'
 
-const guest: AccessState = { isAuthenticated: false, isAdmin: false }
-const user: AccessState = { isAuthenticated: true, isAdmin: false }
-const admin: AccessState = { isAuthenticated: true, isAdmin: true }
+const guest: AccessState = { isAuthenticated: false, isAdmin: false, can: () => false }
+const user: AccessState = { isAuthenticated: true, isAdmin: false, can: () => false }
+const admin: AccessState = { isAuthenticated: true, isAdmin: true, can: () => true }
+const importer: AccessState = {
+    isAuthenticated: true,
+    isAdmin: false,
+    can: (permission) => permission === 'ImportFiles',
+}
 
 async function navigate(path: string, state: AccessState) {
     const router = createRouter({ history: createMemoryHistory(), routes: createRoutes(devRoutes) })
@@ -57,6 +62,15 @@ describe('resolveAccess', () => {
             name: 'profiles',
             query: { redirect: '/admin/users' },
         })
+    })
+})
+
+describe('resolveAccess with permissions', () => {
+    it('opens the import only for profiles that may import files', async () => {
+        expect((await navigate('/import', user)).name).toBe('home')
+        expect((await navigate('/import', importer)).name).toBe('import')
+        expect((await navigate('/import', admin)).name).toBe('import')
+        expect((await navigate('/admin/users', importer)).name).toBe('home')
     })
 })
 

@@ -1,6 +1,8 @@
 import type { RouteRecordRaw } from 'vue-router'
+import type { Permission } from '@/api/generated/schema'
 import EqualizerView from '@/views/EqualizerView.vue'
 import HomeView from '@/views/HomeView.vue'
+import ImportView from '@/views/ImportView.vue'
 import LastFmCallbackView from '@/views/LastFmCallbackView.vue'
 import SpotifyCallbackView from '@/views/SpotifyCallbackView.vue'
 import StreamingView from '@/views/StreamingView.vue'
@@ -64,6 +66,8 @@ declare module 'vue-router' {
         public?: boolean
         /** Only for profiles with the role admin. */
         admin?: boolean
+        /** Only for profiles with this permission (admins have every permission). */
+        permission?: Permission
         /**
          * Kept alive in the background per history entry: back and forward return to the page with
          * its loaded data, its filters and its scroll position (pages with lists).
@@ -237,6 +241,12 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             meta: { tab: 'home' },
         },
         { path: '/settings', name: 'settings', component: SettingsView },
+        {
+            path: '/import',
+            name: 'import',
+            component: ImportView,
+            meta: { permission: 'ImportFiles' },
+        },
         { path: '/settings/pin', name: 'settings-pin', component: PinSettingsView },
         {
             path: '/settings/scrobbling/last-fm',
