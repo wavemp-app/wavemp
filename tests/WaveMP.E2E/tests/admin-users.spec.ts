@@ -41,14 +41,18 @@ test('creates, edits and deletes a profile', async ({ page }) => {
     await expect(item.locator("[data-part='avatar-initials']")).toHaveText('EM')
     await expect(item.locator("[data-part='badge']").first()).toHaveText('User')
 
-    // Edit: own initials and another color.
+    // Edit: own initials, another color and the permission to import files.
     await item.locator("[data-part='user-actions'] [data-item='edit']").click()
     await expect(dialog.locator("[data-part='dialog-title']")).toHaveText('Edit profile')
     await dialog.getByRole('textbox', { name: 'Initials' }).fill('XY')
     await dialog.getByRole('radio', { name: 'Green' }).click()
+    await dialog.getByRole('checkbox', { name: 'May import files' }).check()
     await dialog.locator("button[type='submit']").click()
 
     await expect(item.locator("[data-part='avatar-initials']")).toHaveText('XY')
+    await expect(item.locator("[data-part='badge'][data-state='import-files']")).toHaveText(
+        'Imports files',
+    )
     await expect(item.locator("[data-part='avatar']")).toHaveAttribute(
         'style',
         /--wmp-profile-color:\s*#2e7d32/,
