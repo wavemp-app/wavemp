@@ -51,6 +51,7 @@ const errors: Readonly<Record<ImportErrorCode, string>> = {
     media_source_not_writable: 'imports.errors.mediaSourceNotWritable',
     invalid_target: 'imports.errors.invalidTarget',
     file_missing: 'imports.errors.fileMissing',
+    duplicate: 'imports.errors.duplicate',
     unexpected: 'imports.errors.unexpected',
 }
 

@@ -141,9 +141,21 @@ describe('ImportView', () => {
         wrapper.unmount()
     })
 
+    it('links admins only to the import folder', async () => {
+        const { wrapper } = await mountView()
+
+        expect(wrapper.find('[data-item="open-import-folder"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
     it('lets admins choose between the imports of every profile and their own', async () => {
         const { wrapper } = await mountView('Admin')
 
+        expect(
+            wrapper
+                .get('[data-item="import-folder"] a[data-item="open-import-folder"]')
+                .attributes('href'),
+        ).toBe('/admin/import-folder')
         await wrapper.get('[data-item="import-scope"] [data-item="mine"]').trigger('click')
         await flushPromises()
 

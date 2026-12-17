@@ -14,10 +14,11 @@ import {
 } from '@/imports/presentation'
 
 /**
- * The imports with their file name, the place in the library, status and step, why one was
- * rejected, a possible duplicate, the match found online, size and time; uploads with their
- * progress. Every import can be removed from the list (an upload is canceled) unless the server
- * processes it right now.
+ * The imports with their file name, the place in the library, status and step, where a file of
+ * the import folder came from and where it went when it was not imported, why one was rejected,
+ * a possible duplicate, the match found online, size and time; uploads with their progress.
+ * Every import can be removed from the list (an upload is canceled) unless the server processes
+ * it right now.
  */
 withDefaults(
     defineProps<{
@@ -63,6 +64,7 @@ function dateTime(date: string): string {
             :key="item.id"
             data-part="media-import-item"
             :data-kind="item.kind.toLowerCase()"
+            :data-origin="item.origin.toLowerCase()"
             :data-state="states(item, busy, stopped)"
         >
             <div data-part="media-import-info">
@@ -85,12 +87,18 @@ function dateTime(date: string): string {
                         data-item="stage"
                         >{{ t(importStageKey(item.stage)!) }}</span
                     >
+                    <span v-if="item.origin === 'Folder'" data-part="label" data-item="origin">{{
+                        t('imports.fromFolder', { path: item.originPath ?? item.fileName })
+                    }}</span>
                     <span
                         v-if="importErrorKey(item.errorCode)"
                         data-part="label"
                         data-item="error"
                         >{{ t(importErrorKey(item.errorCode)!) }}</span
                     >
+                    <span v-if="item.failedPath" data-part="label" data-item="failed-path">{{
+                        t('imports.movedToFailed', { path: item.failedPath })
+                    }}</span>
                     <span v-if="stopped.has(item.id)" data-part="label" data-item="stopped">{{
                         t('imports.stopped')
                     }}</span>

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Import } from '@/api/generated/schema'
 import BaseAlert, { type AlertTone } from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseLink from '@/components/base/BaseLink.vue'
 import BaseSegmentedControl, {
     type SegmentOption,
 } from '@/components/base/BaseSegmentedControl.vue'
@@ -20,7 +21,8 @@ import { useSessionStore } from '@/stores/session'
  * dropped or chosen are uploaded one after the other; the server checks them, puts them into the
  * library after the layout template and lists the new songs in the review. The list shows every
  * import with its state, live through the device hub; admins see those of every profile or only
- * their own.
+ * their own, and files of the watched import folder, which the admin page of the import folder
+ * sets up.
  */
 const { t } = useI18n()
 const imports = useImportsStore()
@@ -83,6 +85,12 @@ onUnmounted(() => stopListening?.())
         <section data-part="section" data-item="upload" :aria-labelledby="uploadTitleId">
             <h2 :id="uploadTitleId" data-part="section-title">{{ t('imports.uploadTitle') }}</h2>
             <p data-part="form-note">{{ t('imports.intro') }}</p>
+            <p v-if="session.isAdmin" data-part="form-note" data-item="import-folder">
+                {{ t('imports.folderHint') }}
+                <BaseLink :to="{ name: 'admin-import-folder' }" data-item="open-import-folder">{{
+                    t('imports.openFolder')
+                }}</BaseLink>
+            </p>
             <ImportDropZone :busy="imports.busy" @choose="choose" />
             <p v-if="imports.waiting > 0" data-part="form-note" data-item="waiting">
                 {{ t('imports.waiting', { count: imports.waiting }) }}

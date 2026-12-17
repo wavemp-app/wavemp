@@ -72,6 +72,33 @@ describe('ImportList', () => {
         expect(rows[3]!.find('[data-item="open-track"]').exists()).toBe(false)
     })
 
+    it('shows where a file of the import folder came from and where it went', () => {
+        const wrapper = mountList([
+            item('dropped', {
+                origin: 'Folder',
+                originPath: 'Drop/dropped.flac',
+                status: 'Rejected',
+                errorCode: 'duplicate',
+                failedPath: '_failed/Drop/dropped.flac',
+            }),
+            item('uploaded'),
+        ])
+
+        const rows = wrapper.findAll('[data-part="media-import-item"]')
+        expect(rows.map((row) => row.attributes('data-origin'))).toEqual(['folder', 'upload'])
+        expect(rows[0]!.get('[data-item="origin"]').text()).toBe(
+            'From the import folder: Drop/dropped.flac',
+        )
+        expect(rows[0]!.get('[data-item="error"]').text()).toBe(
+            'The song is already in the library; the import folder skips duplicates.',
+        )
+        expect(rows[0]!.get('[data-item="failed-path"]').text()).toBe(
+            'Moved to _failed/Drop/dropped.flac',
+        )
+        expect(rows[1]!.find('[data-item="origin"]').exists()).toBe(false)
+        expect(rows[1]!.find('[data-item="failed-path"]').exists()).toBe(false)
+    })
+
     it('offers to remove finished imports and to cancel uploads, not while the server works', async () => {
         const upload = item('upload', { status: 'Uploading', receivedBytes: 0 })
         const wrapper = mountList([upload, item('queued', { status: 'Queued' }), item('done')], {

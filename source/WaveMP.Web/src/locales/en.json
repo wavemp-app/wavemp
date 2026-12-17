@@ -2494,6 +2494,73 @@
       "retention": "Choose a number between {min} and {max}."
     }
   },
+  "adminImportFolder": {
+    "title": "Import folder",
+    "libraryHint": "WaveMP imports new music and video files that are dropped into the import folder, for example a share of your NAS.",
+    "open": "Open import folder",
+    "statusTitle": "Status",
+    "intro": "Files dropped into the import folder go through the same checks as uploaded files and are moved into the library once they are completely copied. Files that are not imported go into the folder _failed in the import folder, next to a text file that names the reason.",
+    "settingsTitle": "Settings",
+    "loadError": "The state of the import folder could not be loaded.",
+    "settingsLoadError": "The settings of the import folder could not be loaded.",
+    "stats": {
+      "label": "State of the import folder",
+      "state": "State",
+      "path": "Folder in the container",
+      "detection": "New files",
+      "waiting": "Waiting",
+      "failed": "In _failed",
+      "lastCheck": "Last look"
+    },
+    "states": {
+      "disabled": "Off",
+      "missing": "Not mounted",
+      "notWritable": "Read-only",
+      "watching": "Watching",
+      "unknown": "Unknown"
+    },
+    "hints": {
+      "disabled": "The import folder is switched off. Switch it on in the settings below.",
+      "missing": "The folder {path} does not exist in the container. Mount a folder or a share of your NAS there (see the guide \"Import folder\").",
+      "notWritable": "WaveMP cannot write {path}. It needs write access to move files out of it and into _failed; give the user of WaveMP write access to the folder.",
+      "watching": "Drop audio and video files into the folder; they are taken once their size has not changed for a few seconds."
+    },
+    "detection": {
+      "events": "Reported at once",
+      "polling": "Found when polling"
+    },
+    "never": "Not yet",
+    "checkNow": "Check now",
+    "checkStarted": "WaveMP looks into the import folder now.",
+    "checkError": "The import folder could not be checked.",
+    "listHint": "The files of the import folder are listed with the uploads.",
+    "openImports": "Show imports",
+    "enabled": "Watch the import folder",
+    "enabledHint": "When it is off, files stay in the import folder until it is switched on again.",
+    "interval": "Look into the folder",
+    "intervalHint": "New files are usually reported at once. Network shares do not always report them, so WaveMP also looks into the folder at this interval.",
+    "intervals": {
+      "every10Seconds": "Every 10 seconds",
+      "every30Seconds": "Every 30 seconds",
+      "everyMinute": "Every minute",
+      "every5Minutes": "Every 5 minutes",
+      "every15Minutes": "Every 15 minutes",
+      "everyHour": "Every hour",
+      "custom": "Every {seconds} seconds"
+    },
+    "duplicatesLabel": "Songs already in the library",
+    "duplicatesHint": "Songs with the same artist and title and a similar length. Import for review marks the file as a possible duplicate; Skip moves it into _failed if the song already has a file of the same kind (audio or video).",
+    "duplicates": {
+      "review": "Import for review",
+      "skip": "Skip"
+    },
+    "errors": {
+      "interval": "Choose an interval between 10 seconds and one hour."
+    },
+    "save": "Save",
+    "saved": "The settings of the import folder are saved.",
+    "saveError": "The settings could not be saved."
+  },
   "imports": {
     "title": "Import files",
     "uploadTitle": "Upload",
@@ -2542,10 +2609,11 @@
       "noMediaSource": "There is no active media folder to file it into.",
       "mediaSourceNotWritable": "The media folder is read-only.",
       "invalidTarget": "Its path in the library would be too long or invalid.",
-      "fileMissing": "The uploaded file is gone.",
+      "fileMissing": "The file vanished before it was imported.",
       "unexpected": "Something went wrong.",
       "invalidName": "The file name is invalid.",
-      "uploadFailed": "The upload failed."
+      "uploadFailed": "The upload failed.",
+      "duplicate": "The song is already in the library; the import folder skips duplicates."
     },
     "stopped": "The upload stopped. Remove it and upload the file again.",
     "possibleDuplicate": "Possible duplicate",
@@ -2559,7 +2627,11 @@
     "remove": "Remove {name} from the list",
     "removeNotFound": "{name} is no longer in the list.",
     "removeInProgress": "{name} is being imported right now and cannot be removed.",
-    "removeError": "{name} could not be removed."
+    "removeError": "{name} could not be removed.",
+    "folderHint": "Files can also be dropped into the import folder of the server.",
+    "openFolder": "Import folder",
+    "fromFolder": "From the import folder: {path}",
+    "movedToFailed": "Moved to {path}"
   },
   "adminThemes": {
     "title": "Themes",

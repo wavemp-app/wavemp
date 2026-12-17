@@ -2494,6 +2494,73 @@
       "retention": "Wähle eine Zahl zwischen {min} und {max}."
     }
   },
+  "adminImportFolder": {
+    "title": "Import-Ordner",
+    "libraryHint": "WaveMP importiert neue Musik- und Videodateien, die in den Import-Ordner gelegt werden, zum Beispiel in eine Freigabe deines NAS.",
+    "open": "Import-Ordner öffnen",
+    "statusTitle": "Status",
+    "intro": "Dateien im Import-Ordner durchlaufen dieselben Prüfungen wie hochgeladene Dateien und werden in die Bibliothek verschoben, sobald sie vollständig kopiert sind. Dateien, die nicht importiert werden, landen im Ordner _failed des Import-Ordners, neben einer Textdatei mit dem Grund.",
+    "settingsTitle": "Einstellungen",
+    "loadError": "Der Zustand des Import-Ordners konnte nicht geladen werden.",
+    "settingsLoadError": "Die Einstellungen des Import-Ordners konnten nicht geladen werden.",
+    "stats": {
+      "label": "Zustand des Import-Ordners",
+      "state": "Zustand",
+      "path": "Ordner im Container",
+      "detection": "Neue Dateien",
+      "waiting": "Wartend",
+      "failed": "In _failed",
+      "lastCheck": "Zuletzt nachgesehen"
+    },
+    "states": {
+      "disabled": "Aus",
+      "missing": "Nicht eingebunden",
+      "notWritable": "Schreibgeschützt",
+      "watching": "Wird überwacht",
+      "unknown": "Unbekannt"
+    },
+    "hints": {
+      "disabled": "Der Import-Ordner ist ausgeschaltet. Schalte ihn unten in den Einstellungen ein.",
+      "missing": "Den Ordner {path} gibt es im Container nicht. Binde dort einen Ordner oder eine Freigabe deines NAS ein (siehe die Anleitung „Import folder“).",
+      "notWritable": "WaveMP kann {path} nicht beschreiben. Es braucht Schreibrechte, um Dateien daraus und nach _failed zu verschieben; gib dem Benutzer von WaveMP Schreibrechte auf den Ordner.",
+      "watching": "Lege Audio- und Videodateien in den Ordner; sie werden übernommen, sobald sich ihre Größe einige Sekunden lang nicht mehr ändert."
+    },
+    "detection": {
+      "events": "Sofort gemeldet",
+      "polling": "Beim Nachsehen gefunden"
+    },
+    "never": "Noch nicht",
+    "checkNow": "Jetzt nachsehen",
+    "checkStarted": "WaveMP sieht jetzt im Import-Ordner nach.",
+    "checkError": "Im Import-Ordner konnte nicht nachgesehen werden.",
+    "listHint": "Die Dateien des Import-Ordners stehen zusammen mit den hochgeladenen in der Liste.",
+    "openImports": "Importe anzeigen",
+    "enabled": "Import-Ordner überwachen",
+    "enabledHint": "Ist er aus, bleiben die Dateien im Import-Ordner, bis er wieder eingeschaltet wird.",
+    "interval": "Im Ordner nachsehen",
+    "intervalHint": "Neue Dateien werden meist sofort gemeldet. Netzwerkfreigaben melden sie nicht immer, deshalb sieht WaveMP zusätzlich in diesem Abstand im Ordner nach.",
+    "intervals": {
+      "every10Seconds": "Alle 10 Sekunden",
+      "every30Seconds": "Alle 30 Sekunden",
+      "everyMinute": "Jede Minute",
+      "every5Minutes": "Alle 5 Minuten",
+      "every15Minutes": "Alle 15 Minuten",
+      "everyHour": "Jede Stunde",
+      "custom": "Alle {seconds} Sekunden"
+    },
+    "duplicatesLabel": "Songs, die schon in der Bibliothek sind",
+    "duplicatesHint": "Songs mit gleichem Interpreten und Titel und ähnlicher Länge. Zur Prüfung importieren markiert die Datei als mögliches Duplikat; Überspringen verschiebt sie nach _failed, wenn der Song schon eine Datei derselben Art (Audio oder Video) hat.",
+    "duplicates": {
+      "review": "Zur Prüfung importieren",
+      "skip": "Überspringen"
+    },
+    "errors": {
+      "interval": "Wähle einen Abstand zwischen 10 Sekunden und einer Stunde."
+    },
+    "save": "Speichern",
+    "saved": "Die Einstellungen des Import-Ordners sind gespeichert.",
+    "saveError": "Die Einstellungen konnten nicht gespeichert werden."
+  },
   "imports": {
     "title": "Dateien importieren",
     "uploadTitle": "Hochladen",
@@ -2542,10 +2609,11 @@
       "noMediaSource": "Es gibt keinen aktiven Medienordner, in den sie gehört.",
       "mediaSourceNotWritable": "Der Medienordner ist schreibgeschützt.",
       "invalidTarget": "Ihr Pfad in der Bibliothek wäre zu lang oder ungültig.",
-      "fileMissing": "Die hochgeladene Datei ist nicht mehr da.",
+      "fileMissing": "Die Datei ist verschwunden, bevor sie importiert wurde.",
       "unexpected": "Etwas ist schiefgegangen.",
       "invalidName": "Der Dateiname ist ungültig.",
-      "uploadFailed": "Das Hochladen ist fehlgeschlagen."
+      "uploadFailed": "Das Hochladen ist fehlgeschlagen.",
+      "duplicate": "Der Song ist schon in der Bibliothek; der Import-Ordner überspringt Duplikate."
     },
     "stopped": "Das Hochladen wurde unterbrochen. Entferne den Eintrag und lade die Datei erneut hoch.",
     "possibleDuplicate": "Mögliches Duplikat",
@@ -2559,7 +2627,11 @@
     "remove": "{name} aus der Liste entfernen",
     "removeNotFound": "{name} ist nicht mehr in der Liste.",
     "removeInProgress": "{name} wird gerade importiert und kann nicht entfernt werden.",
-    "removeError": "{name} konnte nicht entfernt werden."
+    "removeError": "{name} konnte nicht entfernt werden.",
+    "folderHint": "Dateien können auch in den Import-Ordner des Servers gelegt werden.",
+    "openFolder": "Import-Ordner",
+    "fromFolder": "Aus dem Import-Ordner: {path}",
+    "movedToFailed": "Verschoben nach {path}"
   },
   "adminThemes": {
     "title": "Designs",

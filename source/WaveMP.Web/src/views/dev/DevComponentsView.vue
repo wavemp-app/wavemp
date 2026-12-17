@@ -30,6 +30,7 @@ import type {
     TrashedFile,
     TrashSummary,
     Import,
+    ImportFolderStatus,
     Artist,
     Genre,
     Mood,
@@ -46,6 +47,7 @@ import ImportDropZone from '@/components/imports/ImportDropZone.vue'
 import ImportList from '@/components/imports/ImportList.vue'
 import ImportRefusalList from '@/components/imports/ImportRefusalList.vue'
 import TrashStatusPanel from '@/components/admin/TrashStatus.vue'
+import ImportFolderStatusPanel from '@/components/admin/ImportFolderStatus.vue'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import ThemeList from '@/components/admin/ThemeList.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'
@@ -1455,6 +1457,14 @@ const sampleTrashedFiles: TrashedFile[] = [
     sampleTrashedFile('unknown', 'Loose.flac', 'Unknown'),
 ]
 const sampleTrashSummary: TrashSummary = { count: 3, totalSizeBytes: 546_000, retentionDays: 30 }
+const sampleImportFolder: ImportFolderStatus = {
+    path: '/import',
+    state: 'Watching',
+    fileEvents: true,
+    waitingCount: 2,
+    failedCount: 1,
+    lastCheckedAt: '2026-11-15T19:30:00Z',
+}
 const sampleImport = (id: string, fileName: string, changes: Partial<Import>): Import => ({
     id,
     origin: 'Upload',
@@ -2410,6 +2420,15 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <section data-part="section" data-item="trash">
                     <h2 data-part="section-title">{{ t('adminTrash.filesTitle') }}</h2>
                     <TrashList :files="sampleTrashedFiles" busy="deleted" />
+                </section>
+            </div>
+            <div data-part="view" data-view="admin-import-folder">
+                <section data-part="section" data-item="status">
+                    <h2 data-part="section-title">{{ t('adminImportFolder.statusTitle') }}</h2>
+                    <ImportFolderStatusPanel :status="sampleImportFolder" />
+                    <ImportFolderStatusPanel
+                        :status="{ ...sampleImportFolder, state: 'Missing' }"
+                    />
                 </section>
             </div>
             <div data-part="view" data-view="media-import">

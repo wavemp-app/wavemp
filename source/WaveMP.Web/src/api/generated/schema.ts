@@ -890,6 +890,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the state of the watched import folder (IMPORT_PATH, /import in the container), for admins: whether it takes files, whether the file system reports new files, how many of its files wait for the pipeline and how many lie in its folder _failed. Its files appear in ListImports with the origin Folder. */
+        get: operations["GetImportFolder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/folder/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Has WaveMP look into the import folder at once instead of after the polling interval, for admins. Files are taken once their size stayed the same for a few seconds. */
+        post: operations["CheckImportFolder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -2481,6 +2515,24 @@ export interface paths {
         head?: never;
         /** Changes the settings of the trash of the media folders. Missing or null values stay unchanged. A shorter time in the trash applies with the next clean-up of the trash (job `trash-cleanup`). */
         patch: operations["UpdateTrashSettings"];
+        trace?: never;
+    };
+    "/api/v1/settings/import-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the settings of the watched import folder. */
+        get: operations["GetImportFolderSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the settings of the watched import folder. Missing or null values stay unchanged. The changes apply at once: the watcher looks into the folder again with the new settings. */
+        patch: operations["UpdateImportFolderSettings"];
         trace?: never;
     };
     "/api/v1/me/skips": {
@@ -4826,6 +4878,10 @@ export interface components {
             userId?: null | string;
             /** @description The name of the file as it came in; the name in the library comes from the layout template. */
             fileName: string;
+            /** @description Where the file lay in the import folder (relative, with /) for files of the import folder; null for uploads. */
+            originPath?: null | string;
+            /** @description Where a file of the import folder that was rejected or failed was put: into the folder _failed of the import folder (relative to the import folder, with /), next to a text file that names the reason. Null otherwise. */
+            failedPath?: null | string;
             /** @description Audio or Video, by the extension of the file. */
             kind: components["schemas"]["MediaFileKind"];
             /**
@@ -4868,6 +4924,11 @@ export interface components {
         ImportBatch: {
             items: components["schemas"]["Import"][];
         };
+        /**
+         * @description What the import folder does with a file whose song is already in the library (a song with the same artist and title and a similar duration that already has a file of the same kind).
+         * @enum {string}
+         */
+        ImportDuplicateHandling: "Review" | "Skip";
         /** @description A playlist an import created. */
         ImportedPlaylist: {
             playlist: components["schemas"]["Playlist"];
@@ -4883,7 +4944,48 @@ export interface components {
             wantedCount: number;
         };
         /** @enum {string} */
-        ImportErrorCode: "unsupported_format" | "unreadable" | "protected" | "already_exists" | "too_large" | "incomplete" | "upload_expired" | "no_media_source" | "media_source_not_writable" | "invalid_target" | "file_missing" | "unexpected";
+        ImportErrorCode: "unsupported_format" | "unreadable" | "protected" | "already_exists" | "too_large" | "incomplete" | "upload_expired" | "no_media_source" | "media_source_not_writable" | "invalid_target" | "file_missing" | "duplicate" | "unexpected";
+        /** @description Settings of the watched import folder. */
+        ImportFolderSettings: {
+            /** @description Whether new files of the import folder are imported. */
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @description Seconds between two looks into the import folder (10 to 3600); file system events wake the watcher earlier where the file system reports them.
+             */
+            pollingIntervalSeconds: number;
+            /** @description What happens to a file whose song is already in the library. */
+            duplicateHandling: components["schemas"]["ImportDuplicateHandling"];
+        };
+        /**
+         * @description Whether the import folder takes files.
+         * @enum {string}
+         */
+        ImportFolderState: "Disabled" | "Missing" | "NotWritable" | "Watching";
+        /** @description The state of the watched import folder. */
+        ImportFolderStatus: {
+            /** @description Path of the import folder in the container (IMPORT_PATH, /import by default). */
+            path: string;
+            /** @description Whether it takes files, checked at the request. */
+            state: components["schemas"]["ImportFolderState"];
+            /** @description Whether the file system reports new files; otherwise the folder is only looked into after the polling interval. */
+            fileEvents: boolean;
+            /**
+             * Format: int32
+             * @description Files of the import folder that wait for the import pipeline or are being imported.
+             */
+            waitingCount: number;
+            /**
+             * Format: int32
+             * @description Files in the folder _failed of the import folder, without the text files that name the reasons.
+             */
+            failedCount: number;
+            /**
+             * Format: date-time
+             * @description When the import folder was last looked into; null before the first look.
+             */
+            lastCheckedAt?: null | string;
+        };
         /** @description The result of the lookup of the metadata of an imported song in the online services. Nothing is applied; the admin applies a match from the review. */
         ImportLookup: {
             status: components["schemas"]["ImportLookupStatus"];
@@ -4907,7 +5009,7 @@ export interface components {
          * @description Where a file of the import pipeline came from.
          * @enum {string}
          */
-        ImportOrigin: "Upload";
+        ImportOrigin: "Upload" | "Folder";
         /** @description One page of a collection. */
         ImportPage: {
             /** @description Items of the page, at most limit. */
@@ -8980,6 +9082,17 @@ export interface components {
             /** @description The own curve of the profile: exactly one gain per band (10), each from -12 to 12 dB, rounded to 0.1 dB. It does not select the preset Custom by itself; clients send the preset Custom with it to apply the curve. */
             customGainsDb?: null | number[];
         };
+        /** @description Changes the settings of the import folder. Missing or null values stay unchanged. */
+        UpdateImportFolderSettings: {
+            /** @description Whether new files of the import folder are imported. */
+            enabled?: null | boolean;
+            /**
+             * Format: int32
+             * @description Seconds between two looks into the import folder.
+             */
+            pollingIntervalSeconds?: null | number;
+            duplicateHandling?: null | components["schemas"]["ImportDuplicateHandling"];
+        };
         /** @description Changes the settings of the media library. Missing or null values stay unchanged. */
         UpdateLibrarySettings: {
             /**
@@ -9766,8 +9879,12 @@ export type HourStatistics = components['schemas']['HourStatistics'];
 export type ImageDownloadRequest = components['schemas']['ImageDownloadRequest'];
 export type Import = components['schemas']['Import'];
 export type ImportBatch = components['schemas']['ImportBatch'];
+export type ImportDuplicateHandling = components['schemas']['ImportDuplicateHandling'];
 export type ImportedPlaylist = components['schemas']['ImportedPlaylist'];
 export type ImportErrorCode = components['schemas']['ImportErrorCode'];
+export type ImportFolderSettings = components['schemas']['ImportFolderSettings'];
+export type ImportFolderState = components['schemas']['ImportFolderState'];
+export type ImportFolderStatus = components['schemas']['ImportFolderStatus'];
 export type ImportLookup = components['schemas']['ImportLookup'];
 export type ImportLookupStatus = components['schemas']['ImportLookupStatus'];
 export type ImportOrigin = components['schemas']['ImportOrigin'];
@@ -10078,6 +10195,7 @@ export type UpdateCrossfadeSettings = components['schemas']['UpdateCrossfadeSett
 export type UpdateDevice = components['schemas']['UpdateDevice'];
 export type UpdatedTrackReviews = components['schemas']['UpdatedTrackReviews'];
 export type UpdateEqualizerSettings = components['schemas']['UpdateEqualizerSettings'];
+export type UpdateImportFolderSettings = components['schemas']['UpdateImportFolderSettings'];
 export type UpdateLibrarySettings = components['schemas']['UpdateLibrarySettings'];
 export type UpdateMediaSource = components['schemas']['UpdateMediaSource'];
 export type UpdateNowPlaying = components['schemas']['UpdateNowPlaying'];
@@ -14012,6 +14130,82 @@ export interface operations {
             };
             /** @description The pipeline works on the file (code `import.in_progress`). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetImportFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state of the import folder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportFolderStatus"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CheckImportFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import folder is looked into; Location points to its state. */
+            202: {
+                headers: {
+                    /** @description Address of the queued run, to follow its progress. */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21553,6 +21747,97 @@ export interface operations {
             };
         };
     };
+    GetImportFolderSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings of the import folder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportFolderSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateImportFolderSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The changes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateImportFolderSettings"];
+                "application/*+json": components["schemas"]["UpdateImportFolderSettings"];
+            };
+        };
+        responses: {
+            /** @description The changed settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportFolderSettings"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`, errors by field). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     CreateMySkip: {
         parameters: {
             query?: never;
@@ -26701,9 +26986,11 @@ export const hardwareAcceleratorValues: ReadonlyArray<FlattenedDeepRequired<comp
 export const hardwareUnavailableReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HardwareUnavailableReason"]> = ["ffmpeg_missing", "no_device", "test_failed", "encode_failed"];
 export const healthStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HealthStatus"]> = ["Healthy", "Degraded", "Unhealthy"];
 export const hlsMediaValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HlsMedia"]> = ["Audio", "Video", "VideoSound"];
-export const importErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportErrorCode"]> = ["unsupported_format", "unreadable", "protected", "already_exists", "too_large", "incomplete", "upload_expired", "no_media_source", "media_source_not_writable", "invalid_target", "file_missing", "unexpected"];
+export const importDuplicateHandlingValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportDuplicateHandling"]> = ["Review", "Skip"];
+export const importErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportErrorCode"]> = ["unsupported_format", "unreadable", "protected", "already_exists", "too_large", "incomplete", "upload_expired", "no_media_source", "media_source_not_writable", "invalid_target", "file_missing", "duplicate", "unexpected"];
+export const importFolderStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportFolderState"]> = ["Disabled", "Missing", "NotWritable", "Watching"];
 export const importLookupStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportLookupStatus"]> = ["Matched", "NoMatch", "Skipped", "Failed"];
-export const importOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportOrigin"]> = ["Upload"];
+export const importOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportOrigin"]> = ["Upload", "Folder"];
 export const importSongStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportSongStatus"]> = ["InLibrary", "Wanted", "Missing"];
 export const importStageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStage"]> = ["Checking", "ReadingTags", "DetectingDuplicates", "Moving", "AddingToLibrary", "LookingUpMetadata"];
 export const importStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStatus"]> = ["Uploading", "Queued", "Processing", "Imported", "Rejected", "Failed"];

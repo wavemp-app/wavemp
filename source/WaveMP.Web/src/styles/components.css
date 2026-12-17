@@ -1615,6 +1615,7 @@
     [data-part='transcoding-status'],
     [data-part='backup-status'],
     [data-part='trash-status'],
+    [data-part='import-folder-status'],
     [data-part='library-check-status'],
     [data-part='lyrics-lookups'] {
         display: grid;
@@ -1631,6 +1632,7 @@
             [data-part='transcoding-status'],
             [data-part='backup-status'],
             [data-part='trash-status'],
+            [data-part='import-folder-status'],
             [data-part='library-check-status'],
             [data-part='lyrics-lookups']
         )
@@ -1642,6 +1644,7 @@
             [data-part='cache-usage'],
             [data-part='backup-status'],
             [data-part='trash-status'],
+            [data-part='import-folder-status'],
             [data-part='library-check-status']
         )
         > [data-part='button'] {
@@ -1931,6 +1934,20 @@
 
     [data-part='media-import-meta'] > [data-part='badge'][data-state~='duplicate'] {
         --_badge-color: var(--wmp-color-warning);
+    }
+
+    /* The import folder takes files, is switched off, or is not mounted or cannot be written. */
+    [data-part='import-folder-status'] [data-part='badge'][data-state~='watching'] {
+        --_badge-color: var(--wmp-color-success);
+    }
+
+    [data-part='import-folder-status'] [data-part='badge'][data-state~='disabled'] {
+        --_badge-color: var(--wmp-color-warning);
+    }
+
+    [data-part='import-folder-status']
+        [data-part='badge']:is([data-state~='missing'], [data-state~='not-writable']) {
+        --_badge-color: var(--wmp-color-danger);
     }
 
     /* A hint of a service takes a row of its own between its info and its buttons. */

@@ -466,6 +466,7 @@ export const parts = [
     'trash-path',
     'trash-meta',
     'trash-actions',
+    'import-folder-status',
 
     // Import of audio and video files
     'media-import-drop',

@@ -132,6 +132,7 @@ describe('AdminLibraryView', () => {
                 'Online search for album info',
                 'Artist pictures online',
                 'Trash',
+                'Import folder',
             ],
         )
         expect(
@@ -140,6 +141,11 @@ describe('AdminLibraryView', () => {
         expect(
             wrapper.get('[data-item="trash"] a[data-item="open-trash"]').attributes('href'),
         ).toBe('/admin/trash')
+        expect(
+            wrapper
+                .get('[data-item="import-folder"] a[data-item="open-import-folder"]')
+                .attributes('href'),
+        ).toBe('/admin/import-folder')
         expect(wrapper.get('[data-part="scan-status"]').attributes('data-state')).toBe('idle')
         expect(wrapper.find('[data-part="stat-list"]').exists()).toBe(true)
         expect(wrapper.findAll('[data-part="run-item"]')).toHaveLength(1)

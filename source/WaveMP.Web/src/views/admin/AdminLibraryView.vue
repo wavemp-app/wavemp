@@ -37,6 +37,7 @@ const artistPicturesTitleId = useId()
 const lyricsLookupsTitleId = useId()
 const servicesTitleId = useId()
 const trashTitleId = useId()
+const importFolderTitleId = useId()
 
 const polling = usePolling(refresh, 1000)
 
@@ -197,6 +198,21 @@ onMounted(async () => {
                 {{ t('adminTrash.libraryHint') }}
                 <BaseLink :to="{ name: 'admin-trash' }" data-item="open-trash">{{
                     t('adminTrash.open')
+                }}</BaseLink>
+            </p>
+        </section>
+        <section
+            data-part="section"
+            data-item="import-folder"
+            :aria-labelledby="importFolderTitleId"
+        >
+            <h2 :id="importFolderTitleId" data-part="section-title">
+                {{ t('adminImportFolder.title') }}
+            </h2>
+            <p data-part="form-note">
+                {{ t('adminImportFolder.libraryHint') }}
+                <BaseLink :to="{ name: 'admin-import-folder' }" data-item="open-import-folder">{{
+                    t('adminImportFolder.open')
                 }}</BaseLink>
             </p>
         </section>

@@ -1605,6 +1605,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='scan-status'],
 [data-part='backup-status'],
 [data-part='trash-status'],
+[data-part='import-folder-status'],
 [data-part='library-check-status'],
 [data-part='run-item'],
 [data-part='job-item'],

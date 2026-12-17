@@ -1531,6 +1531,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='scan-status'],
         [data-part='backup-status'],
         [data-part='trash-status'],
+        [data-part='import-folder-status'],
         [data-part='library-check-status'],
         [data-part='stat-item'],
         [data-part='run-item'],
@@ -1569,6 +1570,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='transcoding-status'],
         [data-part='backup-status'],
         [data-part='trash-status'],
+        [data-part='import-folder-status'],
         [data-part='library-check-status']
     )
     [data-part='stat-item'] {
