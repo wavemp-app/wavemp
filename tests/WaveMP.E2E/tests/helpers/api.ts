@@ -311,6 +311,18 @@ export async function resetBackupSettings(request: APIRequestContext): Promise<v
     await updateBackupSettings(request, { scheduleTime: '03:00', retentionCount: 7 })
 }
 
+/** Puts the settings of the import folder back to the given values. */
+export async function updateImportFolderSettings(
+    request: APIRequestContext,
+    settings: { enabled?: boolean; pollingIntervalSeconds?: number; duplicateHandling?: string },
+): Promise<void> {
+    const response = await request.patch('/api/v1/settings/import-folder', {
+        data: settings,
+        headers: authorization(await adminToken(request)),
+    })
+    expect(response.status()).toBe(200)
+}
+
 /** Changes how many days files stay in the trash of the media folders. */
 export async function updateTrashSettings(
     request: APIRequestContext,

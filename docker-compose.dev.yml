@@ -19,6 +19,7 @@ services:
     volumes:
       - wavemp-data:/data
       - ./media:/media
+      - ./import:/import
     depends_on:
       wavemp-db:
         condition: service_healthy

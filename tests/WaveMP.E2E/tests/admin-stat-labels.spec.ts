@@ -13,6 +13,7 @@ const pages = [
     { url: '/admin/cache', view: 'admin-cache' },
     { url: '/admin/transcoding', view: 'admin-transcoding' },
     { url: '/admin/backups', view: 'admin-backups' },
+    { url: '/admin/import-folder', view: 'admin-import-folder' },
     { url: '/settings', view: 'settings' },
 ]
 

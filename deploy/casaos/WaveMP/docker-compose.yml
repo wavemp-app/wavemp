@@ -31,6 +31,9 @@ services:
       - type: bind
         source: /DATA/Media/Music
         target: /media
+      - type: bind
+        source: /DATA/Media/Import
+        target: /import
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/api/v1/health"]
       interval: 30s
@@ -73,6 +76,10 @@ services:
           description:
             en_US: Your music and music videos.
             de_DE: Deine Musik und Musikvideos.
+        - container: /import
+          description:
+            en_US: Import folder. WaveMP moves audio and video files dropped into it into the library and files it cannot import into its folder _failed.
+            de_DE: Import-Ordner. WaveMP verschiebt Audio- und Videodateien, die dort abgelegt werden, in die Bibliothek und Dateien, die es nicht importieren kann, in seinen Ordner _failed.
 
   wavemp-db:
     container_name: wavemp-db
@@ -141,11 +148,13 @@ x-casaos:
       en_US: |
         Change the database password before the first start: set the same value for DB_PASSWORD (container wavemp) and POSTGRES_PASSWORD (container wavemp-db).
         WaveMP reads your music from /DATA/Media/Music; choose another folder under Volumes if needed.
+        Audio and video files dropped into /DATA/Media/Import are imported into the library. WaveMP needs write access to the folder; if Administration > Library > Import folder says it is read-only, run: sudo chown 1000:1000 /DATA/Media/Import
         For hardware transcoding of videos on an Intel CPU, add the device /dev/dri to the container wavemp.
         After the start, open WaveMP and select the Admin profile to set up your library.
       de_DE: |
         Ändere das Datenbank-Passwort vor dem ersten Start: denselben Wert für DB_PASSWORD (Container wavemp) und POSTGRES_PASSWORD (Container wavemp-db) eintragen.
         WaveMP liest deine Musik aus /DATA/Media/Music; wähle bei Bedarf unter Volumes einen anderen Ordner.
+        Audio- und Videodateien, die du in /DATA/Media/Import legst, werden in die Bibliothek importiert. WaveMP braucht Schreibrechte auf den Ordner; meldet Administration > Bibliothek > Import-Ordner ihn als schreibgeschützt, führe aus: sudo chown 1000:1000 /DATA/Media/Import
         Für die Hardware-Umwandlung von Videos auf einer Intel-CPU füge dem Container wavemp das Gerät /dev/dri hinzu.
         Öffne WaveMP nach dem Start und wähle das Admin-Profil, um deine Bibliothek einzurichten.
   icon: https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/WaveMP/icon.svg

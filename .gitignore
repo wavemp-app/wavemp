@@ -43,9 +43,10 @@ blob-report/
 # Browser state with session tokens of the E2E setup (tests/WaveMP.E2E/playwright/.auth)
 **/playwright/.auth/
 
-# Local runtime data (bind mounts such as ./media in docker-compose.dev.yml), root folders only
+# Local runtime data (bind mounts such as ./media and ./import in docker-compose.dev.yml), root folders only
 /data/
 /media/
+/import/
 
 # OS
 .DS_Store

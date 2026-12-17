@@ -22,6 +22,9 @@ services:
       - wavemp-data:/data
       # Append :ro to keep WaveMP from changing your files; the metadata editor and organizing are then off.
       - /path/to/your/media:/media
+      # Optional: the import folder, for example a share of your NAS; audio and video files dropped
+      # into it are moved into the library (see docs/guide/import-folder.md). It must be writable.
+      # - /path/to/your/import:/import
     depends_on:
       wavemp-db:
         condition: service_healthy

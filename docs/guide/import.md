@@ -2,7 +2,7 @@
 
 New audio and video files reach the library through the import: upload them in the web app or through the API, and
 WaveMP checks each file, files it into a media folder with the layout template of the organizer and lists the new song
-in the review inbox. The same pipeline will take files from a watched import folder and from ripped CDs later.
+in the review inbox. Files dropped into the [import folder](import-folder.md) take the same way by themselves.
 
 ## Who may import
 
@@ -68,8 +68,9 @@ Reasons for a rejected or failed import (the code in the API in brackets): not a
 (`unsupported_format`), damaged or unreadable (`unreadable`), copy-protected (`protected`), a file already at its place
 (`already_exists`), too large (`too_large`), not uploaded completely (`incomplete`), the upload was not finished in time
 (`upload_expired`), no active media folder (`no_media_source`), a read-only media folder (`media_source_not_writable`),
-a path that would be too long or invalid (`invalid_target`), the uploaded file is gone (`file_missing`) and an
-unexpected error (`unexpected`).
+a path that would be too long or invalid (`invalid_target`), the file is gone (`file_missing`), a song that is already in
+the library, which the [import folder](import-folder.md#duplicates) can skip (`duplicate`), and an unexpected error
+(`unexpected`).
 
 ## How long imports are kept
 
@@ -105,7 +106,7 @@ permission to import files; others answer `403`.
   can pass `mine=true`), `GET /api/v1/imports/{id}` returns one, and `DELETE /api/v1/imports/{id}` cancels an upload or
   removes a finished import.
 - The device hub sends `ImportChanged` with the import to the devices of the profile that imports, whenever the status
-  or the step changes.
+  or the step changes; for files of the import folder, which belong to no profile, to the devices of all admins.
 
 Problems are reported with the codes `import.not_found`, `import.unsupported_format`, `import.too_large`,
 `import.offset_mismatch` (the part does not start at the received bytes), `import.not_uploading` (the upload is already

@@ -28,6 +28,7 @@
 {% do c1.environment.add_env("DB_PASSWORD", values.wavemp.db_password) %}
 {% do c1.environment.add_env("DATA_PATH", values.consts.data_path) %}
 {% do c1.environment.add_env("MEDIA_PATH", values.consts.media_path) %}
+{% do c1.environment.add_env("IMPORT_PATH", values.consts.import_path) %}
 {% if values.wavemp.admin_pin %}
   {% do c1.environment.add_env("ADMIN_PIN", values.wavemp.admin_pin) %}
 {% endif %}
@@ -40,6 +41,8 @@
 {% do perm_container.add_or_skip_action("data", values.storage.data, perms_config) %}
 {% do c1.add_storage(values.consts.media_path, values.storage.media) %}
 {% do perm_container.add_or_skip_action("media", values.storage.media, perms_config) %}
+{% do c1.add_storage(values.consts.import_path, values.storage.import_folder) %}
+{% do perm_container.add_or_skip_action("import", values.storage.import_folder, perms_config) %}
 
 {% for store in values.storage.additional_storage %}
   {% do c1.add_storage(store.mount_path, store) %}

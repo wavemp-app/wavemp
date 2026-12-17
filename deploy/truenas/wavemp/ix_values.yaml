@@ -21,6 +21,7 @@ consts:
   db_name: wavemp
   data_path: /data
   media_path: /media
+  import_path: /import
   notes_body: |
     Open WaveMP and select the **Admin** profile to set up your library.
     WaveMP scans the media folder one minute after the start and then every six hours.

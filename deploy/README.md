@@ -31,8 +31,8 @@ constants), `questions.yaml` (the install form), `README.md`, the compose templa
 from the `postgres` dependency of the rendering library (with its permission and upgrade helpers).
 
 The install form asks for the database password (required, hidden), the optional admin PIN, the
-user and group (568 by default), the web port, the storages for data, media and the database (ixVolume
-or host path, media optionally read only), the GPU for hardware transcoding and the usual labels and
+user and group (568 by default), the web port, the storages for data, media, the import folder and
+the database (ixVolume or host path, media optionally read only), the GPU for hardware transcoding and the usual labels and
 resource limits.
 
 Before the pull request, in a clone of `truenas/apps` with the folder copied to

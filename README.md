@@ -111,6 +111,9 @@ services:
       # Further media folders, for example on another disk: mount each one at its own path and
       # add it under Administration > Library > Media folders (see "Several media folders").
       # - /path/to/your/videos:/media-videos:ro
+      # Optional: the import folder, for example a share of your NAS; audio and video files dropped
+      # into it are moved into the library (see docs/guide/import-folder.md). It must be writable.
+      # - /path/to/your/import:/import
     depends_on:
       wavemp-db:
         condition: service_healthy
@@ -175,6 +178,7 @@ The running version is shown under **Settings** and reported by `GET /api/v1/hea
 | `LASTFM_SHARED_SECRET` | Optional: shared secret of the same Last.fm API account | *(none)* |
 | `MEDIA_PATH` | First media folder inside the container; only change it if you mount your media elsewhere. Further folders are added in the app, see [Several media folders](#several-media-folders) | `/media` |
 | `DATA_PATH` | Data folder inside the container (cache, covers of playlists, pictures of the profiles, uploaded themes, keys and the exports of the database); only change it if you mount the volume elsewhere | `/data` |
+| `IMPORT_PATH` | Import folder inside the container: audio and video files dropped into it are moved into the library, see the [import folder guide](docs/guide/import-folder.md); only change it if you mount the folder elsewhere | `/import` |
 | `TZ` | Time zone of the server, for example `Europe/Berlin`; the daily backup runs at its time of day in this zone | `UTC` |
 | `PUID` | User id that WaveMP runs as; see [User and permissions](#user-and-permissions) | `1654` |
 | `PGID` | Group id that WaveMP runs as | `1654` |
@@ -216,6 +220,7 @@ The running version is shown under **Settings** and reported by `GET /api/v1/hea
 | `Imports__MaxFileBytes` | Largest audio or video file in bytes that can be imported (see the [import guide](docs/guide/import.md)) | `53687091200` (50 GiB) |
 | `Imports__UploadTimeout` | How long the upload of a file into the import may take before it is given up and its part deleted | `1.00:00:00` |
 | `Imports__Retention` | How long finished imports stay in the list of imports | `30.00:00:00` |
+| `Imports__FolderSettleTime` | How long the size and time of a file in the import folder must stay the same before it counts as complete and is imported | `00:00:05` |
 | `Transcoding__RenderDevice` | Render device for hardware transcoding, for example `/dev/dri/renderD129` on a server with more than one GPU; by default the first device under `/dev/dri` | *(first device)* |
 | `Transcoding__RemuxTimeout` | How long the copy of a video into an MP4 file (see [Hardware transcoding](#hardware-transcoding-optional)) may take before the video is transcoded instead | `00:05:00` |
 | `Transcoding__MaxParallelRemuxes` | How many videos are copied into MP4 files at the same time | `2` |
@@ -382,6 +387,7 @@ The [Quick Start](#quick-start) works on every system with Docker and docker com
 - a PostgreSQL 18 database next to it, with the same database password in both containers,
 - your media folder at `/media`, readable for WaveMP, and writable if you want to edit tags,
 - a persistent folder at `/data` for the daily exports of the database (`backups`), uploaded pictures and the cache,
+- optionally an [import folder](docs/guide/import-folder.md) at `/import`, writable for WaveMP, for example a share of your NAS that new music is dropped into,
 - optionally the render device `/dev/dri` of an Intel CPU or GPU for [hardware transcoding](#hardware-transcoding-optional).
 
 The templates for the app catalogs of TrueNAS, Unraid, ZimaOS and CasaOS are in [`deploy/`](deploy/README.md). They use the fixed version of the latest milestone release (`1.0.N`) and are raised with every milestone release. WaveMP is not listed in these catalogs yet; until then, each section names a way to install it without the catalog.
@@ -392,6 +398,7 @@ For TrueNAS Community Edition 24.10 or later. Install **WaveMP** under **Apps > 
 
 - **Database Password** (required): a long random password; the app sets it for WaveMP and its PostgreSQL database alike. **Admin PIN** is optional.
 - **Media Storage**: choose **Host Path** and the dataset with your music and music videos. WaveMP runs as the user `apps` (568) by default, so give this user read access to the dataset (**Datasets > Permissions**), and write access if you want to edit tags. With **Read Only** WaveMP never changes your files.
+- **Import Storage**: optionally a dataset you share over SMB as [import folder](docs/guide/import-folder.md#truenas-with-an-smb-share); give the user `apps` (568) write access to it.
 - **WaveMP Data Storage** and **WaveMP Postgres Data Storage**: keep **ixVolume** (datasets created for the app) or choose host paths. The data storage holds the exports of the database in its folder `backups`; include it in your snapshots or replication.
 - **Hardware transcoding**: under **Resources Configuration > GPU Configuration**, pass the Intel GPU (**Passthrough available (non-NVIDIA) GPUs**).
 
@@ -404,6 +411,7 @@ WaveMP and its database are two templates in Community Applications, `WaveMP` an
 1. Create the network once in the terminal of Unraid: `docker network create wavemp`.
 2. Install **wavemp-db** and set a **Database password**. Its files are stored in `/mnt/user/appdata/wavemp-db`.
 3. Install **WaveMP** with the same **Database password**. **Media** is your share with music and music videos (set the access mode to read only if WaveMP should never change your files), **Data** is `/mnt/user/appdata/wavemp`, which holds the exports of the database in its folder `backups`; include it in your appdata backup.
+   **Import folder** is optional: a share that new music is dropped into (see the [import folder guide](docs/guide/import-folder.md)).
 4. **Hardware transcoding**: in the advanced view of the template, set **Intel GPU** to `/dev/dri`. The device exists when the driver of the Intel GPU is loaded on the server.
 
 Both containers start with `--restart unless-stopped`, so WaveMP waits for the database by starting again. WaveMP runs as the user `nobody` (99) and the group `users` (100) of Unraid, set as **User ID** (`PUID`) and **Group ID** (`PGID`) in the advanced view: it starts as root, hands its appdata folder to this user and then runs as it, so files it writes, such as edited tags, belong to `nobody:users` like the other files of your shares. Earlier versions of the template ran WaveMP as root; for such an installation, hand the appdata folder to the new user once in the terminal: `chown -R 99:100 /mnt/user/appdata/wavemp`.
@@ -422,6 +430,7 @@ Install **WaveMP** from the **App Store**. Before the first start, open the sett
 
 - **Media**: `/DATA/Media/Music` by default; choose another folder under **Volumes** of the container `wavemp`.
 - **Data**: `/DATA/AppData/wavemp/data` holds the exports of the database in its folder `backups`, `/DATA/AppData/wavemp/db` the database itself.
+- **Import folder**: audio and video files dropped into `/DATA/Media/Import` are imported into the library (see the [import folder guide](docs/guide/import-folder.md)). If **Administration > Library > Import folder** says the folder is read-only, hand it to the user of WaveMP: `sudo chown 1000:1000 /DATA/Media/Import`.
 - **Hardware transcoding**: add the device `/dev/dri` to the container `wavemp` in the settings of the app (ZimaBoard, ZimaBlade and ZimaCube have Intel graphics).
 
 WaveMP runs as the user of ZimaOS and CasaOS (`PUID` and `PGID`, which the system fills in, usually `1000`): it starts as root, hands its data folder to this user and then runs as it, so files it writes, such as edited tags, belong to this user. Earlier versions of the app ran WaveMP as root; for such an installation, hand the data folder to the new user once in the terminal: `sudo chown -R 1000:1000 /DATA/AppData/wavemp/data`.
@@ -629,7 +638,7 @@ WaveMP can also move and rename your files for you, but only when an admin asks 
 
     **Administration > Check** shows what the library check found: songs without a cover, songs whose file lacks title, artist or album, songs without an album, possible duplicates (the same artist and title with a length within 5 seconds), files that cannot be read, and, as hints only, videos without an audio file of the same name and songs without a video. The check runs after every scan; **Check now** runs it at once, for example after fixing some songs. Filter the problems by kind (each with its number), search them by title, artist, album or folder and sort them by folder, artist, title or newest. Each problem links to the page of its song and to where it is fixed: **Edit metadata** opens the tag editor, **Search online** the search for album info, **Show files** the files of the song; a possible duplicate also names and links the other song.
 
-    **Import files.** Admins, and profiles an admin allowed to under **Administration > Profiles** (**May import files**), upload audio and video files with **Import files** in the menu of their profile. WaveMP checks each file (damaged and copy-protected files are rejected), files it into the default media folder with the layout template of **Administration > Organize**, adds it to the library and lists the new song in the review inbox; the page shows the progress and the result of every file live. See the [import guide](docs/guide/import.md).
+    **Import files.** Admins, and profiles an admin allowed to under **Administration > Profiles** (**May import files**), upload audio and video files with **Import files** in the menu of their profile. WaveMP checks each file (damaged and copy-protected files are rejected), files it into the default media folder with the layout template of **Administration > Organize**, adds it to the library and lists the new song in the review inbox; the page shows the progress and the result of every file live. See the [import guide](docs/guide/import.md). Files dropped into the import folder (`/import`, for example a share of your NAS) take the same way by themselves; **Import folder** at the end of **Administration > Library** shows its state and sets how often it is looked into and what happens to songs that are already in the library (see the [import folder guide](docs/guide/import-folder.md)).
 
 12. **Search.** Type into the search field at the top: WaveMP searches artists, albums and songs while you type, and small typos are fine. Letters, digits and spaces count, case, accents and punctuation do not, and symbols that stand for letters work both ways: `!` as i, `$` as s, `@` as a, `0` as o, `3` as e, and `&` or `+` as "and", so "pink" finds P!nk and "simon and garfunkel" finds Simon & Garfunkel. Artists are also found by their aliases, while the results show their real names. Exact matches and names that start with your text come first, then the rest of the names that contain it, then aliases, then similar names. **Show all** opens the full list filtered by your text. Admins manage the aliases of an artist with **Aliases** on its page: add another name, remove one, or choose **Take from MusicBrainz** to take the sort name and the aliases of the MusicBrainz artist (only with **Find artist pictures online** switched on and once the artist is linked to MusicBrainz, through the MusicBrainz artist id in its tags or an online picture; taking over an online picture takes its aliases as well). An alias from MusicBrainz that you remove is not taken again. The search never changes which artist a song belongs to. On the desktop, the sort button next to the search sorts the current list; sort order and search text are part of the address, so you can bookmark or share them.
 13. **Play.** Double click a song (tap on touch screens) or press Enter to play the list from there; **Play** and **Shuffle** on the page of an album play the whole album. Every song has the same context menu wherever it is shown, with **Play next**, **Add to queue** and more, opened with a right click, a long press, the menu key or **More options** (see [The song menu](docs/guide/context-menu.md)). The transport bar plays and pauses, skips, seeks, sets the volume (remembered on the device), shuffles and repeats the queue or one song. **Now Playing** shows the current song and the queue, where you play, move and remove songs. Songs follow each other without a gap, and the media keys, the lock screen and the notification of your device control the player. On an iPhone or iPad the music keeps playing while WaveMP is in the background or the screen is locked, and the lock screen shows the song with its cover and controls it. In the background the equalizer, crossfade and visualization rest there, because Safari stops the audio processing of pages in the background; they come back as soon as you return to WaveMP, without a break in the music. The same happens while the system takes the audio over in the foreground, for example during a call, while another app plays or after the full screen of a video: the music goes on without the effects, and your next tap in WaveMP brings them back. If your browser starts its audio processing only a moment after the music, for example on a busy device, the effects and the visualization come in by themselves as soon as it runs. Play and the next song always work, without reloading the page. A note on the equalizer and under **Settings > Playback** says so on these devices. A song counts as played in your history once it has played for half its length, at most four minutes. Songs your browser cannot play are transcoded on the fly by the server; only while transcoding is unavailable (see **Administration > Transcoding**) are they skipped with a notice.
@@ -882,7 +891,7 @@ and add it when you start the development setup: `docker compose -f docker-compo
 | `THEMING.md` | Theme API for theme authors |
 | `THIRD-PARTY-NOTICES.md` | Third-party components and their licenses |
 | `docs/releases` | Release notes of the milestones |
-| `docs/guide` | User guide, one page per function (for example [the song menu](docs/guide/context-menu.md), [editing several songs at once](docs/guide/review-batch-editing.md), [lyrics](docs/guide/lyrics.md), [the radio](docs/guide/radio.md) or [remote control](docs/guide/remote-control.md) or [the trash](docs/guide/trash.md) or [importing files](docs/guide/import.md)) |
+| `docs/guide` | User guide, one page per function (for example [the song menu](docs/guide/context-menu.md), [editing several songs at once](docs/guide/review-batch-editing.md), [lyrics](docs/guide/lyrics.md), [the radio](docs/guide/radio.md) or [remote control](docs/guide/remote-control.md), [the trash](docs/guide/trash.md), [importing files](docs/guide/import.md) or [the import folder](docs/guide/import-folder.md)) |
 
 ### Local development
 
@@ -899,7 +908,7 @@ npm install
 npm run dev                                       # http://localhost:5173, proxies /api to the service
 ```
 
-`dotnet run` uses the folder `./media` of the repository as media folder and `./data` as data folder with the cache (`MEDIA_PATH` and `DATA_PATH` in `Properties/launchSettings.json`); relative paths are resolved against the project folder. The image uses `/media` and `/data`; both folders are ignored by Git. To fill `./media` with synthetic test media (4 tracks, created with ffmpeg), build the image and run:
+`dotnet run` uses the folder `./media` of the repository as media folder, `./data` as data folder with the cache and `./import` as import folder (`MEDIA_PATH`, `DATA_PATH` and `IMPORT_PATH` in `Properties/launchSettings.json`); relative paths are resolved against the project folder. The image uses `/media`, `/data` and `/import`; these folders are ignored by Git. To fill `./media` with synthetic test media (4 tracks, created with ffmpeg), build the image and run:
 
 ```bash
 docker compose -f docker-compose.dev.yml build
