@@ -56,9 +56,15 @@ public enum ImportErrorCode
     InvalidTarget,
 
     /// <summary>
-    /// The file vanished from the staging folder before it was in the library.
+    /// The file vanished from the staging folder or the import folder before it was in the library.
     /// </summary>
     FileMissing,
+
+    /// <summary>
+    /// A song of the library with the same artist and title and a similar duration already has a file of this kind;
+    /// the import folder skips such files when its settings say so.
+    /// </summary>
+    Duplicate,
 
     /// <summary>
     /// An unexpected error; the log of the server has the details.

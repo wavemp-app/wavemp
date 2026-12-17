@@ -1,10 +1,11 @@
 namespace WaveMP.Data.Entities;
 
 /// <summary>
-/// A file on its way into the library through the import pipeline: uploaded through the API now, later also from the
-/// watched import folder and from ripped CDs. The file waits in the staging folder (<c>imports</c> in the data folder)
-/// until it is complete, is checked and read, gets its place in a media source from the layout template and is added
-/// to the library, where it starts unreviewed. Entries stay after the end, so the profile that imported the file sees
+/// A file on its way into the library through the import pipeline: uploaded through the API or taken from the watched
+/// import folder, later also from ripped CDs. An uploaded file waits in the staging folder (<c>imports</c> in the data
+/// folder) until it is complete, a file of the import folder stays where it was dropped; then the file is checked and
+/// read, gets its place in a media source from the layout template, is moved there and is added to the library, where
+/// it starts unreviewed. Entries stay after the end, so the profile that imported the file sees
 /// the result, until they are removed or their time runs out. Each step is written before it happens, so an import
 /// interrupted by a restart goes on where it stopped.
 /// </summary>
@@ -24,6 +25,19 @@ public class ImportItem
     /// the layout template.
     /// </summary>
     public required string FileName { get; set; }
+
+    /// <summary>
+    /// Where the file lies in the import folder (relative, separated by <c>/</c>) for files of the import folder;
+    /// <c>null</c> for uploads.
+    /// </summary>
+    public string? OriginPath { get; set; }
+
+    /// <summary>
+    /// Where a file of the import folder that was rejected or failed was put: into the folder <c>_failed</c> of the
+    /// import folder (relative to the import folder, separated by <c>/</c>), next to a text file that names the
+    /// reason. <c>null</c> otherwise.
+    /// </summary>
+    public string? FailedPath { get; set; }
 
     /// <summary>
     /// Whether the file is audio or video, by its extension.

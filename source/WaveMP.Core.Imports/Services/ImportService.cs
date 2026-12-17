@@ -205,12 +205,15 @@ internal sealed class ImportService(
             return ImportRemoveStatus.NotFound;
         }
 
-        if (item.Status == ImportStatus.Processing)
+        if (item.Status == ImportStatus.Processing
+            || (item.Origin == ImportOrigin.Folder && item.Status == ImportStatus.Queued))
         {
+            // A file of the import folder that waits is taken anyway; it stays in the folder until the pipeline moves
+            // it.
             return ImportRemoveStatus.InProgress;
         }
 
-        if (item.Status is ImportStatus.Uploading or ImportStatus.Queued)
+        if (item.Origin == ImportOrigin.Upload && item.Status is ImportStatus.Uploading or ImportStatus.Queued)
         {
             staging.Delete(item);
             logger.LogInformation("Import {ImportId} of {FileName} was canceled", item.Id, item.FileName);

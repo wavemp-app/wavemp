@@ -9,4 +9,10 @@ public enum ImportOrigin
     /// Uploaded through the API, e.g. from the web app.
     /// </summary>
     Upload,
+
+    /// <summary>
+    /// Taken from the watched import folder (<c>IMPORT_PATH</c>, <c>/import</c> in the container), e.g. a share of the
+    /// NAS; see <see cref="ImportItem.OriginPath"/>.
+    /// </summary>
+    Folder,
 }

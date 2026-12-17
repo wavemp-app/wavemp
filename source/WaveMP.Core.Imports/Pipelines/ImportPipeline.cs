@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using WaveMP.Core.Imports.Files;
+using WaveMP.Core.Imports.Folders;
 using WaveMP.Core.Imports.Notifications;
 using WaveMP.Core.Library.Options;
 using WaveMP.Core.Metadata.Probes;
@@ -22,6 +23,8 @@ namespace WaveMP.Core.Imports.Pipelines;
 internal sealed class ImportPipeline(
     IImportItemRepository repository,
     ImportStaging staging,
+    ImportFolder folder,
+    IImportFolderSettingsService folderSettings,
     IMediaMetadataReader reader,
     ILibrarySettingsService librarySettings,
     IOrganizingSettingsService organizingSettings,
@@ -88,14 +91,14 @@ internal sealed class ImportPipeline(
     }
 
     /// <summary>
-    /// Whether an interrupted import already moved its file into the library: its staged file is gone and its file is
-    /// at its place.
+    /// Whether an interrupted import already moved its file into the library: its file is gone from the staging folder
+    /// or the import folder and is at its place.
     /// </summary>
     private bool IsMovedAlready(ImportItem item)
     {
         return item is { Status: ImportStatus.Processing, Stage: >= ImportStage.Moving, TargetPath: not null }
             && item.SourceId is { } sourceId
-            && staging.LengthOf(item) is null
+            && LengthOf(item) is null
             && sources.Find(sourceId) is { } source
             && MediaPathGuard.TryResolve(source.RootPath, item.TargetPath, isTarget: false, out string fullPath)
             && File.Exists(fullPath);
@@ -110,8 +113,8 @@ internal sealed class ImportPipeline(
         item.Stage = ImportStage.Checking;
         await SaveAsync(item, cancellationToken);
 
-        string stagedPath = staging.PathOf(item);
-        long? length = staging.LengthOf(item);
+        string stagedPath = PathOf(item);
+        long? length = LengthOf(item);
         if (length is null)
         {
             return await EndAsync(item, ImportStatus.Failed, ImportErrorCode.FileMissing, cancellationToken);
@@ -119,7 +122,14 @@ internal sealed class ImportPipeline(
 
         if (length != item.Size)
         {
-            return await EndAsync(item, ImportStatus.Failed, ImportErrorCode.Incomplete, cancellationToken);
+            // A file of the import folder that changed since it was taken is still being copied: it stays where it is,
+            // and the watcher takes it again once it is complete.
+            return await EndAsync(
+                item,
+                ImportStatus.Failed,
+                ImportErrorCode.Incomplete,
+                cancellationToken,
+                keepFile: item.Origin == ImportOrigin.Folder);
         }
 
         LibrarySettings library = await librarySettings.GetAsync(cancellationToken);
@@ -180,6 +190,11 @@ internal sealed class ImportPipeline(
                 cancellationToken);
         }
 
+        if (await IsSkippedDuplicateAsync(item, kind, cancellationToken))
+        {
+            return await EndAsync(item, ImportStatus.Rejected, ImportErrorCode.Duplicate, cancellationToken);
+        }
+
         item.Stage = ImportStage.Moving;
         await SaveAsync(item, cancellationToken);
         if (File.Exists(fullPath))
@@ -189,6 +204,12 @@ internal sealed class ImportPipeline(
 
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
         FileMoveResult moved = mover.Move(stagedPath, fullPath);
+        if (moved.Status == FileMoveStatus.Moved && item is { Origin: ImportOrigin.Folder, OriginPath: { } originPath })
+        {
+            // A dropped album leaves no empty folders behind in the import folder.
+            folder.RemoveEmptyFolders(originPath);
+        }
+
         return moved.Status switch
         {
             FileMoveStatus.Moved => true,
@@ -225,6 +246,39 @@ internal sealed class ImportPipeline(
             ? metadata.Codec is not null
             : metadata.Codec is not null || metadata.AudioCodec is not null;
         return hasStream ? null : ImportErrorCode.UnsupportedFormat;
+    }
+
+    /// <summary>
+    /// Whether a file of the import folder is skipped as a duplicate: its settings say so and the similar song already
+    /// has a file of this kind (the video of a song that only has audio is no duplicate).
+    /// </summary>
+    private async Task<bool> IsSkippedDuplicateAsync(
+        ImportItem item,
+        MediaFileKind kind,
+        CancellationToken cancellationToken)
+    {
+        return item is { Origin: ImportOrigin.Folder, DuplicateTrackId: { } duplicate }
+            && (await folderSettings.GetAsync(cancellationToken)).DuplicateHandling == ImportDuplicateHandling.Skip
+            && await repository.TrackHasFileOfKindAsync(duplicate, kind, cancellationToken);
+    }
+
+    /// <summary>
+    /// Where the file of an import is until it is moved: in the staging folder or in the import folder.
+    /// </summary>
+    private string PathOf(ImportItem item)
+    {
+        return item is { Origin: ImportOrigin.Folder, OriginPath: { } originPath }
+            ? folder.FullPathOf(originPath)
+            : staging.PathOf(item);
+    }
+
+    /// <summary>
+    /// The size of the file of an import where it is until it is moved, or <c>null</c> if it is gone.
+    /// </summary>
+    private long? LengthOf(ImportItem item)
+    {
+        FileInfo file = new(PathOf(item));
+        return file.Exists ? file.Length : null;
     }
 
     /// <summary>
@@ -300,26 +354,40 @@ internal sealed class ImportPipeline(
     }
 
     /// <summary>
-    /// Ends an import that was rejected or failed: its staged file is deleted. Returns <c>false</c>.
+    /// Ends an import that was rejected or failed: its staged file is deleted, a file of the import folder goes into
+    /// <c>_failed</c> with a text file that names the reason (or stays where it is with <paramref name="keepFile"/>).
+    /// Returns <c>false</c>.
     /// </summary>
     private async Task<bool> EndAsync(
         ImportItem item,
         ImportStatus status,
         ImportErrorCode code,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool keepFile = false)
     {
-        try
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        if (item.Origin == ImportOrigin.Folder)
         {
-            staging.Delete(item);
+            if (!keepFile)
+            {
+                item.FailedPath = folder.MoveToFailed(item, code, now);
+            }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        else
         {
-            logger.LogWarning(exception, "The staged file of import {ImportId} cannot be deleted", item.Id);
+            try
+            {
+                staging.Delete(item);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "The staged file of import {ImportId} cannot be deleted", item.Id);
+            }
         }
 
         item.Status = status;
         item.ErrorCode = code;
-        item.CompletedAt = timeProvider.GetUtcNow();
+        item.CompletedAt = now;
         await SaveAsync(item, cancellationToken);
         logger.LogInformation(
             "Import {ImportId} of {FileName} ended as {Status}: {ErrorCode}",

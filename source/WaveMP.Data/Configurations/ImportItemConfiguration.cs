@@ -12,7 +12,7 @@ internal sealed class ImportItemConfiguration : IEntityTypeConfiguration<ImportI
     public const int FileNameMaxLength = 255;
 
     /// <summary>
-    /// Longest place of an imported file in its media source.
+    /// Longest place of an imported file in its media source, also of its place in the import folder.
     /// </summary>
     public const int TargetPathMaxLength = 4096;
 
@@ -25,6 +25,8 @@ internal sealed class ImportItemConfiguration : IEntityTypeConfiguration<ImportI
         builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.FileName).HasMaxLength(FileNameMaxLength);
         builder.Property(item => item.TargetPath).HasMaxLength(TargetPathMaxLength);
+        builder.Property(item => item.OriginPath).HasMaxLength(TargetPathMaxLength);
+        builder.Property(item => item.FailedPath).HasMaxLength(TargetPathMaxLength);
         builder.Property(item => item.Origin)
             .HasConversion<string>()
             .HasMaxLength(LibraryColumns.EnumMaxLength);

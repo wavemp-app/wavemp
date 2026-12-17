@@ -50,6 +50,8 @@ internal sealed class ImportItemRepository(WaveMpDbContext dbContext) : IImportI
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(entry => entry.FileName, item.FileName)
+                    .SetProperty(entry => entry.OriginPath, item.OriginPath)
+                    .SetProperty(entry => entry.FailedPath, item.FailedPath)
                     .SetProperty(entry => entry.Kind, item.Kind)
                     .SetProperty(entry => entry.Size, item.Size)
                     .SetProperty(entry => entry.ReceivedBytes, item.ReceivedBytes)
@@ -133,5 +135,34 @@ internal sealed class ImportItemRepository(WaveMpDbContext dbContext) : IImportI
             .Where(file => file.SourceId == sourceId && file.RelativePath == relativePath)
             .Select(file => file.TrackId)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public Task<bool> TrackHasFileOfKindAsync(
+        Guid trackId,
+        MediaFileKind kind,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.MediaFiles.AsNoTracking()
+            .AnyAsync(file => file.TrackId == trackId && file.Kind == kind, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> ListOriginPathsAsync(
+        ImportOrigin origin,
+        IReadOnlyCollection<ImportStatus> statuses,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ImportItems.AsNoTracking()
+            .Where(item => item.Origin == origin && statuses.Contains(item.Status) && item.OriginPath != null)
+            .Select(item => item.OriginPath!)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<int> CountAsync(
+        ImportOrigin origin,
+        IReadOnlyCollection<ImportStatus> statuses,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.ImportItems
+            .CountAsync(item => item.Origin == origin && statuses.Contains(item.Status), cancellationToken);
     }
 }

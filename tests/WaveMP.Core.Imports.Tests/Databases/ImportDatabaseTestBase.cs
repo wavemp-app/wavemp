@@ -49,6 +49,11 @@ public abstract class ImportDatabaseTestBase
 
     protected TemporaryDirectory Data { get; private set; } = null!;
 
+    /// <summary>
+    /// The watched import folder (<c>IMPORT_PATH</c>).
+    /// </summary>
+    protected TemporaryDirectory WatchedFolder { get; private set; } = null!;
+
     protected ServiceProvider Services { get; private set; } = null!;
 
     protected DateTimeOffset Now { get; set; } = new(2026, 12, 17, 10, 0, 0, TimeSpan.Zero);
@@ -91,6 +96,7 @@ public abstract class ImportDatabaseTestBase
 
         Media = new TemporaryDirectory();
         Data = new TemporaryDirectory();
+        WatchedFolder = new TemporaryDirectory();
         WriteProbe.ClearReceivedCalls();
         WriteProbe.Probe(Arg.Any<string>())
             .Returns(
@@ -104,6 +110,11 @@ public abstract class ImportDatabaseTestBase
         // The settings are stored in the database: every test starts with the default layout template.
         await scope.ServiceProvider.GetRequiredService<IOrganizingSettingsService>().UpdateAsync(
             new UpdateOrganizingSettingsCommand(OrganizingSettings.DefaultLayoutTemplate));
+        await scope.ServiceProvider.GetRequiredService<IImportFolderSettingsService>().UpdateAsync(
+            new UpdateImportFolderSettingsCommand(
+                Enabled: true,
+                PollingIntervalSeconds: 60,
+                DuplicateHandling: ImportDuplicateHandling.Review));
     }
 
     [TearDown]
@@ -112,6 +123,7 @@ public abstract class ImportDatabaseTestBase
         await Services.DisposeAsync();
         Media.Dispose();
         Data.Dispose();
+        WatchedFolder.Dispose();
     }
 
     protected WaveMpDbContext CreateDbContext()
@@ -237,6 +249,7 @@ public abstract class ImportDatabaseTestBase
         Dictionary<string, string?> settings = TestDatabaseSettings.ToConfiguration(DatabaseName);
         settings["MEDIA_PATH"] = Media.Path;
         settings["DATA_PATH"] = Data.Path;
+        settings["IMPORT_PATH"] = WatchedFolder.Path;
         settings["Metadata:FfprobePath"] = FfmpegTool.FfprobePath;
         settings["Caching:FfmpegPath"] = FfmpegTool.FfmpegPath;
         IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

@@ -67,4 +67,26 @@ public interface IImportItemRepository
         Guid sourceId,
         string relativePath,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether the song has a media file of the kind (audio or video).
+    /// </summary>
+    Task<bool> TrackHasFileOfKindAsync(Guid trackId, MediaFileKind kind, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The places in the import folder (see <see cref="ImportItem.OriginPath"/>) of the entries of an origin with one
+    /// of the statuses.
+    /// </summary>
+    Task<IReadOnlyList<string>> ListOriginPathsAsync(
+        ImportOrigin origin,
+        IReadOnlyCollection<ImportStatus> statuses,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The number of entries of an origin with one of the statuses.
+    /// </summary>
+    Task<int> CountAsync(
+        ImportOrigin origin,
+        IReadOnlyCollection<ImportStatus> statuses,
+        CancellationToken cancellationToken = default);
 }
