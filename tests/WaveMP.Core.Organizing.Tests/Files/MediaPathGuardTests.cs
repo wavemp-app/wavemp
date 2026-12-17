@@ -45,6 +45,7 @@ public sealed class MediaPathGuardTests
 
     [TestCase(".hidden/Song.mp3")]
     [TestCase("Artist/@eaDir/Song.mp3")]
+    [TestCase(".wavemp-trash/20261216T101500Z-3f2a9c1b/Artist/Song.mp3")]
     public void A_target_the_scan_would_ignore_is_refused(string relativePath)
     {
         MediaPathGuard.TryResolve(_directory.Path, relativePath, isTarget: true, out _).Should().BeFalse();

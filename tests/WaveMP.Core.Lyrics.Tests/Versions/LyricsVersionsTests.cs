@@ -79,6 +79,7 @@ public class LyricsVersionsTests
         _store = new LyricsFileStore(
             locator,
             _archive,
+            new FolderTrash(_media.Path),
             Microsoft.Extensions.Options.Options.Create(_options),
             TimeProvider.System,
             NullLogger<LyricsFileStore>.Instance);

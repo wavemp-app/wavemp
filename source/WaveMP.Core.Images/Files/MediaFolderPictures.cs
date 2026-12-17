@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging;
 using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
+using WaveMP.Core.Trash.Files;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Images.Files;
 
@@ -9,6 +11,7 @@ internal sealed class MediaFolderPictures(
     IMediaFileLocator locator,
     ISettingsSnapshot<LibrarySettings> librarySettings,
     IReplacedPictureArchive archive,
+    IMediaFileTrash trash,
     TimeProvider timeProvider,
     ILogger<MediaFolderPictures> logger) : IMediaFolderPictures
 {
@@ -45,6 +48,7 @@ internal sealed class MediaFolderPictures(
         }
 
         string temporary = MediaFolderFiles.TemporaryPathIn(folder);
+        IReadOnlyList<TrashedFile> trashed = [];
         try
         {
             RemoveStaleTemporaries(folder);
@@ -90,28 +94,50 @@ internal sealed class MediaFolderPictures(
 
             await MediaFolderFiles.WriteCheckedAsync(temporary, picture, cancellationToken);
 
-            // Without replace, an existing file (also one created in the meantime) makes the move fail.
-            File.Move(temporary, fullPath, overwrite: replace);
-            if (!await MediaFolderFiles.HasContentAsync(fullPath, picture, cancellationToken))
+            // The pictures the new one replaces go into the trash before it takes their place, also a picture of the
+            // same name; one with the content of the new picture stays (it is the new picture already).
+            List<string> replaced = [];
+            foreach (string path in aside)
             {
-                logger.LogWarning("The picture {File} differs from what was written", target.RelativePath);
-                return PictureWriteResult.Unavailable;
-            }
-
-            // Only once the new picture is in place; the pictures it replaces have checked copies in the data folder.
-            List<string> changed = [target.RelativePath];
-            foreach (string replaced in aside)
-            {
-                // The new picture itself, also under another spelling on a file system that ignores case.
-                if (!string.Equals(replaced, fullPath, StringComparison.Ordinal)
-                    && !await MediaFolderFiles.HasContentAsync(replaced, picture, cancellationToken))
+                if (!await MediaFolderFiles.HasContentAsync(path, picture, cancellationToken))
                 {
-                    File.Delete(replaced);
-                    changed.Add(target.RelativePathOf(Path.GetFileName(replaced)));
+                    replaced.Add(target.RelativePathOf(Path.GetFileName(path)));
                 }
             }
 
-            return new PictureWriteResult(PictureWriteStatus.Written, changed);
+            if (replaced.Count > 0)
+            {
+                TrashMoveResult moved = await trash.MoveAsync(
+                    target.SourceId,
+                    replaced,
+                    TrashReason.Replaced,
+                    cancellationToken);
+                if (!moved.IsMoved)
+                {
+                    logger.LogInformation(
+                        "The pictures {Files} cannot be moved into the trash ({Status}); {File} is not written",
+                        string.Join(", ", replaced),
+                        moved.Status,
+                        target.RelativePath);
+                    TryDelete(temporary);
+                    return PictureWriteResult.Unavailable;
+                }
+
+                trashed = moved.Files;
+            }
+
+            // Without replace, an existing file (also one created in the meantime) makes the move fail.
+            File.Move(temporary, fullPath, overwrite: replace);
+            if (!await MediaFolderFiles.HasContentAsync(fullPath, picture, CancellationToken.None))
+            {
+                logger.LogWarning("The picture {File} differs from what was written", target.RelativePath);
+                await PutBackAsync(fullPath, trashed);
+                return PictureWriteResult.Unavailable;
+            }
+
+            return new PictureWriteResult(
+                PictureWriteStatus.Written,
+                [target.RelativePath, .. replaced.Where(path => path != target.RelativePath)]);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -120,10 +146,30 @@ internal sealed class MediaFolderPictures(
                 "The picture {File} cannot be written into the media folder",
                 target.RelativePath);
             TryDelete(temporary);
+            await PutBackAsync(null, trashed);
             return !replace && File.Exists(fullPath)
                 ? PictureWriteResult.NameTaken
                 : PictureWriteResult.Unavailable;
         }
+    }
+
+    /// <summary>
+    /// After the new picture failed: removes what it left at its place, if pictures went into the trash for it, and
+    /// puts these back. A picture that cannot be put back stays in the trash, where the admin can restore it.
+    /// </summary>
+    private async Task PutBackAsync(string? written, IReadOnlyList<TrashedFile> trashed)
+    {
+        if (trashed.Count == 0)
+        {
+            return;
+        }
+
+        if (written is not null)
+        {
+            TryDelete(written);
+        }
+
+        await trash.PutBackAsync(trashed, CancellationToken.None);
     }
 
     /// <summary>

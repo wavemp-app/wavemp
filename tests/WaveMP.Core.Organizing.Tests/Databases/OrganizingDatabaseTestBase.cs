@@ -21,6 +21,7 @@ using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Extensions;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Services;
+using WaveMP.Core.Trash.Extensions;
 using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Extensions;
@@ -265,6 +266,7 @@ public abstract class OrganizingDatabaseTestBase
         services.AddWaveMpScanning();
         services.AddWaveMpLibrary();
         services.AddWaveMpCaching();
+        services.AddWaveMpTrash();
         services.AddWaveMpLibraryImages();
         services.AddWaveMpOrganizing();
         services.AddSingleton(WriteProbe);

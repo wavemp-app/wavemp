@@ -6,6 +6,7 @@ using NSubstitute.ExceptionExtensions;
 using WaveMP.Core.Lyrics.Files;
 using WaveMP.Core.Lyrics.Options;
 using WaveMP.Core.Metadata.Files;
+using WaveMP.Core.Trash.Files;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Files;
@@ -27,6 +28,7 @@ public class LyricsFileStoreTests
     private IReplacedLyricsFileRepository _repository = null!;
     private LyricsOptions _options = null!;
     private LyricsFileArchive _archive = null!;
+    private FolderTrash _trash = null!;
     private LyricsFileStore _store = null!;
 
     [SetUp]
@@ -48,6 +50,7 @@ public class LyricsFileStoreTests
             Microsoft.Extensions.Options.Options.Create(_options),
             TimeProvider.System,
             NullLogger<LyricsFileArchive>.Instance);
+        _trash = new FolderTrash(_media.Path);
         _store = CreateStore(_archive);
     }
 
@@ -142,6 +145,22 @@ public class LyricsFileStoreTests
         kept.Size.Should().Be(own.Length);
         kept.Sha256.Should().Be(VerifiedCopies.HashOf(own));
         (await _archive.ReadAsync(kept)).Should().Equal(own);
+        TrashedFile trashed = _trash.Files.Should().ContainSingle().Subject;
+        (trashed.OriginalPath, trashed.Reason).Should().Be(("Band/Song.lrc", TrashReason.Replaced));
+        (await File.ReadAllBytesAsync(_trash.FullPathOf(trashed))).Should().Equal(own);
+    }
+
+    [Test]
+    public async Task ReplaceAsync_TrashFails_ReplacesNothing()
+    {
+        await File.WriteAllBytesAsync(_media.Combine("Song.lrc"), Utf8("Own"));
+        _trash.FailWith = TrashMoveStatus.Failed;
+
+        LyricsFileWriteStatus status = await _store.ReplaceAsync(MediaSource.DefaultId, "Song.lrc", Utf8("New"));
+
+        status.Should().Be(LyricsFileWriteStatus.NotWritable);
+        (await File.ReadAllBytesAsync(_media.Combine("Song.lrc"))).Should().Equal(Utf8("Own"));
+        Directory.GetFiles(_media.Path).Should().ContainSingle();
     }
 
     [Test]
@@ -153,6 +172,7 @@ public class LyricsFileStoreTests
             .Should().Be(LyricsFileWriteStatus.Created);
 
         _recorded.Should().BeEmpty();
+        _trash.Files.Should().BeEmpty();
         (await File.ReadAllBytesAsync(_media.Combine("Song.lrc"))).Should().Equal(Utf8("Same"));
     }
 
@@ -310,6 +330,7 @@ public class LyricsFileStoreTests
         return new LyricsFileStore(
             locator,
             archive,
+            _trash,
             Microsoft.Extensions.Options.Options.Create(_options),
             TimeProvider.System,
             NullLogger<LyricsFileStore>.Instance);

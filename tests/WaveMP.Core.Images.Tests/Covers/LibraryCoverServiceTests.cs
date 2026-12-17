@@ -100,6 +100,7 @@ public class LibraryCoverServiceTests
                 locator,
                 _librarySettings,
                 archive,
+                new FolderTrash(_media.Path),
                 TimeProvider.System,
                 NullLogger<MediaFolderPictures>.Instance),
             _versions,

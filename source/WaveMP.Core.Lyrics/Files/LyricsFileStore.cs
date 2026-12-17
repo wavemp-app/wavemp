@@ -2,16 +2,19 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using WaveMP.Core.Lyrics.Options;
 using WaveMP.Core.Metadata.Files;
+using WaveMP.Core.Trash.Files;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Lyrics.Files;
 
 /// <summary>
 /// Lyrics files of the media sources, found through <see cref="IMediaFileLocator"/>, so a path never leaves the folder
-/// of its source.
+/// of its source. A lyrics file that is replaced goes into the trash of its media folder, never deleted.
 /// </summary>
 internal sealed class LyricsFileStore(
     IMediaFileLocator locator,
     ILyricsFileArchive archive,
+    IMediaFileTrash trash,
     IOptions<LyricsOptions> options,
     TimeProvider timeProvider,
     ILogger<LyricsFileStore> logger) : ILyricsFileStore
@@ -123,6 +126,7 @@ internal sealed class LyricsFileStore(
         }
 
         string temporary = MediaFolderFiles.TemporaryPathIn(folder);
+        IReadOnlyList<TrashedFile> trashed = [];
         try
         {
             byte[] old = await File.ReadAllBytesAsync(path, cancellationToken);
@@ -153,10 +157,31 @@ internal sealed class LyricsFileStore(
                 return LyricsFileWriteStatus.BackupFailed;
             }
 
-            File.Move(temporary, path, overwrite: true);
+            // The replaced file goes into the trash before the new one takes its place.
+            TrashMoveResult moved = await trash.MoveAsync(
+                sourceId,
+                [relativePath],
+                TrashReason.Replaced,
+                cancellationToken);
+            if (!moved.IsMoved)
+            {
+                logger.LogInformation(
+                    "The lyrics file {File} cannot be moved into the trash ({Status}); it is not replaced",
+                    relativePath,
+                    moved.Status);
+                TryDelete(temporary);
+                return LyricsFileWriteStatus.NotWritable;
+            }
+
+            trashed = moved.Files;
+
+            // Without overwrite, a file created at the path in the meantime makes the move fail and stays.
+            File.Move(temporary, path, overwrite: false);
             if (!await MediaFolderFiles.HasContentAsync(path, content, CancellationToken.None))
             {
                 logger.LogWarning("The lyrics file {File} differs from what was written", relativePath);
+                TryDelete(path);
+                await trash.PutBackAsync(trashed, CancellationToken.None);
                 return LyricsFileWriteStatus.NotWritable;
             }
 
@@ -165,6 +190,12 @@ internal sealed class LyricsFileStore(
         catch (Exception exception)
         {
             TryDelete(temporary);
+            if (trashed.Count > 0)
+            {
+                // The replaced file goes back where it was, unless another file took its place in the meantime.
+                await trash.PutBackAsync(trashed, CancellationToken.None);
+            }
+
             if (exception is not (IOException or UnauthorizedAccessException))
             {
                 throw;

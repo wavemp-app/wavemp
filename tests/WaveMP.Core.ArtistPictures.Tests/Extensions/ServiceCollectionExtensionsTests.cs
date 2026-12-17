@@ -14,6 +14,7 @@ using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
+using WaveMP.Core.Trash.Files;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Files;
 
@@ -98,6 +99,7 @@ public class ServiceCollectionExtensionsTests
         services.AddScoped(_ => Substitute.For<ILibraryImageRepository>());
         services.AddScoped(_ => Substitute.For<IOnlineMetadataRepository>());
         services.AddScoped(_ => Substitute.For<IReplacedPictureRepository>());
+        services.AddScoped(_ => Substitute.For<IMediaFileTrash>());
         services.AddSingleton(Substitute.For<ILibraryScanner>());
         services.AddSingleton(Substitute.For<IMediaFileLocator>());
         services.AddSingleton(Substitute.For<ISettingsSnapshot<LibrarySettings>>());

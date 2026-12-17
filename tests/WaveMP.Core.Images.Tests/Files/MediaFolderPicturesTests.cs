@@ -7,6 +7,7 @@ using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Tests.Fakes;
 using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Settings.Groups;
+using WaveMP.Core.Trash.Files;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Files;
@@ -29,6 +30,7 @@ public class MediaFolderPicturesTests
     private TimeProvider _clock = null!;
     private IReplacedPictureRepository _repository = null!;
     private List<ReplacedPicture> _recorded = null!;
+    private FolderTrash _trash = null!;
     private MediaFolderPictures _pictures = null!;
 
     [SetUp]
@@ -52,6 +54,7 @@ public class MediaFolderPicturesTests
                 _recorded.AddRange(call.Arg<IReadOnlyList<ReplacedPicture>>());
                 return Task.CompletedTask;
             });
+        _trash = new FolderTrash(_media.Path);
         _pictures = new MediaFolderPictures(
             locator,
             new FakeSnapshot<LibrarySettings>(new LibrarySettings()),
@@ -60,6 +63,7 @@ public class MediaFolderPicturesTests
                 Microsoft.Extensions.Options.Options.Create(new LibraryImageOptions { RootPath = _data.Path }),
                 _clock,
                 NullLogger<ReplacedPictureArchive>.Instance),
+            _trash,
             _clock,
             NullLogger<MediaFolderPictures>.Instance);
         _media.CreateDirectory("Band/Album");
@@ -157,6 +161,59 @@ public class MediaFolderPicturesTests
         copies["cover.png"].Should().Equal(1, 2, 3);
         copies["cover.jpg"].Should().Equal(4, 5);
         copies["Live.album.webp"].Should().Equal(6);
+    }
+
+    [Test]
+    public async Task ReplaceAsync_ReplacedPictures_GoIntoTheTrashInsteadOfBeingDeleted()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.png"), [1, 2, 3]);
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpg"), [4, 5]);
+        File.WriteAllBytes(_media.Combine("Band/Album/Live.album.webp"), [6]);
+
+        PictureWriteResult result = await _pictures.ReplaceAsync(
+            new PictureTarget(_source, "Band/Album", "cover", "jpg", ["Live.album"]),
+            _picture);
+
+        result.Status.Should().Be(PictureWriteStatus.Written);
+        FilesOfAlbum().Should().Equal("cover.jpg");
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.jpg")).Should().Equal(_picture);
+        _trash.Files.Select(file => (file.SourceId, file.OriginalPath, file.Reason)).Should().BeEquivalentTo([
+            (_source, "Band/Album/cover.jpg", TrashReason.Replaced),
+            (_source, "Band/Album/cover.png", TrashReason.Replaced),
+            (_source, "Band/Album/Live.album.webp", TrashReason.Replaced),
+        ]);
+        _trash.Files.ToDictionary(file => file.OriginalPath, file => File.ReadAllBytes(_trash.FullPathOf(file)))
+            .Should().BeEquivalentTo(new Dictionary<string, byte[]>
+            {
+                ["Band/Album/cover.jpg"] = [4, 5],
+                ["Band/Album/cover.png"] = [1, 2, 3],
+                ["Band/Album/Live.album.webp"] = [6],
+            });
+    }
+
+    [Test]
+    public async Task ReplaceAsync_TrashFails_ReplacesNothingAndLeavesNoTemporaryFile()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpg"), _other);
+        _trash.FailWith = TrashMoveStatus.Failed;
+
+        PictureWriteResult result = await ReplaceAsync("cover");
+
+        result.Status.Should().Be(PictureWriteStatus.Unavailable);
+        FilesOfAlbum().Should().Equal("cover.jpg");
+        File.ReadAllBytes(_media.Combine("Band/Album/cover.jpg")).Should().Equal(_other);
+    }
+
+    [Test]
+    public async Task ReplaceAsync_PictureWithTheNewContentUnderAnotherName_StaysOutOfTheTrash()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Album/cover.jpeg"), _picture);
+
+        PictureWriteResult result = await ReplaceAsync("cover");
+
+        result.Status.Should().Be(PictureWriteStatus.Written);
+        _trash.Files.Should().BeEmpty();
+        FilesOfAlbum().Should().Equal("cover.jpeg", "cover.jpg");
     }
 
     [Test]

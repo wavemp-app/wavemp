@@ -10,7 +10,8 @@ namespace WaveMP.Core.Images.Files;
 /// <item><see cref="ReplaceAsync"/> is the one path for an explicit replacement by an admin (a new cover or picture,
 /// also one chosen from the online search, or the restore of an earlier one). Every picture it replaces is first
 /// copied into the data folder and checked byte by byte (see <see cref="IReplacedPictureArchive"/>); if that fails,
-/// nothing in the media folder changes.</item>
+/// nothing in the media folder changes. The replaced pictures are then moved into the trash of the media folder (see
+/// <see cref="Trash.Files.IMediaFileTrash"/>), never deleted; if that fails, nothing changes either.</item>
 /// </list>
 /// </summary>
 public interface IMediaFolderPictures

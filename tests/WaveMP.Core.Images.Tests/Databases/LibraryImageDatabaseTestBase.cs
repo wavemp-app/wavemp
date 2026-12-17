@@ -12,6 +12,7 @@ using WaveMP.Core.Scanning.Extensions;
 using WaveMP.Core.Scanning.Plans;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Extensions;
+using WaveMP.Core.Trash.Extensions;
 using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Extensions;
@@ -232,6 +233,7 @@ public abstract class LibraryImageDatabaseTestBase
         services.AddWaveMpScanning();
         services.AddWaveMpLibrary();
         services.AddWaveMpCaching();
+        services.AddWaveMpTrash();
         services.AddWaveMpLibraryImages();
         return services.BuildServiceProvider();
     }
