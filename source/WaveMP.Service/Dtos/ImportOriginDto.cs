@@ -13,4 +13,9 @@ public enum ImportOriginDto
     /// Uploaded through the API, e.g. from the web app.
     /// </summary>
     Upload,
+
+    /// <summary>
+    /// Taken from the watched import folder (see originPath).
+    /// </summary>
+    Folder,
 }

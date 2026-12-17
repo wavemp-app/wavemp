@@ -13,6 +13,8 @@ public static class ImportMappingExtensions
             Origin = item.Origin.ToDto(),
             UserId = item.UserId,
             FileName = item.FileName,
+            OriginPath = item.OriginPath,
+            FailedPath = item.FailedPath,
             Kind = item.Kind.ToDto(),
             SizeBytes = item.Size,
             ReceivedBytes = item.ReceivedBytes,
@@ -41,6 +43,7 @@ public static class ImportMappingExtensions
         return origin switch
         {
             ImportOrigin.Upload => ImportOriginDto.Upload,
+            ImportOrigin.Folder => ImportOriginDto.Folder,
             _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, "Unknown origin."),
         };
     }
@@ -114,6 +117,7 @@ public static class ImportMappingExtensions
             ImportErrorCode.MediaSourceNotWritable => ImportErrorCodeDto.MediaSourceNotWritable,
             ImportErrorCode.InvalidTarget => ImportErrorCodeDto.InvalidTarget,
             ImportErrorCode.FileMissing => ImportErrorCodeDto.FileMissing,
+            ImportErrorCode.Duplicate => ImportErrorCodeDto.Duplicate,
             ImportErrorCode.Unexpected => ImportErrorCodeDto.Unexpected,
             _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Unknown import error."),
         };

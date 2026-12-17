@@ -20,6 +20,17 @@ public sealed class ImportDto
     public required string FileName { get; init; }
 
     /// <summary>
+    /// Where the file lay in the import folder (relative, with /) for files of the import folder; null for uploads.
+    /// </summary>
+    public string? OriginPath { get; init; }
+
+    /// <summary>
+    /// Where a file of the import folder that was rejected or failed was put: into the folder _failed of the import
+    /// folder (relative to the import folder, with /), next to a text file that names the reason. Null otherwise.
+    /// </summary>
+    public string? FailedPath { get; init; }
+
+    /// <summary>
     /// Audio or Video, by the extension of the file.
     /// </summary>
     public required MediaFileKindDto Kind { get; init; }

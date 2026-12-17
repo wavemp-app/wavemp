@@ -6036,6 +6036,101 @@
         ]
       }
     },
+    "/api/v1/imports/folder": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Returns the state of the watched import folder (IMPORT_PATH, /import in the container), for admins: whether it takes files, whether the file system reports new files, how many of its files wait for the pipeline and how many lie in its folder _failed. Its files appear in ListImports with the origin Folder.",
+        "operationId": "GetImportFolder",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The state of the import folder.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFolderStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/folder/checks": {
+      "post": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Has WaveMP look into the import folder at once instead of after the polling interval, for admins. Files are taken once their size stayed the same for a few seconds.",
+        "operationId": "CheckImportFolder",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The import folder is looked into; Location points to its state.",
+            "headers": {
+              "Location": {
+                "description": "Address of the queued run, to follow its progress.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/jobs": {
       "get": {
         "tags": [
@@ -16796,6 +16891,122 @@
         ]
       }
     },
+    "/api/v1/settings/import-folder": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns the settings of the watched import folder.",
+        "operationId": "GetImportFolderSettings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The settings of the import folder.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFolderSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Changes the settings of the watched import folder. Missing or null values stay unchanged. The changes apply at once: the watcher looks into the folder again with the new settings.",
+        "operationId": "UpdateImportFolderSettings",
+        "requestBody": {
+          "description": "The changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateImportFolderSettings"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateImportFolderSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The changed settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFolderSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`, errors by field).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/skips": {
       "post": {
         "tags": [
@@ -27375,6 +27586,20 @@
             "type": "string",
             "description": "The name of the file as it came in; the name in the library comes from the layout template."
           },
+          "originPath": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the file lay in the import folder (relative, with /) for files of the import folder; null for uploads."
+          },
+          "failedPath": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where a file of the import folder that was rejected or failed was put: into the folder _failed of the import folder (relative to the import folder, with /), next to a text file that names the reason. Null otherwise."
+          },
           "kind": {
             "description": "Audio or Video, by the extension of the file.",
             "$ref": "#/components/schemas/MediaFileKind"
@@ -27482,6 +27707,14 @@
         },
         "description": "The imports of the files of one upload as multipart form, in the order of the files."
       },
+      "ImportDuplicateHandling": {
+        "enum": [
+          "Review",
+          "Skip"
+        ],
+        "type": "string",
+        "description": "What the import folder does with a file whose song is already in the library (a song with the same artist and title and a similar duration that already has a file of the same kind)."
+      },
       "ImportedPlaylist": {
         "required": [
           "playlist",
@@ -27519,9 +27752,87 @@
           "media_source_not_writable",
           "invalid_target",
           "file_missing",
+          "duplicate",
           "unexpected"
         ],
         "type": "string"
+      },
+      "ImportFolderSettings": {
+        "required": [
+          "enabled",
+          "pollingIntervalSeconds",
+          "duplicateHandling"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether new files of the import folder are imported."
+          },
+          "pollingIntervalSeconds": {
+            "type": "integer",
+            "description": "Seconds between two looks into the import folder (10 to 3600); file system events wake the watcher earlier where the file system reports them.",
+            "format": "int32"
+          },
+          "duplicateHandling": {
+            "description": "What happens to a file whose song is already in the library.",
+            "$ref": "#/components/schemas/ImportDuplicateHandling"
+          }
+        },
+        "description": "Settings of the watched import folder."
+      },
+      "ImportFolderState": {
+        "enum": [
+          "Disabled",
+          "Missing",
+          "NotWritable",
+          "Watching"
+        ],
+        "type": "string",
+        "description": "Whether the import folder takes files."
+      },
+      "ImportFolderStatus": {
+        "required": [
+          "path",
+          "state",
+          "fileEvents",
+          "waitingCount",
+          "failedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path of the import folder in the container (IMPORT_PATH, /import by default)."
+          },
+          "state": {
+            "description": "Whether it takes files, checked at the request.",
+            "$ref": "#/components/schemas/ImportFolderState"
+          },
+          "fileEvents": {
+            "type": "boolean",
+            "description": "Whether the file system reports new files; otherwise the folder is only looked into after the polling interval."
+          },
+          "waitingCount": {
+            "type": "integer",
+            "description": "Files of the import folder that wait for the import pipeline or are being imported.",
+            "format": "int32"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Files in the folder _failed of the import folder, without the text files that name the reasons.",
+            "format": "int32"
+          },
+          "lastCheckedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the import folder was last looked into; null before the first look.",
+            "format": "date-time"
+          }
+        },
+        "description": "The state of the watched import folder."
       },
       "ImportLookup": {
         "required": [
@@ -27563,7 +27874,8 @@
       },
       "ImportOrigin": {
         "enum": [
-          "Upload"
+          "Upload",
+          "Folder"
         ],
         "type": "string",
         "description": "Where a file of the import pipeline came from."
@@ -37396,6 +37708,40 @@
           }
         },
         "description": "Changes the equalizer of the current profile. Missing or null values stay unchanged."
+      },
+      "UpdateImportFolderSettings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether new files of the import folder are imported."
+          },
+          "pollingIntervalSeconds": {
+            "maximum": 3600,
+            "minimum": 10,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Seconds between two looks into the import folder.",
+            "format": "int32"
+          },
+          "duplicateHandling": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What happens to a file whose song is already in the library.",
+                "$ref": "#/components/schemas/ImportDuplicateHandling"
+              }
+            ]
+          }
+        },
+        "description": "Changes the settings of the import folder. Missing or null values stay unchanged."
       },
       "UpdateLibrarySettings": {
         "type": "object",

@@ -70,10 +70,17 @@ public enum ImportErrorCodeDto
     InvalidTarget,
 
     /// <summary>
-    /// The received file vanished before it was in the library.
+    /// The received file or the file in the import folder vanished before it was in the library.
     /// </summary>
     [JsonStringEnumMemberName("file_missing")]
     FileMissing,
+
+    /// <summary>
+    /// A song with the same artist and title and a similar duration already has a file of this kind; the import folder
+    /// skips such files when its settings say so.
+    /// </summary>
+    [JsonStringEnumMemberName("duplicate")]
+    Duplicate,
 
     /// <summary>
     /// An unexpected error; the log of the server has the details.

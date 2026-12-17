@@ -151,8 +151,9 @@ public class ApiIntegrationTests
         // Users, sessions, playlists, imported playlists, playlist entries, smart playlists, playlists converted from
         // smart playlists, history entries, Subsonic app passwords, themes, media sources, recap shares, own albums,
         // uploads of the import and the previews of organize operations and of their undos; scans, job runs, backups,
-        // the confirmed and canceled organize operations and the song analyses of a track and of the library.
-        responses.Should().HaveCount(24);
+        // the confirmed and canceled organize operations, the song analyses of a track and of the library and the checks
+        // of the import folder.
+        responses.Should().HaveCount(25);
         responses.Should().AllSatisfy(response =>
         {
             JsonNode location = response["headers"]!["Location"]!;
@@ -334,7 +335,7 @@ public class ApiIntegrationTests
     [TestCase("Users", 6)]
     [TestCase("Scans", 4)]
     [TestCase("Jobs", 5)]
-    [TestCase("Settings", 16)]
+    [TestCase("Settings", 18)]
     [TestCase("Organize", 10)]
     [TestCase("OwnAlbums", 12)]
     [TestCase("Cache", 2)]

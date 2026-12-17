@@ -328,7 +328,7 @@ operations:
     channel:
       $ref: '#/channels/devices'
     title: Import changed
-    summary: An import of the profile changed its status or step; sent to every connection of the profile that imported the file.
+    summary: An import changed its status or step; sent to every connection of the profile that imported the file, for imports without a profile (files of the import folder) to every connection of an admin.
     description: The payload is the import as GetImport of the REST API returns it. Connections get it whether they registered a device or not. The bytes of an upload in parts are not reported here; the client that uploads knows them from the answers to its parts.
     messages:
       - $ref: '#/channels/devices/messages/ImportChanged'

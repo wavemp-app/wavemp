@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Service.Hubs;
 
@@ -32,6 +33,19 @@ public sealed class DeviceHubConnections
     public IReadOnlyList<string> ConnectionsOf(Guid userId)
     {
         return [.. _connections.Where(entry => entry.Value.UserId == userId).Select(entry => entry.Key)];
+    }
+
+    /// <summary>
+    /// The open connections of admin profiles.
+    /// </summary>
+    public IReadOnlyList<string> AdminConnections()
+    {
+        return
+        [
+            .. _connections
+                .Where(entry => entry.Value.Context.User?.IsInRole(nameof(UserRole.Admin)) == true)
+                .Select(entry => entry.Key),
+        ];
     }
 
     /// <summary>

@@ -31,6 +31,7 @@ public sealed class SettingsController(
     IArtistPictureSettingsService artistPictureSettings,
     IOrganizingSettingsService organizingSettings,
     ITrashSettingsService trashSettings,
+    IImportFolderSettingsService importFolderSettings,
     IServiceKeyService serviceKeys) : ControllerBase
 {
     /// <summary>
@@ -425,6 +426,56 @@ public sealed class SettingsController(
         }
 
         foreach (TrashSettingsValidationError error in result.Errors)
+        {
+            ModelState.AddValidationError(
+                error.Field.ToJsonName(),
+                error.Reason.ToCode(),
+                error.Minimum,
+                error.Maximum);
+        }
+
+        return ValidationProblem();
+    }
+
+    /// <summary>
+    /// Returns the settings of the watched import folder.
+    /// </summary>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The settings of the import folder.</response>
+    [HttpGet("import-folder", Name = "GetImportFolderSettings")]
+    [ProducesResponseType<ImportFolderSettingsDto>(StatusCodes.Status200OK, "application/json")]
+    public async Task<ActionResult<ImportFolderSettingsDto>> GetImportFolderSettingsAsync(
+        CancellationToken cancellationToken)
+    {
+        ImportFolderSettings settings = await importFolderSettings.GetAsync(cancellationToken);
+        return Ok(settings.ToDto());
+    }
+
+    /// <summary>
+    /// Changes the settings of the watched import folder. Missing or null values stay unchanged. The changes apply at
+    /// once: the watcher looks into the folder again with the new settings.
+    /// </summary>
+    /// <param name="request">The changes.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The changed settings.</response>
+    /// <response code="400">The request is invalid (code <c>request.invalid</c>, errors by field).</response>
+    [HttpPatch("import-folder", Name = "UpdateImportFolderSettings")]
+    [Consumes("application/json")]
+    [ProducesResponseType<ImportFolderSettingsDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<ImportFolderSettingsDto>> UpdateImportFolderSettingsAsync(
+        UpdateImportFolderSettingsDto request,
+        CancellationToken cancellationToken)
+    {
+        ImportFolderSettingsResult result = await importFolderSettings.UpdateAsync(
+            request.ToCommand(),
+            cancellationToken);
+        if (result.IsSuccess)
+        {
+            return Ok(result.Settings.ToDto());
+        }
+
+        foreach (ImportFolderSettingsValidationError error in result.Errors)
         {
             ModelState.AddValidationError(
                 error.Field.ToJsonName(),

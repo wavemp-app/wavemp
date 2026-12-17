@@ -10,7 +10,8 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DB_HOST": "127.0.0.1",
         "MEDIA_PATH": "../../media",
-        "DATA_PATH": "../../data"
+        "DATA_PATH": "../../data",
+        "IMPORT_PATH": "../../import"
       }
     }
   }

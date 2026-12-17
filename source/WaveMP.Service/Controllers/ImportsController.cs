@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WaveMP.Core.Imports.Folders;
 using WaveMP.Core.Imports.Options;
 using WaveMP.Core.Imports.Services;
 using WaveMP.Data.Entities;
@@ -25,14 +26,16 @@ namespace WaveMP.Service.Controllers;
 /// there, adds it (its song starts unreviewed, so it is listed in the review inbox) and looks up its metadata in the
 /// online services, one file at a time. Progress and result of each file come from GetImport and ListImports and, for
 /// the profile that imported the file, from the message ImportChanged of the real-time connection (asyncapi.yaml).
-/// Admins see the imports of all profiles, other profiles their own.
+/// Admins see the imports of all profiles, other profiles their own. Files dropped into the watched import folder go
+/// through the same pipeline (origin Folder, imports without a profile that only admins see); files that are not
+/// imported go into its folder _failed with a text file that names the reason (GetImportFolder).
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.ImportFiles)]
 [Route("api/v1/imports")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
-public sealed class ImportsController(IImportService imports) : ControllerBase
+public sealed class ImportsController(IImportService imports, IImportFolderService importFolder) : ControllerBase
 {
     private const string GetImportRoute = "GetImport";
 
@@ -268,6 +271,36 @@ public sealed class ImportsController(IImportService imports) : ControllerBase
             ImportRemoveStatus.NotFound => this.Problem(ProblemCodeDto.ImportNotFound, StatusCodes.Status404NotFound),
             _ => this.Problem(ProblemCodeDto.ImportInProgress, StatusCodes.Status409Conflict),
         };
+    }
+
+    /// <summary>
+    /// Returns the state of the watched import folder (IMPORT_PATH, /import in the container), for admins: whether it
+    /// takes files, whether the file system reports new files, how many of its files wait for the pipeline and how many
+    /// lie in its folder _failed. Its files appear in ListImports with the origin Folder.
+    /// </summary>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The state of the import folder.</response>
+    [HttpGet("folder", Name = "GetImportFolder")]
+    [Authorize(Policy = AuthorizationPolicies.Admin)]
+    [ProducesResponseType<ImportFolderStatusDto>(StatusCodes.Status200OK, "application/json")]
+    public async Task<ActionResult<ImportFolderStatusDto>> GetImportFolderAsync(CancellationToken cancellationToken)
+    {
+        ImportFolderStatus status = await importFolder.GetStatusAsync(cancellationToken);
+        return Ok(status.ToDto());
+    }
+
+    /// <summary>
+    /// Has WaveMP look into the import folder at once instead of after the polling interval, for admins. Files are
+    /// taken once their size stayed the same for a few seconds.
+    /// </summary>
+    /// <response code="202">The import folder is looked into; Location points to its state.</response>
+    [HttpPost("folder/checks", Name = "CheckImportFolder")]
+    [Authorize(Policy = AuthorizationPolicies.Admin)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public IActionResult CheckImportFolder()
+    {
+        importFolder.RequestCheck();
+        return AcceptedAtRoute("GetImportFolder", routeValues: null, value: null);
     }
 
     private ImportViewer Viewer()
