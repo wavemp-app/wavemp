@@ -164,6 +164,11 @@ export const useDevicesStore = defineStore('devices', () => {
     let pendingClaim = false
     /** The claim that is on its way to the hub, until the hub answered it. */
     let claiming: Promise<void> | null = null
+    /**
+     * Whether a claim of this device is on its way: the player publishes its changes meanwhile as
+     * well, and publish sends them once the hub accepted the claim (see publish).
+     */
+    const claimPending = ref(false)
     const resumeHandlers = new Set<ResumeFromRemote>()
 
     const role = computed<DeviceRole>(() =>
@@ -389,11 +394,13 @@ export const useDevicesStore = defineStore('devices', () => {
         if (claim) {
             const own = publishState(true)
             claiming = own
+            claimPending.value = true
             try {
                 await own
             } finally {
                 if (claiming === own) {
                     claiming = null
+                    claimPending.value = false
                 }
             }
             return
@@ -712,6 +719,7 @@ export const useDevicesStore = defineStore('devices', () => {
         remote,
         activeDevice,
         isActive,
+        claimPending,
         mirror,
         waiting,
         transport,

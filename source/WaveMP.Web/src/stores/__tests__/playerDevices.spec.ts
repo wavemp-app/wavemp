@@ -705,6 +705,22 @@ describe('player with devices', () => {
             expect(publications()).toHaveLength(paused)
         })
 
+        it('publishes nothing more once the player is disposed', async () => {
+            const { player } = await active()
+            player.playTracks(abc, 0)
+            await flushPromises()
+            player.addToQueue([track(idA)])
+            await flushPromises()
+            const count = publications().length
+
+            player.$dispose()
+            timers.runTimeouts()
+            timers.tickIntervals()
+            await flushPromises()
+
+            expect(publications()).toHaveLength(count)
+        })
+
         it('skips the song of its radio after a thumbs down on another device', async () => {
             const { player, session } = await active()
             vi.mocked(getRadioTracks)
@@ -1061,6 +1077,36 @@ describe('player with devices', () => {
             ).toBe(true)
             expect(publications().at(-1)?.playback.status).toBe('Playing')
             expect(devices.isActive).toBe(true)
+        })
+
+        it('publishes a pause that comes while its claim is on its way once the hub took it', async () => {
+            const { player, devices } = await start()
+            let answer: (result: unknown) => void = () => undefined
+            hub.answers.set('PublishPlayback', () => new Promise((resolve) => (answer = resolve)))
+
+            // Played and paused here before the hub answered the claim (a busy machine).
+            player.playTracks(abc, 0)
+            await flushPromises()
+            player.pause()
+            await flushPromises()
+            expect(publications()).toHaveLength(1)
+
+            hub.answers.set('PublishPlayback', () => ({
+                status: 'Accepted',
+                version: 201,
+                queueVersion: 201,
+                errors: [],
+            }))
+            answer({ status: 'Accepted', version: 200, queueVersion: 200, errors: [] })
+            await flushPromises()
+
+            expect(publications()[0]).toMatchObject({ claim: true })
+            expect(publications().at(-1)).toMatchObject({
+                claim: false,
+                playback: { status: 'Paused' },
+            })
+            expect(devices.isActive).toBe(true)
+            expect(devices.live).toMatchObject({ activeDeviceId: 'me', status: 'Paused' })
         })
 
         it('loads the saved state and plays when playback is handed over to it', async () => {

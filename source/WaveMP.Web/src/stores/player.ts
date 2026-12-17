@@ -2646,9 +2646,12 @@ export const usePlayerStore = defineStore('player', () => {
         return true
     }
 
-    /** Whether changes of the player are published: as the registered device that plays. */
+    /**
+     * Whether changes of the player are published: as the registered device that plays, or while
+     * its claim of playback is on its way (the devices store sends them once the hub took it).
+     */
     function publishing(): boolean {
-        return devices.isActive && !remote.value
+        return (devices.isActive || devices.claimPending) && !remote.value
     }
 
     const publisher = new PlaybackPublisher((claim) => void devices.publish(claim), {
@@ -2659,6 +2662,8 @@ export const usePlayerStore = defineStore('player', () => {
             devicesDependencies.setInterval(handler, milliseconds),
         clearInterval: (id) => devicesDependencies.clearInterval(id),
     })
+    // A disposed player publishes nothing more: its waiting publications and the heartbeat stop.
+    onScopeDispose(() => publisher.dispose())
 
     /** The functions commands of remotes run; this device plays, so nothing is delegated. */
     const commandTarget: CommandTarget = {
@@ -2850,7 +2855,8 @@ export const usePlayerStore = defineStore('player', () => {
 
     // Play, pause, stop and a new song publish at once; starting playback here while this device
     // is not the active one takes playback over, also before the device is registered (the
-    // devices store sends that claim once it is).
+    // devices store sends that claim once it is). A change while the claim is on its way (a pause
+    // right after play on a busy machine) is published once the hub took the claim.
     watch([playback, loading, () => current.value?.key ?? null], ([value], [before]) => {
         if (remote.value) {
             return
@@ -2858,7 +2864,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         if (value === 'playing' && before !== 'playing' && !devices.isActive) {
             publisher.now(true)
-        } else if (devices.isActive) {
+        } else if (devices.isActive || devices.claimPending) {
             publisher.now()
         }
     })
