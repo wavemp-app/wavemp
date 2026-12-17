@@ -40,7 +40,8 @@ after its time), reads the copy back and compares it byte by byte. This applies 
   chosen, uploaded or restored lyrics or by **Download lyrics**, also when the download finds no lyrics.
 
 If the copy cannot be made, for example because the data folder is full or cannot be written, nothing is replaced and
-WaveMP says so.
+WaveMP says so. The replaced `.lrc` file itself is not deleted either: it goes into the trash of its media folder (see
+[Trash](trash.md)).
 
 **Replaced lyrics**, below the buttons in the lyrics of a song (admins only), lists these copies, the newest first:
 the time of the replacement, the file name, or **stored by WaveMP** for lyrics of the database, the size, whether

@@ -310,3 +310,15 @@ export async function updateBackupSettings(
 export async function resetBackupSettings(request: APIRequestContext): Promise<void> {
     await updateBackupSettings(request, { scheduleTime: '03:00', retentionCount: 7 })
 }
+
+/** Changes how many days files stay in the trash of the media folders. */
+export async function updateTrashSettings(
+    request: APIRequestContext,
+    retentionDays: number,
+): Promise<void> {
+    const response = await request.patch('/api/v1/settings/trash', {
+        data: { retentionDays },
+        headers: authorization(await adminToken(request)),
+    })
+    expect(response.status()).toBe(200)
+}
