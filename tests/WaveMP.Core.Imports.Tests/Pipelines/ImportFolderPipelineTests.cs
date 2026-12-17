@@ -63,19 +63,20 @@ public class ImportFolderPipelineTests : ImportDatabaseTestBase
         File.Exists(WatchedFolder.Combine("Album/02.mp3")).Should().BeTrue();
     }
 
-    [Test]
-    public async Task ProcessAsync_BrokenFile_GoesIntoFailedWithTheReason()
+    [TestCase("broken.mp3")]
+    [TestCase("broken.flac")]
+    public async Task ProcessAsync_BrokenFile_GoesIntoFailedWithTheReason(string name)
     {
-        ImportItem item = await DropAsync("Album/broken.mp3", Corrupt);
+        ImportItem item = await DropAsync($"Album/{name}", Corrupt);
 
         ImportItem done = await ProcessAsync(item);
 
         done.Status.Should().Be(ImportStatus.Rejected);
         done.ErrorCode.Should().Be(ImportErrorCode.Unreadable);
-        done.FailedPath.Should().Be("_failed/Album/broken.mp3");
-        File.Exists(WatchedFolder.Combine("_failed/Album/broken.mp3")).Should().BeTrue();
-        string note = await File.ReadAllTextAsync(WatchedFolder.Combine("_failed/Album/broken.mp3.txt"));
-        note.Should().Contain("File: Album/broken.mp3").And.Contain("Reason: unreadable");
+        done.FailedPath.Should().Be($"_failed/Album/{name}");
+        File.Exists(WatchedFolder.Combine($"_failed/Album/{name}")).Should().BeTrue();
+        string note = await File.ReadAllTextAsync(WatchedFolder.Combine($"_failed/Album/{name}.txt"));
+        note.Should().Contain($"File: Album/{name}").And.Contain("Reason: unreadable");
         Directory.Exists(WatchedFolder.Combine("Album")).Should().BeFalse();
         Directory.EnumerateFileSystemEntries(Media.Path).Should().BeEmpty();
     }

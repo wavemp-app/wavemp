@@ -26,6 +26,7 @@ internal sealed class ImportPipeline(
     ImportFolder folder,
     IImportFolderSettingsService folderSettings,
     IMediaMetadataReader reader,
+    IMediaProber prober,
     ILibrarySettingsService librarySettings,
     IOrganizingSettingsService organizingSettings,
     IMediaSourceCatalog sources,
@@ -146,6 +147,11 @@ internal sealed class ImportPipeline(
             return await EndAsync(item, ImportStatus.Rejected, rejection, cancellationToken);
         }
 
+        if (CheckDecoded(await prober.DecodeStartAsync(stagedPath, cancellationToken), kind) is { } undecodable)
+        {
+            return await EndAsync(item, ImportStatus.Rejected, undecodable, cancellationToken);
+        }
+
         item.Stage = ImportStage.ReadingTags;
         await SaveAsync(item, cancellationToken);
         if (TargetSource() is not { } source)
@@ -246,6 +252,19 @@ internal sealed class ImportPipeline(
             ? metadata.Codec is not null
             : metadata.Codec is not null || metadata.AudioCodec is not null;
         return hasStream ? null : ImportErrorCode.UnsupportedFormat;
+    }
+
+    /// <summary>
+    /// Whether the start of a file that passed <see cref="Check"/> can be decoded: an audio file needs decoded sound,
+    /// a video file decoded pictures or sound. ffprobe reports a stream for some damaged files, such as random bytes
+    /// named <c>.flac</c>, of which not a single frame can be decoded; they are unreadable like the files ffprobe
+    /// cannot read at all. <c>null</c> if the file is fine.
+    /// </summary>
+    internal static ImportErrorCode? CheckDecoded(DecodedFrames? frames, MediaFileKind kind)
+    {
+        bool decoded = frames is not null
+            && (kind == MediaFileKind.Audio ? frames.Audio > 0 : frames.Audio > 0 || frames.Video > 0);
+        return decoded ? null : ImportErrorCode.Unreadable;
     }
 
     /// <summary>

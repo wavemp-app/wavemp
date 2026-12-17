@@ -13,6 +13,11 @@ namespace WaveMP.Core.Metadata.Probes;
 internal sealed class FfprobeMediaProber(IOptions<MetadataOptions> options, ILogger<FfprobeMediaProber> logger)
     : IMediaProber
 {
+    /// <summary>
+    /// How many packets <see cref="DecodeStartAsync"/> reads from the start of a file.
+    /// </summary>
+    private const int DecodedPackets = 32;
+
     public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -44,6 +49,35 @@ internal sealed class FfprobeMediaProber(IOptions<MetadataOptions> options, ILog
         }
 
         return FfprobeOutputParser.Parse(result.Output);
+    }
+
+    public async Task<DecodedFrames?> DecodeStartAsync(string path, CancellationToken cancellationToken = default)
+    {
+        // Packets of all streams together: enough to get past an attached picture, which comes first, and the decoder
+        // delay of videos, whose frames ffprobe takes out of the decoder at the end.
+        ProcessResult? result = await RunAsync(
+            [
+                "-v", "error",
+                "-count_frames",
+                "-read_intervals", $"%+#{DecodedPackets}",
+                "-print_format", "json",
+                "-show_entries", "stream=codec_type,nb_read_frames:stream_disposition=attached_pic",
+                path,
+            ],
+            cancellationToken);
+        if (result is null)
+        {
+            logger.LogWarning("ffprobe took too long to decode {Path}", path);
+            return null;
+        }
+
+        if (result.ExitCode != 0)
+        {
+            logger.LogDebug("ffprobe failed to decode {Path}: {Error}", path, result.Error.Trim());
+            return null;
+        }
+
+        return FfprobeOutputParser.ParseDecodedFrames(result.Output);
     }
 
     /// <summary>

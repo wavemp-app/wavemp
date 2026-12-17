@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using WaveMP.Core.Imports.Pipelines;
+using WaveMP.Core.Metadata.Probes;
 using WaveMP.Core.Metadata.Readers;
 using WaveMP.Data.Entities;
 
@@ -50,5 +51,39 @@ public class ImportPipelineCheckTests
     public void Check_VideoFileWithSoundOnly_TakesIt()
     {
         ImportPipeline.Check(new MediaFileMetadata { AudioCodec = "aac" }, MediaFileKind.Video).Should().BeNull();
+    }
+
+    [TestCase(MediaFileKind.Audio)]
+    [TestCase(MediaFileKind.Video)]
+    public void CheckDecoded_DecodedSound_TakesIt(MediaFileKind kind)
+    {
+        ImportPipeline.CheckDecoded(new DecodedFrames(Audio: 3, Video: 0), kind).Should().BeNull();
+    }
+
+    [Test]
+    public void CheckDecoded_VideoWithDecodedPicturesOnly_TakesIt()
+    {
+        ImportPipeline.CheckDecoded(new DecodedFrames(Audio: 0, Video: 5), MediaFileKind.Video).Should().BeNull();
+    }
+
+    [Test]
+    public void CheckDecoded_AudioFileWithDecodedPicturesOnly_RejectsItAsUnreadable()
+    {
+        ImportPipeline.CheckDecoded(new DecodedFrames(Audio: 0, Video: 5), MediaFileKind.Audio)
+            .Should().Be(ImportErrorCode.Unreadable);
+    }
+
+    [TestCase(MediaFileKind.Audio)]
+    [TestCase(MediaFileKind.Video)]
+    public void CheckDecoded_NothingDecoded_RejectsItAsUnreadable(MediaFileKind kind)
+    {
+        ImportPipeline.CheckDecoded(new DecodedFrames(Audio: 0, Video: 0), kind)
+            .Should().Be(ImportErrorCode.Unreadable);
+    }
+
+    [Test]
+    public void CheckDecoded_FfprobeFailedToDecode_RejectsItAsUnreadable()
+    {
+        ImportPipeline.CheckDecoded(null, MediaFileKind.Audio).Should().Be(ImportErrorCode.Unreadable);
     }
 }

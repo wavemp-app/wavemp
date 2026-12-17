@@ -220,12 +220,16 @@ public class ImportsApiTests
     {
         string broken = _files.Combine("broken.mp3");
         TestMediaGenerator.CreateCorruptFile(broken);
+        // ffprobe reports a FLAC stream for these bytes, of which nothing can be decoded.
+        string brokenFlac = _files.Combine("broken.flac");
+        TestMediaGenerator.CreateCorruptFile(brokenFlac);
         string protectedFile = _files.Combine("protected.m4a");
         await TestMediaGenerator.CreateProtectedAudioAsync(protectedFile, new TestTags { Title = "Bought" });
         using MultipartFormDataContent content = Form(
             ("broken.mp3", await File.ReadAllBytesAsync(broken)),
             ("protected.m4a", await File.ReadAllBytesAsync(protectedFile)),
-            ("notes.txt", "text"u8.ToArray()));
+            ("notes.txt", "text"u8.ToArray()),
+            ("broken.flac", await File.ReadAllBytesAsync(brokenFlac)));
 
         HttpResponseMessage response = await _importer.PostAsync(ImportsPath, content);
 
@@ -235,10 +239,14 @@ public class ImportsApiTests
         batch.Items[2].ErrorCode.Should().Be(ImportErrorCodeDto.UnsupportedFormat);
         ImportDto unreadable = await WaitForEndAsync(_importer, batch.Items[0].Id);
         ImportDto drm = await WaitForEndAsync(_importer, batch.Items[1].Id);
+        ImportDto undecodable = await WaitForEndAsync(_importer, batch.Items[3].Id);
         (unreadable.Status, unreadable.ErrorCode)
             .Should().Be((ImportStatusDto.Rejected, ImportErrorCodeDto.Unreadable));
         (drm.Status, drm.ErrorCode).Should().Be((ImportStatusDto.Rejected, ImportErrorCodeDto.Protected));
+        (undecodable.Status, undecodable.ErrorCode)
+            .Should().Be((ImportStatusDto.Rejected, ImportErrorCodeDto.Unreadable));
         Directory.EnumerateFiles(_media.Path, "*.m4a", SearchOption.AllDirectories).Should().BeEmpty();
+        undecodable.TargetPath.Should().BeNull("the file is rejected before it gets a place in the library");
         string json = await (await _importer.GetAsync($"{ImportsPath}/{drm.Id}")).Content.ReadAsStringAsync();
         json.Should().Contain("\"errorCode\":\"protected\"");
     }

@@ -166,12 +166,40 @@ public static class TestMediaGenerator
     }
 
     /// <summary>
-    /// Creates a file of random bytes that no tool can read, e.g. a broken <c>.mp3</c>.
+    /// Creates a file of pseudo-random bytes that cannot be decoded, e.g. a broken <c>.mp3</c>. The bytes depend on
+    /// the length only, so every run gets the same file. ffprobe still reports a stream for some of these bytes, e.g.
+    /// named <c>.flac</c>; only decoding shows that they are no media.
     /// </summary>
     public static void CreateCorruptFile(string path, int length = 4096)
     {
         byte[] bytes = new byte[length];
         new Random(length).NextBytes(bytes);
+        File.WriteAllBytes(Prepare(path), bytes);
+    }
+
+    /// <summary>
+    /// Creates a FLAC file with a valid header (STREAMINFO: 44.1 kHz, stereo, 16 bit, 10 seconds) followed by
+    /// pseudo-random bytes instead of audio frames: ffprobe reports a FLAC stream with its sample rate and length, but
+    /// not a single frame can be decoded. The bytes are the same in every run.
+    /// </summary>
+    public static void CreateFlacWithoutAudio(string path, int length = 16 * 1024)
+    {
+        byte[] header =
+        [
+            .. "fLaC"u8,
+            // Last metadata block, type STREAMINFO, 34 bytes.
+            0x80, 0x00, 0x00, 0x22,
+            // Smallest and largest block: 4096 samples; smallest and largest frame: unknown.
+            0x10, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            // 20 bits sample rate (44100 = 0x0AC44), 3 bits channels - 1 (1), 5 bits bits per sample - 1 (15) and
+            // 36 bits samples (441000 = 0x6BAA8).
+            0x0A, 0xC4, 0x42, 0xF0, 0x00, 0x06, 0xBA, 0xA8,
+            // MD5 of the audio: unknown.
+            .. new byte[16],
+        ];
+        byte[] bytes = new byte[Math.Max(length, header.Length)];
+        new Random(length).NextBytes(bytes);
+        header.CopyTo(bytes, 0);
         File.WriteAllBytes(Prepare(path), bytes);
     }
 

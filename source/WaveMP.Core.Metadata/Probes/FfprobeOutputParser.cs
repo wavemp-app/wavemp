@@ -76,6 +76,49 @@ internal static class FfprobeOutputParser
         }
     }
 
+    /// <summary>
+    /// The decoded frames of the output of <c>ffprobe -count_frames -show_entries
+    /// stream=codec_type,nb_read_frames:stream_disposition=attached_pic</c>, or <c>null</c> if the output is no valid
+    /// ffprobe JSON. ffprobe leaves out <c>nb_read_frames</c> of a stream of which it decoded nothing.
+    /// </summary>
+    public static DecodedFrames? ParseDecodedFrames(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            int audio = 0;
+            int video = 0;
+            if (root.TryGetProperty("streams", out JsonElement list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement stream in list.EnumerateArray())
+                {
+                    int frames = Math.Max(ReadInt(stream, "nb_read_frames") ?? 0, 0);
+                    switch (ReadString(stream, "codec_type"))
+                    {
+                        case "audio":
+                            audio += frames;
+                            break;
+                        case "video" when !IsAttachedPicture(stream):
+                            video += frames;
+                            break;
+                    }
+                }
+            }
+
+            return new DecodedFrames(audio, video);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static VideoStreamInfo VideoOf(JsonElement stream)
     {
         int? width = ReadInt(stream, "width");

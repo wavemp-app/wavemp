@@ -222,4 +222,55 @@ public class FfprobeOutputParserTests
         result.Video!.CodecTag.Should().Be("drmi");
         result.IsProtected.Should().BeTrue();
     }
+
+    [Test]
+    public void ParseDecodedFrames_AudioWithCover_CountsTheSoundButNotTheCover()
+    {
+        const string Json = """
+            {
+                "programs": [],
+                "streams": [
+                    { "codec_type": "audio", "nb_read_frames": "31", "disposition": { "attached_pic": 0 } },
+                    { "codec_type": "video", "nb_read_frames": "1", "disposition": { "attached_pic": 1 } }
+                ]
+            }
+            """;
+
+        FfprobeOutputParser.ParseDecodedFrames(Json).Should().Be(new DecodedFrames(31, 0));
+    }
+
+    [Test]
+    public void ParseDecodedFrames_Video_CountsPicturesAndSound()
+    {
+        const string Json = """
+            {
+                "streams": [
+                    { "codec_type": "video", "nb_read_frames": "7", "disposition": { "attached_pic": 0 } },
+                    { "codec_type": "audio", "nb_read_frames": "12", "disposition": { "attached_pic": 0 } },
+                    { "codec_type": "subtitle", "nb_read_frames": "2", "disposition": { "attached_pic": 0 } }
+                ]
+            }
+            """;
+
+        FfprobeOutputParser.ParseDecodedFrames(Json).Should().Be(new DecodedFrames(12, 7));
+    }
+
+    [Test]
+    public void ParseDecodedFrames_StreamWithoutDecodedFrames_CountsNone()
+    {
+        // ffprobe leaves out nb_read_frames of a stream it decoded nothing of, e.g. random bytes named .flac.
+        const string Json = """
+            { "streams": [ { "codec_type": "audio", "disposition": { "attached_pic": 0 } } ] }
+            """;
+
+        FfprobeOutputParser.ParseDecodedFrames(Json).Should().Be(new DecodedFrames(0, 0));
+    }
+
+    [TestCase("")]
+    [TestCase("[]")]
+    [TestCase("not json")]
+    public void ParseDecodedFrames_InvalidOutput_IsNull(string json)
+    {
+        FfprobeOutputParser.ParseDecodedFrames(json).Should().BeNull();
+    }
 }

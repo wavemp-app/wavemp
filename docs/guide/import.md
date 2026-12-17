@@ -36,8 +36,10 @@ three failed attempts in a row; the import then waits on the server until it is 
 Each file goes through these steps, one file at a time:
 
 1. **Checking the file.** The file must be complete, have an audio or video extension of **Administration > Library**
-   and contain sound or a picture WaveMP can read. Damaged files, files that are not media and files with
-   copy protection (DRM, for example songs bought in old online stores) are rejected.
+   and contain sound or a picture WaveMP can read. WaveMP decodes the start of the file for this, so a file whose
+   name and header look right but whose sound or picture cannot be decoded counts as damaged. Damaged files, files
+   that are not media and files with copy protection (DRM, for example songs bought in old online stores) are
+   rejected.
 2. **Reading the tags.** Title, artist, album, track number and the other tags are read like during a scan. A file
    without a title tag keeps the name it was uploaded with.
 3. **Looking for duplicates.** A song of the library with the same artist and title and about the same length is

@@ -104,14 +104,23 @@ public class ImportPipelineTests : ImportDatabaseTestBase
             [.. Enumerable.Repeat(ImportStatus.Processing, 6), ImportStatus.Imported]);
     }
 
-    [Test]
-    public async Task ProcessAsync_BrokenFile_RejectsItAsUnreadableAndDeletesIt()
+    // Fixed bytes; named .flac, ffprobe reports a FLAC stream for them, of which nothing can be decoded.
+    [TestCase("broken.mp3", MediaFileKind.Audio)]
+    [TestCase("broken.flac", MediaFileKind.Audio)]
+    [TestCase("broken.m4a", MediaFileKind.Audio)]
+    [TestCase("broken.ogg", MediaFileKind.Audio)]
+    [TestCase("broken.mkv", MediaFileKind.Video)]
+    [TestCase("broken.mp4", MediaFileKind.Video)]
+    public async Task ProcessAsync_BrokenFile_RejectsItAsUnreadableAndDeletesIt(string name, MediaFileKind kind)
     {
-        ImportItem item = await StageAsync("broken.mp3", path =>
-        {
-            TestMediaGenerator.CreateCorruptFile(path);
-            return Task.CompletedTask;
-        });
+        ImportItem item = await StageAsync(
+            name,
+            path =>
+            {
+                TestMediaGenerator.CreateCorruptFile(path);
+                return Task.CompletedTask;
+            },
+            kind);
 
         ImportItem done = await ProcessAsync(item);
 
@@ -119,6 +128,22 @@ public class ImportPipelineTests : ImportDatabaseTestBase
         done.ErrorCode.Should().Be(ImportErrorCode.Unreadable);
         done.Stage.Should().Be(ImportStage.Checking);
         File.Exists(Staging.PathOf(item)).Should().BeFalse();
+        Directory.EnumerateFileSystemEntries(Media.Path).Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ProcessAsync_FlacWithAValidHeaderButNoAudio_RejectsItAsUnreadable()
+    {
+        ImportItem item = await StageAsync("header.flac", path =>
+        {
+            TestMediaGenerator.CreateFlacWithoutAudio(path);
+            return Task.CompletedTask;
+        });
+
+        ImportItem done = await ProcessAsync(item);
+
+        done.Status.Should().Be(ImportStatus.Rejected);
+        done.ErrorCode.Should().Be(ImportErrorCode.Unreadable);
         Directory.EnumerateFileSystemEntries(Media.Path).Should().BeEmpty();
     }
 

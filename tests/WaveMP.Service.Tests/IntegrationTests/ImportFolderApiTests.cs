@@ -100,7 +100,7 @@ public class ImportFolderApiTests
             Path.Combine(folder, "song.mp3"),
             AudioFormat.Mp3,
             new TestTags { Title = "Dropped Song", Artist = "Drop Band", Album = "Drop Album", Track = "1" });
-        TestMediaGenerator.CreateCorruptFile(Path.Combine(folder, "broken.mp3"));
+        TestMediaGenerator.CreateCorruptFile(Path.Combine(folder, "broken.flac"));
         await using DeviceHubClient hub = await ConnectAdminAsync();
 
         HttpResponseMessage check = await _admin.PostAsync($"{FolderPath}/checks", null);
@@ -122,11 +122,11 @@ public class ImportFolderApiTests
         song.UserId.Should().BeNull();
         song.TargetPath.Should().Be("Drop Band/Drop Album/01 Dropped Song.mp3");
         File.Exists(_media.Combine("Drop Band/Drop Album/01 Dropped Song.mp3")).Should().BeTrue();
-        ImportDto broken = page.Items.Single(item => item.FileName == "broken.mp3");
+        ImportDto broken = page.Items.Single(item => item.FileName == "broken.flac");
         broken.Status.Should().Be(ImportStatusDto.Rejected);
         broken.ErrorCode.Should().Be(ImportErrorCodeDto.Unreadable);
-        broken.FailedPath.Should().Be("_failed/Drop/broken.mp3");
-        File.Exists(_import.Combine("_failed/Drop/broken.mp3.txt")).Should().BeTrue();
+        broken.FailedPath.Should().Be("_failed/Drop/broken.flac");
+        File.Exists(_import.Combine("_failed/Drop/broken.flac.txt")).Should().BeTrue();
         Directory.Exists(folder).Should().BeFalse();
 
         ImportFolderStatusDto status = await _admin.GetJsonAsync<ImportFolderStatusDto>(FolderPath);
