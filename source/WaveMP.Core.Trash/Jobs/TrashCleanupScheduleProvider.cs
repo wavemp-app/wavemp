@@ -5,8 +5,8 @@ using WaveMP.Core.Trash.Options;
 namespace WaveMP.Core.Trash.Jobs;
 
 /// <summary>
-/// The periodic clean-up of the trash: every <see cref="TrashOptions.Interval"/>, the first time shortly after the start
-/// (<see cref="TrashOptions.StartupDelay"/>), so files whose time ran out while the service was stopped go soon.
+/// The periodic clean-up of the trash: every <see cref="TrashOptions.Interval"/>, the first time shortly after the
+/// start (<see cref="TrashOptions.StartupDelay"/>), so files whose time ran out while the service was stopped go soon.
 /// </summary>
 public sealed class TrashCleanupScheduleProvider(IOptions<TrashOptions> options) : IJobScheduleProvider
 {
