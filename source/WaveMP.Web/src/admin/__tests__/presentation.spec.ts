@@ -20,6 +20,8 @@ import {
     progressRatio,
     runDateTimeFormat,
     statusPresentation,
+    trashReasonPresentation,
+    trashRetentionOptions,
     triggerLabelKey,
     usageRatio,
 } from '../presentation'
@@ -146,6 +148,23 @@ describe('presentation of the administration', () => {
         })
         expect(backupTriggerPresentation('Schedule').token).toBe('schedule')
         expect(backupTriggerPresentation(undefined).token).toBe('manual')
+    })
+
+    it('names the reasons of the trash and its clean-up', () => {
+        expect(jobNameKey('trash-cleanup')).toBe('adminJobs.names.trashCleanup')
+        expect(trashReasonPresentation('CleanedUp')).toEqual({
+            labelKey: 'adminTrash.reasons.cleanedUp',
+            token: 'cleaned-up',
+        })
+        expect(trashReasonPresentation('Replaced').token).toBe('replaced')
+        expect(trashReasonPresentation('Later').token).toBe('unknown')
+        expect(trashReasonPresentation(null).labelKey).toBe('adminTrash.reasons.unknown')
+    })
+
+    it('offers days of the trash the server accepts, in ascending order', () => {
+        expect(trashRetentionOptions).toEqual([...trashRetentionOptions].sort((a, b) => a - b))
+        expect(trashRetentionOptions.every((value) => value >= 1 && value <= 365)).toBe(true)
+        expect(trashRetentionOptions).toContain(30)
     })
 
     it('offers numbers of kept exports the server accepts, in ascending order', () => {

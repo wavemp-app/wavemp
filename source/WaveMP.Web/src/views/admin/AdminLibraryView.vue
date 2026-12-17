@@ -36,6 +36,7 @@ const onlineTitleId = useId()
 const artistPicturesTitleId = useId()
 const lyricsLookupsTitleId = useId()
 const servicesTitleId = useId()
+const trashTitleId = useId()
 
 const polling = usePolling(refresh, 1000)
 
@@ -189,6 +190,15 @@ onMounted(async () => {
                 {{ t('artistPictureSettings.title') }}
             </h2>
             <ArtistPictureSettingsForm />
+        </section>
+        <section data-part="section" data-item="trash" :aria-labelledby="trashTitleId">
+            <h2 :id="trashTitleId" data-part="section-title">{{ t('adminTrash.title') }}</h2>
+            <p data-part="form-note">
+                {{ t('adminTrash.libraryHint') }}
+                <BaseLink :to="{ name: 'admin-trash' }" data-item="open-trash">{{
+                    t('adminTrash.open')
+                }}</BaseLink>
+            </p>
         </section>
     </div>
 </template>

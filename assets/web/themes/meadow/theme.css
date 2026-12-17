@@ -1548,7 +1548,8 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='review-item'],
 [data-part='wanted-item'],
 [data-part='import-playlist'],
-[data-part='backup-item'] {
+[data-part='backup-item'],
+[data-part='trash-item'] {
     border: 1px solid #c6d7f7;
     border-radius: var(--wmp-radius-m);
     background: linear-gradient(#ffffff, #f4f8ff);
@@ -1568,6 +1569,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='user-name'],
 [data-part='source-name'],
 [data-part='backup-name'],
+[data-part='trash-name'],
 [data-part='job-name'],
 [data-part='transcode-title'] {
     color: #0b2f86;
@@ -1587,6 +1589,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='stat-value'],
         [data-part='file-meta'],
         [data-part='backup-meta'],
+        [data-part='trash-meta'],
         [data-part='scrobble-meta'],
         [data-part='service-meta'],
         [data-part='review-meta'],
@@ -1705,6 +1708,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='cache-usage'],
 [data-part='transcoding-status'],
 [data-part='backup-status'],
+[data-part='trash-status'],
 [data-part='library-check-status'],
 [data-part='scan-status'],
 [data-part='stat-item'],

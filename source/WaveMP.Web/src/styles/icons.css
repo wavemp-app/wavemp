@@ -831,6 +831,10 @@
         --_icon: var(--wmp-icon-restore-picture);
     }
 
+    [data-icon='restore-file'] {
+        --_icon: var(--wmp-icon-restore-file);
+    }
+
     [data-icon='restore-lyrics'] {
         --_icon: var(--wmp-icon-restore-lyrics);
     }

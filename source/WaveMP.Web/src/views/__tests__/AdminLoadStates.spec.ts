@@ -54,6 +54,7 @@ async function mountPage(component: Component) {
                 'admin-cache',
                 'admin-transcoding',
                 'admin-backups',
+                'admin-trash',
                 'admin-themes',
             ].map((name) => ({ path: `/${name}`, name, component: { render: () => null } })),
             { path: '/users', name: 'admin-users', component: { render: () => null } },

@@ -2395,6 +2395,24 @@ export interface paths {
         patch: operations["UpdateOrganizingSettings"];
         trace?: never;
     };
+    "/api/v1/settings/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the settings of the trash of the media folders. */
+        get: operations["GetTrashSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the settings of the trash of the media folders. Missing or null values stay unchanged. A shorter time in the trash applies with the next clean-up of the trash (job `trash-cleanup`). */
+        patch: operations["UpdateTrashSettings"];
+        trace?: never;
+    };
     "/api/v1/me/skips": {
         parameters: {
             query?: never;
@@ -3340,6 +3358,75 @@ export interface paths {
         post?: never;
         /** Stops a running transcode. A player that still needs its segments starts a new one. */
         delete: operations["CancelTranscodeJob"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the files in the trash. */
+        get: operations["ListTrashedFiles"];
+        put?: never;
+        post?: never;
+        /** Empties the trash: deletes every file in it for good. Files whose media source is not there or that cannot be deleted stay and are counted. */
+        delete: operations["EmptyTrash"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts the files in the trash and adds up their sizes, for the overview and before the trash is emptied. */
+        get: operations["GetTrashSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/files/{id}/restorations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Puts a file of the trash back at its original path; the next scan (or the file watcher) adds it to the library again. A file at the original path is never replaced. */
+        post: operations["RestoreTrashedFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a file of the trash for good. An entry whose file is already gone from the trash folder is removed as well. */
+        delete: operations["DeleteTrashedFile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4717,7 +4804,7 @@ export interface components {
          * @description Id of a background job.
          * @enum {string}
          */
-        JobId: "library-scan" | "cover-cache" | "database-backup" | "lyrics-download" | "library-check" | "song-analysis" | "library-organize";
+        JobId: "library-scan" | "cover-cache" | "database-backup" | "lyrics-download" | "library-check" | "song-analysis" | "library-organize" | "trash-cleanup";
         /** @description One page of a collection. */
         JobPage: {
             /** @description Items of the page, at most limit. */
@@ -6473,7 +6560,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -8513,6 +8600,103 @@ export interface components {
              */
             maxParallelJobs: number;
         };
+        /** @description A file of the media folder in the trash. It lies in the trash folder `.wavemp-trash` of its media source until it is restored, deleted for good, or its time in the trash runs out. */
+        TrashedFile: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The media source the file belongs to.
+             */
+            sourceId: string;
+            /** @description Name of the media source; null if the source no longer exists (the next clean-up of the trash drops the entry). */
+            sourceName: null | string;
+            /** @description Where the file was, relative to the folder of its source, with `/` as separator; restoring puts it back there. */
+            originalPath: string;
+            /** @description The name of the file, the last part of the original path. */
+            fileName: string;
+            /** @description The folder of the original path relative to the folder of the source; empty for the folder of the source itself. */
+            directoryPath: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            reason: components["schemas"]["TrashReason"];
+            /**
+             * Format: date-time
+             * @description When the file was moved into the trash.
+             */
+            trashedAt: string;
+            /**
+             * Format: date-time
+             * @description When the clean-up of the trash deletes the file for good, by the current settings; the clean-up runs every six hours, so the file may stay a little longer.
+             */
+            expiresAt: string;
+        };
+        /** @description One page of a collection. */
+        TrashedFilePage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["TrashedFile"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
+        /** @enum {string} */
+        TrashedFileSort: "TrashedAt" | "Path" | "Size";
+        /** @description The outcome of emptying the trash. */
+        TrashEmptyResult: {
+            /**
+             * Format: int32
+             * @description Files deleted for good.
+             */
+            deletedCount: number;
+            /**
+             * Format: int32
+             * @description Files that stay in the trash, because the folder of their media source is not there or they cannot be deleted.
+             */
+            failedCount: number;
+        };
+        /**
+         * @description Why a file of the media folder is in the trash.
+         * @enum {string}
+         */
+        TrashReason: "Deleted" | "Merged" | "CleanedUp" | "Replaced" | "Unknown";
+        /** @description Settings of the trash of the media folders. */
+        TrashSettings: {
+            /**
+             * Format: int32
+             * @description How many days a file stays in the trash (1 to 365) before the clean-up of the trash deletes it for good.
+             */
+            retentionDays: number;
+        };
+        /** @description All files in the trash together. */
+        TrashSummary: {
+            /**
+             * Format: int32
+             * @description Number of the files in the trash.
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description Size of all files in the trash together in bytes.
+             */
+            totalSizeBytes: number;
+            /**
+             * Format: int32
+             * @description How many days a file stays in the trash before it is deleted for good (see GetTrashSettings).
+             */
+            retentionDays: number;
+        };
         /** @description Sets what an album shows without a cover of its own. */
         UpdateAlbumCoverFallback: {
             fallback: null | components["schemas"]["AlbumCoverFallbackOption"];
@@ -8881,6 +9065,14 @@ export interface components {
              * @description Bitrate of transcoded audio (AAC) in kbit/s: 128, 160, 192, 256 or 320.
              */
             audioBitrateKbps?: null | number;
+        };
+        /** @description Changes the settings of the trash. Missing or null values stay unchanged. */
+        UpdateTrashSettings: {
+            /**
+             * Format: int32
+             * @description How many days a file stays in the trash; a shorter time applies with the next clean-up of the trash.
+             */
+            retentionDays?: null | number;
         };
         /** @description Changes a user (profile). Missing or null values stay unchanged. */
         UpdateUser: {
@@ -9665,6 +9857,13 @@ export type TranscodeJobPage = components['schemas']['TranscodeJobPage'];
 export type TranscodeReason = components['schemas']['TranscodeReason'];
 export type TranscodingSettings = components['schemas']['TranscodingSettings'];
 export type TranscodingStatus = components['schemas']['TranscodingStatus'];
+export type TrashedFile = components['schemas']['TrashedFile'];
+export type TrashedFilePage = components['schemas']['TrashedFilePage'];
+export type TrashedFileSort = components['schemas']['TrashedFileSort'];
+export type TrashEmptyResult = components['schemas']['TrashEmptyResult'];
+export type TrashReason = components['schemas']['TrashReason'];
+export type TrashSettings = components['schemas']['TrashSettings'];
+export type TrashSummary = components['schemas']['TrashSummary'];
 export type UpdateAlbumCoverFallback = components['schemas']['UpdateAlbumCoverFallback'];
 export type UpdateAlbumTags = components['schemas']['UpdateAlbumTags'];
 export type UpdateArtistPictureSettings = components['schemas']['UpdateArtistPictureSettings'];
@@ -9699,6 +9898,7 @@ export type UpdateTrackReviews = components['schemas']['UpdateTrackReviews'];
 export type UpdateTrackSongSegment = components['schemas']['UpdateTrackSongSegment'];
 export type UpdateTrackVideoOffset = components['schemas']['UpdateTrackVideoOffset'];
 export type UpdateTranscodingSettings = components['schemas']['UpdateTranscodingSettings'];
+export type UpdateTrashSettings = components['schemas']['UpdateTrashSettings'];
 export type UpdateUser = components['schemas']['UpdateUser'];
 export type UpdateUserSettings = components['schemas']['UpdateUserSettings'];
 export type UpdateVideoSettings = components['schemas']['UpdateVideoSettings'];
@@ -20676,6 +20876,97 @@ export interface operations {
             };
         };
     };
+    GetTrashSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings of the trash. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateTrashSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The changes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTrashSettings"];
+                "application/*+json": components["schemas"]["UpdateTrashSettings"];
+            };
+        };
+        responses: {
+            /** @description The changed settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashSettings"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`, errors by field). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     CreateMySkip: {
         parameters: {
             query?: never;
@@ -24644,6 +24935,252 @@ export interface operations {
             };
         };
     };
+    ListTrashedFiles: {
+        parameters: {
+            query?: {
+                /** @description Number of files to skip. */
+                offset?: number;
+                /** @description Maximum number of files of the page. */
+                limit?: number;
+                /** @description Sort key; TrashedAt by default. */
+                sort?: components["schemas"]["TrashedFileSort"];
+                /** @description Sort direction; descending (the newest first) by default for TrashedAt, otherwise ascending. */
+                direction?: components["schemas"]["SortDirection"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of files. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashedFilePage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EmptyTrash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many files were deleted and how many stay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashEmptyResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetTrashSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number and the total size of the files, and how long they stay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashSummary"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RestoreTrashedFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the file in the trash. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file is back at its original path. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no file in the trash with this id (code `trash.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Another file is at the original path (`trash.target_exists`), the folder of the media source is not there (`trash.source_unavailable`), the file is no longer in the trash folder (`trash.file_missing`), or the media folder cannot be written (`trash.not_writable`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteTrashedFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the file in the trash. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no file in the trash with this id (code `trash.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The folder of the media source is not there (`trash.source_unavailable`) or the file cannot be deleted (`trash.not_writable`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetUserAvatar: {
         parameters: {
             query?: {
@@ -25580,7 +26117,7 @@ export const healthStatusValues: ReadonlyArray<FlattenedDeepRequired<components>
 export const hlsMediaValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HlsMedia"]> = ["Audio", "Video", "VideoSound"];
 export const importSongStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportSongStatus"]> = ["InLibrary", "Wanted", "Missing"];
 export const jobErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobErrorCode"]> = ["job.failed", "job.interrupted", "scan.media_folder_not_found", "scan.media_folder_unreadable", "scan.media_folder_empty", "scan.probe_unavailable", "scan.no_media_sources", "cache.ffmpeg_unavailable", "cache.folder_unwritable", "backup.folder_unwritable", "backup.pg_dump_unavailable", "backup.failed", "lyrics.download_disabled", "lyrics.service_unavailable"];
-export const jobIdValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobId"]> = ["library-scan", "cover-cache", "database-backup", "lyrics-download", "library-check", "song-analysis", "library-organize"];
+export const jobIdValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobId"]> = ["library-scan", "cover-cache", "database-backup", "lyrics-download", "library-check", "song-analysis", "library-organize", "trash-cleanup"];
 export const jobRunStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobRunStatus"]> = ["Queued", "Running", "Succeeded", "Failed", "Canceled", "Interrupted"];
 export const jobStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobState"]> = ["Idle", "Queued", "Running"];
 export const jobTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobTrigger"]> = ["Schedule", "Manual", "FileWatcher", "LibraryScan", "CoverRule", "Settings"];
@@ -25626,7 +26163,7 @@ export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];
@@ -25672,6 +26209,8 @@ export const trackReviewSortValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const trackReviewStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackReviewStatus"]> = ["Unreviewed", "Reviewed"];
 export const trackSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackSort"]> = ["AlbumArtist", "Album", "Title", "Artist", "Duration", "Year", "Genre", "FirstSeenAt", "Relevance", "Rating"];
 export const transcodeReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TranscodeReason"]> = ["format_unsupported", "format_unknown", "container_unsupported", "video_codec_unsupported", "audio_codec_unsupported", "audio_from_video"];
+export const trashedFileSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrashedFileSort"]> = ["TrashedAt", "Path", "Size"];
+export const trashReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrashReason"]> = ["Deleted", "Merged", "CleanedUp", "Replaced", "Unknown"];
 export const userSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["UserSort"]> = ["Name", "CreatedAt"];
 export const validationErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ValidationErrorCode"]> = ["required", "min_length", "max_length", "min_items", "max_items", "out_of_range", "invalid_format", "invalid_value", "duplicate"];
 export const videoCodecValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VideoCodec"]> = ["H264", "Hevc", "Vp8", "Vp9", "Av1"];

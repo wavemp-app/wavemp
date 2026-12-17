@@ -2243,7 +2243,8 @@
       "lyricsDownload": "Download lyrics",
       "libraryCheck": "Library check",
       "libraryOrganize": "Organize files",
-      "songAnalysis": "Analyze songs"
+      "songAnalysis": "Analyze songs",
+      "trashCleanup": "Trash clean-up"
     },
     "lastRun": "Last run {date}",
     "duration": "took {duration}",
@@ -2419,6 +2420,73 @@
     "settingsLoadError": "The settings could not be loaded.",
     "errors": {
       "scheduleTime": "Enter a time between 00:00 and 23:59.",
+      "retention": "Choose a number between {min} and {max}."
+    }
+  },
+  "adminTrash": {
+    "title": "Trash",
+    "libraryHint": "Files that WaveMP removes or replaces in the media folders, such as replaced covers and lyrics files, go into the trash first, where they can be restored.",
+    "open": "Open trash",
+    "statusTitle": "Status",
+    "filesTitle": "Files in the trash",
+    "settingsTitle": "Settings",
+    "stats": {
+      "label": "State of the trash",
+      "files": "Files",
+      "size": "Total size",
+      "retention": "Days kept"
+    },
+    "hint": "WaveMP never deletes files of the media folders directly. Files it removes or replaces are moved into the folder .wavemp-trash of their media folder and deleted for good once their days are up.",
+    "emptyNow": "Empty trash",
+    "emptyDialog": {
+      "title": "Empty trash",
+      "text": "Delete every file in the trash for good? Files: {count}, total size: {size}. They cannot be restored afterwards.",
+      "confirm": "Delete all"
+    },
+    "emptied": "The trash is empty.",
+    "emptiedPartly": "Not every file could be deleted. Deleted: {deleted}, not deleted: {failed}.",
+    "emptyError": "The trash could not be emptied.",
+    "loadError": "The trash could not be loaded.",
+    "list": "Files in the trash",
+    "empty": "The trash is empty.",
+    "sortLabel": "Sort by",
+    "sorts": {
+      "trashedAt": "Newest",
+      "path": "Path",
+      "size": "Size"
+    },
+    "reasons": {
+      "deleted": "Deleted",
+      "merged": "Merged",
+      "cleanedUp": "Cleaned up",
+      "replaced": "Replaced",
+      "unknown": "Unknown"
+    },
+    "source": "Media folder: {name}",
+    "trashedAt": "Moved: {date}",
+    "expiresAt": "Deleted for good: {date}",
+    "restore": "Restore {name}",
+    "delete": "Delete {name} for good",
+    "deleteDialog": {
+      "title": "Delete for good",
+      "text": "Delete {path} ({size}) for good? It cannot be restored afterwards.",
+      "confirm": "Delete"
+    },
+    "restored": "{path} is back in its folder. The next scan adds it to the library again.",
+    "restoreNotFound": "The file is no longer in the trash.",
+    "restoreTargetExists": "Another file is at {path}. Move or rename it first, then restore again.",
+    "restoreFileMissing": "The file is missing from the trash folder.",
+    "restoreError": "The file could not be restored.",
+    "sourceUnavailable": "The media folder of the file is not available.",
+    "deleted": "{path} is deleted for good.",
+    "deleteError": "The file could not be deleted.",
+    "retention": "Days to keep files",
+    "retentionHint": "Files that are in the trash longer are deleted for good. The clean-up runs every six hours.",
+    "save": "Save",
+    "saved": "The settings are saved.",
+    "saveError": "The settings could not be saved.",
+    "settingsLoadError": "The settings could not be loaded.",
+    "errors": {
       "retention": "Choose a number between {min} and {max}."
     }
   },

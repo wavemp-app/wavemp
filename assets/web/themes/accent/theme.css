@@ -1703,12 +1703,14 @@ a[data-part='breadcrumb-link']:hover {
     [data-part='transcoding-status'],
     [data-part='scan-status'],
     [data-part='backup-status'],
+    [data-part='trash-status'],
     [data-part='library-check-status'],
     [data-part='stat-item'],
     [data-part='run-item'],
     [data-part='job-item'],
     [data-part='transcode-item'],
     [data-part='backup-item'],
+    [data-part='trash-item'],
     [data-part='scrobble-item'],
     [data-part='service-item'],
     [data-part='user-item'],
@@ -1731,6 +1733,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='cache-usage'],
         [data-part='transcoding-status'],
         [data-part='backup-status'],
+        [data-part='trash-status'],
         [data-part='library-check-status']
     )
     [data-part='stat-item'] {
@@ -1825,7 +1828,8 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='file-path'],
 [data-part='issue-path'],
 [data-part='issue-source'],
-[data-part='backup-name'] {
+[data-part='backup-name'],
+[data-part='trash-name'] {
     overflow-wrap: anywhere;
 }
 

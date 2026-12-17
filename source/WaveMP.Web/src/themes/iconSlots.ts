@@ -230,6 +230,7 @@ export const iconSlots = {
     'organize-apply': { file: regular('folders'), area: 'general' },
     'organize-undo': { file: regular('arrow-u-up-left'), area: 'general' },
     'restore-picture': { file: regular('clock-counter-clockwise'), area: 'general' },
+    'restore-file': { file: regular('arrow-u-up-left'), area: 'general' },
     'restore-lyrics': { file: regular('clock-counter-clockwise'), area: 'general' },
     'organize-stop': { file: regular('stop-circle'), area: 'general' },
     'device-desktop': { file: regular('desktop'), area: 'general' },

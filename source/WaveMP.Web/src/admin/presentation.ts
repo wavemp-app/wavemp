@@ -241,6 +241,10 @@ const jobNames: Record<string, JobPresentation> = {
         labelKey: 'adminJobs.names.songAnalysis',
         scheduleKey: 'adminJobs.afterScan',
     },
+    'trash-cleanup': {
+        labelKey: 'adminJobs.names.trashCleanup',
+        scheduleKey: 'adminJobs.manualOnly',
+    },
 }
 
 /** Jobs that can also be run again for the whole library (everything they did is done again). */
@@ -313,6 +317,34 @@ export function backupTriggerPresentation(
     trigger: string | null | undefined,
 ): BackupTriggerPresentation {
     return backupTriggers[trigger ?? ''] ?? manualBackup
+}
+
+/** Days a file stays in the trash offered in the settings; the server accepts 1 to 365. */
+export const trashRetentionOptions: readonly number[] = [1, 7, 14, 30, 60, 90, 180, 365]
+
+interface TrashReasonPresentation extends Labeled {
+    /** data-kind of the file in the trash and data-state token of its badge. */
+    readonly token: string
+}
+
+const unknownTrashReason: TrashReasonPresentation = {
+    labelKey: 'adminTrash.reasons.unknown',
+    token: 'unknown',
+}
+
+const trashReasons: Record<string, TrashReasonPresentation> = {
+    Deleted: { labelKey: 'adminTrash.reasons.deleted', token: 'deleted' },
+    Merged: { labelKey: 'adminTrash.reasons.merged', token: 'merged' },
+    CleanedUp: { labelKey: 'adminTrash.reasons.cleanedUp', token: 'cleaned-up' },
+    Replaced: { labelKey: 'adminTrash.reasons.replaced', token: 'replaced' },
+    Unknown: unknownTrashReason,
+}
+
+/** Label and token of why a file went into the trash. */
+export function trashReasonPresentation(
+    reason: string | null | undefined,
+): TrashReasonPresentation {
+    return trashReasons[reason ?? ''] ?? unknownTrashReason
 }
 
 /** Whether a text is a time of day as the server expects it (HH:mm, 24 hours). */

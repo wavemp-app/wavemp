@@ -27,6 +27,8 @@ import type {
     Theme,
     TranscodeJob,
     TranscodingStatus,
+    TrashedFile,
+    TrashSummary,
     Artist,
     Genre,
     Mood,
@@ -38,6 +40,8 @@ import type {
 import { fileCategories, fileChoices } from '@/admin/fileSelections'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupList from '@/components/admin/BackupList.vue'
+import TrashList from '@/components/admin/TrashList.vue'
+import TrashStatusPanel from '@/components/admin/TrashStatus.vue'
 import ThemeErrorList from '@/components/admin/ThemeErrorList.vue'
 import ThemeList from '@/components/admin/ThemeList.vue'
 import GenreChips from '@/components/collection/GenreChips.vue'
@@ -1422,6 +1426,30 @@ const sampleBackups: Backup[] = [
     },
 ]
 const sampleBackupSummary: BackupSummary = { count: 3, totalSizeBytes: 12_450_000 }
+const sampleTrashedFile = (
+    id: string,
+    originalPath: string,
+    reason: TrashedFile['reason'],
+): TrashedFile => ({
+    id,
+    sourceId: 'music',
+    sourceName: 'Music',
+    originalPath,
+    fileName: originalPath.slice(originalPath.lastIndexOf('/') + 1),
+    directoryPath: originalPath.includes('/')
+        ? originalPath.slice(0, originalPath.lastIndexOf('/'))
+        : '',
+    sizeBytes: 182_000,
+    reason,
+    trashedAt: sampleTime,
+    expiresAt: sampleTime,
+})
+const sampleTrashedFiles: TrashedFile[] = [
+    sampleTrashedFile('replaced', 'Band/Album/cover.png', 'Replaced'),
+    sampleTrashedFile('deleted', 'Band/Album/01 Song.mp3', 'Deleted'),
+    sampleTrashedFile('unknown', 'Loose.flac', 'Unknown'),
+]
+const sampleTrashSummary: TrashSummary = { count: 3, totalSizeBytes: 546_000, retentionDays: 30 }
 const sampleThemeFile = (hash: string, extension: string, id = 'aurora') =>
     `/api/v1/themes/${id}/files/${hash.repeat(32)}.${extension}`
 const sampleThemes: Theme[] = [
@@ -2344,6 +2372,16 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         deleting="wavemp-20261115T193000Z-manual"
                     />
                     <BackupList :backups="[]" />
+                </section>
+            </div>
+            <div data-part="view" data-view="admin-trash">
+                <section data-part="section" data-item="status">
+                    <h2 data-part="section-title">{{ t('adminTrash.statusTitle') }}</h2>
+                    <TrashStatusPanel :summary="sampleTrashSummary" />
+                </section>
+                <section data-part="section" data-item="trash">
+                    <h2 data-part="section-title">{{ t('adminTrash.filesTitle') }}</h2>
+                    <TrashList :files="sampleTrashedFiles" busy="deleted" />
                 </section>
             </div>
             <div data-part="view" data-view="admin-themes">

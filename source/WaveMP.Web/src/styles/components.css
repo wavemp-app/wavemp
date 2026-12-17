@@ -1614,6 +1614,7 @@
     [data-part='cache-usage'],
     [data-part='transcoding-status'],
     [data-part='backup-status'],
+    [data-part='trash-status'],
     [data-part='library-check-status'],
     [data-part='lyrics-lookups'] {
         display: grid;
@@ -1629,6 +1630,7 @@
             [data-part='cache-usage'],
             [data-part='transcoding-status'],
             [data-part='backup-status'],
+            [data-part='trash-status'],
             [data-part='library-check-status'],
             [data-part='lyrics-lookups']
         )
@@ -1636,7 +1638,12 @@
         overflow-wrap: anywhere;
     }
 
-    :is([data-part='cache-usage'], [data-part='backup-status'], [data-part='library-check-status'])
+    :is(
+            [data-part='cache-usage'],
+            [data-part='backup-status'],
+            [data-part='trash-status'],
+            [data-part='library-check-status']
+        )
         > [data-part='button'] {
         justify-self: start;
     }
@@ -1685,6 +1692,7 @@
     [data-part='job-list'],
     [data-part='transcode-list'],
     [data-part='backup-list'],
+    [data-part='trash-list'],
     [data-part='theme-list'],
     [data-part='theme-errors'],
     [data-part='scrobble-list'],
@@ -1708,6 +1716,7 @@
     [data-part='job-meta'],
     [data-part='transcode-meta'],
     [data-part='backup-meta'],
+    [data-part='trash-meta'],
     [data-part='theme-meta'],
     [data-part='scrobble-meta'],
     [data-part='service-meta'] {
@@ -1723,6 +1732,7 @@
     [data-part='job-item'],
     [data-part='transcode-item'],
     [data-part='backup-item'],
+    [data-part='trash-item'],
     [data-part='theme-item'],
     [data-part='scrobble-item'] {
         display: flex;
@@ -1738,6 +1748,7 @@
     [data-part='job-info'],
     [data-part='transcode-info'],
     [data-part='backup-info'],
+    [data-part='trash-info'],
     [data-part='theme-info'],
     [data-part='scrobble-info'],
     [data-part='service-info'] {
@@ -1754,6 +1765,7 @@
     [data-part='job-name'],
     [data-part='transcode-title'],
     [data-part='backup-name'],
+    [data-part='trash-name'],
     [data-part='theme-name'],
     [data-part='scrobble-name'],
     [data-part='service-name'] {
@@ -1761,9 +1773,17 @@
         overflow-wrap: anywhere;
     }
 
+    /* The folder of a file in the trash: a long path breaks anywhere. */
+    [data-part='trash-path'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        overflow-wrap: anywhere;
+    }
+
     [data-part='job-actions'],
     [data-part='transcode-actions'],
     [data-part='backup-actions'],
+    [data-part='trash-actions'],
     [data-part='theme-actions'],
     [data-part='scrobble-actions'] {
         display: flex;
@@ -1778,6 +1798,7 @@
             [data-part='job-meta'],
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
+            [data-part='trash-meta'],
             [data-part='scrobble-meta'],
             [data-part='service-meta'],
             [data-part='theme-meta'],
@@ -1807,6 +1828,7 @@
             [data-part='job-meta'],
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
+            [data-part='trash-meta'],
             [data-part='theme-meta'],
             [data-part='service-meta'],
             [data-part='stat-value'],
@@ -2700,6 +2722,7 @@
 
     [data-part='list'][data-state~='busy'],
     [data-part='backup-item'][data-state~='busy'],
+    [data-part='trash-item'][data-state~='busy'],
     [data-part='theme-item'][data-state~='busy'],
     [data-part='scrobble-item'][data-state~='busy'],
     [data-part='service-item'][data-state~='busy'] {

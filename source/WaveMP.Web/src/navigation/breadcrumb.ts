@@ -35,6 +35,7 @@ const adminPageTitles = {
     'admin-services': 'services.adminTitle',
     'admin-transcoding': 'adminTranscoding.title',
     'admin-backups': 'adminBackups.title',
+    'admin-trash': 'adminTrash.title',
     'admin-themes': 'adminThemes.title',
     'admin-users': 'adminUsers.title',
 } as const
@@ -226,6 +227,7 @@ export function buildBreadcrumb(route: RouteInfo, detailTitle?: string | null): 
         case 'admin-services':
         case 'admin-transcoding':
         case 'admin-backups':
+        case 'admin-trash':
         case 'admin-themes':
         case 'admin-users':
             crumbs.push({ id: 'admin', labelKey: 'admin.title', to: { name: 'admin' } })

@@ -23,6 +23,7 @@ import AdminOwnAlbumView from '@/views/admin/AdminOwnAlbumView.vue'
 import AdminReviewTrackView from '@/views/admin/AdminReviewTrackView.vue'
 import AdminReviewView from '@/views/admin/AdminReviewView.vue'
 import AdminTrackFilesView from '@/views/admin/AdminTrackFilesView.vue'
+import AdminTrashView from '@/views/admin/AdminTrashView.vue'
 import AdminTranscodingView from '@/views/admin/AdminTranscodingView.vue'
 import AdminUsersView from '@/views/admin/AdminUsersView.vue'
 import AdminWantedView from '@/views/admin/AdminWantedView.vue'
@@ -349,6 +350,12 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             path: '/admin/backups',
             name: 'admin-backups',
             component: AdminBackupsView,
+            meta: { admin: true },
+        },
+        {
+            path: '/admin/trash',
+            name: 'admin-trash',
+            component: AdminTrashView,
             meta: { admin: true },
         },
         {

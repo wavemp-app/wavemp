@@ -2243,7 +2243,8 @@
       "lyricsDownload": "Songtexte herunterladen",
       "libraryCheck": "Bibliothekskontrolle",
       "libraryOrganize": "Dateien ordnen",
-      "songAnalysis": "Titel analysieren"
+      "songAnalysis": "Titel analysieren",
+      "trashCleanup": "Papierkorb aufräumen"
     },
     "lastRun": "Zuletzt {date}",
     "duration": "Dauer {duration}",
@@ -2419,6 +2420,73 @@
     "settingsLoadError": "Die Einstellungen konnten nicht geladen werden.",
     "errors": {
       "scheduleTime": "Gib eine Uhrzeit zwischen 00:00 und 23:59 ein.",
+      "retention": "Wähle eine Zahl zwischen {min} und {max}."
+    }
+  },
+  "adminTrash": {
+    "title": "Papierkorb",
+    "libraryHint": "Dateien, die WaveMP in den Medienordnern entfernt oder ersetzt, etwa ersetzte Cover und Songtextdateien, kommen zuerst in den Papierkorb und lassen sich dort wiederherstellen.",
+    "open": "Papierkorb öffnen",
+    "statusTitle": "Status",
+    "filesTitle": "Dateien im Papierkorb",
+    "settingsTitle": "Einstellungen",
+    "stats": {
+      "label": "Stand des Papierkorbs",
+      "files": "Dateien",
+      "size": "Gesamtgröße",
+      "retention": "Aufbewahrungstage"
+    },
+    "hint": "WaveMP löscht Dateien der Medienordner nie direkt. Dateien, die es entfernt oder ersetzt, kommen in den Ordner .wavemp-trash ihres Medienordners und werden nach Ablauf ihrer Tage endgültig gelöscht.",
+    "emptyNow": "Papierkorb leeren",
+    "emptyDialog": {
+      "title": "Papierkorb leeren",
+      "text": "Alle Dateien im Papierkorb endgültig löschen? Dateien: {count}, Gesamtgröße: {size}. Sie können danach nicht wiederhergestellt werden.",
+      "confirm": "Alle löschen"
+    },
+    "emptied": "Der Papierkorb ist leer.",
+    "emptiedPartly": "Nicht alle Dateien konnten gelöscht werden. Gelöscht: {deleted}, nicht gelöscht: {failed}.",
+    "emptyError": "Der Papierkorb konnte nicht geleert werden.",
+    "loadError": "Der Papierkorb konnte nicht geladen werden.",
+    "list": "Dateien im Papierkorb",
+    "empty": "Der Papierkorb ist leer.",
+    "sortLabel": "Sortieren nach",
+    "sorts": {
+      "trashedAt": "Neueste",
+      "path": "Pfad",
+      "size": "Größe"
+    },
+    "reasons": {
+      "deleted": "Gelöscht",
+      "merged": "Zusammengeführt",
+      "cleanedUp": "Aufgeräumt",
+      "replaced": "Ersetzt",
+      "unknown": "Unbekannt"
+    },
+    "source": "Medienordner: {name}",
+    "trashedAt": "Verschoben: {date}",
+    "expiresAt": "Endgültig gelöscht: {date}",
+    "restore": "{name} wiederherstellen",
+    "delete": "{name} endgültig löschen",
+    "deleteDialog": {
+      "title": "Endgültig löschen",
+      "text": "{path} ({size}) endgültig löschen? Die Datei kann danach nicht wiederhergestellt werden.",
+      "confirm": "Löschen"
+    },
+    "restored": "Die Datei {path} ist zurück in ihrem Ordner. Der nächste Scan nimmt die Datei wieder in die Bibliothek auf.",
+    "restoreNotFound": "Die Datei ist nicht mehr im Papierkorb.",
+    "restoreTargetExists": "Unter {path} liegt eine andere Datei. Verschiebe oder benenne sie zuerst um und stelle dann erneut wieder her.",
+    "restoreFileMissing": "Die Datei fehlt im Ordner des Papierkorbs.",
+    "restoreError": "Die Datei konnte nicht wiederhergestellt werden.",
+    "sourceUnavailable": "Der Medienordner der Datei ist nicht erreichbar.",
+    "deleted": "Die Datei {path} ist endgültig gelöscht.",
+    "deleteError": "Die Datei konnte nicht gelöscht werden.",
+    "retention": "Tage bis zum endgültigen Löschen",
+    "retentionHint": "Dateien, die länger im Papierkorb liegen, werden endgültig gelöscht. Das Aufräumen läuft alle sechs Stunden.",
+    "save": "Speichern",
+    "saved": "Die Einstellungen sind gespeichert.",
+    "saveError": "Die Einstellungen konnten nicht gespeichert werden.",
+    "settingsLoadError": "Die Einstellungen konnten nicht geladen werden.",
+    "errors": {
       "retention": "Wähle eine Zahl zwischen {min} und {max}."
     }
   },
