@@ -95,6 +95,20 @@ test('takes files from the profile menu and shows the result of each file live',
     expect(overflow).toBeLessThanOrEqual(0)
 })
 
+/**
+ * Keeps the page without its real-time connection: live changes of real imports (the uploads of
+ * other tests the same admin runs in parallel, files of the import folder) would add entries to a
+ * list the test answers itself. Returns the attempts to connect that were cut.
+ */
+async function withoutRealTime(page: Page): Promise<string[]> {
+    const cut: string[] = []
+    await page.route('**/api/v1/hubs/devices**', (route: Route) => {
+        cut.push(route.request().url())
+        return route.abort()
+    })
+    return cut
+}
+
 /** Answers the list of imports with one import of every kind and records what the page sends. */
 async function mockImports(page: Page): Promise<string[]> {
     const sent: string[] = []
@@ -158,8 +172,10 @@ async function mockImports(page: Page): Promise<string[]> {
 }
 
 test('shows uploads, the steps and the results of the imports', async ({ page }) => {
+    const cut = await withoutRealTime(page)
     const sent = await mockImports(page)
     await page.goto('/import')
+    await expect.poll(() => cut.length).toBeGreaterThan(0)
 
     const items = page.locator("[data-part='media-import-item']")
     await expect(items).toHaveCount(4)
