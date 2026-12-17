@@ -40,6 +40,7 @@ COPY source/WaveMP.Core.Caching/WaveMP.Core.Caching.csproj source/WaveMP.Core.Ca
 COPY source/WaveMP.Core.Collection/WaveMP.Core.Collection.csproj source/WaveMP.Core.Collection/
 COPY source/WaveMP.Core.Devices/WaveMP.Core.Devices.csproj source/WaveMP.Core.Devices/
 COPY source/WaveMP.Core.Images/WaveMP.Core.Images.csproj source/WaveMP.Core.Images/
+COPY source/WaveMP.Core.Imports/WaveMP.Core.Imports.csproj source/WaveMP.Core.Imports/
 COPY source/WaveMP.Core.Jobs/WaveMP.Core.Jobs.csproj source/WaveMP.Core.Jobs/
 COPY source/WaveMP.Core.Library/WaveMP.Core.Library.csproj source/WaveMP.Core.Library/
 COPY source/WaveMP.Core.Lyrics/WaveMP.Core.Lyrics.csproj source/WaveMP.Core.Lyrics/
@@ -71,6 +72,7 @@ COPY source/WaveMP.Core.Caching/ source/WaveMP.Core.Caching/
 COPY source/WaveMP.Core.Collection/ source/WaveMP.Core.Collection/
 COPY source/WaveMP.Core.Devices/ source/WaveMP.Core.Devices/
 COPY source/WaveMP.Core.Images/ source/WaveMP.Core.Images/
+COPY source/WaveMP.Core.Imports/ source/WaveMP.Core.Imports/
 COPY source/WaveMP.Core.Jobs/ source/WaveMP.Core.Jobs/
 COPY source/WaveMP.Core.Library/ source/WaveMP.Core.Library/
 COPY source/WaveMP.Core.Lyrics/ source/WaveMP.Core.Lyrics/

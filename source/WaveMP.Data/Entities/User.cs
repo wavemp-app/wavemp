@@ -36,6 +36,12 @@ public class User
     public required bool IsBuiltIn { get; set; }
 
     /// <summary>
+    /// Whether the admin allowed the profile to import audio and video files into the library (upload). Admins may
+    /// always; the flag only matters for other profiles.
+    /// </summary>
+    public bool CanImportFiles { get; set; }
+
+    /// <summary>
     /// Hash of the optional PIN, never the PIN itself; <c>null</c> if the profile is not protected.
     /// </summary>
     public string? PinHash { get; set; }

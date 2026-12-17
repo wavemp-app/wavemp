@@ -86,6 +86,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<TrashedFile> TrashedFiles => Set<TrashedFile>();
 
+    public DbSet<ImportItem> ImportItems => Set<ImportItem>();
+
     public DbSet<LyricsDownload> LyricsDownloads => Set<LyricsDownload>();
 
     public DbSet<ScrobbleConnection> ScrobbleConnections => Set<ScrobbleConnection>();
@@ -186,6 +188,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new ReplacedPictureConfiguration());
         modelBuilder.ApplyConfiguration(new ReplacedLyricsFileConfiguration());
         modelBuilder.ApplyConfiguration(new TrashedFileConfiguration());
+        modelBuilder.ApplyConfiguration(new ImportItemConfiguration());
         modelBuilder.ApplyConfiguration(new WantedTrackConfiguration());
         modelBuilder.ApplyConfiguration(new WantedTrackMatchConfiguration());
     }

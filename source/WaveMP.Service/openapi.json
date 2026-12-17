@@ -5493,6 +5493,549 @@
         ]
       }
     },
+    "/api/v1/imports": {
+      "post": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Uploads one or more whole audio or video files as multipart/form-data (each in a field `files`; 100 files and 1 GiB together at most). Each file becomes an import of its own: a file whose extension the library does not use as audio or video is rejected at once (status Rejected, code `unsupported_format`), the others wait for the pipeline.",
+        "operationId": "UploadImportFiles",
+        "requestBody": {
+          "description": "The files (100 at most, 1 GiB together); larger files are uploaded in parts.",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The imports of the files, in their order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No file, or more than 100 files (`files`: `required`, `max_length`; code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request is larger than 1 GiB (code `import.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Lists the imports, the newest first: of all profiles for admins (only their own with `mine`), otherwise the own ones. Finished imports stay in the list for 30 days by default.",
+        "operationId": "ListImports",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of imports to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of imports of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only imports with this status.",
+            "schema": {
+              "$ref": "#/components/schemas/ImportStatus"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the imports of the current profile; for admins, who see all otherwise.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of imports.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/uploads": {
+      "post": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Starts an upload of a file in parts, e.g. for a large video. The parts follow through AppendImportUpload.",
+        "operationId": "CreateImportUpload",
+        "requestBody": {
+          "description": "The name and size of the file.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateImportUpload"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateImportUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The import, which waits for the parts; Location points to it.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Import"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The name or the size is missing or invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is larger than an import takes (code `import.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The library does not use files with this extension as audio or video (code `import.unsupported_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/content": {
+      "patch": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Sends the next part of an upload in parts as raw bytes (64 MiB at most). The part must start at the received bytes of the import (`offset`); after an interruption, GetImport tells where to go on, and a part sent again replaces the bytes from its offset. The import waits for the pipeline as soon as the file is complete.",
+        "operationId": "AppendImportUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the import.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Position of the part in the file: the received bytes of the import.",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854776000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The import after the part.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Import"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The offset is missing or negative (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no import with this id that the profile may see (code `import.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The part does not start at the received bytes (`import.offset_mismatch`) or the import takes no more parts (`import.not_uploading`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The part is larger than 64 MiB or goes beyond the size of the file (code `import.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Returns an import with its progress and result.",
+        "operationId": "GetImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the import.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Import"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no import with this id that the profile may see (code `import.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Removes an import from the list. An upload that is not complete or a file that waits for the pipeline is canceled and its received bytes are deleted; a file already in the library stays there.",
+        "operationId": "DeleteImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the import.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The import is removed."
+          },
+          "404": {
+            "description": "There is no import with this id that the profile may see (code `import.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The pipeline works on the file (code `import.in_progress`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/jobs": {
       "get": {
         "tags": [
@@ -25555,6 +26098,29 @@
         },
         "description": "A new session with its token."
       },
+      "CreateImportUpload": {
+        "required": [
+          "fileName",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string",
+            "description": "The name of the file with its extension, e.g. \"01 Song.flac\"; a path is cut to its last part."
+          },
+          "sizeBytes": {
+            "maximum": 9223372036854776000,
+            "minimum": 1,
+            "type": "integer",
+            "description": "The size of the whole file in bytes.",
+            "format": "int64"
+          }
+        },
+        "description": "Starts an upload of a file in parts."
+      },
       "CreateMediaSource": {
         "required": [
           "name",
@@ -25849,6 +26415,13 @@
                 "$ref": "#/components/schemas/Role"
               }
             ]
+          },
+          "canImportFiles": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the profile may import audio and video files into the library; false if missing. Admins always may."
           }
         },
         "description": "Creates a user (profile)."
@@ -26769,6 +27342,146 @@
         },
         "description": "Asks the server to load a picture from an address once, e.g. one dragged from another browser tab, so it can be set as a picture afterwards and is never linked."
       },
+      "Import": {
+        "required": [
+          "id",
+          "origin",
+          "fileName",
+          "kind",
+          "sizeBytes",
+          "receivedBytes",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ImportOrigin"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The profile that imported the file; null for imports without a profile or after the profile was deleted.",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name of the file as it came in; the name in the library comes from the layout template."
+          },
+          "kind": {
+            "description": "Audio or Video, by the extension of the file.",
+            "$ref": "#/components/schemas/MediaFileKind"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size of the whole file in bytes; for a file of a multipart form 0 until it is received.",
+            "format": "int64"
+          },
+          "receivedBytes": {
+            "type": "integer",
+            "description": "Bytes received so far. An upload in parts goes on with the part that starts here.",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImportStatus"
+          },
+          "stage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The step of the pipeline the file is at (Processing) or stopped at (Rejected, Failed); null otherwise.",
+                "$ref": "#/components/schemas/ImportStage"
+              }
+            ]
+          },
+          "errorCode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why the file was rejected or failed; null otherwise.",
+                "$ref": "#/components/schemas/ImportErrorCode"
+              }
+            ]
+          },
+          "targetPath": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The place of the file in its media source after the layout template (relative, with /); null before it is known."
+          },
+          "trackId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The song the file became part of; null until it is in the library or after the song was removed. New songs start unreviewed, so they are listed in the review inbox.",
+            "format": "uuid"
+          },
+          "duplicateTrackId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A song that was already in the library with the same artist and title and a similar duration; a hint for the review, nothing is merged.",
+            "format": "uuid"
+          },
+          "lookup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The result of the lookup of the metadata in the online services; null before it.",
+                "$ref": "#/components/schemas/ImportLookup"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the import ended (Imported, Rejected or Failed); null before.",
+            "format": "date-time"
+          }
+        },
+        "description": "A file on its way into the library through the import pipeline, with its progress and result."
+      },
+      "ImportBatch": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Import"
+            }
+          }
+        },
+        "description": "The imports of the files of one upload as multipart form, in the order of the files."
+      },
       "ImportedPlaylist": {
         "required": [
           "playlist",
@@ -26792,6 +27505,102 @@
           }
         },
         "description": "A playlist an import created."
+      },
+      "ImportErrorCode": {
+        "enum": [
+          "unsupported_format",
+          "unreadable",
+          "protected",
+          "already_exists",
+          "too_large",
+          "incomplete",
+          "upload_expired",
+          "no_media_source",
+          "media_source_not_writable",
+          "invalid_target",
+          "file_missing",
+          "unexpected"
+        ],
+        "type": "string"
+      },
+      "ImportLookup": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ImportLookupStatus"
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How well the best match agrees with the song, 0 to 100; with Matched only.",
+            "format": "int32"
+          },
+          "recordingId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The MusicBrainz recording of the best match; with Matched only.",
+            "format": "uuid"
+          }
+        },
+        "description": "The result of the lookup of the metadata of an imported song in the online services. Nothing is applied; the admin applies a match from the review."
+      },
+      "ImportLookupStatus": {
+        "enum": [
+          "Matched",
+          "NoMatch",
+          "Skipped",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "The result of the lookup of the metadata of an imported song in the online services."
+      },
+      "ImportOrigin": {
+        "enum": [
+          "Upload"
+        ],
+        "type": "string",
+        "description": "Where a file of the import pipeline came from."
+      },
+      "ImportPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Import"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
       },
       "ImportPlaylist": {
         "required": [
@@ -26897,6 +27706,29 @@
         ],
         "type": "string",
         "description": "What an import does with a song."
+      },
+      "ImportStage": {
+        "enum": [
+          "Checking",
+          "ReadingTags",
+          "DetectingDuplicates",
+          "Moving",
+          "AddingToLibrary",
+          "LookingUpMetadata"
+        ],
+        "type": "string"
+      },
+      "ImportStatus": {
+        "enum": [
+          "Uploading",
+          "Queued",
+          "Processing",
+          "Imported",
+          "Rejected",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "Where a file of the import pipeline stands."
       },
       "Job": {
         "required": [
@@ -30281,7 +31113,8 @@
         "enum": [
           "EditMetadata",
           "ManageFiles",
-          "ManageOwnAlbums"
+          "ManageOwnAlbums",
+          "ImportFiles"
         ],
         "type": "string",
         "description": "Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission."
@@ -31231,7 +32064,13 @@
           "trash.source_unavailable",
           "trash.file_missing",
           "trash.target_exists",
-          "trash.not_writable"
+          "trash.not_writable",
+          "import.not_found",
+          "import.unsupported_format",
+          "import.too_large",
+          "import.offset_mismatch",
+          "import.not_uploading",
+          "import.in_progress"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -37437,6 +38276,13 @@
                 "$ref": "#/components/schemas/Role"
               }
             ]
+          },
+          "canImportFiles": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the profile may import audio and video files into the library. Admins always may."
           }
         },
         "description": "Changes a user (profile). Missing or null values stay unchanged."
@@ -37727,6 +38573,7 @@
           "role",
           "isBuiltIn",
           "hasPin",
+          "canImportFiles",
           "createdAt"
         ],
         "type": "object",
@@ -37757,6 +38604,10 @@
           "hasPin": {
             "type": "boolean",
             "description": "True if the profile is protected by a PIN, which selecting it needs."
+          },
+          "canImportFiles": {
+            "type": "boolean",
+            "description": "True if the admin allowed the profile to import audio and video files into the library. Admins always may, whatever the value."
           },
           "avatar": {
             "oneOf": [
@@ -38509,6 +39360,9 @@
     },
     {
       "name": "ImageDownloads"
+    },
+    {
+      "name": "Imports"
     },
     {
       "name": "Jobs"

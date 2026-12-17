@@ -17,7 +17,9 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using WaveMP.Core.Devices.Coordination;
+using WaveMP.Core.Imports.Notifications;
 using WaveMP.Core.Subsonic.Extensions;
+using WaveMP.Core.Users.Permissions;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Areas.Subsonic;
 using WaveMP.Service.Dtos;
@@ -159,6 +161,9 @@ public static class ServiceCollectionExtensions
             .AddPolicy(AuthorizationPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireRole(nameof(UserRole.Admin)))
+            .AddPolicy(AuthorizationPolicies.ImportFiles, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireClaim(WaveMpClaimTypes.Permission, nameof(ProfilePermission.ImportFiles)))
             .AddPolicy(AuthorizationPolicies.Media, policy => policy
                 .AddAuthenticationSchemes(
                     JwtBearerDefaults.AuthenticationScheme,
@@ -190,9 +195,9 @@ public static class ServiceCollectionExtensions
     /// strings), messages of clients up to <see cref="DeviceHubDefaults.MaximumReceiveMessageSize"/>, one call of a
     /// connection at a time, no details of errors for clients, calls whose connection closes end without an error
     /// (<see cref="DeviceHubAbortFilter"/>), the check of the session before every call
-    /// (<see cref="DeviceHubSessionFilter"/>), the notifier of the coordinator of the devices and the sweep that
-    /// closes the connections of ended sessions (<see cref="DeviceHubSweeper"/>). Needs <c>AddWaveMpDevices</c>.
-    /// The request log of the host never logs the query strings that carry the tickets (see
+    /// (<see cref="DeviceHubSessionFilter"/>), the notifiers of the coordinator of the devices and of the imports, and
+    /// the sweep that closes the connections of ended sessions (<see cref="DeviceHubSweeper"/>). Needs
+    /// <c>AddWaveMpDevices</c>. The request log of the host never logs the query strings that carry the tickets (see
     /// <see cref="RequestUrlLogFilter"/>).
     /// </summary>
     public static IServiceCollection AddWaveMpDeviceHub(this IServiceCollection services)
@@ -217,6 +222,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DeviceHubConnections>();
         services.AddSingleton<DeviceHubSessionCloser>();
         services.Replace(ServiceDescriptor.Singleton<IDeviceNotifier, DeviceHubNotifier>());
+        services.Replace(ServiceDescriptor.Singleton<IImportNotifier, DeviceHubImportNotifier>());
         services.AddHostedService<DeviceHubSweeper>();
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IPostConfigureOptions<LoggerFilterOptions>, RequestUrlLogFilter>());

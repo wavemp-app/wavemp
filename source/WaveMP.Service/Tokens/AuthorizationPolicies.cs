@@ -11,6 +11,11 @@ public static class AuthorizationPolicies
     public const string Admin = "Admin";
 
     /// <summary>
+    /// Profiles that may import files into the library: admins and the profiles the admin allowed it.
+    /// </summary>
+    public const string ImportFiles = "ImportFiles";
+
+    /// <summary>
     /// Endpoints that deliver media: a session token or a signed media URL (see
     /// <see cref="Signatures.SignedMediaAttribute"/>).
     /// </summary>

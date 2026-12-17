@@ -655,6 +655,121 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("genres", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.ImportItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("DuplicateTrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("duplicate_track_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("LookupRecordingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lookup_recording_id");
+
+                    b.Property<int?>("LookupScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("lookup_score");
+
+                    b.Property<string>("LookupStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("lookup_status");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
+
+                    b.Property<long>("ReceivedBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("received_bytes");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("Stage")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("stage");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TargetPath")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("target_path");
+
+                    b.Property<Guid?>("TrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("track_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_import_items");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_import_items_created_at");
+
+                    b.HasIndex("DuplicateTrackId")
+                        .HasDatabaseName("ix_import_items_duplicate_track_id");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("ix_import_items_track_id");
+
+                    b.HasIndex("Status", "UpdatedAt")
+                        .HasDatabaseName("ix_import_items_status_updated_at");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_import_items_user_id_created_at");
+
+                    b.ToTable("import_items", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.JobRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3012,6 +3127,10 @@ namespace WaveMP.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("avatar_updated_at");
 
+                    b.Property<bool>("CanImportFiles")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_import_files");
+
                     b.Property<string>("Color")
                         .IsRequired()
                         .HasMaxLength(7)
@@ -3526,6 +3645,27 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Track");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.ImportItem", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Track", null)
+                        .WithMany()
+                        .HasForeignKey("DuplicateTrackId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_import_items_tracks_duplicate_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.Track", null)
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_import_items_tracks_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_import_items_users_user_id");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.LibraryIssue", b =>

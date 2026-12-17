@@ -30,4 +30,9 @@ public sealed class CreateUserDto
     /// Role; User if missing.
     /// </summary>
     public RoleDto? Role { get; init; }
+
+    /// <summary>
+    /// Whether the profile may import audio and video files into the library; false if missing. Admins always may.
+    /// </summary>
+    public bool? CanImportFiles { get; init; }
 }

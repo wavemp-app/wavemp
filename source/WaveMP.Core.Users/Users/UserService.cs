@@ -70,6 +70,7 @@ internal sealed class UserService(IUserRepository users, IAvatarStore avatars, T
             Color = color,
             Role = command.Role ?? UserRole.User,
             IsBuiltIn = false,
+            CanImportFiles = command.CanImportFiles,
             CreatedAt = timeProvider.GetUtcNow(),
             Settings = new UserSettings { Language = LanguageTags.Default },
         };
@@ -152,6 +153,11 @@ internal sealed class UserService(IUserRepository users, IAvatarStore avatars, T
         if (command.Role is { } newRole)
         {
             user.Role = newRole;
+        }
+
+        if (command.CanImportFiles is { } canImportFiles)
+        {
+            user.CanImportFiles = canImportFiles;
         }
 
         try

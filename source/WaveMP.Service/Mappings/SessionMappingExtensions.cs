@@ -14,7 +14,7 @@ public static class SessionMappingExtensions
             Profile = session.User.ToProfileDto(),
             CreatedAt = session.Session.CreatedAt,
             ExpiresAt = session.Session.ExpiresAt,
-            Permissions = [.. ProfilePermissions.Of(session.User.Role).Select(ToDto)],
+            Permissions = [.. ProfilePermissions.Of(session.User).Select(ToDto)],
         };
     }
 
@@ -25,6 +25,7 @@ public static class SessionMappingExtensions
             ProfilePermission.EditMetadata => PermissionDto.EditMetadata,
             ProfilePermission.ManageFiles => PermissionDto.ManageFiles,
             ProfilePermission.ManageOwnAlbums => PermissionDto.ManageOwnAlbums,
+            ProfilePermission.ImportFiles => PermissionDto.ImportFiles,
             _ => throw new ArgumentOutOfRangeException(nameof(permission), permission, "Unknown permission."),
         };
     }

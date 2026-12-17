@@ -4,10 +4,10 @@ using Microsoft.OpenApi;
 namespace WaveMP.Service.OpenApiTransformers;
 
 /// <summary>
-/// Describes binary content (the pictures of the cover endpoints and the files of multipart forms) inline as
-/// <c>type: string, format: binary</c>. The framework describes streams and uploaded files with a reference to a
-/// component named after <c>IFormFile</c>, a name that means nothing to the clients; the component is removed. Runs on
-/// the finished document, after the references are created.
+/// Describes binary content (the pictures of the cover endpoints and the files of multipart forms, single or several)
+/// inline as <c>type: string, format: binary</c>. The framework describes streams and uploaded files with a reference
+/// to a component named after <c>IFormFile</c>, a name that means nothing to the clients; the component is removed.
+/// Runs on the finished document, after the references are created.
 /// </summary>
 internal sealed class BinaryContentSchemaTransformer : IOpenApiDocumentTransformer
 {
@@ -49,13 +49,19 @@ internal sealed class BinaryContentSchemaTransformer : IOpenApiDocumentTransform
                 }
                 else if (content.Schema is OpenApiSchema { Properties: { Count: > 0 } properties })
                 {
-                    // The fields of a multipart form.
+                    // The fields of a multipart form, also fields with several files.
                     foreach (KeyValuePair<string, IOpenApiSchema> property in properties.ToList())
                     {
                         if (property.Value is OpenApiSchemaReference { Reference.Id: { } fieldId }
                             && binary.Contains(fieldId))
                         {
                             properties[property.Key] = BinarySchema();
+                        }
+                        else if (property.Value is OpenApiSchema array
+                            && array.Items is OpenApiSchemaReference { Reference.Id: { } itemId }
+                            && binary.Contains(itemId))
+                        {
+                            array.Items = BinarySchema();
                         }
                     }
                 }

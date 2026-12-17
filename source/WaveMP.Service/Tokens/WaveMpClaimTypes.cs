@@ -25,4 +25,10 @@ public static class WaveMpClaimTypes
     /// applies at once.
     /// </summary>
     public const string Role = "role";
+
+    /// <summary>
+    /// A permission of the profile beyond its role, by its name (e.g. <c>ImportFiles</c>), one claim each. Not part of
+    /// the token: read from the database on every request like the role.
+    /// </summary>
+    public const string Permission = "wmp_permission";
 }

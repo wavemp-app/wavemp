@@ -111,7 +111,12 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
         CreateUserDto request,
         CancellationToken cancellationToken)
     {
-        CreateUserCommand command = new(request.Name, request.Initials, request.Color, request.Role?.ToEntity());
+        CreateUserCommand command = new(
+            request.Name,
+            request.Initials,
+            request.Color,
+            request.Role?.ToEntity(),
+            request.CanImportFiles ?? false);
         UserResult result = await users.CreateAsync(command, cancellationToken);
         if (!result.IsSuccess)
         {
@@ -142,7 +147,12 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
         UpdateUserDto request,
         CancellationToken cancellationToken)
     {
-        UpdateUserCommand command = new(request.Name, request.Initials, request.Color, request.Role?.ToEntity());
+        UpdateUserCommand command = new(
+            request.Name,
+            request.Initials,
+            request.Color,
+            request.Role?.ToEntity(),
+            request.CanImportFiles);
         UserResult result = await users.UpdateAsync(id, command, cancellationToken);
         return result.IsSuccess ? Ok(result.User.ToUserDto()) : Failure(result.Error!.Value);
     }

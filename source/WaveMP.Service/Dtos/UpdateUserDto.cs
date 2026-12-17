@@ -29,4 +29,9 @@ public sealed class UpdateUserDto
     /// New role; the built-in admin profile always stays an admin.
     /// </summary>
     public RoleDto? Role { get; init; }
+
+    /// <summary>
+    /// Whether the profile may import audio and video files into the library. Admins always may.
+    /// </summary>
+    public bool? CanImportFiles { get; init; }
 }

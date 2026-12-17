@@ -35,6 +35,12 @@ public sealed class UserDto
     public required bool HasPin { get; init; }
 
     /// <summary>
+    /// True if the admin allowed the profile to import audio and video files into the library. Admins always may,
+    /// whatever the value.
+    /// </summary>
+    public required bool CanImportFiles { get; init; }
+
+    /// <summary>
     /// The avatar of the profile; null without one, then clients show the initials on the color of the profile.
     /// </summary>
     public AvatarDto? Avatar { get; init; }

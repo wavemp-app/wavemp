@@ -33,6 +33,7 @@ public static class UserMappingExtensions
             Role = user.Role.ToDto(),
             IsBuiltIn = user.IsBuiltIn,
             HasPin = user.PinHash is not null,
+            CanImportFiles = user.CanImportFiles,
             Avatar = user.ToAvatarDto(),
             CreatedAt = user.CreatedAt,
         };

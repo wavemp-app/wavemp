@@ -927,4 +927,41 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("trash.not_writable")]
     TrashNotWritable,
+
+    /// <summary>
+    /// There is no import with this id that the profile may see (404).
+    /// </summary>
+    [JsonStringEnumMemberName("import.not_found")]
+    ImportNotFound,
+
+    /// <summary>
+    /// The library does not use files with this extension, or they are neither audio nor video (415).
+    /// </summary>
+    [JsonStringEnumMemberName("import.unsupported_format")]
+    ImportUnsupportedFormat,
+
+    /// <summary>
+    /// The file or the part is larger than an import takes, or a part goes beyond the announced size of the file
+    /// (413).
+    /// </summary>
+    [JsonStringEnumMemberName("import.too_large")]
+    ImportTooLarge,
+
+    /// <summary>
+    /// The part does not start at the received bytes of the upload; GetImport tells where to go on (409).
+    /// </summary>
+    [JsonStringEnumMemberName("import.offset_mismatch")]
+    ImportOffsetMismatch,
+
+    /// <summary>
+    /// The import takes no more parts: the file is complete, or the import ended (409).
+    /// </summary>
+    [JsonStringEnumMemberName("import.not_uploading")]
+    ImportNotUploading,
+
+    /// <summary>
+    /// The pipeline works on the file; the import can be removed once it ended (409).
+    /// </summary>
+    [JsonStringEnumMemberName("import.in_progress")]
+    ImportInProgress,
 }

@@ -20,4 +20,10 @@ public enum ProfilePermission
     /// Gather songs into own albums and take them out again.
     /// </summary>
     ManageOwnAlbums,
+
+    /// <summary>
+    /// Import audio and video files into the library (upload). Admins always may; the admin can allow it to other
+    /// profiles (see <see cref="Data.Entities.User.CanImportFiles"/>).
+    /// </summary>
+    ImportFiles,
 }

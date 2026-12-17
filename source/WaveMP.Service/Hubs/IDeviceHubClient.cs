@@ -33,4 +33,10 @@ public interface IDeviceHubClient
     /// A newer connection registered the device of this connection.
     /// </summary>
     Task DeviceReplaced(DeviceReplacedDto replaced);
+
+    /// <summary>
+    /// An import of the profile changed its status or step. Sent to every connection of the profile that imported the
+    /// file, registered or not.
+    /// </summary>
+    Task ImportChanged(ImportDto import);
 }

@@ -27,6 +27,14 @@ public sealed class DeviceHubConnections
     }
 
     /// <summary>
+    /// The open connections of a profile.
+    /// </summary>
+    public IReadOnlyList<string> ConnectionsOf(Guid userId)
+    {
+        return [.. _connections.Where(entry => entry.Value.UserId == userId).Select(entry => entry.Key)];
+    }
+
+    /// <summary>
     /// Closes a connection; nothing happens if it is closed already.
     /// </summary>
     public void Abort(string connectionId)

@@ -180,6 +180,8 @@ channels:
         $ref: '#/components/messages/TrackDisliked'
       DeviceReplaced:
         $ref: '#/components/messages/DeviceReplaced'
+      ImportChanged:
+        $ref: '#/components/messages/ImportChanged'
 
 operations:
   Register:
@@ -321,6 +323,15 @@ operations:
     description: This connection gets nothing more of the profile and its calls answer `NotRegistered`; the client goes on without sync (or registers again to take part once more).
     messages:
       - $ref: '#/channels/devices/messages/DeviceReplaced'
+  ImportChanged:
+    action: send
+    channel:
+      $ref: '#/channels/devices'
+    title: Import changed
+    summary: An import of the profile changed its status or step; sent to every connection of the profile that imported the file.
+    description: The payload is the import as GetImport of the REST API returns it. Connections get it whether they registered a device or not. The bytes of an upload in parts are not reported here; the client that uploads knows them from the answers to its parts.
+    messages:
+      - $ref: '#/channels/devices/messages/ImportChanged'
 
 components:
   securitySchemes:
@@ -447,6 +458,11 @@ components:
       title: This connection was replaced
       payload:
         $ref: '#/components/schemas/DeviceReplaced'
+    ImportChanged:
+      name: ImportChanged
+      title: An import of the profile
+      payload:
+        $ref: '#/components/schemas/Import'
 
   schemas:
     # Schemas of the REST API (openapi.json).
@@ -454,6 +470,8 @@ components:
       $ref: './source/WaveMP.Service/openapi.json#/components/schemas/Device'
     DeviceType:
       $ref: './source/WaveMP.Service/openapi.json#/components/schemas/DeviceType'
+    Import:
+      $ref: './source/WaveMP.Service/openapi.json#/components/schemas/Import'
     PlaybackSource:
       $ref: './source/WaveMP.Service/openapi.json#/components/schemas/PlaybackSource'
     PlayingRadio:
