@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { expect, test, type APIRequestContext, type Page, type Route } from './helpers/test'
 import { adminHeaders, deleteUser, uniqueSuffix } from './helpers/api'
 import { chooseFromProfileMenu, homeUrl, profileButton, profileTile } from './helpers/navigation'
@@ -28,6 +27,24 @@ async function removeImports(request: APIRequestContext, names: string[]): Promi
     }
 }
 
+/**
+ * The bytes of a damaged file, the same in every run: pseudo-random bytes of a fixed seed
+ * (mulberry32), in which ffprobe finds no MPEG audio frames. Random bytes of each run were
+ * sometimes taken as audio: in one of 40 runs they began with the header of a raw FLAC frame
+ * (ff f8), and the server imported them into the shared media.
+ */
+function damagedFile(length: number): Buffer {
+    const bytes = Buffer.alloc(length)
+    let state = 4096
+    for (let index = 0; index < length; index++) {
+        state = (state + 0x6d2b79f5) >>> 0
+        let value = Math.imul(state ^ (state >>> 15), state | 1)
+        value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+        bytes[index] = (value ^ (value >>> 14)) & 0xff
+    }
+    return bytes
+}
+
 function importItem(page: Page, fileName: string) {
     return page.locator("[data-part='media-import-item']").filter({
         has: page.locator("[data-part='media-import-name']", { hasText: fileName }),
@@ -53,7 +70,7 @@ test('takes files from the profile menu and shows the result of each file live',
 
     await view.locator("[data-part='media-import-drop'] input[type='file']").setInputFiles([
         { name: text, mimeType: 'text/plain', buffer: Buffer.from('Not a song.') },
-        { name: broken, mimeType: 'audio/mpeg', buffer: randomBytes(64 * 1024) },
+        { name: broken, mimeType: 'audio/mpeg', buffer: damagedFile(64 * 1024) },
     ])
 
     // The text file is refused before its upload, the damaged file after the server read it.
