@@ -7,7 +7,13 @@ import {
     type Page,
 } from './helpers/test'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from './helpers/api'
-import { holdAudioOutput, startAudioOutput } from './helpers/audioOutput'
+import {
+    controlAudioDevice,
+    failAudioDevice,
+    holdAudioOutput,
+    restoreAudioDevice,
+    startAudioOutput,
+} from './helpers/audioOutput'
 import { drawSmall, limitDrawingRate } from './helpers/drawing'
 import {
     countFlashes,
@@ -405,6 +411,43 @@ function visualizationTests(): void {
         await expect(visualization).toHaveAttribute('data-state', /\bwaiting\b/)
 
         await startAudioOutput(page)
+        await expect(visualization).toHaveAttribute('data-state', /\brunning\b/, {
+            timeout: 20_000,
+        })
+        await expect(part(page, 'visualization-message')).toHaveCount(0)
+        await expect(play).toHaveAttribute('data-state', 'playing')
+    })
+
+    test('draws again once the audio device of the browser works again, without another click', async ({
+        page,
+        request,
+    }) => {
+        // The audio device of the audio graph fails while the visualization draws (Chromium reports
+        // an error and suspends the graph, for example when it cannot open the device in time on a
+        // busy machine): the music plays on without the graph, and the visualization waits. No other
+        // player took the audio, so the player tries the device again by itself; once it works, the
+        // music comes back to the visualization without a gesture.
+        await controlAudioDevice(page)
+        await drawSmall(page)
+        await drawAtLowQuality(request, headers)
+        await turnOffAutoChange(request, headers)
+        const visualization = await showVisualization(page, request)
+        await expect(visualization).toHaveAttribute('data-state', /\b(running|unsupported)\b/, {
+            timeout: 20_000,
+        })
+        if ((await visualization.getAttribute('data-state'))?.includes('unsupported')) {
+            test.skip(true, 'This browser has no WebGL 2')
+        }
+
+        await failAudioDevice(page)
+        await expect(visualization).toHaveAttribute('data-state', /\bwaiting\b/)
+        await expect(part(page, 'visualization-message')).toHaveText(
+            'The visualization starts with the music.',
+        )
+        const play = part(page, 'btn-play').filter({ visible: true }).first()
+        await expect(play).toHaveAttribute('data-state', 'playing')
+
+        await restoreAudioDevice(page)
         await expect(visualization).toHaveAttribute('data-state', /\brunning\b/, {
             timeout: 20_000,
         })
