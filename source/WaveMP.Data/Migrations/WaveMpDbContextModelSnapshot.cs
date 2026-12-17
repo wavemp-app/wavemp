@@ -2949,6 +2949,53 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("track_skips", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.TrashedFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("OriginalPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("original_path");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("TrashPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("trash_path");
+
+                    b.Property<DateTimeOffset>("TrashedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("trashed_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trashed_files");
+
+                    b.HasIndex("TrashedAt")
+                        .HasDatabaseName("ix_trashed_files_trashed_at");
+
+                    b.HasIndex("SourceId", "TrashPath")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trashed_files_source_id_trash_path");
+
+                    b.ToTable("trashed_files", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")

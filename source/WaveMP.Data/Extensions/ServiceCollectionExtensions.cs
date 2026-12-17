@@ -52,6 +52,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILibraryImageRepository, LibraryImageRepository>();
         services.AddScoped<IReplacedPictureRepository, ReplacedPictureRepository>();
         services.AddScoped<IReplacedLyricsFileRepository, ReplacedLyricsFileRepository>();
+        services.AddScoped<ITrashedFileRepository, TrashedFileRepository>();
         services.AddSingleton(RandomSeeds.Shared);
         services.AddScoped<ITrackRepository, TrackRepository>();
         services.AddScoped<ICoverRepository, CoverRepository>();

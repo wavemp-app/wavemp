@@ -43,4 +43,10 @@ public static class JobIds
     /// and measures their loudness, after scans and when an admin asks for a song or the library to be analyzed again.
     /// </summary>
     public const string SongAnalysis = "song-analysis";
+
+    /// <summary>
+    /// Cleans up the trash of the media folders: deletes the files whose time in the trash ran out, records files
+    /// without entry and drops entries without file; periodically and when an admin starts it.
+    /// </summary>
+    public const string TrashCleanup = "trash-cleanup";
 }

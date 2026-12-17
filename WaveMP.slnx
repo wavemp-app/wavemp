@@ -26,6 +26,7 @@
     <Project Path="source/WaveMP.Core.Subsonic/WaveMP.Core.Subsonic.csproj" />
     <Project Path="source/WaveMP.Core.Themes/WaveMP.Core.Themes.csproj" />
     <Project Path="source/WaveMP.Core.Transcoding/WaveMP.Core.Transcoding.csproj" />
+    <Project Path="source/WaveMP.Core.Trash/WaveMP.Core.Trash.csproj" />
     <Project Path="source/WaveMP.Core.Users/WaveMP.Core.Users.csproj" />
     <Project Path="source/WaveMP.Data/WaveMP.Data.csproj" />
     <Project Path="source/WaveMP.Service/WaveMP.Service.csproj" />
@@ -57,6 +58,7 @@
     <Project Path="tests/WaveMP.Core.Subsonic.Tests/WaveMP.Core.Subsonic.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Themes.Tests/WaveMP.Core.Themes.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Transcoding.Tests/WaveMP.Core.Transcoding.Tests.csproj" />
+    <Project Path="tests/WaveMP.Core.Trash.Tests/WaveMP.Core.Trash.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Users.Tests/WaveMP.Core.Users.Tests.csproj" />
     <Project Path="tests/WaveMP.Data.Tests/WaveMP.Data.Tests.csproj" />
     <Project Path="tests/WaveMP.Service.Tests/WaveMP.Service.Tests.csproj" />

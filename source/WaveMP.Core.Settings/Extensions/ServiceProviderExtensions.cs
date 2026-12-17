@@ -24,5 +24,6 @@ public static class ServiceProviderExtensions
             .InitializeAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<IOrganizingSettingsService>()
             .InitializeAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ITrashSettingsService>().InitializeAsync(cancellationToken);
     }
 }

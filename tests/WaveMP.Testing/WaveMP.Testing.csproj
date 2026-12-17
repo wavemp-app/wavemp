@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\source\WaveMP.Core.Trash\WaveMP.Core.Trash.csproj" />
     <ProjectReference Include="..\..\source\WaveMP.Data\WaveMP.Data.csproj" />
   </ItemGroup>
 
