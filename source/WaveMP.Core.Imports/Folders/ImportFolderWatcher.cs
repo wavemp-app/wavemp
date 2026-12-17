@@ -13,9 +13,9 @@ namespace WaveMP.Core.Imports.Folders;
 /// Watches the import folder and hands its complete files to the import pipeline. It looks into the folder after the
 /// polling interval of the settings, and earlier when the file system reports a change (events are unreliable on
 /// network shares, so the polling always stays). A file is taken once its size and time of change stayed the same for
-/// the settle time; while a file waits for that, the watcher looks again as soon as it may have settled. Switched on and
-/// off by the settings of the import folder; a missing or read-only folder is reported and looked at again after the
-/// interval.
+/// the settle time; while a file waits for that, the watcher looks again as soon as it may have settled. Switched on
+/// and off by the settings of the import folder; a missing or read-only folder is reported and looked at again after
+/// the interval.
 /// </summary>
 public sealed class ImportFolderWatcher(
     ImportFolder folder,

@@ -135,7 +135,9 @@ public class ImportFolderPipelineTests : ImportDatabaseTestBase
         done.Status.Should().Be(ImportStatus.Failed);
         done.ErrorCode.Should().Be(ImportErrorCode.Incomplete);
         done.FailedPath.Should().BeNull();
-        File.Exists(WatchedFolder.Combine("Video.mp3")).Should().BeTrue("the watcher takes it again once it is complete");
+        File.Exists(WatchedFolder.Combine("Video.mp3"))
+            .Should()
+            .BeTrue("the watcher takes it again once it is complete");
         Directory.Exists(WatchedFolder.Combine("_failed")).Should().BeFalse();
     }
 

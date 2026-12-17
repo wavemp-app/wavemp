@@ -151,8 +151,8 @@ public class ApiIntegrationTests
         // Users, sessions, playlists, imported playlists, playlist entries, smart playlists, playlists converted from
         // smart playlists, history entries, Subsonic app passwords, themes, media sources, recap shares, own albums,
         // uploads of the import and the previews of organize operations and of their undos; scans, job runs, backups,
-        // the confirmed and canceled organize operations, the song analyses of a track and of the library and the checks
-        // of the import folder.
+        // the confirmed and canceled organize operations, the song analyses of a track and of the library and the
+        // checks of the import folder.
         responses.Should().HaveCount(25);
         responses.Should().AllSatisfy(response =>
         {
