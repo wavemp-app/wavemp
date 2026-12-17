@@ -55,4 +55,12 @@ public enum JobIdDto
     /// </summary>
     [JsonStringEnumMemberName("library-organize")]
     LibraryOrganize,
+
+    /// <summary>
+    /// Cleans up the trash of the media folders: deletes the files whose time in the trash ran out, records files found
+    /// in a trash folder without an entry and drops entries whose file is gone; every six hours and when an admin
+    /// starts it.
+    /// </summary>
+    [JsonStringEnumMemberName("trash-cleanup")]
+    TrashCleanup,
 }

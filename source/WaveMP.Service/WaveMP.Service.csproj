@@ -60,6 +60,7 @@
     <ProjectReference Include="..\WaveMP.Core.Subsonic\WaveMP.Core.Subsonic.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Themes\WaveMP.Core.Themes.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Transcoding\WaveMP.Core.Transcoding.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Trash\WaveMP.Core.Trash.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Users\WaveMP.Core.Users.csproj" />
     <ProjectReference Include="..\WaveMP.Data\WaveMP.Data.csproj" />
   </ItemGroup>

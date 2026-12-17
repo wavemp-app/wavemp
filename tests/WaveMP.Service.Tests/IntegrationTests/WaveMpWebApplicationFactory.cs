@@ -177,6 +177,8 @@ public sealed class WaveMpWebApplicationFactory(
         values["DATA_PATH"] = _data.Path;
         // The periodic scan would start one minute after the start; tests start scans themselves.
         values["Scanning:StartupDelay"] = "1.00:00:00";
+        // Likewise the clean-up of the trash; the tests of the trash start it themselves.
+        values["Trash:StartupDelay"] = "1.00:00:00";
         // Short HLS segments, so the synthetic videos of a few seconds have several.
         values["Transcoding:SegmentDuration"] = "00:00:02";
         // After every scan with new files the song analysis runs, and the helpers that wait for a scan wait for it too.

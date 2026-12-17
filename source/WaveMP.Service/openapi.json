@@ -16137,6 +16137,122 @@
         ]
       }
     },
+    "/api/v1/settings/trash": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns the settings of the trash of the media folders.",
+        "operationId": "GetTrashSettings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The settings of the trash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Changes the settings of the trash of the media folders. Missing or null values stay unchanged. A shorter time in the trash applies with the next clean-up of the trash (job `trash-cleanup`).",
+        "operationId": "UpdateTrashSettings",
+        "requestBody": {
+          "description": "The changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrashSettings"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrashSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The changed settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`, errors by field).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/skips": {
       "post": {
         "tags": [
@@ -22339,6 +22455,336 @@
         ]
       }
     },
+    "/api/v1/trash/files": {
+      "get": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Lists the files in the trash.",
+        "operationId": "ListTrashedFiles",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of files to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of files of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; TrashedAt by default.",
+            "schema": {
+              "$ref": "#/components/schemas/TrashedFileSort"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Sort direction; descending (the newest first) by default for TrashedAt, otherwise ascending.",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashedFilePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Empties the trash: deletes every file in it for good. Files whose media source is not there or that cannot be deleted stay and are counted.",
+        "operationId": "EmptyTrash",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "How many files were deleted and how many stay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashEmptyResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/trash/summary": {
+      "get": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Counts the files in the trash and adds up their sizes, for the overview and before the trash is emptied.",
+        "operationId": "GetTrashSummary",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The number and the total size of the files, and how long they stay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/trash/files/{id}/restorations": {
+      "post": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Puts a file of the trash back at its original path; the next scan (or the file watcher) adds it to the library again. A file at the original path is never replaced.",
+        "operationId": "RestoreTrashedFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the file in the trash.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The file is back at its original path."
+          },
+          "404": {
+            "description": "There is no file in the trash with this id (code `trash.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another file is at the original path (`trash.target_exists`), the folder of the media source is not there (`trash.source_unavailable`), the file is no longer in the trash folder (`trash.file_missing`), or the media folder cannot be written (`trash.not_writable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/trash/files/{id}": {
+      "delete": {
+        "tags": [
+          "Trash"
+        ],
+        "summary": "Deletes a file of the trash for good. An entry whose file is already gone from the trash folder is removed as well.",
+        "operationId": "DeleteTrashedFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the file in the trash.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The file is deleted."
+          },
+          "404": {
+            "description": "There is no file in the trash with this id (code `trash.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The folder of the media source is not there (`trash.source_unavailable`) or the file cannot be deleted (`trash.not_writable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/users/{id}/avatar": {
       "get": {
         "tags": [
@@ -26536,7 +26982,8 @@
           "lyrics-download",
           "library-check",
           "song-analysis",
-          "library-organize"
+          "library-organize",
+          "trash-cleanup"
         ],
         "type": "string",
         "description": "Id of a background job."
@@ -30779,7 +31226,12 @@
           "streaming.item_not_found",
           "streaming.restricted",
           "streaming.rate_limited",
-          "streaming.service_unavailable"
+          "streaming.service_unavailable",
+          "trash.file_not_found",
+          "trash.source_unavailable",
+          "trash.file_missing",
+          "trash.target_exists",
+          "trash.not_writable"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -35648,6 +36100,182 @@
         },
         "description": "State of the transcoding."
       },
+      "TrashedFile": {
+        "required": [
+          "id",
+          "sourceId",
+          "sourceName",
+          "originalPath",
+          "fileName",
+          "directoryPath",
+          "sizeBytes",
+          "reason",
+          "trashedAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "The media source the file belongs to.",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the media source; null if the source no longer exists (the next clean-up of the trash drops the entry)."
+          },
+          "originalPath": {
+            "type": "string",
+            "description": "Where the file was, relative to the folder of its source, with `/` as separator; restoring puts it back there."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The name of the file, the last part of the original path."
+          },
+          "directoryPath": {
+            "type": "string",
+            "description": "The folder of the original path relative to the folder of the source; empty for the folder of the source itself."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/TrashReason"
+          },
+          "trashedAt": {
+            "type": "string",
+            "description": "When the file was moved into the trash.",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the clean-up of the trash deletes the file for good, by the current settings; the clean-up runs every six hours, so the file may stay a little longer.",
+            "format": "date-time"
+          }
+        },
+        "description": "A file of the media folder in the trash. It lies in the trash folder `.wavemp-trash` of its media source until it is restored, deleted for good, or its time in the trash runs out."
+      },
+      "TrashedFilePage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrashedFile"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "TrashedFileSort": {
+        "enum": [
+          "TrashedAt",
+          "Path",
+          "Size"
+        ],
+        "type": "string"
+      },
+      "TrashEmptyResult": {
+        "required": [
+          "deletedCount",
+          "failedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "deletedCount": {
+            "type": "integer",
+            "description": "Files deleted for good.",
+            "format": "int32"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Files that stay in the trash, because the folder of their media source is not there or they cannot be deleted.",
+            "format": "int32"
+          }
+        },
+        "description": "The outcome of emptying the trash."
+      },
+      "TrashReason": {
+        "enum": [
+          "Deleted",
+          "Merged",
+          "CleanedUp",
+          "Replaced",
+          "Unknown"
+        ],
+        "type": "string",
+        "description": "Why a file of the media folder is in the trash."
+      },
+      "TrashSettings": {
+        "required": [
+          "retentionDays"
+        ],
+        "type": "object",
+        "properties": {
+          "retentionDays": {
+            "type": "integer",
+            "description": "How many days a file stays in the trash (1 to 365) before the clean-up of the trash deletes it for good.",
+            "format": "int32"
+          }
+        },
+        "description": "Settings of the trash of the media folders."
+      },
+      "TrashSummary": {
+        "required": [
+          "count",
+          "totalSizeBytes",
+          "retentionDays"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of the files in the trash.",
+            "format": "int32"
+          },
+          "totalSizeBytes": {
+            "type": "integer",
+            "description": "Size of all files in the trash together in bytes.",
+            "format": "int64"
+          },
+          "retentionDays": {
+            "type": "integer",
+            "description": "How many days a file stays in the trash before it is deleted for good (see GetTrashSettings).",
+            "format": "int32"
+          }
+        },
+        "description": "All files in the trash together."
+      },
       "UpdateAlbumCoverFallback": {
         "required": [
           "fallback"
@@ -36753,6 +37381,22 @@
           }
         },
         "description": "Changes the settings of the transcoding. Missing or null values stay unchanged. Running transcodes keep their settings; a change of the hardware acceleration starts a new detection."
+      },
+      "UpdateTrashSettings": {
+        "type": "object",
+        "properties": {
+          "retentionDays": {
+            "maximum": 365,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many days a file stays in the trash; a shorter time applies with the next clean-up of the trash.",
+            "format": "int32"
+          }
+        },
+        "description": "Changes the settings of the trash. Missing or null values stay unchanged."
       },
       "UpdateUser": {
         "type": "object",
@@ -38012,6 +38656,9 @@
     },
     {
       "name": "Transcoding"
+    },
+    {
+      "name": "Trash"
     },
     {
       "name": "UserAvatars"

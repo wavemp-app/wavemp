@@ -30,6 +30,7 @@ public sealed class SettingsController(
     IOnlineMetadataSettingsService onlineMetadataSettings,
     IArtistPictureSettingsService artistPictureSettings,
     IOrganizingSettingsService organizingSettings,
+    ITrashSettingsService trashSettings,
     IServiceKeyService serviceKeys) : ControllerBase
 {
     /// <summary>
@@ -383,6 +384,53 @@ public sealed class SettingsController(
         foreach (OrganizingSettingsValidationError error in result.Errors)
         {
             ModelState.AddValidationError(error.Field.ToJsonName(), error.Reason.ToCode(), max: error.Maximum);
+        }
+
+        return ValidationProblem();
+    }
+
+    /// <summary>
+    /// Returns the settings of the trash of the media folders.
+    /// </summary>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The settings of the trash.</response>
+    [HttpGet("trash", Name = "GetTrashSettings")]
+    [ProducesResponseType<TrashSettingsDto>(StatusCodes.Status200OK, "application/json")]
+    public async Task<ActionResult<TrashSettingsDto>> GetTrashSettingsAsync(CancellationToken cancellationToken)
+    {
+        TrashSettings settings = await trashSettings.GetAsync(cancellationToken);
+        return Ok(settings.ToDto());
+    }
+
+    /// <summary>
+    /// Changes the settings of the trash of the media folders. Missing or null values stay unchanged. A shorter time in
+    /// the trash applies with the next clean-up of the trash (job <c>trash-cleanup</c>).
+    /// </summary>
+    /// <param name="request">The changes.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The changed settings.</response>
+    /// <response code="400">The request is invalid (code <c>request.invalid</c>, errors by field).</response>
+    [HttpPatch("trash", Name = "UpdateTrashSettings")]
+    [Consumes("application/json")]
+    [ProducesResponseType<TrashSettingsDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<TrashSettingsDto>> UpdateTrashSettingsAsync(
+        UpdateTrashSettingsDto request,
+        CancellationToken cancellationToken)
+    {
+        TrashSettingsResult result = await trashSettings.UpdateAsync(request.ToCommand(), cancellationToken);
+        if (result.IsSuccess)
+        {
+            return Ok(result.Settings.ToDto());
+        }
+
+        foreach (TrashSettingsValidationError error in result.Errors)
+        {
+            ModelState.AddValidationError(
+                error.Field.ToJsonName(),
+                error.Reason.ToCode(),
+                error.Minimum,
+                error.Maximum);
         }
 
         return ValidationProblem();

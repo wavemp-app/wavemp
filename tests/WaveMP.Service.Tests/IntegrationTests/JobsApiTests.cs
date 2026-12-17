@@ -76,7 +76,11 @@ public class JobsApiTests
         JobDto check = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.LibraryCheck).Subject;
         JobDto organize = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.LibraryOrganize).Subject;
         JobDto analysis = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.SongAnalysis).Subject;
-        jobs.Total.Should().Be(7);
+        JobDto trash = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.TrashCleanup).Subject;
+        jobs.Total.Should().Be(8);
+        trash.IntervalMinutes.Should().Be(360);
+        trash.NextRunAt.Should().BeAfter(DateTimeOffset.UtcNow);
+        trash.DailyAt.Should().BeNull();
         analysis.IntervalMinutes.Should().BeNull("it runs after scans and when an admin asks for it");
         analysis.NextRunAt.Should().BeNull();
         organize.IntervalMinutes.Should().BeNull("it runs only for an organize operation");

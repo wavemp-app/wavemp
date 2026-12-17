@@ -18,6 +18,7 @@ public class JobMappingExtensionsTests
     [TestCase(JobIds.LyricsDownload, JobIdDto.LyricsDownload, "lyrics-download")]
     [TestCase(JobIds.LibraryCheck, JobIdDto.LibraryCheck, "library-check")]
     [TestCase(JobIds.LibraryOrganize, JobIdDto.LibraryOrganize, "library-organize")]
+    [TestCase(JobIds.TrashCleanup, JobIdDto.TrashCleanup, "trash-cleanup")]
     public void ToJobIdDto_EveryJob_HasItsIdInTheApi(string jobId, JobIdDto expected, string json)
     {
         jobId.ToJobIdDto().Should().Be(expected);

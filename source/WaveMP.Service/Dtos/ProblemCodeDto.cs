@@ -896,4 +896,35 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("streaming.service_unavailable")]
     StreamingServiceUnavailable,
+
+    /// <summary>
+    /// There is no file in the trash with this id (404).
+    /// </summary>
+    [JsonStringEnumMemberName("trash.file_not_found")]
+    TrashFileNotFound,
+
+    /// <summary>
+    /// The media source of the file in the trash no longer exists or its folder is not there, e.g. a disk that is not
+    /// mounted (409).
+    /// </summary>
+    [JsonStringEnumMemberName("trash.source_unavailable")]
+    TrashSourceUnavailable,
+
+    /// <summary>
+    /// The file is no longer in the trash folder; it can only be deleted from the list (409).
+    /// </summary>
+    [JsonStringEnumMemberName("trash.file_missing")]
+    TrashFileMissing,
+
+    /// <summary>
+    /// Another file is at the original path of the file; nothing was changed (409).
+    /// </summary>
+    [JsonStringEnumMemberName("trash.target_exists")]
+    TrashTargetExists,
+
+    /// <summary>
+    /// The media folder cannot be written (e.g. mounted read-only); nothing was changed (409).
+    /// </summary>
+    [JsonStringEnumMemberName("trash.not_writable")]
+    TrashNotWritable,
 }

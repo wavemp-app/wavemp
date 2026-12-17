@@ -61,6 +61,7 @@ public static class JobMappingExtensions
             JobIds.LibraryCheck => JobIdDto.LibraryCheck,
             JobIds.LibraryOrganize => JobIdDto.LibraryOrganize,
             JobIds.SongAnalysis => JobIdDto.SongAnalysis,
+            JobIds.TrashCleanup => JobIdDto.TrashCleanup,
             _ => throw new ArgumentOutOfRangeException(nameof(jobId), jobId, "Unknown job."),
         };
     }

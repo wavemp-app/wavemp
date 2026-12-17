@@ -24,6 +24,7 @@ using WaveMP.Core.Streaming.Extensions;
 using WaveMP.Core.StreamingServices.Extensions;
 using WaveMP.Core.Themes.Extensions;
 using WaveMP.Core.Transcoding.Extensions;
+using WaveMP.Core.Trash.Extensions;
 using WaveMP.Core.Users.Extensions;
 using WaveMP.Core.Users.Pins;
 using WaveMP.Data;
@@ -72,6 +73,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpAnalysis();
         builder.Services.AddWaveMpOnlineMetadata();
         builder.Services.AddWaveMpCaching();
+        builder.Services.AddWaveMpTrash();
         builder.Services.AddWaveMpLibraryImages();
         builder.Services.AddWaveMpPlaylists();
         builder.Services.AddWaveMpServiceKeys();
