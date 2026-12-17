@@ -144,6 +144,28 @@ public static class TestMediaGenerator
     }
 
     /// <summary>
+    /// Creates an M4A file whose audio carries the marker of a copy protection: the sample entry <c>mp4a</c> of the
+    /// AAC stream is renamed to <c>drms</c>, the code of the protected purchases of an old music store. ffprobe reports
+    /// it as <c>codec_tag_string</c>; nothing is encrypted, so the test needs no protected file of anyone.
+    /// </summary>
+    /// <param name="path">Target file; missing folders are created.</param>
+    /// <param name="tags">Tags to write; <c>null</c> for a file without tags.</param>
+    public static async Task CreateProtectedAudioAsync(string path, TestTags? tags = null)
+    {
+        await CreateAudioAsync(path, AudioFormat.M4a, tags);
+        byte[] bytes = await File.ReadAllBytesAsync(path);
+        byte[] entry = "mp4a"u8.ToArray();
+        int index = bytes.AsSpan().IndexOf(entry);
+        if (index < 0)
+        {
+            throw new InvalidOperationException("The M4A file has no sample entry mp4a.");
+        }
+
+        "drms"u8.CopyTo(bytes.AsSpan(index));
+        await File.WriteAllBytesAsync(path, bytes);
+    }
+
+    /// <summary>
     /// Creates a file of random bytes that no tool can read, e.g. a broken <c>.mp3</c>.
     /// </summary>
     public static void CreateCorruptFile(string path, int length = 4096)

@@ -58,6 +58,7 @@ internal sealed class MediaMetadataReader(ITagReader tagReader, IMediaProber pro
             EmbeddedPictureWidth = attached?.Width,
             EmbeddedPictureHeight = attached?.Height,
             EmbeddedPictureMimeType = tags.Picture?.MimeType ?? MimeTypeOfCodec(attached?.Codec),
+            IsProtected = kind != MediaFileKind.Image && probe?.IsProtected == true,
         };
 
         if (probe is null)

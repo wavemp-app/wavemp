@@ -183,4 +183,43 @@ public class FfprobeOutputParserTests
     {
         FfprobeOutputParser.Parse(json).Should().BeNull();
     }
+
+    [TestCase("drms", true)]
+    [TestCase("DRMI", true)]
+    [TestCase("enca", true)]
+    [TestCase("mp4a", false)]
+    public void Parse_CodecTagOfTheAudioStream_TellsWhetherTheFileIsProtected(string tag, bool isProtected)
+    {
+        string json = """
+            {
+                "streams": [
+                    { "codec_name": "aac", "codec_type": "audio", "codec_tag_string": "TAG" }
+                ],
+                "format": { "format_name": "mov,mp4,m4a,3gp,3g2,mj2" }
+            }
+            """.Replace("TAG", tag, StringComparison.Ordinal);
+
+        MediaProbeResult result = FfprobeOutputParser.Parse(json)!;
+
+        result.Audio!.CodecTag.Should().Be(tag);
+        result.IsProtected.Should().Be(isProtected);
+    }
+
+    [Test]
+    public void Parse_ProtectedVideoStream_IsProtected()
+    {
+        const string Json = """
+            {
+                "streams": [
+                    { "codec_name": "h264", "codec_type": "video", "codec_tag_string": "drmi" }
+                ],
+                "format": { "format_name": "mov,mp4,m4a,3gp,3g2,mj2" }
+            }
+            """;
+
+        MediaProbeResult result = FfprobeOutputParser.Parse(Json)!;
+
+        result.Video!.CodecTag.Should().Be("drmi");
+        result.IsProtected.Should().BeTrue();
+    }
 }

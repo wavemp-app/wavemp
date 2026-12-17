@@ -17,4 +17,12 @@ public sealed record MediaProbeResult(
     IReadOnlyDictionary<string, string> Tags,
     AudioStreamInfo? Audio,
     VideoStreamInfo? Video,
-    PictureStreamInfo? AttachedPicture);
+    PictureStreamInfo? AttachedPicture)
+{
+    /// <summary>
+    /// Whether the audio or video stream is protected by a copy protection (see
+    /// <see cref="Codecs.ProtectedCodecTags"/>).
+    /// </summary>
+    public bool IsProtected => Codecs.ProtectedCodecTags.IsProtected(Audio?.CodecTag)
+        || Codecs.ProtectedCodecTags.IsProtected(Video?.CodecTag);
+}

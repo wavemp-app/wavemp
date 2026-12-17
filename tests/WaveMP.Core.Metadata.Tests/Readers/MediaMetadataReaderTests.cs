@@ -242,4 +242,41 @@ public class MediaMetadataReaderTests
 
         metadata.Issue.Should().Be(MediaFileIssue.Unreadable);
     }
+
+    [Test]
+    public async Task ReadAsync_ProtectedAudioStream_IsProtected()
+    {
+        _tags.Read(Path).Returns(new TagReadResult(TagReadStatus.Read, MediaTags.Empty, null));
+        _prober.ProbeAsync(Path, Arg.Any<CancellationToken>()).Returns(new MediaProbeResult(
+            "mov,mp4,m4a,3gp,3g2,mj2",
+            TimeSpan.FromSeconds(3),
+            128000,
+            new Dictionary<string, string>(),
+            new AudioStreamInfo("aac", 128000, 44100, 2, null, "drms"),
+            null,
+            null));
+
+        MediaFileMetadata metadata = await _reader.ReadAsync(Path, MediaFileKind.Audio);
+
+        metadata.IsProtected.Should().BeTrue();
+        metadata.Codec.Should().Be("aac");
+    }
+
+    [Test]
+    public async Task ReadAsync_UnprotectedAudioStream_IsNotProtected()
+    {
+        _tags.Read(Path).Returns(new TagReadResult(TagReadStatus.Read, MediaTags.Empty, null));
+        _prober.ProbeAsync(Path, Arg.Any<CancellationToken>()).Returns(new MediaProbeResult(
+            "mov,mp4,m4a,3gp,3g2,mj2",
+            TimeSpan.FromSeconds(3),
+            128000,
+            new Dictionary<string, string>(),
+            new AudioStreamInfo("aac", 128000, 44100, 2, null, "mp4a"),
+            null,
+            null));
+
+        MediaFileMetadata metadata = await _reader.ReadAsync(Path, MediaFileKind.Audio);
+
+        metadata.IsProtected.Should().BeFalse();
+    }
 }

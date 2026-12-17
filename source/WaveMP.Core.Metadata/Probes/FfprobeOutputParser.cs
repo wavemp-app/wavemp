@@ -62,7 +62,8 @@ internal static class FfprobeOutputParser
                         ReadLong(a, "bit_rate"),
                         ReadInt(a, "sample_rate"),
                         ReadInt(a, "channels"),
-                        Positive(ReadInt(a, "bits_per_raw_sample")) ?? Positive(ReadInt(a, "bits_per_sample")))
+                        Positive(ReadInt(a, "bits_per_raw_sample")) ?? Positive(ReadInt(a, "bits_per_sample")),
+                        ReadString(a, "codec_tag_string"))
                     : null,
                 video is { } v ? VideoOf(v) : null,
                 picture is { } p
@@ -89,7 +90,8 @@ internal static class FfprobeOutputParser
             width,
             height,
             ReadLong(stream, "bit_rate"),
-            ReadString(stream, "pix_fmt"));
+            ReadString(stream, "pix_fmt"),
+            ReadString(stream, "codec_tag_string"));
     }
 
     /// <summary>
