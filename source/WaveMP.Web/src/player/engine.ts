@@ -61,9 +61,10 @@ export interface EngineEvents {
      */
     interrupted?(): void
     /**
-     * The audio graph runs for the first time after play stopped waiting for it: the browser
-     * started the output late (e.g. under load). Reported once, never when the graph runs again
-     * after an interruption.
+     * The audio graph runs by itself while nothing waits for it: for the first time after play
+     * stopped waiting for it (the browser started the output late, e.g. under load), or again after
+     * the engine started the output anew because its audio device failed (see outputRetryDelay).
+     * Never when the graph runs again after an interruption.
      */
     outputStarted?(): void
 }
@@ -144,6 +145,18 @@ export const outputRestoreSmoothing = 0.05
  * video, a call or another app), which can last until the page is reloaded; play never waits longer.
  */
 export const playResumeTimeout = 1000
+
+/**
+ * Milliseconds before the engine starts the audio output anew after the browser reported a failure
+ * of its audio device. Chromium does that with an error event of the audio context and suspends it,
+ * for example when the device could not be opened in time on a busy machine or was lost, and tries
+ * the device again only when the page asks it to. Every further failure waits twice as long, up to
+ * outputRetryMaxDelay.
+ */
+export const outputRetryDelay = 1000
+
+/** The longest wait between two new starts of an audio output whose device failed. */
+export const outputRetryMaxDelay = 10_000
 
 interface Deck {
     readonly audio: HTMLAudioElement
@@ -227,6 +240,13 @@ export class AudioEngine {
     private graphFailed = false
     /** Whether the audio graph ran at least once. */
     private graphStarted = false
+    /** The browser reported a failure of the audio device, and the graph has not run since. */
+    private outputFailed = false
+    private outputRetryTimer: number | null = null
+    /** The new start of a failed output that is on its way (see startOutput). */
+    private outputRestart: Promise<void> | null = null
+    /** Milliseconds the next new start of a failed output waits. */
+    private outputRetryWait = outputRetryDelay
     /** Whether the last request was play; a pause while the context resumes cancels it. */
     private wantsPlay = false
     private volume = 1
@@ -379,7 +399,7 @@ export class AudioEngine {
     unlock(): void {
         this.ensureGraph()
         if (this.context && !outputRunning(this.context)) {
-            void this.context.resume().catch(() => undefined)
+            void this.startOutput(this.context).catch(() => undefined)
         }
 
         for (const deck of this.decks) {
@@ -525,13 +545,13 @@ export class AudioEngine {
         }
 
         if (outputRunning(context)) {
-            this.graphStarted = true
+            this.outputRan()
             return true
         }
 
         let timer: number | null = null
         await Promise.race([
-            context.resume().catch(() => undefined),
+            this.startOutput(context).catch(() => undefined),
             new Promise<void>((resolve) => {
                 timer = this.environment.setTimeout(resolve, timeoutMs)
             }),
@@ -541,7 +561,10 @@ export class AudioEngine {
         }
 
         const running = outputRunning(context)
-        this.graphStarted ||= running
+        if (running) {
+            this.outputRan()
+        }
+
         return running
     }
 
@@ -853,6 +876,7 @@ export class AudioEngine {
             master.gain.value = this.volume
             outputFade.gain.value = this.elementFade
             context.addEventListener('statechange', () => this.onContextState(context))
+            context.addEventListener('error', () => this.onContextError(context))
             this.cancelElementFade()
             this.elementFade = 1
             this.context = context
@@ -876,7 +900,8 @@ export class AudioEngine {
 
     /**
      * The graph stopped running while a track should play, not through a pause of the engine, or it
-     * runs for the first time while nothing waits for it any longer.
+     * runs while nothing waits for it any longer: for the first time, or again after its audio
+     * device failed.
      */
     private onContextState(context: AudioContext): void {
         if (this.context !== context) {
@@ -884,12 +909,68 @@ export class AudioEngine {
         }
 
         if (outputRunning(context)) {
-            if (!this.graphStarted) {
-                this.graphStarted = true
+            const unexpected = !this.graphStarted || this.outputFailed
+            this.outputRan()
+            if (unexpected) {
                 this.events.outputStarted?.()
             }
         } else if (this.wantsPlay) {
             this.events.interrupted?.()
+        }
+    }
+
+    /**
+     * The browser reports a failure of the audio device of the graph (Chromium: it could not be
+     * opened, e.g. in time on a busy machine, or it was lost) and suspends the graph. Nothing else
+     * takes the audio, so the engine starts the output anew after a while, without a gesture of the
+     * user, until it runs (see outputRetryDelay); each new failure reports the error again.
+     */
+    private onContextError(context: AudioContext): void {
+        if (this.context !== context) {
+            return
+        }
+
+        this.outputFailed = true
+        // A new start that failed is over; the next one tries the device again.
+        this.outputRestart = null
+        if (this.outputRetryTimer !== null) {
+            return
+        }
+
+        const wait = this.outputRetryWait
+        this.outputRetryWait = Math.min(wait * 2, outputRetryMaxDelay)
+        this.outputRetryTimer = this.environment.setTimeout(() => {
+            this.outputRetryTimer = null
+            if (this.context === context && !outputRunning(context)) {
+                void this.startOutput(context).catch(() => undefined)
+            }
+        }, wait)
+    }
+
+    /**
+     * Asks the graph to run. After a failure of the device it is suspended first: Chromium tries the
+     * device again only then, a resume alone waits for good once a new start failed. Such a new
+     * start runs once at a time until it succeeds or fails, so a second one never suspends the graph
+     * the first one just started.
+     */
+    private startOutput(context: AudioContext): Promise<void> {
+        if (!this.outputFailed) {
+            return context.resume()
+        }
+
+        this.outputRestart ??= context.suspend().then(() => context.resume())
+        return this.outputRestart
+    }
+
+    /** The graph runs: its device works (again), and no new start waits any longer. */
+    private outputRan(): void {
+        this.graphStarted = true
+        this.outputFailed = false
+        this.outputRestart = null
+        this.outputRetryWait = outputRetryDelay
+        if (this.outputRetryTimer !== null) {
+            this.environment.clearTimeout(this.outputRetryTimer)
+            this.outputRetryTimer = null
         }
     }
 

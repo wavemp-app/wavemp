@@ -15,8 +15,9 @@
 // until the page is reloaded. Then the effects path waits for a gesture of the user and the music
 // plays on through the plain path meanwhile: play never waits for the graph longer than a moment,
 // and the next tap or click tries the effects path again. A browser under load may also start the
-// graph for the first time only after that moment; then nothing interrupted it, and the track moves
-// to the effects path as soon as the graph runs, without a gesture.
+// graph for the first time only after that moment, or report that the audio device of the graph
+// failed (Chromium), which the audio engine then starts anew by itself; then no other player took
+// the audio, and the track moves to the effects path as soon as the graph runs, without a gesture.
 
 import { wantedPath, type PlaybackPath } from './backgroundAudio'
 import {
@@ -364,9 +365,10 @@ export class PlaybackPathEngine implements PlayerEngine {
                 this.sync()
             },
             outputStarted: () => {
-                // The graph never ran before: play stopped waiting for its first start (a browser
-                // under load), no other player took the audio. Waiting for a gesture would keep the
-                // equalizer and the visualization off without a reason; the track moves back.
+                // The graph runs by itself: for the first time after play stopped waiting for it (a
+                // browser under load), or again after its audio device failed. No other player took
+                // the audio. Waiting for a gesture would keep the equalizer and the visualization off
+                // without a reason; the track moves back.
                 if (path === 'effects' && this.pendingEffects) {
                     this.setEffectsPending(false)
                     this.sync()

@@ -78,6 +78,10 @@ class FakeContext extends EventTarget {
         return Promise.resolve()
     })
     readonly close = vi.fn(() => Promise.resolve())
+    readonly suspend = vi.fn(() => {
+        this.state = 'suspended'
+        return Promise.resolve()
+    })
     createGain = () => new FakeNode()
     createBiquadFilter = () => new FakeNode()
     createAnalyser = () => new FakeNode()
@@ -90,6 +94,12 @@ class FakeContext extends EventTarget {
     change(state: string): void {
         this.state = state
         this.dispatchEvent(new Event('statechange'))
+    }
+
+    /** The audio device of the graph fails: Chromium reports an error and suspends the graph. */
+    fail(): void {
+        this.dispatchEvent(new Event('error'))
+        this.change('suspended')
     }
 }
 
@@ -681,6 +691,59 @@ describe('PlaybackPathEngine', () => {
             await settle()
 
             expect(s.engine.path).toBe('plain')
+            expect(s.engine.effectsPending).toBe(true)
+        })
+    })
+
+    describe('when the audio device of the graph fails', () => {
+        it.each([true, false])(
+            'plays on the plain path and moves back once the engine started the device anew, ' +
+                'without a gesture (plain path needed: %s)',
+            async (supported) => {
+                const s = setup(supported)
+                await playing(s)
+                s.context.fail()
+                await settle()
+                expect(s.engine.path).toBe('plain')
+                expect(s.engine.effectsPending).toBe(true)
+                expect(s.engine.analyser).toBeNull()
+                expect(s.plainA.paused).toBe(false)
+                s.plainA.advance(50, 200)
+                s.events.playing.mockClear()
+
+                // The engine starts the output anew by itself; the browser reports it running.
+                s.timers.at(-1)!()
+                await settle()
+                expect(s.context.suspend).toHaveBeenCalledOnce()
+                s.context.change('running')
+                await settle()
+
+                expect(s.engine.path).toBe('effects')
+                expect(s.engine.effectsPending).toBe(false)
+                expect(s.effectsA.currentTime).toBe(50)
+                expect(s.effectsA.paused).toBe(false)
+                expect(s.plainA.src).toBe('')
+                // The store takes the analyser of the effects path: the visualization draws.
+                expect(s.events.playing).toHaveBeenCalledOnce()
+                expect(s.engine.analyser).not.toBeNull()
+                expect(s.events.paused).not.toHaveBeenCalled()
+            },
+        )
+
+        it('keeps playing on the plain path while the device fails again', async () => {
+            const s = setup(false)
+            await playing(s)
+            s.context.fail()
+            await settle()
+            s.context.resume.mockImplementation(() => new Promise<void>(() => undefined))
+
+            s.timers.at(-1)!()
+            await settle()
+            s.context.dispatchEvent(new Event('error'))
+            await settle()
+
+            expect(s.engine.path).toBe('plain')
+            expect(s.plainA.paused).toBe(false)
             expect(s.engine.effectsPending).toBe(true)
         })
     })

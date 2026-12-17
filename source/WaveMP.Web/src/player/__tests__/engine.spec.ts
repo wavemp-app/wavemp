@@ -4,6 +4,8 @@ import {
     crossfadeUnloadDelay,
     deckPosition,
     handoverLead,
+    outputRetryDelay,
+    outputRetryMaxDelay,
     playResumeTimeout,
     sourceSwitchCrossfade,
     type AudioEnvironment,
@@ -144,6 +146,10 @@ class FakeContext extends EventTarget {
         return Promise.resolve()
     })
     readonly close = vi.fn(() => Promise.resolve())
+    readonly suspend = vi.fn(() => {
+        this.state = 'suspended'
+        return Promise.resolve()
+    })
 
     createGain(): FakeGain {
         const gain = new FakeGain()
@@ -1103,6 +1109,119 @@ describe('AudioEngine', () => {
             changeState(context, 'running')
             expect(s.events.interrupted).toHaveBeenCalledOnce()
             expect(s.events.outputStarted).toHaveBeenCalledOnce()
+        })
+
+        /** The browser reports that the audio device failed and suspends the graph (Chromium). */
+        function failDevice(context: FakeContext): void {
+            context.dispatchEvent(new Event('error'))
+            changeState(context, 'suspended')
+        }
+
+        it('starts the output anew after its audio device failed and reports it running', async () => {
+            const context = await playing()
+            context.resume.mockClear()
+
+            failDevice(context)
+            expect(s.events.interrupted).toHaveBeenCalledOnce()
+            expect(s.delays.at(-1)).toBe(outputRetryDelay)
+            expect(context.resume).not.toHaveBeenCalled()
+
+            // No gesture: the engine tries the device again by itself, suspended first, as
+            // Chromium tries it again only then.
+            context.resume.mockImplementation(() => Promise.resolve())
+            s.timers.at(-1)!()
+            await flush()
+            expect(context.suspend).toHaveBeenCalledOnce()
+            expect(context.resume).toHaveBeenCalledOnce()
+            expect(context.suspend.mock.invocationCallOrder[0]).toBeLessThan(
+                context.resume.mock.invocationCallOrder[0]!,
+            )
+
+            changeState(context, 'running')
+            expect(s.events.outputStarted).toHaveBeenCalledOnce()
+            expect(s.engine.outputSuspended).toBe(false)
+        })
+
+        it('waits longer after every failed new start, up to a limit, and starts over once it runs', async () => {
+            const context = await playing()
+            context.resume.mockImplementation(() => new Promise<void>(() => undefined))
+            const waits: number[] = []
+            for (let attempt = 0; attempt < 7; attempt++) {
+                failDevice(context)
+                waits.push(s.delays.at(-1)!)
+                s.timers.at(-1)!()
+                await flush()
+            }
+
+            expect(waits).toEqual([1000, 2000, 4000, 8000, 10_000, 10_000, 10_000])
+            expect(waits[0]).toBe(outputRetryDelay)
+            expect(waits.at(-1)).toBe(outputRetryMaxDelay)
+            expect(context.suspend).toHaveBeenCalledTimes(7)
+
+            changeState(context, 'running')
+            expect(s.events.outputStarted).toHaveBeenCalledOnce()
+            failDevice(context)
+            expect(s.delays.at(-1)).toBe(outputRetryDelay)
+        })
+
+        it('tries a failed device once at a time and waits for no timer once it runs', async () => {
+            const context = await playing()
+            context.resume.mockClear()
+            failDevice(context)
+            const retry = s.timers.at(-1)!
+            let started: () => void = () => undefined
+            context.resume.mockImplementation(
+                () =>
+                    new Promise<void>((resolve) => {
+                        started = () => {
+                            context.state = 'running'
+                            resolve()
+                        }
+                    }),
+            )
+
+            // A tap and the handover after it ask for the output at the same time.
+            s.engine.unlock()
+            const resumed = s.engine.resumeOutput(500)
+            await flush()
+            expect(context.suspend).toHaveBeenCalledOnce()
+            expect(context.resume).toHaveBeenCalledOnce()
+
+            started()
+            await expect(resumed).resolves.toBe(true)
+            // Play waited for the graph, so its start is no surprise; the timer does nothing.
+            changeState(context, 'running')
+            retry()
+            await flush()
+            expect(s.events.outputStarted).not.toHaveBeenCalled()
+            expect(context.suspend).toHaveBeenCalledOnce()
+        })
+
+        it('starts a device that failed while paused anew without reporting an interruption', async () => {
+            const context = await playing()
+            s.engine.pause()
+
+            failDevice(context)
+            s.timers.at(-1)!()
+            await flush()
+            changeState(context, 'running')
+
+            expect(s.events.interrupted).not.toHaveBeenCalled()
+            expect(context.suspend).toHaveBeenCalledOnce()
+            expect(s.events.outputStarted).toHaveBeenCalledOnce()
+        })
+
+        it('does not start an interrupted graph anew by itself', async () => {
+            const context = await playing()
+            context.resume.mockClear()
+
+            changeState(context, 'interrupted')
+            s.timers.forEach((timer) => timer())
+            await flush()
+
+            expect(context.resume).not.toHaveBeenCalled()
+            expect(context.suspend).not.toHaveBeenCalled()
+            expect(s.events.outputStarted).not.toHaveBeenCalled()
         })
 
         it('reports no first start of a graph that ran within play', async () => {
