@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
     devices,
     expect,
+    test,
     type APIRequestContext,
     type Browser,
     type BrowserContextOptions,
@@ -1021,6 +1022,71 @@ async function expectPlayer(page: Page, player: ThemePlayer): Promise<void> {
 }
 
 /**
+ * Records what the page does that a view that does not open can explain: where it navigates,
+ * whether it crashed, script errors, errors on the console and requests that fail or are answered
+ * with an error.
+ */
+function recordPageEvents(page: Page): string[] {
+    const events: string[] = []
+    const add = (event: string): void => {
+        events.push(`${new Date().toISOString()} ${event}`)
+    }
+    page.on('framenavigated', (frame) => {
+        if (frame === page.mainFrame()) {
+            add(`navigated ${frame.url()}`)
+        }
+    })
+    page.on('crash', () => add('page crashed'))
+    page.on('pageerror', (error) => add(`page error ${error.stack ?? error.message}`))
+    page.on('console', (message) => {
+        if (message.type() === 'error' || message.type() === 'warning') {
+            add(`console ${message.type()} ${message.text()}`)
+        }
+    })
+    page.on('requestfailed', (failed) =>
+        add(`request failed ${failed.method()} ${failed.url()}: ${failed.failure()?.errorText}`),
+    )
+    page.on('response', (response) => {
+        if (response.status() >= 400) {
+            add(`response ${response.status()} ${response.request().method()} ${response.url()}`)
+        }
+    })
+    return events
+}
+
+/**
+ * Keeps the state of a page whose view did not open in the results of the test (files next to
+ * error-context.md, also attached): its address, the events since the view was left, the
+ * structure of the page and a screenshot.
+ */
+async function attachPageState(page: Page, name: string, events: readonly string[]) {
+    const info = test.info()
+    const statePath = info.outputPath(`${name}-page-state.txt`)
+    const screenshotPath = info.outputPath(`${name}-page.png`)
+    const tree = await page
+        .locator('body')
+        .ariaSnapshot({ timeout: 5000 })
+        .catch((error: unknown) => `no snapshot: ${String(error)}`)
+    const state = [
+        `address ${page.url()}`,
+        `service worker ${await page
+            .evaluate(() => navigator.serviceWorker?.controller?.state ?? 'none')
+            .catch((error: unknown) => `unknown: ${String(error)}`)}`,
+        ...events,
+        '',
+        tree,
+    ].join('\n')
+    writeFileSync(statePath, state)
+    await info.attach(`${name}-page-state`, { path: statePath, contentType: 'text/plain' })
+    const screenshot = await page
+        .screenshot({ path: screenshotPath, timeout: 5000 })
+        .catch(() => null)
+    if (screenshot) {
+        await info.attach(`${name}-page`, { path: screenshotPath, contentType: 'image/png' })
+    }
+}
+
+/**
  * Opens every view of a target in its own browser context per device, with the session of the
  * profile of the target, and calls back with the settled page. Before each view, the page of the
  * view before is left and the saved playback state of the view is set through the API; the pages
@@ -1048,8 +1114,10 @@ export async function visitThemeViews(
                     : route.fulfill({ status: 204 }),
             )
             const page = await context.newPage()
+            const events = recordPageEvents(page)
             await enterAs(page, profile)
             for (const view of deviceViews) {
+                events.splice(0)
                 const player = view.player ?? 'saved'
                 // The page reads the id of its device and the saved state when it loads, and every
                 // view loads the page.
@@ -1059,7 +1127,12 @@ export async function visitThemeViews(
                 ] as const)
                 await page.goto('about:blank')
                 await preparePlayback(request, profile, player)
-                await view.open(page, request)
+                try {
+                    await view.open(page, request)
+                } catch (error) {
+                    await attachPageState(page, `${device}-${view.name}`, events)
+                    throw error
+                }
                 await expectPlayer(page, player)
                 await settle(page)
                 await visit(page, view)
