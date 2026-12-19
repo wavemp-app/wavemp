@@ -27,6 +27,7 @@ public static class SessionMappingExtensions
             ProfilePermission.ManageOwnAlbums => PermissionDto.ManageOwnAlbums,
             ProfilePermission.ImportFiles => PermissionDto.ImportFiles,
             ProfilePermission.DeleteSongs => PermissionDto.DeleteSongs,
+            ProfilePermission.MergeSongs => PermissionDto.MergeSongs,
             _ => throw new ArgumentOutOfRangeException(nameof(permission), permission, "Unknown permission."),
         };
     }

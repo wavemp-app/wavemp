@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using WaveMP.Core.Library.Options;
 using WaveMP.Core.Library.Reviews;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
@@ -27,7 +28,11 @@ public class TrackReviewServiceTests
             .Returns(new Page<TrackReviewRow>([], 0, 10, 0));
         TimeProvider clock = Substitute.For<TimeProvider>();
         clock.GetUtcNow().Returns(_now);
-        _service = new TrackReviewService(_reviews, clock, NullLogger<TrackReviewService>.Instance);
+        _service = new TrackReviewService(
+            _reviews,
+            Microsoft.Extensions.Options.Options.Create(new LibraryCheckOptions()),
+            clock,
+            NullLogger<TrackReviewService>.Instance);
     }
 
     [Test]
@@ -80,6 +85,16 @@ public class TrackReviewServiceTests
                 TrackReviewStatus.Reviewed,
                 true,
                 "rock"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ListAsync_PossibleDuplicates_PassesTheToleranceOfTheLibraryCheck()
+    {
+        await _service.ListAsync(new TrackReviewListRequest(0, 10, PossibleDuplicates: true));
+
+        await _reviews.Received(1).ListAsync(
+            Arg.Is<TrackReviewListQuery>(query => query.DuplicateTolerance == TimeSpan.FromSeconds(5)),
             Arg.Any<CancellationToken>());
     }
 

@@ -20693,6 +20693,762 @@
         ]
       }
     },
+    "/api/v1/tracks/{id}/duplicates": {
+      "get": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Lists the possible duplicates of a track: other tracks of the same media folder with the same artist and the same title, compared normalized (case, accents and punctuation do not matter), whose duration differs by at most a few seconds (LibraryCheck__DuplicateDurationTolerance, 5 seconds by default). Tracks marked as \"not the same song\" are left out. Sorted by title and folder.",
+        "operationId": "ListTrackDuplicates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of tracks to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of tracks of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of possible duplicates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDuplicatePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/distinctions": {
+      "get": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Lists the tracks marked as \"not the same song\" as a track, newest first: by a split or because the admin dismissed a duplicate suggestion. They are never suggested as duplicates of the track until the mark is taken back (UnmarkTracksDistinct).",
+        "operationId": "ListTrackDistinctions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of tracks to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of tracks of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of tracks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDistinctionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/distinctions/{otherId}": {
+      "put": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Marks two tracks as \"not the same song\", for example to dismiss a duplicate suggestion for good. Idempotent: a pair that is marked already stays as it is. The library check no longer reports them as possible duplicates of each other.",
+        "operationId": "MarkTracksDistinct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "description": "Id of the other track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The tracks are marked."
+          },
+          "400": {
+            "description": "Both ids are the same track (code `request.invalid`, `otherId` `invalid_value`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Takes back that two tracks are \"not the same song\", so they may be suggested as duplicates again.",
+        "operationId": "UnmarkTracksDistinct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "description": "Id of the other track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The mark is gone."
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or the tracks are not marked (code `track.distinction_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/track-merges/preview": {
+      "post": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Shows what merging tracks into one does, with the audio file and video WaveMP proposes (the best ones). Changes nothing.",
+        "operationId": "PreviewTrackMerge",
+        "requestBody": {
+          "description": "The tracks and the files to keep.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTracks"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTracks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the merge does.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackMerge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fewer than 2 or more than 10 different tracks (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A track does not exist (code `track.not_found`) or a chosen file is no audio file or video of the tracks (code `track.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The tracks lie in different media folders (code `track.sources_differ`), the media folder is not available (code `track.source_unavailable`) or a file that is not part of the merge has a name a file would get (code `track.name_taken`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/track-merges": {
+      "post": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Merges tracks into one. The track of the kept video stays, otherwise the track of the kept audio file; it keeps its id, folder and base name. The kept audio file of another track gets its folder and base name (with its own extension), so the merged track switches between audio and video; pictures and lyrics files of the other tracks follow. Audio files and videos the merged track does not keep, and pictures or lyrics whose name it has already, go into the trash. The plays, ratings, favorites, playlist entries, queues, lyrics and pictures of the other tracks move to it by id (where a profile has a rating, favorite or thumbs down for both, the one of the track that stays wins), and the other tracks leave the library. All or nothing; a merge can be undone with a split as far as the files allow.",
+        "operationId": "MergeTracks",
+        "requestBody": {
+          "description": "The tracks and the files to keep.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTracks"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeTracks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the merge did.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackMerge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fewer than 2 or more than 10 different tracks (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A track does not exist (code `track.not_found`) or a chosen file is no audio file or video of the tracks (code `track.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The tracks lie in different media folders (code `track.sources_differ`), the media folder is not available (code `track.source_unavailable`), a file that is not part of the merge has a name a file would get (code `track.name_taken`) or a file cannot be moved (code `track.not_movable`); nothing was changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/splits/preview": {
+      "post": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Shows what splitting a track does, with the base name WaveMP proposes for the chosen files (the base name of the track with \" (Video)\" for videos, \" (Audio)\" for audio files, otherwise \" (2)\"; with a number if that is taken). Without files it lists the files of the track only. Changes nothing.",
+        "operationId": "PreviewTrackSplit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The files of the new track and its base name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitTrack"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitTrack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the split does.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackSplit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "More than 100 files, or a base name that is no valid file name, the base name of the track or too long (code `request.invalid`, `baseName` `invalid_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "One of the two tracks would have no audio file and no video (code `track.split_needs_media`) or the base name is taken in the folder (code `track.name_taken`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/splits": {
+      "post": {
+        "tags": [
+          "TrackMerges"
+        ],
+        "summary": "Splits a track into two: the chosen files get the new base name in the folder of the track (renamed, never copied, all or none), so the next scan does not group them again, and become a new track that reads its metadata from its files. The track keeps its id, plays, ratings, favorites, playlist entries and lyrics. The two tracks are marked as \"not the same song\" (see ListTrackDistinctions).",
+        "operationId": "SplitTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The files of the new track and its base name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitTrack"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitTrack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "What the split did, with the id of the new track; Location is the new track.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackSplit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "More than 100 files, or a base name that is no valid file name, the base name of the track or too long (code `request.invalid`, `baseName` `invalid_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "One of the two tracks would have no audio file and no video, also without files (code `track.split_needs_media`), the base name is taken in the folder (code `track.name_taken`), the media folder is not available (code `track.source_unavailable`) or a file cannot be renamed (code `track.not_movable`); nothing was changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/track-metadata/batch/preview": {
       "post": {
         "tags": [
@@ -20949,6 +21705,14 @@
               "maxLength": 200,
               "minLength": 0,
               "type": "string"
+            }
+          },
+          {
+            "name": "possibleDuplicates",
+            "in": "query",
+            "description": "Only tracks with a possible duplicate (true, see ListTrackDuplicates); false lists all tracks.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -30335,6 +31099,41 @@
         },
         "description": "One page of a collection."
       },
+      "MergeTracks": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "maxItems": 10,
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The songs, at least 2 and at most 10 different ones; duplicates count once."
+          },
+          "audioFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The audio file the merged song keeps, by the id ListTrackFiles gives it; omitted for the one WaveMP proposes (the best one).",
+            "format": "uuid"
+          },
+          "videoFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The video the merged song keeps; omitted for the one WaveMP proposes (the best one).",
+            "format": "uuid"
+          }
+        },
+        "description": "Songs to merge into one (or to preview the merge of)."
+      },
       "MetadataTag": {
         "enum": [
           "Title",
@@ -31769,7 +32568,8 @@
           "ManageFiles",
           "ManageOwnAlbums",
           "ImportFiles",
-          "DeleteSongs"
+          "DeleteSongs",
+          "MergeSongs"
         ],
         "type": "string",
         "description": "Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission."
@@ -32604,6 +33404,11 @@
           "track.file_not_found",
           "track.source_unavailable",
           "track.not_deletable",
+          "track.sources_differ",
+          "track.name_taken",
+          "track.not_movable",
+          "track.split_needs_media",
+          "track.distinction_not_found",
           "cover.not_found",
           "stream.transcoding_required",
           "stream.file_missing",
@@ -34831,6 +35636,34 @@
         "type": "string",
         "description": "Whether the files of a media source can be organized: Available, ReadOnly (the folder cannot be written, e.g. a read-only mount), Missing (the folder does not exist) or Inactive (the source is switched off)."
       },
+      "SplitTrack": {
+        "required": [
+          "fileIds"
+        ],
+        "type": "object",
+        "properties": {
+          "fileIds": {
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The files that become the new song, by the ids ListTrackFiles gives them; duplicates count once. Each of the two songs needs an audio file or a video. Empty for a preview that only shows the files and the proposed base name. At most 100."
+          },
+          "baseName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The base name of the new song (file name without extension) in the folder of the song; omitted or empty for the one WaveMP proposes, e.g. the base name of the song with \" (Video)\"."
+          }
+        },
+        "description": "A split of a song (or a preview of it): the files that become a new song and its base name."
+      },
       "SpotifyAlbum": {
         "required": [
           "id",
@@ -36302,6 +37135,210 @@
         },
         "description": "A file of a track that goes into the trash."
       },
+      "TrackDistinction": {
+        "required": [
+          "trackId",
+          "title",
+          "hasAudio",
+          "hasVideo",
+          "origin",
+          "markedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the other song.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "artistName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of its first artist; null if unknown."
+          },
+          "albumTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Title of its album; null without album."
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Its duration in milliseconds; null if unknown.",
+            "format": "int64"
+          },
+          "hasAudio": {
+            "type": "boolean",
+            "description": "Whether it has an audio file."
+          },
+          "hasVideo": {
+            "type": "boolean",
+            "description": "Whether it has a video."
+          },
+          "origin": {
+            "description": "How the two songs were marked.",
+            "$ref": "#/components/schemas/TrackDistinctionOrigin"
+          },
+          "markedAt": {
+            "type": "string",
+            "description": "When they were marked.",
+            "format": "date-time"
+          }
+        },
+        "description": "A song marked as \"not the same song\" as another one: the duplicate suggestions never propose to merge the two until the admin takes it back (UnmarkTracksDistinct)."
+      },
+      "TrackDistinctionOrigin": {
+        "enum": [
+          "Split",
+          "Dismissed"
+        ],
+        "type": "string",
+        "description": "How two songs came to be marked as \"not the same song\": Split (one song was split into two) or Dismissed (the admin dismissed the suggestion that they are duplicates)."
+      },
+      "TrackDistinctionPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDistinction"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "TrackDuplicate": {
+        "required": [
+          "trackId",
+          "title",
+          "hasAudio",
+          "hasVideo",
+          "directoryPath",
+          "baseName",
+          "mergeKind"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the other song.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "artistName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of its first artist; null if unknown."
+          },
+          "albumTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Title of its album; null without album."
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Its duration in milliseconds; null if unknown.",
+            "format": "int64"
+          },
+          "hasAudio": {
+            "type": "boolean",
+            "description": "Whether it has an audio file."
+          },
+          "hasVideo": {
+            "type": "boolean",
+            "description": "Whether it has a video."
+          },
+          "directoryPath": {
+            "type": "string",
+            "description": "Its folder relative to the folder of the media source, with `/`."
+          },
+          "baseName": {
+            "type": "string",
+            "description": "Its file name without extension."
+          },
+          "mergeKind": {
+            "description": "The kind of merge the two songs would make.",
+            "$ref": "#/components/schemas/TrackMergeKind"
+          }
+        },
+        "description": "A possible duplicate of a song: another song of the same media folder with the same artist and title (compared normalized) whose duration differs by a few seconds at most."
+      },
+      "TrackDuplicatePage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDuplicate"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
       "TrackFileDeletion": {
         "required": [
           "fileIds"
@@ -36459,6 +37496,249 @@
           }
         },
         "description": "One page of a collection."
+      },
+      "TrackMerge": {
+        "required": [
+          "trackId",
+          "kind",
+          "tracks",
+          "directoryPath",
+          "baseName",
+          "files",
+          "movedPlayCount",
+          "movedRatingCount",
+          "movedPlaylistEntryCount",
+          "movedFavoriteCount"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the song that stays.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "The kind of merge.",
+            "$ref": "#/components/schemas/TrackMergeKind"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMergeSong"
+            },
+            "description": "All songs of the merge, the song that stays first."
+          },
+          "directoryPath": {
+            "type": "string",
+            "description": "The folder of the merged song relative to the folder of the media source, with `/`."
+          },
+          "baseName": {
+            "type": "string",
+            "description": "The base name all files of the merged song have."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackMergeFile"
+            },
+            "description": "The files of all songs with what happens to each, by song (the song that stays first) and path."
+          },
+          "audioFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The audio file the merged song keeps; null without one.",
+            "format": "uuid"
+          },
+          "videoFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The video the merged song keeps; null without one.",
+            "format": "uuid"
+          },
+          "proposedAudioFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The audio file WaveMP proposes (the best one by bitrate, length and complete tags); null without one.",
+            "format": "uuid"
+          },
+          "proposedVideoFileId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The video WaveMP proposes (the best one by resolution, bitrate, length and complete tags); null without one.",
+            "format": "uuid"
+          },
+          "movedPlayCount": {
+            "type": "integer",
+            "description": "Plays of the songs that go in the history of all profiles, which move to the song that stays.",
+            "format": "int32"
+          },
+          "movedRatingCount": {
+            "type": "integer",
+            "description": "Ratings of the songs that go; a profile that rated the song that stays keeps its own rating.",
+            "format": "int32"
+          },
+          "movedPlaylistEntryCount": {
+            "type": "integer",
+            "description": "Playlist entries of the songs that go, which play the song that stays.",
+            "format": "int32"
+          },
+          "movedFavoriteCount": {
+            "type": "integer",
+            "description": "Favorites of the songs that go; a profile that has the song that stays as favorite keeps it once.",
+            "format": "int32"
+          }
+        },
+        "description": "What merging songs does (preview) or did. The song that stays keeps its id: the song of the kept video, otherwise of the kept audio file. Its plays, ratings, favorites, playlist entries and queues are joined by those of the songs that go, and so are their lyrics and pictures; the songs that go leave the library. Files the merged song does not keep go into the trash, never deleted."
+      },
+      "TrackMergeFile": {
+        "required": [
+          "id",
+          "trackId",
+          "kind",
+          "relativePath",
+          "action",
+          "sizeBytes",
+          "tagCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file, as ListTrackFiles gives it.",
+            "format": "uuid"
+          },
+          "trackId": {
+            "type": "string",
+            "description": "Id of the song the file belongs to before the merge.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "Category of the file.",
+            "$ref": "#/components/schemas/MediaFileKind"
+          },
+          "relativePath": {
+            "type": "string",
+            "description": "Its path relative to the folder of the media source, with `/`."
+          },
+          "newRelativePath": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its path after the merge; null for a file that goes into the trash."
+          },
+          "action": {
+            "description": "What happens to the file.",
+            "$ref": "#/components/schemas/TrackMergeFileAction"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes, as the last scan saw it.",
+            "format": "int64"
+          },
+          "bitrate": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Bitrate in bit/s; null if unknown.",
+            "format": "int32"
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Duration in milliseconds of an audio file or video; null if unknown.",
+            "format": "int64"
+          },
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Width of a video or picture in pixels; null otherwise.",
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Height of a video or picture in pixels; null otherwise.",
+            "format": "int32"
+          },
+          "tagCount": {
+            "type": "integer",
+            "description": "How many of the checked tags (title, artist, album, year, track number, genre) the file has.",
+            "format": "int32"
+          }
+        },
+        "description": "A file of a merge with what happens to it."
+      },
+      "TrackMergeFileAction": {
+        "enum": [
+          "Keep",
+          "Move",
+          "Trash"
+        ],
+        "type": "string",
+        "description": "What a merge does with a file: Keep (it is a file of the merged song already), Move (it gets the folder and base name of the merged song and keeps its extension) or Trash (it goes into the trash: an audio file or video the merged song does not keep, or a picture or lyrics file whose name the merged song has already)."
+      },
+      "TrackMergeKind": {
+        "enum": [
+          "AudioAndVideo",
+          "SameKind"
+        ],
+        "type": "string",
+        "description": "What kind of merge the songs make: AudioAndVideo when one song brings the audio file and another one the video, SameKind when several songs bring files of the same kind (duplicates), of which the merged song keeps the best."
+      },
+      "TrackMergeSong": {
+        "required": [
+          "trackId",
+          "title",
+          "stays"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the song.",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "artistName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of its first artist; null if unknown."
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Its duration in milliseconds; null if unknown.",
+            "format": "int64"
+          },
+          "stays": {
+            "type": "boolean",
+            "description": "Whether the song keeps its id: the song that stays of a merge, or the song that is split."
+          }
+        },
+        "description": "A song of a merge or split."
       },
       "TrackMetadata": {
         "required": [
@@ -37327,6 +38607,85 @@
           "Rating"
         ],
         "type": "string"
+      },
+      "TrackSplit": {
+        "required": [
+          "track",
+          "baseName",
+          "proposedBaseName",
+          "files"
+        ],
+        "type": "object",
+        "properties": {
+          "track": {
+            "description": "The song that is split.",
+            "$ref": "#/components/schemas/TrackMergeSong"
+          },
+          "newTrackId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Id of the new song; null in a preview.",
+            "format": "uuid"
+          },
+          "baseName": {
+            "type": "string",
+            "description": "The base name of the new song."
+          },
+          "proposedBaseName": {
+            "type": "string",
+            "description": "The base name WaveMP proposes for the chosen files."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackSplitFile"
+            },
+            "description": "All files of the song, sorted by path, with what happens to each."
+          }
+        },
+        "description": "What splitting a song does (preview) or did. The chosen files get the new base name in the folder of the song and keep their extension; they are renamed, never copied. The song keeps its id, its plays, ratings, favorites, playlist entries and lyrics; the new song starts empty and reads its metadata from its files. The two songs are marked as \"not the same song\"."
+      },
+      "TrackSplitFile": {
+        "required": [
+          "id",
+          "kind",
+          "relativePath",
+          "movesToNewTrack",
+          "newRelativePath",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file, as ListTrackFiles gives it.",
+            "format": "uuid"
+          },
+          "kind": {
+            "description": "Category of the file.",
+            "$ref": "#/components/schemas/MediaFileKind"
+          },
+          "relativePath": {
+            "type": "string",
+            "description": "Its path relative to the folder of the media source, with `/`."
+          },
+          "movesToNewTrack": {
+            "type": "boolean",
+            "description": "Whether it becomes a file of the new song."
+          },
+          "newRelativePath": {
+            "type": "string",
+            "description": "Its path after the split: the new one for a file of the new song, otherwise the same."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes, as the last scan saw it.",
+            "format": "int64"
+          }
+        },
+        "description": "A file of a song that is split."
       },
       "TrackVideoOffset": {
         "required": [
@@ -40299,6 +41658,9 @@
     },
     {
       "name": "TrackHls"
+    },
+    {
+      "name": "TrackMerges"
     },
     {
       "name": "TrackMetadataBatch"

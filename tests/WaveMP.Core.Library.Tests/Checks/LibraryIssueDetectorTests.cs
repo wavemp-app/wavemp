@@ -142,6 +142,28 @@ public class LibraryIssueDetectorTests
     }
 
     [Test]
+    public void FindDuplicates_TracksMarkedAsNotTheSameSong_AreNoDuplicatesOfEachOther()
+    {
+        LibraryCheckTrackRow first = Track("Song", seconds: 200);
+        LibraryCheckTrackRow second = Track("Song", seconds: 201);
+        LibraryCheckTrackRow third = Track("Song", seconds: 202);
+        LibraryCheckTrackRow alone = Track("Other", seconds: 200);
+        LibraryCheckTrackRow alsoAlone = Track("Other", seconds: 200);
+
+        Dictionary<Guid, Guid> duplicates = LibraryIssueDetector.FindDuplicates(
+            [first, second, third, alone, alsoAlone],
+            _tolerance,
+            [(first.TrackId, second.TrackId), (alsoAlone.TrackId, alone.TrackId)]);
+
+        duplicates.Should().BeEquivalentTo(new Dictionary<Guid, Guid>
+        {
+            [first.TrackId] = third.TrackId,
+            [second.TrackId] = third.TrackId,
+            [third.TrackId] = first.TrackId,
+        });
+    }
+
+    [Test]
     public void FindDuplicates_UnknownArtistOrDuration_IsNotCompared()
     {
         LibraryCheckTrackRow withoutArtist = Track("Song", seconds: 200, withArtist: false);

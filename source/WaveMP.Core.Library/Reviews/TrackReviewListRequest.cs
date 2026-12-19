@@ -15,6 +15,8 @@ namespace WaveMP.Core.Library.Reviews;
 /// <param name="MissingTags">Only tracks whose tags lack a checked field (<c>true</c>) or have all of them
 /// (<c>false</c>).</param>
 /// <param name="Search">Search text as typed; empty texts search nothing.</param>
+/// <param name="PossibleDuplicates">Only tracks with a possible duplicate (<c>true</c>); <c>false</c> and
+/// <c>null</c> list all tracks.</param>
 public sealed record TrackReviewListRequest(
     int Offset,
     int Limit,
@@ -22,4 +24,5 @@ public sealed record TrackReviewListRequest(
     SortDirection? Direction = null,
     TrackReviewStatus? Status = null,
     bool? MissingTags = null,
-    string? Search = null);
+    string? Search = null,
+    bool? PossibleDuplicates = null);

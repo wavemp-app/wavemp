@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using WaveMP.Core.Library.Options;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
@@ -7,6 +9,7 @@ namespace WaveMP.Core.Library.Reviews;
 
 internal sealed class TrackReviewService(
     ITrackReviewRepository reviews,
+    IOptions<LibraryCheckOptions> checkOptions,
     TimeProvider timeProvider,
     ILogger<TrackReviewService> logger) : ITrackReviewService
 {
@@ -26,7 +29,8 @@ internal sealed class TrackReviewService(
                 direction,
                 request.Status ?? TrackReviewStatus.Unreviewed,
                 request.MissingTags,
-                search),
+                search,
+                request.PossibleDuplicates == true ? checkOptions.Value.DuplicateDurationTolerance : null),
             cancellationToken);
     }
 

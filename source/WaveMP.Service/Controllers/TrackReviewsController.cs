@@ -42,6 +42,8 @@ public sealed class TrackReviewsController(
     /// </param>
     /// <param name="q">Only tracks whose title, artist, album, folder or file name contains the text, without regard
     /// to case.</param>
+    /// <param name="possibleDuplicates">Only tracks with a possible duplicate (true, see ListTrackDuplicates); false
+    /// lists all tracks.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">One page of tracks.</response>
     /// <response code="400">Invalid query parameters (code <c>request.invalid</c>).</response>
@@ -56,6 +58,7 @@ public sealed class TrackReviewsController(
         [FromQuery] TrackReviewStatusDto? status = null,
         [FromQuery] bool? missingTags = null,
         [FromQuery, StringLength(LibraryLimits.TextMaxLength)] string? q = null,
+        [FromQuery] bool? possibleDuplicates = null,
         CancellationToken cancellationToken = default)
     {
         this.ValidateEnum(sort, nameof(sort));
@@ -74,7 +77,8 @@ public sealed class TrackReviewsController(
                 direction?.ToEntity(),
                 status?.ToEntity(),
                 missingTags,
-                q),
+                q,
+                possibleDuplicates),
             cancellationToken);
         IReadOnlyDictionary<Guid, SongSegmentNotice> notices = await segments.FindNoticesAsync(
             [.. page.Items.Select(row => row.TrackId)],

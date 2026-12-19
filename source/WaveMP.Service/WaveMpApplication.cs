@@ -11,6 +11,7 @@ using WaveMP.Core.Imports.Extensions;
 using WaveMP.Core.Jobs.Extensions;
 using WaveMP.Core.Library.Extensions;
 using WaveMP.Core.Lyrics.Extensions;
+using WaveMP.Core.Merging.Extensions;
 using WaveMP.Core.Metadata.Extensions;
 using WaveMP.Core.OnlineMetadata.Extensions;
 using WaveMP.Core.Organizing.Extensions;
@@ -81,6 +82,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpArtistPictures();
         builder.Services.AddWaveMpOrganizing();
         builder.Services.AddWaveMpImports();
+        builder.Services.AddWaveMpMerging();
         builder.Services.AddWaveMpCollection();
         builder.Services.AddWaveMpAutoplay();
         builder.Services.AddWaveMpRadio();

@@ -35,4 +35,10 @@ public enum PermissionDto
     /// Delete songs or single files of them (DeleteTrack, DeleteTrackFiles); the files go into the trash.
     /// </summary>
     DeleteSongs,
+
+    /// <summary>
+    /// Merge songs and split a song (MergeTracks, SplitTrack), see the duplicate suggestions of the review area
+    /// (ListTrackDuplicates).
+    /// </summary>
+    MergeSongs,
 }

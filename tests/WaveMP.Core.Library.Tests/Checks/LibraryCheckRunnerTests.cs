@@ -45,6 +45,7 @@ public class LibraryCheckRunnerTests
         clock.GetUtcNow().Returns(_now);
         LibraryCheckRunner runner = new(
             repository,
+            Substitute.For<ITrackDuplicateRepository>(),
             Microsoft.Extensions.Options.Options.Create(new LibraryCheckOptions()),
             clock,
             NullLogger<LibraryCheckRunner>.Instance);

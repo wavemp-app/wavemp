@@ -2976,6 +2976,35 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("track_dislikes", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.TrackDistinction", b =>
+                {
+                    b.Property<Guid>("FirstTrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("first_track_id");
+
+                    b.Property<Guid>("SecondTrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("second_track_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
+
+                    b.HasKey("FirstTrackId", "SecondTrackId")
+                        .HasName("pk_track_distinctions");
+
+                    b.HasIndex("SecondTrackId")
+                        .HasDatabaseName("ix_track_distinctions_second_track_id");
+
+                    b.ToTable("track_distinctions", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.TrackFileSelection", b =>
                 {
                     b.Property<Guid>("TrackId")
@@ -4172,6 +4201,27 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Track");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.TrackDistinction", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Track", "FirstTrack")
+                        .WithMany()
+                        .HasForeignKey("FirstTrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_track_distinctions_tracks_first_track_id");
+
+                    b.HasOne("WaveMP.Data.Entities.Track", "SecondTrack")
+                        .WithMany()
+                        .HasForeignKey("SecondTrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_track_distinctions_tracks_second_track_id");
+
+                    b.Navigation("FirstTrack");
+
+                    b.Navigation("SecondTrack");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.TrackFileSelection", b =>

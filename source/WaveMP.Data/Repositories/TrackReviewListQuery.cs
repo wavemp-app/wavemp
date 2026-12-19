@@ -14,6 +14,9 @@ namespace WaveMP.Data.Repositories;
 /// (<c>false</c>); <c>null</c> for both.</param>
 /// <param name="Search">Only tracks whose title, artist, album, folder or file name contains the text, without regard
 /// to case.</param>
+/// <param name="DuplicateTolerance">Only tracks with a possible duplicate (see
+/// <see cref="ITrackDuplicateRepository"/>) whose duration differs by at most this tolerance; <c>null</c> for all
+/// tracks.</param>
 public sealed record TrackReviewListQuery(
     int Offset,
     int Limit,
@@ -21,4 +24,5 @@ public sealed record TrackReviewListQuery(
     SortDirection Direction,
     TrackReviewStatus Status = TrackReviewStatus.Unreviewed,
     bool? MissingTags = null,
-    string? Search = null);
+    string? Search = null,
+    TimeSpan? DuplicateTolerance = null);

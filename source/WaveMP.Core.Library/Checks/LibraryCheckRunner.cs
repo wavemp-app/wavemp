@@ -12,6 +12,7 @@ namespace WaveMP.Core.Library.Checks;
 /// </summary>
 internal sealed class LibraryCheckRunner(
     ILibraryIssueRepository repository,
+    ITrackDuplicateRepository duplicates,
     IOptions<LibraryCheckOptions> options,
     TimeProvider timeProvider,
     ILogger<LibraryCheckRunner> logger) : ILibraryCheckRunner
@@ -20,8 +21,13 @@ internal sealed class LibraryCheckRunner(
     {
         IReadOnlyList<LibraryCheckTrackRow> tracks = await repository.ListTracksAsync(cancellationToken);
         IReadOnlyList<LibraryCheckFileRow> files = await repository.ListUnreadableFilesAsync(cancellationToken);
-        IReadOnlyList<DetectedLibraryIssue> issues =
-            LibraryIssueDetector.Detect(tracks, files, options.Value.DuplicateDurationTolerance);
+        IReadOnlyList<(Guid FirstTrackId, Guid SecondTrackId)> distinctions =
+            await duplicates.ListDistinctionPairsAsync(cancellationToken);
+        IReadOnlyList<DetectedLibraryIssue> issues = LibraryIssueDetector.Detect(
+            tracks,
+            files,
+            options.Value.DuplicateDurationTolerance,
+            distinctions);
         LibraryIssueChanges changes =
             await repository.ReplaceAsync(issues, tracks.Count, timeProvider.GetUtcNow(), cancellationToken);
 

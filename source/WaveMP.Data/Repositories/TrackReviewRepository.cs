@@ -186,7 +186,7 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
         return missing;
     }
 
-    private static IQueryable<Track> Filter(IQueryable<Track> tracks, TrackReviewListQuery query)
+    private IQueryable<Track> Filter(IQueryable<Track> tracks, TrackReviewListQuery query)
     {
         tracks = query.Status == TrackReviewStatus.Reviewed
             ? tracks.Where(track => track.ReviewedAt != null)
@@ -218,6 +218,23 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
                 && file.Tags.Year != null
                 && file.Tags.TrackNumber != null
                 && file.Tags.Genre != null) != missing);
+        }
+
+        if (query.DuplicateTolerance is { } tolerance)
+        {
+            // The same rule as the possible duplicates of one song (TrackDuplicateRepository).
+            tracks = tracks.Where(track => track.ArtistId != null
+                && track.Duration != null
+                && track.NormalizedTitle != string.Empty
+                && dbContext.Tracks.Any(other => other.Id != track.Id
+                    && other.SourceId == track.SourceId
+                    && other.ArtistId == track.ArtistId
+                    && other.NormalizedTitle == track.NormalizedTitle
+                    && other.Duration >= track.Duration - tolerance
+                    && other.Duration <= track.Duration + tolerance
+                    && !dbContext.TrackDistinctions.Any(distinction =>
+                        (distinction.FirstTrackId == track.Id && distinction.SecondTrackId == other.Id)
+                        || (distinction.SecondTrackId == track.Id && distinction.FirstTrackId == other.Id))));
         }
 
         return tracks;

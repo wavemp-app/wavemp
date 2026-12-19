@@ -57,6 +57,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(RandomSeeds.Shared);
         services.AddScoped<ITrackRepository, TrackRepository>();
         services.AddScoped<ITrackDeletionRepository, TrackDeletionRepository>();
+        services.AddScoped<ITrackDuplicateRepository, TrackDuplicateRepository>();
+        services.AddScoped<ITrackMergeRepository, TrackMergeRepository>();
         services.AddScoped<ICoverRepository, CoverRepository>();
         services.AddScoped<IFileSelectionRepository, FileSelectionRepository>();
         services.AddScoped<ITrackMetadataRepository, TrackMetadataRepository>();

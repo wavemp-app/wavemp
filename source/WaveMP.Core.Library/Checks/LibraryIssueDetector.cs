@@ -30,9 +30,10 @@ internal static class LibraryIssueDetector
     public static IReadOnlyList<DetectedLibraryIssue> Detect(
         IReadOnlyList<LibraryCheckTrackRow> tracks,
         IReadOnlyList<LibraryCheckFileRow> files,
-        TimeSpan duplicateDurationTolerance)
+        TimeSpan duplicateDurationTolerance,
+        IReadOnlyCollection<(Guid FirstTrackId, Guid SecondTrackId)>? distinctions = null)
     {
-        Dictionary<Guid, Guid> duplicates = FindDuplicates(tracks, duplicateDurationTolerance);
+        Dictionary<Guid, Guid> duplicates = FindDuplicates(tracks, duplicateDurationTolerance, distinctions);
         List<DetectedLibraryIssue> issues = [];
         foreach (LibraryCheckTrackRow track in tracks)
         {
@@ -93,12 +94,19 @@ internal static class LibraryIssueDetector
     /// <summary>
     /// For every track that is a possible duplicate, the first other track of its group. Tracks of the same artist and
     /// title are sorted by duration; a group goes on as long as the next duration differs from the one before by at
-    /// most the tolerance.
+    /// most the tolerance. Two tracks the admin marked as "not the same song" (<paramref name="distinctions"/>) are no
+    /// duplicates of each other; a track whose group has no other track left is none.
     /// </summary>
     internal static Dictionary<Guid, Guid> FindDuplicates(
         IReadOnlyList<LibraryCheckTrackRow> tracks,
-        TimeSpan tolerance)
+        TimeSpan tolerance,
+        IReadOnlyCollection<(Guid FirstTrackId, Guid SecondTrackId)>? distinctions = null)
     {
+        HashSet<(Guid, Guid)> distinct = [.. (distinctions ?? []).SelectMany(pair => new[]
+        {
+            (pair.FirstTrackId, pair.SecondTrackId),
+            (pair.SecondTrackId, pair.FirstTrackId),
+        })];
         Dictionary<Guid, Guid> duplicates = [];
         IEnumerable<IGrouping<(Guid Artist, string Title), (LibraryCheckTrackRow Track, int Index)>> candidates = tracks
             .Select((track, index) => (Track: track, Index: index, Title: MetadataText.ToKey(track.Title)))
@@ -126,7 +134,7 @@ internal static class LibraryIssueDetector
                     continue;
                 }
 
-                AddCluster(duplicates, cluster);
+                AddCluster(duplicates, cluster, distinct);
                 if (position < sorted.Count)
                 {
                     cluster = [sorted[position]];
@@ -139,7 +147,8 @@ internal static class LibraryIssueDetector
 
     private static void AddCluster(
         Dictionary<Guid, Guid> duplicates,
-        List<(LibraryCheckTrackRow Track, int Index)> cluster)
+        List<(LibraryCheckTrackRow Track, int Index)> cluster,
+        HashSet<(Guid, Guid)> distinct)
     {
         if (cluster.Count < 2)
         {
@@ -149,7 +158,14 @@ internal static class LibraryIssueDetector
         List<Guid> ordered = [.. cluster.OrderBy(item => item.Index).Select(item => item.Track.TrackId)];
         foreach (Guid trackId in ordered)
         {
-            duplicates[trackId] = ordered[0] == trackId ? ordered[1] : ordered[0];
+            foreach (Guid other in ordered)
+            {
+                if (other != trackId && !distinct.Contains((trackId, other)))
+                {
+                    duplicates[trackId] = other;
+                    break;
+                }
+            }
         }
     }
 }

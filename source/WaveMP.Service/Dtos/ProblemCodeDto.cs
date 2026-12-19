@@ -200,6 +200,39 @@ public enum ProblemCodeDto
     TrackNotDeletable,
 
     /// <summary>
+    /// The songs of a merge lie in different media folders; WaveMP never moves files from one media folder into
+    /// another (409).
+    /// </summary>
+    [JsonStringEnumMemberName("track.sources_differ")]
+    TrackSourcesDiffer,
+
+    /// <summary>
+    /// A file of the media folder that is not part of the merge or split already has the name a file would get, or a
+    /// song or file of the folder has the base name chosen for a split; nothing was changed (409).
+    /// </summary>
+    [JsonStringEnumMemberName("track.name_taken")]
+    TrackNameTaken,
+
+    /// <summary>
+    /// A file of a merge or split could not be moved, renamed or put into the trash, e.g. a media folder mounted
+    /// read-only or missing permissions; nothing was changed (409).
+    /// </summary>
+    [JsonStringEnumMemberName("track.not_movable")]
+    TrackNotMovable,
+
+    /// <summary>
+    /// A split would leave one of the two songs without an audio file and without a video (409).
+    /// </summary>
+    [JsonStringEnumMemberName("track.split_needs_media")]
+    TrackSplitNeedsMedia,
+
+    /// <summary>
+    /// The two songs are not marked as "not the same song" (404).
+    /// </summary>
+    [JsonStringEnumMemberName("track.distinction_not_found")]
+    TrackDistinctionNotFound,
+
+    /// <summary>
     /// The track or album exists, but has no cover that can be delivered (404).
     /// </summary>
     [JsonStringEnumMemberName("cover.not_found")]

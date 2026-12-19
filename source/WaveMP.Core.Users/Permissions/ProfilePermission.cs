@@ -31,4 +31,10 @@ public enum ProfilePermission
     /// Delete songs or single files of them; the files go into the trash.
     /// </summary>
     DeleteSongs,
+
+    /// <summary>
+    /// Merge songs that are the same (an audio file and a video with different names, or duplicates) and split a song
+    /// whose files do not belong together.
+    /// </summary>
+    MergeSongs,
 }
