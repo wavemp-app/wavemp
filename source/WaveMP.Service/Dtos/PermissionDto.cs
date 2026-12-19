@@ -30,4 +30,9 @@ public enum PermissionDto
     /// can allow it to other profiles.
     /// </summary>
     ImportFiles,
+
+    /// <summary>
+    /// Delete songs or single files of them (DeleteTrack, DeleteTrackFiles); the files go into the trash.
+    /// </summary>
+    DeleteSongs,
 }

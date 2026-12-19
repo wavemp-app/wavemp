@@ -19627,6 +19627,406 @@
         }
       }
     },
+    "/api/v1/tracks/{id}/deletion-preview": {
+      "get": {
+        "tags": [
+          "TrackDeletions"
+        ],
+        "summary": "Shows what deleting the whole track removes: all its files with their sizes, and the plays, ratings, playlist entries and favorites of all profiles that go with it. Changes nothing.",
+        "operationId": "GetTrackDeletionPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the deletion removes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDeletion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}": {
+      "delete": {
+        "tags": [
+          "TrackDeletions"
+        ],
+        "summary": "Deletes the whole track: moves all its files into the trash (all or none) and removes the track with its plays, ratings, playlist entries and favorites from the library. Albums and artists without tracks go with it.",
+        "operationId": "DeleteTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the deletion removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDeletion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The media folder of the track is not available (code `track.source_unavailable`) or a file cannot be moved into the trash (code `track.not_deletable`); nothing was deleted.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Tracks"
+        ],
+        "summary": "Returns a track.",
+        "operationId": "GetTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Track"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/file-deletions/preview": {
+      "post": {
+        "tags": [
+          "TrackDeletions"
+        ],
+        "summary": "Shows what deleting files of the track removes: the files with their sizes and how many files the track keeps. If no audio and no video file would be left, the whole track goes (deletesSong) with all its files and the data of the profiles, as with DeleteTrack. Changes nothing.",
+        "operationId": "PreviewTrackFileDeletion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The files.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackFileDeletion"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackFileDeletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the deletion removes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDeletion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The files are missing or more than 100 (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/file-deletions": {
+      "post": {
+        "tags": [
+          "TrackDeletions"
+        ],
+        "summary": "Deletes files of the track, for example a bad audio file: moves them into the trash (all or none) and reads the folder of the track again, so it plays the best of the files left. The track keeps its plays, ratings, playlist entries and favorites. If no audio and no video file would be left, the whole track goes with all its files and the data of the profiles, as with DeleteTrack; PreviewTrackFileDeletion says so beforehand.",
+        "operationId": "DeleteTrackFiles",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The files.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackFileDeletion"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackFileDeletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the deletion removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDeletion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The files are missing or more than 100 (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The media folder of the track is not available (code `track.source_unavailable`) or a file cannot be moved into the trash (code `track.not_deletable`); nothing was deleted.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/tracks/{id}/file-selection": {
       "get": {
         "tags": [
@@ -21229,64 +21629,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/tracks/{id}": {
-      "get": {
-        "tags": [
-          "Tracks"
-        ],
-        "summary": "Returns a track.",
-        "operationId": "GetTrack",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the track.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The track.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Track"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The track does not exist (code `track.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -31426,7 +31768,8 @@
           "EditMetadata",
           "ManageFiles",
           "ManageOwnAlbums",
-          "ImportFiles"
+          "ImportFiles",
+          "DeleteSongs"
         ],
         "type": "string",
         "description": "Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission."
@@ -32258,6 +32601,9 @@
           "track.not_found",
           "track.no_audio",
           "track.not_writable",
+          "track.file_not_found",
+          "track.source_unavailable",
+          "track.not_deletable",
           "cover.not_found",
           "stream.transcoding_required",
           "stream.file_missing",
@@ -35862,6 +36208,118 @@
         ],
         "type": "string",
         "description": "What the metadata editor of several tracks did with the cover of one track."
+      },
+      "TrackDeletion": {
+        "required": [
+          "trackId",
+          "deletesSong",
+          "files",
+          "totalSizeBytes",
+          "remainingFileCount",
+          "playCount",
+          "ratingCount",
+          "playlistEntryCount",
+          "favoriteCount"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "description": "Id of the track.",
+            "format": "uuid"
+          },
+          "deletesSong": {
+            "type": "boolean",
+            "description": "Whether the track leaves the library. Then the files are all files of the track and the counts below say which data of the profiles goes with it."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDeletionFile"
+            },
+            "description": "The files that go into the trash, sorted by path."
+          },
+          "totalSizeBytes": {
+            "type": "integer",
+            "description": "Size of all files that go into the trash in bytes.",
+            "format": "int64"
+          },
+          "remainingFileCount": {
+            "type": "integer",
+            "description": "Number of files the track keeps; 0 if it leaves the library.",
+            "format": "int32"
+          },
+          "playCount": {
+            "type": "integer",
+            "description": "Plays of the track in the history of all profiles that go with it; 0 if the track stays.",
+            "format": "int32"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "Ratings of all profiles that go with the track; 0 if the track stays.",
+            "format": "int32"
+          },
+          "playlistEntryCount": {
+            "type": "integer",
+            "description": "Entries of the track in the playlists of all profiles that go with it; 0 if the track stays.",
+            "format": "int32"
+          },
+          "favoriteCount": {
+            "type": "integer",
+            "description": "Favorites of all profiles that go with the track; 0 if the track stays.",
+            "format": "int32"
+          }
+        },
+        "description": "What deleting a track or files of it removes (preview) or removed. The files go into the trash of their media folder, where the admin can restore them until their days are up. The track itself (with its plays, ratings, playlist entries and favorites) leaves the library only when it is deleted as a whole, or when the files leave it without an audio and a video file; then all its files go with it."
+      },
+      "TrackDeletionFile": {
+        "required": [
+          "id",
+          "relativePath",
+          "kind",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file, as ListTrackFiles gives it.",
+            "format": "uuid"
+          },
+          "relativePath": {
+            "type": "string",
+            "description": "Path relative to the folder of the media source, with `/`."
+          },
+          "kind": {
+            "description": "Category of the file.",
+            "$ref": "#/components/schemas/MediaFileKind"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes, as the last scan saw it.",
+            "format": "int64"
+          }
+        },
+        "description": "A file of a track that goes into the trash."
+      },
+      "TrackFileDeletion": {
+        "required": [
+          "fileIds"
+        ],
+        "type": "object",
+        "properties": {
+          "fileIds": {
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The files, by the ids ListTrackFiles gives them; duplicates count once. At most 100."
+          }
+        },
+        "description": "Files of a track to delete (or to preview the deletion of)."
       },
       "TrackFileSelection": {
         "required": [
@@ -39832,6 +40290,9 @@
     },
     {
       "name": "ThemeTemplate"
+    },
+    {
+      "name": "TrackDeletions"
     },
     {
       "name": "TrackFileSelections"

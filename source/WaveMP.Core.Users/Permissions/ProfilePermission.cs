@@ -26,4 +26,9 @@ public enum ProfilePermission
     /// profiles (see <see cref="Data.Entities.User.CanImportFiles"/>).
     /// </summary>
     ImportFiles,
+
+    /// <summary>
+    /// Delete songs or single files of them; the files go into the trash.
+    /// </summary>
+    DeleteSongs,
 }

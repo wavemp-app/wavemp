@@ -181,6 +181,25 @@ public enum ProblemCodeDto
     TrackNotWritable,
 
     /// <summary>
+    /// A file to delete is no file of the track (404).
+    /// </summary>
+    [JsonStringEnumMemberName("track.file_not_found")]
+    TrackFileNotFound,
+
+    /// <summary>
+    /// The media folder of the track is not available, e.g. a disk that is not mounted; nothing was deleted (409).
+    /// </summary>
+    [JsonStringEnumMemberName("track.source_unavailable")]
+    TrackSourceUnavailable,
+
+    /// <summary>
+    /// A file of the track could not be moved into the trash, e.g. a media folder mounted read-only or missing
+    /// permissions; nothing was deleted (409).
+    /// </summary>
+    [JsonStringEnumMemberName("track.not_deletable")]
+    TrackNotDeletable,
+
+    /// <summary>
     /// The track or album exists, but has no cover that can be delivered (404).
     /// </summary>
     [JsonStringEnumMemberName("cover.not_found")]
