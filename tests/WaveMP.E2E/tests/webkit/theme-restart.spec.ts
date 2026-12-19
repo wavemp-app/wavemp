@@ -70,8 +70,22 @@ async function markPage(page: Page): Promise<void> {
     })
 }
 
-function isMarked(page: Page): Promise<boolean> {
-    return page.evaluate(() => (window as Window & { wavempMarker?: boolean }).wavempMarker === true)
+/**
+ * Whether the marker is still on the page. A load of the page again while the marker is read
+ * destroys the context of the reading; the page was loaded again then, so the marker is gone.
+ * Every other error fails the test.
+ */
+async function isMarked(page: Page): Promise<boolean> {
+    try {
+        return await page.evaluate(
+            () => (window as Window & { wavempMarker?: boolean }).wavempMarker === true,
+        )
+    } catch (error) {
+        if (error instanceof Error && error.message.includes('Execution context was destroyed')) {
+            return false
+        }
+        throw error
+    }
 }
 
 test.describe('restart of the installed app after a change of the theme', () => {
