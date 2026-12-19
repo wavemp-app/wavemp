@@ -384,16 +384,31 @@ async function openOrganizeTemplate(page: Page): Promise<void> {
 }
 
 /**
- * Scrolls the element to the start of its scroll area once the page has settled: the stylesheet of
- * the theme and its fonts have loaded and the layout stays the same for a few frames.
+ * Scrolls the element to the start of its scroll area once the page has settled (see
+ * waitForSettledLayout).
  *
- * A page first shows the default theme and switches to the theme of the profile once its settings
- * have loaded, which can take longer than the data of the view in a busy run. When the theme
- * arrives after the scroll, every part above the element changes its size and the browser keeps
- * the element in place (scroll anchoring), but at a scroll position rounded to another pixel, so
- * the element sits one pixel higher and its texts and borders differ from the baseline.
+ * When the theme arrives after the scroll, every part above the element changes its size and the
+ * browser keeps the element in place (scroll anchoring), but at a scroll position rounded to
+ * another pixel, so the element sits one pixel higher and its texts and borders differ from the
+ * baseline.
  */
 async function scrollToStart(element: Locator): Promise<void> {
+    await waitForSettledLayout(element)
+    await element.evaluate((target) => target.scrollIntoView({ block: 'start' }))
+}
+
+/**
+ * Waits until the page has settled around the element: the stylesheet of the theme and its fonts
+ * have loaded and the layout stays the same for a few frames. A view acts on an element (a click,
+ * a scroll) only then.
+ *
+ * A page first shows the default theme and switches to the theme of the profile once its settings
+ * have loaded, which can take longer than the data of the view in a busy run. What a view does
+ * before depends on the layout of the default theme: a menu opens at a point of the row that moves
+ * when the theme arrives, and a click on an element that moves scrolls the page before it tries
+ * again.
+ */
+async function waitForSettledLayout(element: Locator): Promise<void> {
     const page = element.page()
     await page.waitForFunction((id) => {
         const link = document.querySelector<HTMLLinkElement>(`link#${id}`)
@@ -416,14 +431,13 @@ async function scrollToStart(element: Locator): Promise<void> {
         let stable = 0
         for (let frames = 0; stable < stableFrames; frames++) {
             if (frames > 600) {
-                throw new Error('The layout of the page did not settle before the scroll.')
+                throw new Error('The layout of the page did not settle.')
             }
             await frame()
             const current = layout()
             stable = current === last ? stable + 1 : 0
             last = current
         }
-        target.scrollIntoView({ block: 'start' })
     })
 }
 
@@ -580,7 +594,13 @@ async function openServices(page: Page): Promise<void> {
     await page.goto('/admin/services')
     const item = page.locator("[data-part='service-item'][data-item='fanart-tv']")
     await expect(item).toHaveAttribute('data-state', 'working')
-    await item.locator("[data-item='guide'] > [data-part='disclosure-summary']").click()
+    // A click without scrolling, once the layout has settled: the page stays at the top in every
+    // run. When the summary moves (e.g. the theme of the profile arrives) or is covered as a click
+    // starts, the click tries again and scrolls it to the end, the middle or the start of the page
+    // first; the screenshot of Clear Glass once started about 107 pixels below the top.
+    const summary = item.locator("[data-item='guide'] > [data-part='disclosure-summary']")
+    await waitForSettledLayout(summary)
+    await summary.dispatchEvent('click')
     await expect(item.locator("[data-part='guide-step']").first()).toBeVisible()
 }
 
@@ -746,6 +766,10 @@ export const themeViews: readonly ThemeView[] = [
         async open(page) {
             await page.goto('/library/songs')
             const row = part(page, 'list-row').filter({ hasText: 'Second Song' }).first()
+            // The menu opens at the point of the click and stays there; since the menu of a song
+            // reaches down to the end of the window, it is placed at the bottom of the window
+            // instead when the row lies lower for a moment (Classic 9x once 2 pixels).
+            await waitForSettledLayout(row)
             await row.click({ button: 'right' })
             await expect(
                 page.locator("[data-part='context-menu'][data-state='open']"),
