@@ -31,7 +31,8 @@ place, greyed out, so you always find it where you expect it.
 5. **Add to favorites**, **Give a thumbs down** and **Rate** (with no rating or one to five stars) mark the song for
    your profile.
 6. **Start radio** plays endless music that starts from this song.
-7. For admins: **Edit metadata**, **Show files** and **Add to own album**.
+7. For admins: **Edit metadata**, **Show files**, **Add to own album** and **Delete song** (see
+   [Deleting songs and files](delete-songs.md)).
 
 Several songs chosen in a list (Ctrl or Shift and a click) share one menu; entries that need a single song, such as
 **Go to album** or **Start radio**, are then greyed out.
