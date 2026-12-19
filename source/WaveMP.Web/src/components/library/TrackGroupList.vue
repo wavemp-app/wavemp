@@ -28,6 +28,7 @@ import {
 import type { PlayerSource } from '@/player/resume'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import { usePlayerStore } from '@/stores/player'
+import { useTrackDeletionsStore } from '@/stores/trackDeletions'
 
 /**
  * Tracks in groups: the groups of the server for the sort order of a song list (album, artist,
@@ -40,6 +41,8 @@ import { usePlayerStore } from '@/stores/player'
  * (Ctrl and Shift with a click choose several). The columns rating and favorite
  * show the stars and the heart of the profile; a click changes them. A double click, Enter or a tap
  * on a touch screen plays the tracks of the list from the row on; the playing track is marked.
+ * Songs the admin deleted in this tab are left out (and a group that had only such songs) until
+ * the list loads again.
  */
 interface TrackRow extends ListRowBase {
     readonly track: Track
@@ -92,6 +95,23 @@ const contextMenu = useContextMenuStore()
 const selection = ref<readonly string[]>([])
 const player = usePlayerStore()
 const playingId = computed(() => player.state.trackId)
+const deletions = useTrackDeletionsStore()
+
+/** The groups without the songs deleted in this tab; a group left without songs goes as well. */
+const shownGroups = computed<readonly TrackGroup[]>(() => {
+    if (deletions.deleted.size === 0) {
+        return props.groups
+    }
+
+    return props.groups.flatMap((group) => {
+        const tracks = group.tracks.filter((track) => !deletions.isDeleted(track.id))
+        if (tracks.length === group.tracks.length) {
+            return [group]
+        }
+
+        return tracks.length > 0 ? [{ ...group, tracks }] : []
+    })
+})
 
 const columns = computed(() => [
     { id: 'number', label: t('list.columns.number') },
@@ -185,7 +205,7 @@ function sameGroup(before: TrackListGroup, after: TrackListGroup): boolean {
 let previousGroups = new Map<string, TrackListGroup>()
 
 const listGroups = computed<TrackListGroup[]>(() => {
-    const groups = props.groups.map((group): TrackListGroup => ({
+    const groups = shownGroups.value.map((group): TrackListGroup => ({
         id: group.id,
         title: groupTitle(group),
         titleLabel:
@@ -216,7 +236,7 @@ function artistName(group: TrackGroup): string {
     return key ? t(key) : (group.artist?.name ?? '')
 }
 
-const allTracks = computed(() => props.groups.flatMap((group) => group.tracks))
+const allTracks = computed(() => shownGroups.value.flatMap((group) => group.tracks))
 /** A plain list (the view "List"): its group has no heading, cover or details. */
 const ungrouped = computed(
     () => props.groups.length > 0 && props.groups.every((group) => group.untitled),

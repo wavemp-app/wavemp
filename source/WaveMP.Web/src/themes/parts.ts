@@ -148,6 +148,7 @@ export const parts = [
     'file-item',
     'file-path',
     'file-meta',
+    'file-actions',
 
     // Overview of the groups of a list (quick jump)
     'group-overview',
@@ -466,6 +467,14 @@ export const parts = [
     'trash-path',
     'trash-meta',
     'trash-actions',
+    'deletion-status',
+    'deletion-text',
+    'deletion-files',
+    'deletion-file',
+    'deletion-total',
+    'deletion-data',
+    'deletion-data-item',
+    'deletion-hint',
     'import-folder-status',
 
     // Import of audio and video files

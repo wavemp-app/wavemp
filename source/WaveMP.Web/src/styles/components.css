@@ -3033,7 +3033,8 @@
         justify-self: center;
     }
 
-    [data-part='file-list'] {
+    [data-part='file-list'],
+    [data-part='deletion-files'] {
         display: grid;
         gap: var(--wmp-space-s);
         margin: 0;
@@ -3041,7 +3042,8 @@
         list-style: none;
     }
 
-    [data-part='file-item'] {
+    [data-part='file-item'],
+    [data-part='deletion-file'] {
         display: grid;
         gap: var(--wmp-space-xs);
         min-inline-size: 0;
@@ -3049,6 +3051,38 @@
         border: 1px solid var(--wmp-color-border);
         border-radius: var(--wmp-radius-m);
         background: var(--wmp-color-surface);
+    }
+
+    /* A file that can be deleted: its delete button beside path and details. */
+    [data-part='file-item']:has(> [data-part='file-actions']) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    [data-part='file-item'] > :is([data-part='file-path'], [data-part='file-meta']) {
+        grid-column: 1;
+    }
+
+    [data-part='file-actions'] {
+        display: flex;
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+    }
+
+    [data-part='deletion-data'] {
+        margin: 0;
+        padding-inline-start: var(--wmp-space-l);
+    }
+
+    [data-part='deletion-total'] {
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='deletion-status'],
+    [data-part='deletion-hint'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
     }
 
     [data-part='file-path'] {

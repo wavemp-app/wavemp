@@ -28,6 +28,7 @@ import type {
     TranscodeJob,
     TranscodingStatus,
     TrashedFile,
+    TrackDeletion,
     TrashSummary,
     Import,
     ImportFolderStatus,
@@ -43,6 +44,7 @@ import { fileCategories, fileChoices } from '@/admin/fileSelections'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupList from '@/components/admin/BackupList.vue'
 import TrashList from '@/components/admin/TrashList.vue'
+import TrackDeletionSummary from '@/components/admin/TrackDeletionSummary.vue'
 import ImportDropZone from '@/components/imports/ImportDropZone.vue'
 import ImportList from '@/components/imports/ImportList.vue'
 import ImportRefusalList from '@/components/imports/ImportRefusalList.vue'
@@ -1456,6 +1458,20 @@ const sampleTrashedFiles: TrashedFile[] = [
     sampleTrashedFile('deleted', 'Band/Album/01 Song.mp3', 'Deleted'),
     sampleTrashedFile('unknown', 'Loose.flac', 'Unknown'),
 ]
+const sampleTrackDeletion: TrackDeletion = {
+    trackId: 'song',
+    deletesSong: true,
+    files: [
+        { id: 'jpg', relativePath: 'Band/Album/01 Song.jpg', kind: 'Image', sizeBytes: 182_000 },
+        { id: 'mp3', relativePath: 'Band/Album/01 Song.mp3', kind: 'Audio', sizeBytes: 8_400_000 },
+    ],
+    totalSizeBytes: 8_582_000,
+    remainingFileCount: 0,
+    playCount: 42,
+    ratingCount: 2,
+    playlistEntryCount: 3,
+    favoriteCount: 1,
+}
 const sampleTrashSummary: TrashSummary = { count: 3, totalSizeBytes: 546_000, retentionDays: 30 }
 const sampleImportFolder: ImportFolderStatus = {
     path: '/import',
@@ -1787,6 +1803,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <section data-part="section" data-item="files">
                     <h2 data-part="section-title">{{ t('track.filesTitle') }}</h2>
                     <TrackFileList :files="files" :label="t('files.label')" />
+                    <TrackFileList :files="files" :label="t('files.label')" deletable />
                 </section>
                 <section data-part="section" data-item="cover-rule">
                     <h3 data-part="section-title">{{ t('coverRule.title') }}</h3>
@@ -2420,6 +2437,17 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <section data-part="section" data-item="trash">
                     <h2 data-part="section-title">{{ t('adminTrash.filesTitle') }}</h2>
                     <TrashList :files="sampleTrashedFiles" busy="deleted" />
+                </section>
+                <section data-part="section" data-item="delete-track">
+                    <h2 data-part="section-title">{{ t('trackDeletion.titleSong') }}</h2>
+                    <TrackDeletionSummary
+                        :deletion="null"
+                        :title="t('placeholders.track', { number: 1 })"
+                    />
+                    <TrackDeletionSummary
+                        :deletion="sampleTrackDeletion"
+                        :title="t('placeholders.track', { number: 1 })"
+                    />
                 </section>
             </div>
             <div data-part="view" data-view="admin-import-folder">

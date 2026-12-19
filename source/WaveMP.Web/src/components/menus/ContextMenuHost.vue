@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { type Playlist, type SmartPlaylist, type Track } from '@/api/generated/schema'
 import { fetchAllPages } from '@/api/paging'
 import { problemCodeOf, statusOf } from '@/api/problems'
+import TrackDeleteDialog from '@/components/admin/TrackDeleteDialog.vue'
 import BaseContextMenu, { type MenuItem } from '@/components/base/BaseContextMenu.vue'
 import AddToOwnAlbumDialog from '@/components/organize/AddToOwnAlbumDialog.vue'
 import AddToPlaylistDialog from '@/components/playlists/AddToPlaylistDialog.vue'
@@ -35,8 +36,8 @@ import { useSessionStore } from '@/stores/session'
 /**
  * The one context menu of the app (see src/menus): it opens for the target an element hands to
  * the store and shows the entries registered for its type, and it holds the dialogs its entries
- * open (add to a playlist, rename or delete a playlist, convert or delete a smart playlist) and
- * the file choice of a playlist cover.
+ * open (add to a playlist, rename or delete a playlist, convert or delete a smart playlist, delete a
+ * song) and the file choice of a playlist cover.
  */
 registerDefaultMenuActions()
 
@@ -55,6 +56,8 @@ const target = shallowRef<MenuTarget | null>(null)
 const addingTrackIds = ref<readonly string[]>([])
 const adding = ref(false)
 const addingToOwnAlbum = ref(false)
+const songToDelete = shallowRef<Track | null>(null)
+const deletingSong = ref(false)
 const playlist = ref<Playlist | null>(null)
 const renaming = ref(false)
 const deleting = ref(false)
@@ -128,6 +131,10 @@ const services: MenuServices = {
     addToOwnAlbum(trackIds) {
         addingTrackIds.value = trackIds
         addingToOwnAlbum.value = true
+    },
+    deleteSong(track) {
+        songToDelete.value = track
+        deletingSong.value = true
     },
     watchVideo(track) {
         player.playTracks([track], 0)
@@ -260,6 +267,22 @@ async function uploadCover(event: Event): Promise<void> {
 /** Where the menu of a song opens (data-place), for themes. */
 const place = computed(() => (target.value?.type === 'song' ? target.value.place : undefined))
 
+/** The pages of one song and where they lead once the song is deleted. */
+const songPages: Readonly<Record<string, string>> = {
+    'library-track': 'library',
+    'admin-track-files': 'admin-files',
+    'admin-review-track': 'admin-review',
+}
+
+/** After deleting a song, its page (if shown) leads to the list it belongs to. */
+function leaveDeletedSong(songGone: boolean): void {
+    const id = songToDelete.value?.id
+    const next = songPages[String(route.name ?? '')]
+    if (songGone && id && next && route.params.id === id) {
+        void router.push({ name: next })
+    }
+}
+
 /** After deleting, the page of the playlist (if shown) leads back to the overview. */
 function leaveDeleted(id: string): void {
     deleting.value = false
@@ -350,6 +373,13 @@ async function confirmSmartAction(): Promise<void> {
         v-if="addingToOwnAlbum"
         v-model:open="addingToOwnAlbum"
         :track-ids="addingTrackIds"
+    />
+    <TrackDeleteDialog
+        v-if="deletingSong && songToDelete?.id"
+        v-model:open="deletingSong"
+        :track-id="songToDelete.id"
+        :title="songToDelete.title"
+        @deleted="leaveDeletedSong"
     />
     <PlaylistEditDialog v-if="renaming" v-model:open="renaming" :playlist="playlist" />
     <PlaylistDeleteDialog

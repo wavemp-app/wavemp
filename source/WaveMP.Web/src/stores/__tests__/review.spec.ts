@@ -146,6 +146,16 @@ describe('review store', () => {
         expect(api.listTrackReviews).not.toHaveBeenCalled()
     })
 
+    it('takes deleted songs out of the list', () => {
+        const store = useReviewStore()
+        store.setQueue([item('a'), item('b'), item('c')], {}, 5)
+
+        store.forget(['b', 'x'])
+
+        expect(store.queueIds).toEqual(['a', 'c'])
+        expect(store.queueHasMore).toBe(true)
+    })
+
     it('forgets everything when the profile changes', async () => {
         api.getTrackReviewSummary.mockResolvedValue({ unreviewedCount: 2 })
         api.setTrackReview.mockResolvedValue({})

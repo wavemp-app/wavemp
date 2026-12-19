@@ -63,6 +63,7 @@ function fakeServices(overrides: Partial<MenuServices> = {}): MenuServices {
         navigate: vi.fn(),
         addToPlaylist: vi.fn(),
         addToOwnAlbum: vi.fn(),
+        deleteSong: vi.fn(),
         watchVideo: vi.fn(),
         tracksOf: vi.fn(() => Promise.resolve([plain, clip, song])),
         renamePlaylist: vi.fn(),
@@ -236,6 +237,7 @@ describe('menu of songs', () => {
             'edit-metadata',
             'show-files',
             '-add-to-own-album',
+            'delete-song',
         ])
     })
 
@@ -247,6 +249,17 @@ describe('menu of songs', () => {
         )
 
         expect(summary(entries).slice(-2)).toEqual(['|', 'show-files'])
+    })
+
+    it('asks to delete one song where the server allows it', async () => {
+        const services = adminServices()
+        const target: SongTarget = { type: 'song', tracks: [song] }
+
+        await runMenuAction(target, 'delete-song', services)
+
+        expect(services.deleteSong).toHaveBeenCalledWith(song)
+        const listener = resolveMenu(target, fakeServices({ can: () => false }))
+        expect(listener.some((entry) => entry.id === 'delete-song')).toBe(false)
     })
 
     it('applies to all selected songs where it makes sense', async () => {
@@ -275,6 +288,7 @@ describe('menu of songs', () => {
             '-edit-metadata',
             '-show-files',
             'add-to-own-album',
+            '-delete-song',
         ])
 
         await runMenuAction(target, 'play', services)

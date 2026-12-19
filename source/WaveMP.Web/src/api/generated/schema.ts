@@ -2986,6 +2986,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks/{id}/deletion-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shows what deleting the whole track removes: all its files with their sizes, and the plays, ratings, playlist entries and favorites of all profiles that go with it. Changes nothing. */
+        get: operations["GetTrackDeletionPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns a track. */
+        get: operations["GetTrack"];
+        put?: never;
+        post?: never;
+        /** Deletes the whole track: moves all its files into the trash (all or none) and removes the track with its plays, ratings, playlist entries and favorites from the library. Albums and artists without tracks go with it. */
+        delete: operations["DeleteTrack"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/file-deletions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows what deleting files of the track removes: the files with their sizes and how many files the track keeps. If no audio and no video file would be left, the whole track goes (deletesSong) with all its files and the data of the profiles, as with DeleteTrack. Changes nothing. */
+        post: operations["PreviewTrackFileDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/file-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes files of the track, for example a bad audio file: moves them into the trash (all or none) and reads the folder of the track again, so it plays the best of the files left. The track keeps its plays, ratings, playlist entries and favorites. If no audio and no video file would be left, the whole track goes with all its files and the data of the profiles, as with DeleteTrack; PreviewTrackFileDeletion says so beforehand. */
+        post: operations["DeleteTrackFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks/{id}/file-selection": {
         parameters: {
             query?: never;
@@ -3185,23 +3254,6 @@ export interface paths {
         };
         /** Lists the groups of the track list (ListTracks) with the same sort order, search and filters. Sorted by AlbumArtist or Album: the tracks of one album (kind Album), tracks without album by their artist (kind Artist), tracks without both as kind Unknown. Sorted by Artist: the tracks of one artist (kind Artist); by Genre: of one genre (kind Genre); by Year: of one year (kind Year); by Title: of one letter of the title (kind Letter). Tracks without artist, genre or year form a group of kind Unknown, and the letter "#" comes last. Duration, FirstSeenAt, Rating and Relevance have no groups (an empty page). Every group appears once, in both directions. The position of a group is the offset of ListTracks at which it starts, so a client can jump to a group without loading the tracks before it. Offset and limit page the groups. */
         get: operations["ListTrackGroups"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tracks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Returns a track. */
-        get: operations["GetTrack"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6495,7 +6547,7 @@ export interface components {
          * @description Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission.
          * @enum {string}
          */
-        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums" | "ImportFiles";
+        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums" | "ImportFiles" | "DeleteSongs";
         /** @description An earlier picture of an album, a song or an artist that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the picture was replaced. */
         PictureVersion: {
             /**
@@ -6851,7 +6903,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -8297,6 +8349,70 @@ export interface components {
          * @enum {string}
          */
         TrackCoverOutcome: "NotSet" | "MediaFolder" | "DataFolder" | "Failed";
+        /** @description What deleting a track or files of it removes (preview) or removed. The files go into the trash of their media folder, where the admin can restore them until their days are up. The track itself (with its plays, ratings, playlist entries and favorites) leaves the library only when it is deleted as a whole, or when the files leave it without an audio and a video file; then all its files go with it. */
+        TrackDeletion: {
+            /**
+             * Format: uuid
+             * @description Id of the track.
+             */
+            trackId: string;
+            /** @description Whether the track leaves the library. Then the files are all files of the track and the counts below say which data of the profiles goes with it. */
+            deletesSong: boolean;
+            /** @description The files that go into the trash, sorted by path. */
+            files: components["schemas"]["TrackDeletionFile"][];
+            /**
+             * Format: int64
+             * @description Size of all files that go into the trash in bytes.
+             */
+            totalSizeBytes: number;
+            /**
+             * Format: int32
+             * @description Number of files the track keeps; 0 if it leaves the library.
+             */
+            remainingFileCount: number;
+            /**
+             * Format: int32
+             * @description Plays of the track in the history of all profiles that go with it; 0 if the track stays.
+             */
+            playCount: number;
+            /**
+             * Format: int32
+             * @description Ratings of all profiles that go with the track; 0 if the track stays.
+             */
+            ratingCount: number;
+            /**
+             * Format: int32
+             * @description Entries of the track in the playlists of all profiles that go with it; 0 if the track stays.
+             */
+            playlistEntryCount: number;
+            /**
+             * Format: int32
+             * @description Favorites of all profiles that go with the track; 0 if the track stays.
+             */
+            favoriteCount: number;
+        };
+        /** @description A file of a track that goes into the trash. */
+        TrackDeletionFile: {
+            /**
+             * Format: uuid
+             * @description Id of the file, as ListTrackFiles gives it.
+             */
+            id: string;
+            /** @description Path relative to the folder of the media source, with `/`. */
+            relativePath: string;
+            /** @description Category of the file. */
+            kind: components["schemas"]["MediaFileKind"];
+            /**
+             * Format: int64
+             * @description Size in bytes, as the last scan saw it.
+             */
+            sizeBytes: number;
+        };
+        /** @description Files of a track to delete (or to preview the deletion of). */
+        TrackFileDeletion: {
+            /** @description The files, by the ids ListTrackFiles gives them; duplicates count once. At most 100. */
+            fileIds: string[];
+        };
         /** @description The file selection of a track: per category the file it uses, the selection of the admin and the files to choose from. */
         TrackFileSelection: {
             /** Format: uuid */
@@ -10146,6 +10262,9 @@ export type TopGenre = components['schemas']['TopGenre'];
 export type TopTrack = components['schemas']['TopTrack'];
 export type Track = components['schemas']['Track'];
 export type TrackCoverOutcome = components['schemas']['TrackCoverOutcome'];
+export type TrackDeletion = components['schemas']['TrackDeletion'];
+export type TrackDeletionFile = components['schemas']['TrackDeletionFile'];
+export type TrackFileDeletion = components['schemas']['TrackFileDeletion'];
 export type TrackFileSelection = components['schemas']['TrackFileSelection'];
 export type TrackFileSummary = components['schemas']['TrackFileSummary'];
 export type TrackFileSummaryPage = components['schemas']['TrackFileSummaryPage'];
@@ -23645,6 +23764,295 @@ export interface operations {
             };
         };
     };
+    GetTrackDeletionPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the deletion removes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackDeletion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The track. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Track"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the deletion removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackDeletion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The media folder of the track is not available (code `track.source_unavailable`) or a file cannot be moved into the trash (code `track.not_deletable`); nothing was deleted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewTrackFileDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The files. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackFileDeletion"];
+                "application/*+json": components["schemas"]["TrackFileDeletion"];
+            };
+        };
+        responses: {
+            /** @description What the deletion removes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackDeletion"];
+                };
+            };
+            /** @description The files are missing or more than 100 (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteTrackFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The files. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackFileDeletion"];
+                "application/*+json": components["schemas"]["TrackFileDeletion"];
+            };
+        };
+        responses: {
+            /** @description What the deletion removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackDeletion"];
+                };
+            };
+            /** @description The files are missing or more than 100 (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The media folder of the track is not available (code `track.source_unavailable`) or a file cannot be moved into the trash (code `track.not_deletable`); nothing was deleted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetTrackFileSelection: {
         parameters: {
             query?: never;
@@ -24588,47 +24996,6 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    GetTrack: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Id of the track. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The track. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Track"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description The track does not exist (code `track.not_found`). */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27033,7 +27400,7 @@ export const organizeWarningValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const ownAlbumSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumSort"]> = ["Title", "UpdatedAt"];
 export const ownAlbumStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumStatus"]> = ["Draft", "Applied", "Changed"];
 export const ownAlbumTrackStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumTrackState"]> = ["Member", "Removed"];
-export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums", "ImportFiles"];
+export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums", "ImportFiles", "DeleteSongs"];
 export const playbackMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackMethod"]> = ["DirectPlay", "Transcode", "Remux"];
 export const playbackSourceKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackSourceKind"]> = ["Album", "Artist", "Playlist", "SmartPlaylist"];
 export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackTarget"]> = ["Local", "Cast"];
@@ -27041,7 +27408,7 @@ export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];

@@ -2,25 +2,29 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { type Track, type TrackReviewState } from '@/api/generated/schema'
+import { type MediaFile, type Track, type TrackReviewState } from '@/api/generated/schema'
+import { fetchAllPages } from '@/api/paging'
 import { statusOf } from '@/api/problems'
 import AdminNav from '@/components/admin/AdminNav.vue'
+import TrackDeleteDialog from '@/components/admin/TrackDeleteDialog.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
 import MetaItem from '@/components/library/MetaItem.vue'
+import TrackFileList from '@/components/library/TrackFileList.vue'
 import TrackMetadataForm from '@/components/library/TrackMetadataForm.vue'
 import ReviewActions from '@/components/review/ReviewActions.vue'
 import ReviewNav from '@/components/review/ReviewNav.vue'
 import ReviewTagHints from '@/components/review/ReviewTagHints.vue'
 import { useDetailTitle } from '@/composables/useDetailTitle'
 import { useFormat } from '@/composables/useFormat'
-import { getTrack } from '@/library/api'
+import { getTrack, listTrackFiles } from '@/library/api'
 import { getTrackReview } from '@/review/api'
 import { nextOpenId, reviewPosition } from '@/review/inbox'
 import { useReviewStore } from '@/stores/review'
+import { useSessionStore } from '@/stores/session'
 
 /**
  * Admin page of one song of the review inbox: its metadata in the metadata editor and the
@@ -28,7 +32,9 @@ import { useReviewStore } from '@/stores/review'
  * changed) and marks the song as reviewed, "Mark as reviewed" marks it without changes, "Skip"
  * leaves it unreviewed. After each action the next unreviewed song of the list opens in its place
  * (the history keeps one entry, so back returns to the list at its position). Previous and next
- * go through the list without changing anything.
+ * go through the list without changing anything. Where the admin may delete songs, the files of
+ * the song follow the editor with a delete button each (e.g. for a bad audio file), and "Delete
+ * song" deletes the whole song; both ask first. A deleted song gives way to the next one.
  */
 const props = defineProps<{
     id: string
@@ -38,8 +44,10 @@ const { t } = useI18n()
 const router = useRouter()
 const format = useFormat()
 const review = useReviewStore()
+const session = useSessionStore()
 const formId = useId()
 const metadataTitleId = useId()
+const filesTitleId = useId()
 
 const track = ref<Track | null>(null)
 const reviewState = ref<TrackReviewState | null>(null)
@@ -48,7 +56,18 @@ const busy = ref(false)
 const finished = ref(false)
 const error = ref<string | null>(null)
 const editor = ref<InstanceType<typeof TrackMetadataForm> | null>(null)
+const files = ref<MediaFile[]>([])
+const canDelete = computed(() => session.can('DeleteSongs'))
+/** Files the open delete dialog asks about; none deletes the whole song. */
+const deletingFileIds = ref<readonly string[]>([])
+const deleting = ref(false)
 let generation = 0
+
+function loadFiles(): Promise<MediaFile[]> {
+    return canDelete.value
+        ? fetchAllPages((offset, limit) => listTrackFiles(props.id, { offset, limit }))
+        : Promise.resolve([])
+}
 
 async function load(): Promise<void> {
     const current = ++generation
@@ -56,9 +75,10 @@ async function load(): Promise<void> {
     finished.value = false
     error.value = null
     try {
-        const [loadedTrack, loadedState] = await Promise.all([
+        const [loadedTrack, loadedState, loadedFiles] = await Promise.all([
             getTrack(props.id),
             getTrackReview(props.id),
+            loadFiles(),
             review.ensureQueue(props.id).catch(() => undefined),
         ])
         if (current !== generation) {
@@ -66,6 +86,7 @@ async function load(): Promise<void> {
         }
 
         track.value = loadedTrack ?? null
+        files.value = loadedFiles
         reviewState.value = loadedState ?? null
         status.value = loadedTrack && loadedState ? 'ready' : 'notFound'
     } catch (failure) {
@@ -175,6 +196,29 @@ async function goNext(): Promise<void> {
     }
 }
 
+function askDelete(fileIds: readonly string[]): void {
+    deletingFileIds.value = fileIds
+    deleting.value = true
+}
+
+/** A deleted song gives way to the next unreviewed one; otherwise its files load again. */
+async function deleted(songGone: boolean): Promise<void> {
+    if (songGone) {
+        await advance()
+        return
+    }
+
+    const current = generation
+    try {
+        const loadedFiles = await loadFiles()
+        if (current === generation) {
+            files.value = loadedFiles
+        }
+    } catch {
+        error.value = t('reviewInbox.errors.loadFiles')
+    }
+}
+
 function goPrevious(): void {
     if (position.value.previous) {
         open(position.value.previous)
@@ -236,12 +280,39 @@ function goPrevious(): void {
                     @unchanged="markAndAdvance"
                 />
             </section>
+            <section
+                v-if="canDelete"
+                data-part="section"
+                data-item="files"
+                :aria-labelledby="filesTitleId"
+            >
+                <h2 :id="filesTitleId" data-part="section-title">
+                    {{ t('reviewInbox.filesTitle') }}
+                </h2>
+                <TrackFileList
+                    :files="files"
+                    :label="t('reviewInbox.filesTitle')"
+                    deletable
+                    :busy="busy"
+                    @delete="(file) => file.id && askDelete([file.id])"
+                />
+            </section>
             <ReviewActions
                 :form-id="formId"
                 :can-save="canSave"
                 :busy="busy"
+                :can-delete="canDelete"
                 @mark-reviewed="markAndAdvance"
                 @skip="skip"
+                @delete="askDelete([])"
+            />
+            <TrackDeleteDialog
+                v-if="deleting"
+                v-model:open="deleting"
+                :track-id="track.id ?? id"
+                :title="track.title"
+                :file-ids="deletingFileIds"
+                @deleted="deleted"
             />
             <ReviewNav
                 :index="position.index"

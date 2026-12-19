@@ -171,7 +171,8 @@ const playAction: MenuAction<SongTarget> = {
  * The base entries of every song menu, in this order wherever a song is shown: play next and add to
  * the queue; add to a playlist; go to the album, to each artist and to the song; heart, thumbs down
  * and rating; a radio from the song; for profiles the server allows it, edit the metadata, show the
- * files and add to an own album. Entries that do not apply to the songs stay, disabled.
+ * files, add to an own album and delete the song. Entries that do not apply to the songs stay,
+ * disabled.
  */
 export const baseSongActions: readonly MenuAction<SongTarget>[] = [
     {
@@ -316,6 +317,16 @@ export const baseSongActions: readonly MenuAction<SongTarget>[] = [
         // Own albums write tags, so only songs with an audio file can join one.
         enabled: (target) => idsOf(withAudio(target.tracks)).length > 0,
         run: (target, services) => services.addToOwnAlbum(idsOf(withAudio(target.tracks))),
+    },
+    {
+        id: 'delete-song',
+        group: 'admin',
+        label: 'contextMenu.deleteSong',
+        icon: 'delete',
+        visible: (_, services) => services.can('DeleteSongs'),
+        // The dialog shows what goes with one song; songs are deleted one at a time.
+        enabled: (target) => !!single(target)?.id,
+        run: (target, services) => services.deleteSong(single(target)!),
     },
 ]
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type TrackReview } from '@/api/generated/schema'
 import BaseIcon from '@/components/base/BaseIcon.vue'
@@ -10,6 +11,7 @@ import { selectionMode, type SelectionMode } from '@/components/base/selection'
 import { useFormat } from '@/composables/useFormat'
 import { useSongMenu } from '@/composables/useSongMenu'
 import { isReviewed } from '@/review/inbox'
+import { useTrackDeletionsStore } from '@/stores/trackDeletions'
 
 /**
  * Songs of the review inbox: a checkbox for the bulk action, the cover, the title (opens the song
@@ -22,6 +24,7 @@ import { isReviewed } from '@/review/inbox'
  * songs from the last one chosen; in the selection mode (phones) a tap adds or removes it, also on
  * its title. Every song has the context menu of a song (loaded when it opens); on a selected song
  * of several it is the menu of all selected songs, with the entry that edits them together.
+ * Songs the admin deleted in this tab are left out until the list loads again.
  */
 const props = defineProps<{
     items: readonly TrackReview[]
@@ -50,6 +53,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const format = useFormat()
+const deletions = useTrackDeletionsStore()
+const shown = computed(() => props.items.filter((item) => !deletions.isDeleted(item.trackId)))
 
 function idOf(item: TrackReview): string {
     return item.trackId ?? ''
@@ -150,7 +155,7 @@ function onChange(item: TrackReview, event: Event): void {
         :data-state="selecting ? 'selecting' : undefined"
     >
         <li
-            v-for="item in items"
+            v-for="item in shown"
             :key="idOf(item)"
             data-part="review-item"
             :data-state="stateOf(item)"

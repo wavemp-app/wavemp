@@ -5,6 +5,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 /**
  * Actions on a song of the review inbox: "Save and mark as reviewed" submits the metadata editor
  * (the form formId), "Mark as reviewed" marks it without changes and "Skip" leaves it unreviewed.
+ * Where the admin may delete songs, "Delete song" asks to delete it (the page shows the dialog).
  */
 defineProps<{
     /** id of the form of the metadata editor. */
@@ -12,11 +13,14 @@ defineProps<{
     /** Whether the editor can save, i.e. the file is writable and nothing is saved right now. */
     canSave: boolean
     busy?: boolean
+    /** Offers to delete the song. */
+    canDelete?: boolean
 }>()
 
 const emit = defineEmits<{
     markReviewed: []
     skip: []
+    delete: []
 }>()
 
 const { t } = useI18n()
@@ -46,6 +50,14 @@ const { t } = useI18n()
             :label="t('reviewInbox.skip')"
             :disabled="busy"
             @click="emit('skip')"
+        />
+        <BaseButton
+            v-if="canDelete"
+            data-item="delete-song"
+            icon="delete"
+            :label="t('reviewInbox.deleteSong')"
+            :disabled="busy"
+            @click="emit('delete')"
         />
     </div>
 </template>

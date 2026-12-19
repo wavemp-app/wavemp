@@ -116,6 +116,14 @@ export const useReviewStore = defineStore('review', () => {
         await refreshCount()
     }
 
+    /** Takes deleted songs out of the list, so going forward and back skips them. */
+    function forget(trackIds: readonly string[]): void {
+        const gone = new Set(trackIds)
+        const kept = queue.value.filter((item) => !gone.has(item.trackId ?? ''))
+        queueTotal.value = Math.max(0, queueTotal.value - (queue.value.length - kept.length))
+        queue.value = kept
+    }
+
     /** Forgets everything, e.g. when the profile changes. */
     function clear(): void {
         generation++
@@ -144,6 +152,7 @@ export const useReviewStore = defineStore('review', () => {
         loadMoreQueue,
         markReviewed,
         markManyReviewed,
+        forget,
         clear,
     }
 })

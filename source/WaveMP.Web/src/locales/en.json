@@ -1673,7 +1673,10 @@
     "errors": {
       "invalid": "This file can no longer be selected. The files were loaded again.",
       "saveFailed": "The selection could not be saved."
-    }
+    },
+    "allFilesTitle": "All files",
+    "deleteSong": "Delete song",
+    "deleted": "The file is in the trash."
   },
   "organize": {
     "title": "Organize",
@@ -2136,11 +2139,14 @@
     "position": "Song {position} of {count}",
     "errors": {
       "markFailed": "The review could not be saved.",
-      "loadNext": "The next songs could not be loaded."
+      "loadNext": "The next songs could not be loaded.",
+      "loadFiles": "The files of the song could not be loaded."
     },
     "selectionMode": "Select songs",
     "editSelected": "Edit selected",
-    "edited": "Edited"
+    "edited": "Edited",
+    "deleteSong": "Delete song",
+    "filesTitle": "Files"
   },
   "reviewBatch": {
     "title": "Edit selected songs",
@@ -2425,6 +2431,34 @@
     "errors": {
       "scheduleTime": "Enter a time between 00:00 and 23:59.",
       "retention": "Choose a number between {min} and {max}."
+    }
+  },
+  "trackDeletion": {
+    "titleSong": "Delete song",
+    "titleFiles": "Delete files",
+    "unknownTitle": "Unknown song",
+    "loading": "Checking what is deleted …",
+    "songText": "The song “{title}” leaves the library. These files go into the trash:",
+    "filesText": "These files of “{title}” go into the trash. Files the song keeps: {count}.",
+    "filesLabel": "Files that go into the trash",
+    "total": "Files: {count}, total size: {size}",
+    "dataText": "Removed with the song for all profiles:",
+    "dataLabel": "Data removed with the song",
+    "data": {
+      "plays": "Plays: {count}",
+      "ratings": "Ratings: {count}",
+      "playlistEntries": "Playlist entries: {count}",
+      "favorites": "Favorites: {count}"
+    },
+    "trashHint": "You can restore the files from the trash on the library page of the administration until their days are up.",
+    "confirmSong": "Delete song",
+    "confirmFiles": "Delete files",
+    "errors": {
+      "notFound": "The song is no longer in the library.",
+      "fileNotFound": "A file is no longer part of the song. Open the files of the song again.",
+      "sourceUnavailable": "The media folder of the song is not available right now, e.g. its drive is not mounted. Nothing was deleted.",
+      "notDeletable": "A file could not be moved into the trash, e.g. because the media folder is read-only. Nothing was deleted.",
+      "failed": "The song could not be deleted."
     }
   },
   "adminTrash": {
@@ -3184,7 +3218,8 @@
     "bitDepth": "{value} bit",
     "channels": "Channels: {count}",
     "resolution": "{width} × {height}",
-    "modified": "Changed {date}"
+    "modified": "Changed {date}",
+    "delete": "Delete {name}"
   },
   "search": {
     "title": "Search",
@@ -3285,7 +3320,8 @@
       "loadFailed": "The songs could not be loaded. Please try again.",
       "songFailed": "The song could not be loaded. Please try again."
     },
-    "editTogether": "Edit {count} songs together"
+    "editTogether": "Edit {count} songs together",
+    "deleteSong": "Delete song"
   },
   "collection": {
     "favorite": "Favorite",

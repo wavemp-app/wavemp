@@ -1673,7 +1673,10 @@
     "errors": {
       "invalid": "Diese Datei kann nicht mehr ausgewählt werden. Die Dateien wurden neu geladen.",
       "saveFailed": "Die Auswahl konnte nicht gespeichert werden."
-    }
+    },
+    "allFilesTitle": "Alle Dateien",
+    "deleteSong": "Titel löschen",
+    "deleted": "Die Datei liegt im Papierkorb."
   },
   "organize": {
     "title": "Organisieren",
@@ -2136,11 +2139,14 @@
     "position": "Titel {position} von {count}",
     "errors": {
       "markFailed": "Die Prüfung konnte nicht gespeichert werden.",
-      "loadNext": "Die nächsten Titel konnten nicht geladen werden."
+      "loadNext": "Die nächsten Titel konnten nicht geladen werden.",
+      "loadFiles": "Die Dateien des Titels konnten nicht geladen werden."
     },
     "selectionMode": "Songs auswählen",
     "editSelected": "Auswahl bearbeiten",
-    "edited": "Bearbeitet"
+    "edited": "Bearbeitet",
+    "deleteSong": "Titel löschen",
+    "filesTitle": "Dateien"
   },
   "reviewBatch": {
     "title": "Ausgewählte Songs bearbeiten",
@@ -2425,6 +2431,34 @@
     "errors": {
       "scheduleTime": "Gib eine Uhrzeit zwischen 00:00 und 23:59 ein.",
       "retention": "Wähle eine Zahl zwischen {min} und {max}."
+    }
+  },
+  "trackDeletion": {
+    "titleSong": "Titel löschen",
+    "titleFiles": "Dateien löschen",
+    "unknownTitle": "Unbekannter Titel",
+    "loading": "Prüfe, was gelöscht wird …",
+    "songText": "Der Titel „{title}“ wird aus der Bibliothek entfernt. Diese Dateien kommen in den Papierkorb:",
+    "filesText": "Diese Dateien von „{title}“ kommen in den Papierkorb. Dateien, die der Titel behält: {count}.",
+    "filesLabel": "Dateien, die in den Papierkorb kommen",
+    "total": "Dateien: {count}, Gesamtgröße: {size}",
+    "dataText": "Mit dem Titel werden für alle Profile entfernt:",
+    "dataLabel": "Daten, die mit dem Titel entfernt werden",
+    "data": {
+      "plays": "Wiedergaben: {count}",
+      "ratings": "Bewertungen: {count}",
+      "playlistEntries": "Einträge in Playlists: {count}",
+      "favorites": "Favoriten: {count}"
+    },
+    "trashHint": "Du kannst die Dateien auf der Bibliotheksseite der Administration aus dem Papierkorb wiederherstellen, bis ihre Frist abgelaufen ist.",
+    "confirmSong": "Titel löschen",
+    "confirmFiles": "Dateien löschen",
+    "errors": {
+      "notFound": "Der Titel ist nicht mehr in der Bibliothek.",
+      "fileNotFound": "Eine Datei gehört nicht mehr zum Titel. Öffne die Dateien des Titels neu.",
+      "sourceUnavailable": "Der Medienordner des Titels ist gerade nicht verfügbar, z. B. weil sein Laufwerk nicht eingebunden ist. Es wurde nichts gelöscht.",
+      "notDeletable": "Eine Datei konnte nicht in den Papierkorb verschoben werden, z. B. weil der Medienordner schreibgeschützt ist. Es wurde nichts gelöscht.",
+      "failed": "Der Titel konnte nicht gelöscht werden."
     }
   },
   "adminTrash": {
@@ -3184,7 +3218,8 @@
     "bitDepth": "{value} Bit",
     "channels": "Kanäle: {count}",
     "resolution": "{width} × {height}",
-    "modified": "Geändert {date}"
+    "modified": "Geändert {date}",
+    "delete": "{name} löschen"
   },
   "search": {
     "title": "Suche",
@@ -3285,7 +3320,8 @@
       "loadFailed": "Die Titel konnten nicht geladen werden. Bitte versuche es erneut.",
       "songFailed": "Der Titel konnte nicht geladen werden. Bitte versuche es erneut."
     },
-    "editTogether": "{count} Songs gemeinsam bearbeiten"
+    "editTogether": "{count} Songs gemeinsam bearbeiten",
+    "deleteSong": "Titel löschen"
   },
   "collection": {
     "favorite": "Favorit",

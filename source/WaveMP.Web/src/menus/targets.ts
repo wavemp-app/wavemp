@@ -193,6 +193,8 @@ export interface MenuServices {
     addToPlaylist(trackIds: readonly string[]): void
     /** Opens the dialog that adds the songs to an own album (admins). */
     addToOwnAlbum(trackIds: readonly string[]): void
+    /** Asks before the song is deleted, with what goes with it (admins). */
+    deleteSong(track: Track): void
     /** Plays the song and shows its video on Now Playing. */
     watchVideo(track: Track): void
     /** All songs of an album, an artist, a playlist or a smart playlist, in the order they play. */

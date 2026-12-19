@@ -2,17 +2,30 @@
 import { useI18n } from 'vue-i18n'
 import type { MediaFile } from '@/api/generated/schema'
 import { issueLabelKey } from '@/admin/presentation'
+import BaseButton from '@/components/base/BaseButton.vue'
 import { useFileDetails } from '@/composables/useFileDetails'
 import { fileKindKey, fileKindToken } from '@/library/presentation'
 
 /**
  * The files of a track for admins: path, kind, whether it plays (primary), and its technical
- * details. Problems found by the scan are shown with the texts of the scan.
+ * details. Problems found by the scan are shown with the texts of the scan. Where the admin may
+ * delete files, every file has a button that asks to delete it (the page shows the dialog).
  */
-defineProps<{
-    files: readonly MediaFile[]
-    /** Accessible name of the list. */
-    label: string
+withDefaults(
+    defineProps<{
+        files: readonly MediaFile[]
+        /** Accessible name of the list. */
+        label: string
+        /** Every file gets a delete button. */
+        deletable?: boolean
+        /** While a deletion runs, the buttons do nothing. */
+        busy?: boolean
+    }>(),
+    { deletable: false, busy: false },
+)
+
+const emit = defineEmits<{
+    delete: [file: MediaFile]
 }>()
 
 const { t } = useI18n()
@@ -51,6 +64,16 @@ function itemState(file: MediaFile): string {
                 <span v-for="(detail, index) in details(file)" :key="index" data-part="label">
                     {{ detail }}
                 </span>
+            </span>
+            <span v-if="deletable" data-part="file-actions">
+                <BaseButton
+                    variant="icon"
+                    icon="delete"
+                    data-item="delete-file"
+                    :label="t('files.delete', { name: file.fileName ?? file.relativePath ?? '' })"
+                    :disabled="busy"
+                    @click="emit('delete', file)"
+                />
             </span>
         </li>
     </ul>

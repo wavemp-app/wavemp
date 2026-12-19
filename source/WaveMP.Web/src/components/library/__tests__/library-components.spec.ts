@@ -11,6 +11,7 @@ import { getPlayback } from '@/player/api'
 import { playerDependencies, usePlayerStore } from '@/stores/player'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import { useSessionStore } from '@/stores/session'
+import { useTrackDeletionsStore } from '@/stores/trackDeletions'
 import { fixture } from '@/api/__tests__/fixtures'
 
 const covers = vi.hoisted(() => ({
@@ -215,6 +216,26 @@ describe('TrackGroupList', () => {
             'closing',
         ])
         expect(player.state.trackId).toBe('opening')
+        wrapper.unmount()
+    })
+
+    it('leaves out the songs deleted in this tab and a group left without songs', async () => {
+        const { wrapper } = await mountWith(TrackGroupList, {
+            groups: groupsOfTheServer(tracks),
+            label: 'Songs',
+        })
+        const deletions = useTrackDeletionsStore()
+
+        deletions.deleted = new Set(['closing', 'clip'])
+        await flushPromises()
+
+        const groups = wrapper.findAll('[data-part="list-group"]')
+        expect(groups.map((group) => group.get('[data-part="list-group-title"]').text())).toEqual([
+            'First Album',
+        ])
+        const rows = wrapper.findAll('[data-part="list-row"]')
+        expect(rows).toHaveLength(1)
+        expect(rows[0]!.text()).toContain('Opening')
         wrapper.unmount()
     })
 
@@ -822,6 +843,30 @@ describe('TrackFileList', () => {
             'No media information',
         )
         expect(items[1]!.text()).toContain('1920 × 1080')
+        expect(wrapper.find('[data-part="file-actions"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('asks to delete a file where files can be deleted', async () => {
+        const file = {
+            id: 'mp3',
+            kind: 'Audio',
+            relativePath: 'Band/Album/Song.mp3',
+            fileName: 'Song.mp3',
+            isPrimary: false,
+            size: 1000,
+        }
+        const { wrapper } = await mountWith(TrackFileList, {
+            label: 'Files',
+            files: [file],
+            deletable: true,
+        })
+
+        const button = wrapper.get('[data-part="file-actions"] [data-item="delete-file"]')
+        expect(button.attributes('title')).toBe('Delete Song.mp3')
+        await button.trigger('click')
+
+        expect(wrapper.emitted('delete')).toEqual([[file]])
         wrapper.unmount()
     })
 })
