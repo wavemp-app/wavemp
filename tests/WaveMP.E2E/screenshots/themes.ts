@@ -469,9 +469,15 @@ const mockSmartPlaylistId = '019a0000-0000-7000-8000-00000000e2e5'
 /**
  * Answers the requests of a smart playlist that is not stored, so the other views do not list it:
  * a rule linked to E2E Album, a rule whose artist is not in the library and a rule of the rating,
- * with the songs of E2E Album.
+ * with the songs of E2E Album. Returns a function that answers the list of the smart playlists (the
+ * sidebar), to be called once the view shows the smart playlist.
+ *
+ * The page takes the smart playlist it shows over into its list of smart playlists, and the list
+ * the server answers replaces that list. So the sidebar listed the smart playlist only when the
+ * server answered the list before the smart playlist, which happened in some runs only. With the
+ * list answered after the view shows the smart playlist, the sidebar never lists it.
  */
-async function mockSmartPlaylist(page: Page, request: APIRequestContext): Promise<void> {
+async function mockSmartPlaylist(page: Page, request: APIRequestContext): Promise<() => void> {
     const albumId = await findAlbumId(request, 'E2E Album')
     const trackIds = await Promise.all(
         [savedSong, 'Second Song'].map((title) => findTrackId(request, title)),
@@ -507,26 +513,38 @@ async function mockSmartPlaylist(page: Page, request: APIRequestContext): Promis
             await route.fulfill({ response: await route.fetch({ url: url.toString() }) })
         },
     )
+    let answerList!: () => void
+    const shown = new Promise<void>((resolve) => (answerList = resolve))
+    await page.route(
+        (url) => url.pathname === '/api/v1/me/smart-playlists',
+        async (route) => {
+            await shown
+            await route.fallback()
+        },
+    )
+    return answerList
 }
 
 /** Opens the smart playlist of mockSmartPlaylist with its rules in words and its songs. */
 async function openSmartPlaylist(page: Page, request: APIRequestContext): Promise<void> {
-    await mockSmartPlaylist(page, request)
+    const answerList = await mockSmartPlaylist(page, request)
     await page.goto(`/playlists/smart/${mockSmartPlaylistId}`)
     await expect(part(page, 'detail-title')).toHaveText('Album Night')
     await expect(part(page, 'smart-summary-note')).toBeVisible()
     await expect(part(page, 'list-row')).toHaveCount(2)
+    answerList()
     // On the phone the rules lie below the cover and the buttons.
     await scrollToStart(part(page, 'smart-summary'))
 }
 
 /** Opens the editor of the smart playlist of mockSmartPlaylist, with the hint below the artist. */
 async function openSmartPlaylistEditor(page: Page, request: APIRequestContext): Promise<void> {
-    await mockSmartPlaylist(page, request)
+    const answerList = await mockSmartPlaylist(page, request)
     await page.goto(`/playlists/smart/${mockSmartPlaylistId}/edit`)
     const rules = part(page, 'smart-rule')
     await expect(rules).toHaveCount(3)
     await expect(rules.nth(1).locator("[data-part='field-hint']")).toBeVisible()
+    answerList()
 }
 
 /** Opens the recap of the last month, paused on its second section once it has entered. */
