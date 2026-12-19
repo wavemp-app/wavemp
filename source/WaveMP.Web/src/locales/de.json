@@ -2091,7 +2091,8 @@
     "filters": {
       "all": "Alle",
       "missing": "Fehlende Tags",
-      "complete": "Vollständige Tags"
+      "complete": "Vollständige Tags",
+      "duplicates": "Mögliche Duplikate"
     },
     "sorts": {
       "firstSeenAt": "Hinzugefügt",
@@ -2459,6 +2460,87 @@
       "sourceUnavailable": "Der Medienordner des Titels ist gerade nicht verfügbar, z. B. weil sein Laufwerk nicht eingebunden ist. Es wurde nichts gelöscht.",
       "notDeletable": "Eine Datei konnte nicht in den Papierkorb verschoben werden, z. B. weil der Medienordner schreibgeschützt ist. Es wurde nichts gelöscht.",
       "failed": "Der Titel konnte nicht gelöscht werden."
+    }
+  },
+  "trackMerge": {
+    "title": "Songs zusammenführen",
+    "loading": "Prüfe, was das Zusammenführen bewirkt …",
+    "text": "{count} Songs werden zu einem: „{title}“ bleibt ({kind}). Erst nach deiner Bestätigung wird etwas zusammengeführt.",
+    "kinds": {
+      "audioAndVideo": "Audio und Video",
+      "sameKind": "Duplikate"
+    },
+    "songsLabel": "Songs des Zusammenführens",
+    "stays": "Bleibt",
+    "merged": "Wird übernommen",
+    "chooseAudio": "Audiodatei, die bleibt",
+    "chooseVideo": "Video, das bleibt",
+    "proposed": "Vorschlag",
+    "tags": "Tags: {count}",
+    "filesLabel": "Dateien der Songs",
+    "newPath": "Wird zu {path}",
+    "actions": {
+      "keep": "Bleibt",
+      "move": "Umbenannt",
+      "trash": "In den Papierkorb"
+    },
+    "dataText": "Geht für alle Profile auf den Song über, der bleibt:",
+    "dataLabel": "Daten, die auf den Song übergehen, der bleibt",
+    "data": {
+      "plays": "Wiedergaben: {count}",
+      "ratings": "Bewertungen: {count}",
+      "playlistEntries": "Einträge in Playlists: {count}",
+      "favorites": "Favoriten: {count}"
+    },
+    "trashHint": "Dateien, die der zusammengeführte Song nicht behält, kommen in den Papierkorb. Dort kannst du sie wiederherstellen, bis ihre Frist abgelaufen ist.",
+    "hint": "Keine Datei wird gelöscht; verschobene Dateien bekommen den Namen des Songs, der bleibt.",
+    "confirm": "Songs zusammenführen",
+    "merge": "Zusammenführen",
+    "markDistinct": "Nicht derselbe Song",
+    "unmarkDistinct": "Rückgängig",
+    "duplicatesTitle": "Mögliche Duplikate",
+    "distinctionsTitle": "Nicht derselbe Song",
+    "noDuplicates": "Kein anderer Song hat denselben Interpreten, Titel und etwa dieselbe Länge.",
+    "loadError": "Die möglichen Duplikate konnten nicht geladen werden.",
+    "origins": {
+      "split": "Getrennt",
+      "dismissed": "Verworfen"
+    },
+    "errors": {
+      "invalid": "Wähle mindestens zwei und höchstens zehn Songs.",
+      "notFound": "Ein Song ist nicht mehr in der Bibliothek.",
+      "fileNotFound": "Die gewählte Datei gehört nicht mehr zu den Songs. Öffne das Zusammenführen erneut.",
+      "sourcesDiffer": "Die Songs liegen in verschiedenen Medienordnern und können nicht zusammengeführt werden.",
+      "sourceUnavailable": "Der Medienordner der Songs ist gerade nicht verfügbar, z. B. weil sein Laufwerk nicht eingebunden ist. Nichts wurde geändert.",
+      "nameTaken": "Eine andere Datei hat bereits einen Namen, den eine Datei bekäme. Nichts wurde geändert.",
+      "notMovable": "Eine Datei konnte nicht verschoben werden, z. B. weil der Medienordner schreibgeschützt ist. Nichts wurde geändert.",
+      "failed": "Die Songs konnten nicht zusammengeführt werden.",
+      "distinctionFailed": "Die Änderung konnte nicht gespeichert werden."
+    }
+  },
+  "trackSplit": {
+    "open": "Trennen",
+    "title": "Song trennen",
+    "unknownTitle": "Unbekannter Song",
+    "loading": "Lade die Dateien des Songs …",
+    "text": "Wähle die Dateien von „{title}“, die ein neuer Song werden. Sie werden umbenannt, nie kopiert.",
+    "filesLabel": "Dateien des Songs",
+    "newPath": "Wird zu {path}",
+    "baseName": "Name der Dateien des neuen Songs",
+    "baseNameHint": "Ohne Endung. Leer: {name}",
+    "hint": "Wiedergaben, Bewertungen, Favoriten, Einträge in Playlists und Songtexte bleiben bei diesem Song. Der neue Song liest seine Metadaten aus seinen Dateien, und beide gelten künftig als nicht derselbe Song.",
+    "confirm": "Dateien abtrennen ({count})",
+    "done": "Die Dateien sind jetzt ein neuer Song.",
+    "openNewSong": "Neuen Song öffnen",
+    "errors": {
+      "invalidName": "Dieser Name geht nicht: Er ist leer, der Name des Songs, zu lang oder enthält unzulässige Zeichen.",
+      "notFound": "Der Song ist nicht mehr in der Bibliothek.",
+      "fileNotFound": "Eine Datei gehört nicht mehr zum Song. Öffne das Trennen erneut.",
+      "needsMedia": "Beide Songs brauchen eine Audiodatei oder ein Video.",
+      "sourceUnavailable": "Der Medienordner des Songs ist gerade nicht verfügbar, z. B. weil sein Laufwerk nicht eingebunden ist. Nichts wurde geändert.",
+      "nameTaken": "Eine Datei oder ein Song im Ordner hat bereits diesen Namen.",
+      "notMovable": "Eine Datei konnte nicht umbenannt werden, z. B. weil der Medienordner schreibgeschützt ist. Nichts wurde geändert.",
+      "failed": "Der Song konnte nicht getrennt werden."
     }
   },
   "adminTrash": {

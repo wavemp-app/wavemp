@@ -241,6 +241,10 @@
         --wmp-icon-backup: url('/icons/phosphor/regular/floppy-disk.svg');
         --wmp-icon-edit: url('/icons/phosphor/regular/pencil-simple.svg');
         --wmp-icon-delete: url('/icons/phosphor/regular/trash.svg');
+        --wmp-icon-merge-songs: url('/icons/phosphor/regular/arrows-merge.svg');
+        --wmp-icon-split-song: url('/icons/phosphor/regular/arrows-split.svg');
+        --wmp-icon-mark-distinct: url('/icons/phosphor/regular/not-equals.svg');
+        --wmp-icon-unmark-distinct: url('/icons/phosphor/regular/arrow-counter-clockwise.svg');
         --wmp-icon-add: url('/icons/phosphor/regular/plus.svg');
         --wmp-icon-view-video: url('/icons/phosphor/regular/film-strip.svg');
         --wmp-icon-view-visualization: url('/icons/phosphor/regular/waveform.svg');

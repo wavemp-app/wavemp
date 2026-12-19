@@ -18,6 +18,7 @@ import OnlineMetadataDialog from '@/components/library/OnlineMetadataDialog.vue'
 import TrackFileList from '@/components/library/TrackFileList.vue'
 import TrackLyricsPanel from '@/components/library/TrackLyricsPanel.vue'
 import TrackMetadataDialog from '@/components/library/TrackMetadataDialog.vue'
+import TrackSplitDialog from '@/components/admin/TrackSplitDialog.vue'
 import { useDetailTitle } from '@/composables/useDetailTitle'
 import { useFormat } from '@/composables/useFormat'
 import { getTrack, listTrackFiles } from '@/library/api'
@@ -31,7 +32,8 @@ import { useSessionStore } from '@/stores/session'
  * rating and the heart that marks it as favorite. Admins also see all its files, edit its
  * metadata and its cover rule, download its lyrics and set the offset of its video; the query
  * edit=metadata opens the editor at once (context menu of a track, library check), edit=online the
- * online search (library check).
+ * online search (library check). Where the admin may merge songs, "Split" splits files off into a
+ * new song (TrackSplitDialog); the page then links to the new song.
  */
 const props = defineProps<{
     id: string
@@ -52,6 +54,10 @@ const files = ref<MediaFile[]>([])
 const filesStatus = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 const editing = ref(false)
 const searchingOnline = ref(false)
+const splitting = ref(false)
+/** The song the last split made, linked on the page. */
+const splitTrackId = ref<string | null>(null)
+const canSplit = computed(() => session.can('MergeSongs'))
 const artists = computed(() => artistsOf(track.value))
 const albumArtists = computed(() => artistsOf(track.value?.album))
 let generation = 0
@@ -114,10 +120,17 @@ async function loadFiles(): Promise<void> {
     }
 }
 
+/** After a split the song has fewer files; the page links to the new song. */
+function onSplit(newTrackId: string): void {
+    splitTrackId.value = newTrackId
+    void reload()
+}
+
 watch(
     () => props.id,
     () => {
         files.value = []
+        splitTrackId.value = null
         filesStatus.value = 'idle'
         editRequestHandled = false
         void reload()
@@ -275,8 +288,21 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
                         :label="t('onlineMetadata.search')"
                         @click="searchingOnline = true"
                     />
+                    <BaseButton
+                        v-if="canSplit"
+                        data-item="split-track"
+                        icon="split-song"
+                        :label="t('trackSplit.open')"
+                        @click="splitting = true"
+                    />
                 </template>
             </DetailHeader>
+            <p v-if="splitTrackId" data-part="form-note" data-item="split-result" role="status">
+                {{ t('trackSplit.done') }}
+                <BaseLink :to="{ name: 'library-track', params: { id: splitTrackId } }">
+                    {{ t('trackSplit.openNewSong') }}
+                </BaseLink>
+            </p>
             <section
                 v-if="session.isAdmin"
                 data-part="section"
@@ -316,6 +342,13 @@ useDetailTitle(() => (status.value === 'ready' ? track.value?.title : null))
                 @saved="reload"
                 @cover-saved="reload"
                 @song-segments-saved="(segments) => player.applySongSegments(id, segments)"
+            />
+            <TrackSplitDialog
+                v-if="canSplit && splitting"
+                v-model:open="splitting"
+                :track-id="track.id ?? id"
+                :title="track.title"
+                @split="onSplit"
             />
             <OnlineMetadataDialog
                 v-if="session.isAdmin"

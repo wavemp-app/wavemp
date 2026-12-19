@@ -5,11 +5,11 @@ import type { TrackReviewSort } from '@/api/generated/schema'
 import BaseSearchField from '@/components/base/BaseSearchField.vue'
 import BaseSegmentedControl from '@/components/base/BaseSegmentedControl.vue'
 import {
-    isMissingTagsFilter,
+    isReviewFilter,
     isReviewSort,
-    missingTagsFilters,
+    reviewFilters,
     reviewSorts,
-    type MissingTagsFilter,
+    type ReviewFilter,
 } from '@/review/inbox'
 
 /**
@@ -17,13 +17,13 @@ import {
  * missing tags, songs with complete tags) and the sort orders are segmented controls.
  */
 const search = defineModel<string>('search', { default: '' })
-const filter = defineModel<MissingTagsFilter>('filter', { required: true })
+const filter = defineModel<ReviewFilter>('filter', { required: true })
 const sort = defineModel<TrackReviewSort>('sort', { required: true })
 
 const { t } = useI18n()
 
 const filterOptions = computed(() =>
-    missingTagsFilters.map((option) => ({
+    reviewFilters.map((option) => ({
         value: option.value,
         item: option.item,
         label: t(option.labelKey),
@@ -40,7 +40,7 @@ const sortOptions = computed(() =>
 const filterValue = computed({
     get: (): string => filter.value,
     set: (value: string) => {
-        if (isMissingTagsFilter(value)) {
+        if (isReviewFilter(value)) {
             filter.value = value
         }
     },

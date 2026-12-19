@@ -8,14 +8,15 @@ import {
 import { useReviewStore } from './review'
 
 /**
- * The songs and files the admin deleted in this tab: the lists of songs leave the deleted songs
- * out until they load again, and pages that show the files of a song load them again when the
- * revision rises. The files themselves go into the trash on the server.
+ * The songs and files the admin deleted in this tab, and the songs that left the library otherwise
+ * (merged into another song): the lists of songs leave them out until they load again, and pages
+ * that show the files of a song load them again when the revision rises. The files themselves go
+ * into the trash on the server.
  */
 export const useTrackDeletionsStore = defineStore('trackDeletions', () => {
     const review = useReviewStore()
 
-    /** Songs deleted as a whole in this tab. */
+    /** Songs deleted as a whole or merged into another song in this tab. */
     const deleted = shallowRef<ReadonlySet<string>>(new Set())
     /** Rises with every deletion, also of single files. */
     const revision = ref(0)
@@ -54,5 +55,20 @@ export const useTrackDeletionsStore = defineStore('trackDeletions', () => {
         return outcome
     }
 
-    return { deleted, revision, isDeleted, preview, remove }
+    /**
+     * Remembers songs that left the library without a deletion (merged into another song); the
+     * review inbox forgets them and loads its number of songs again.
+     */
+    function leave(trackIds: readonly string[]): void {
+        if (trackIds.length === 0) {
+            return
+        }
+
+        deleted.value = new Set([...deleted.value, ...trackIds])
+        review.forget(trackIds)
+        void review.refreshCount()
+        revision.value++
+    }
+
+    return { deleted, revision, isDeleted, preview, remove, leave }
 })

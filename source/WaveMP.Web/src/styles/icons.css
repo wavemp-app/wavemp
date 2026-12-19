@@ -555,6 +555,22 @@
         --_icon: var(--wmp-icon-delete);
     }
 
+    [data-icon='merge-songs'] {
+        --_icon: var(--wmp-icon-merge-songs);
+    }
+
+    [data-icon='split-song'] {
+        --_icon: var(--wmp-icon-split-song);
+    }
+
+    [data-icon='mark-distinct'] {
+        --_icon: var(--wmp-icon-mark-distinct);
+    }
+
+    [data-icon='unmark-distinct'] {
+        --_icon: var(--wmp-icon-unmark-distinct);
+    }
+
     [data-icon='add'] {
         --_icon: var(--wmp-icon-add);
     }

@@ -29,6 +29,11 @@ import type {
     TranscodingStatus,
     TrashedFile,
     TrackDeletion,
+    TrackDistinction,
+    TrackDuplicate,
+    TrackMerge,
+    TrackMergeFile,
+    TrackSplitFile,
     TrashSummary,
     Import,
     ImportFolderStatus,
@@ -45,6 +50,9 @@ import AdminNav from '@/components/admin/AdminNav.vue'
 import BackupList from '@/components/admin/BackupList.vue'
 import TrashList from '@/components/admin/TrashList.vue'
 import TrackDeletionSummary from '@/components/admin/TrackDeletionSummary.vue'
+import TrackDuplicateList from '@/components/admin/TrackDuplicateList.vue'
+import TrackMergeSummary from '@/components/admin/TrackMergeSummary.vue'
+import TrackSplitFiles from '@/components/admin/TrackSplitFiles.vue'
 import ImportDropZone from '@/components/imports/ImportDropZone.vue'
 import ImportList from '@/components/imports/ImportList.vue'
 import ImportRefusalList from '@/components/imports/ImportRefusalList.vue'
@@ -206,7 +214,7 @@ import {
 import { stageViewOf } from '@/player/videoSync'
 import { initialCrop, type AvatarCrop } from '@/profiles/avatarCrop'
 import { profileColorOptions } from '@/profiles/presentation'
-import type { MissingTagsFilter } from '@/review/inbox'
+import type { ReviewFilter } from '@/review/inbox'
 import type { LibraryIssueFilter } from '@/admin/libraryIssues'
 import { useReviewStore } from '@/stores/review'
 import { iconSlotNames, iconSlots } from '@/themes/iconSlots'
@@ -541,7 +549,7 @@ const sampleSongSegments = computed(
 const fileFilter = ref<FileSelectionFilter>('Choices')
 const fileSort = ref<FileSelectionSort>('Path')
 const reviewSamples = computed(() => sampleTrackReviews(t))
-const reviewFilter = ref<MissingTagsFilter>('missing')
+const reviewFilter = ref<ReviewFilter>('missing')
 const reviewSort = ref<TrackReviewSort>('FirstSeenAt')
 const reviewSearch = ref('')
 const reviewSelected = new Set(['sample-review-missing'])
@@ -1472,6 +1480,119 @@ const sampleTrackDeletion: TrackDeletion = {
     playlistEntryCount: 3,
     favoriteCount: 1,
 }
+const sampleMergeFile = (
+    id: string,
+    trackId: string,
+    relativePath: string,
+    kind: TrackMergeFile['kind'],
+    action: TrackMergeFile['action'],
+    changes: Partial<TrackMergeFile> = {},
+): TrackMergeFile => ({
+    id,
+    trackId,
+    kind,
+    relativePath,
+    action,
+    newRelativePath:
+        action === 'Trash'
+            ? null
+            : `Band/Videos/Song (Official Video).${relativePath.split('.').pop()}`,
+    sizeBytes: 8_400_000,
+    tagCount: 6,
+    ...changes,
+})
+const sampleTrackMerge: TrackMerge = {
+    trackId: 'video',
+    kind: 'AudioAndVideo',
+    tracks: [
+        { trackId: 'video', title: 'Song', artistName: 'Band', stays: true },
+        { trackId: 'audio', title: 'Song', artistName: 'Band', stays: false },
+        { trackId: 'copy', title: 'Song', artistName: 'Band', stays: false },
+    ],
+    directoryPath: 'Band/Videos',
+    baseName: 'Song (Official Video)',
+    files: [
+        sampleMergeFile('mkv', 'video', 'Band/Videos/Song (Official Video).mkv', 'Video', 'Keep', {
+            width: 1920,
+            height: 1080,
+            bitrate: 4_000_000,
+        }),
+        sampleMergeFile('flac', 'audio', 'Band/Album/01 Song.flac', 'Audio', 'Move', {
+            bitrate: 900_000,
+            durationMilliseconds: 215_000,
+        }),
+        sampleMergeFile('jpg', 'audio', 'Band/Album/01 Song.jpg', 'Image', 'Move'),
+        sampleMergeFile('mp3', 'copy', 'Loose/Song.mp3', 'Audio', 'Trash', {
+            bitrate: 128_000,
+            durationMilliseconds: 214_000,
+            tagCount: 2,
+        }),
+    ],
+    audioFileId: 'flac',
+    videoFileId: 'mkv',
+    proposedAudioFileId: 'flac',
+    proposedVideoFileId: 'mkv',
+    movedPlayCount: 42,
+    movedRatingCount: 2,
+    movedPlaylistEntryCount: 3,
+    movedFavoriteCount: 1,
+}
+const sampleTrackDuplicates: TrackDuplicate[] = [
+    {
+        trackId: 'video',
+        title: 'Song',
+        artistName: 'Band',
+        albumTitle: 'Album',
+        durationMilliseconds: 216_000,
+        hasAudio: false,
+        hasVideo: true,
+        directoryPath: 'Band/Videos',
+        baseName: 'Song (Official Video)',
+        mergeKind: 'AudioAndVideo',
+    },
+    {
+        trackId: 'copy',
+        title: 'Song',
+        artistName: 'Band',
+        durationMilliseconds: 214_000,
+        hasAudio: true,
+        hasVideo: false,
+        directoryPath: 'Loose',
+        baseName: 'Song',
+        mergeKind: 'SameKind',
+    },
+]
+const sampleTrackDistinctions: TrackDistinction[] = [
+    {
+        trackId: 'live',
+        title: 'Song (Live)',
+        artistName: 'Band',
+        durationMilliseconds: 260_000,
+        hasAudio: true,
+        hasVideo: true,
+        origin: 'Dismissed',
+        markedAt: sampleTime,
+    },
+]
+const sampleSplitFiles: TrackSplitFile[] = [
+    {
+        id: 'flac',
+        kind: 'Audio',
+        relativePath: 'Band/Album/01 Song.flac',
+        movesToNewTrack: false,
+        newRelativePath: 'Band/Album/01 Song.flac',
+        sizeBytes: 31_000_000,
+    },
+    {
+        id: 'mkv',
+        kind: 'Video',
+        relativePath: 'Band/Album/01 Song.mkv',
+        movesToNewTrack: true,
+        newRelativePath: 'Band/Album/01 Song (Video).mkv',
+        sizeBytes: 120_000_000,
+    },
+]
+const sampleSplitChosen: ReadonlySet<string> = new Set(['mkv'])
 const sampleTrashSummary: TrashSummary = { count: 3, totalSizeBytes: 546_000, retentionDays: 30 }
 const sampleImportFolder: ImportFolderStatus = {
     path: '/import',
@@ -2447,6 +2568,38 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     <TrackDeletionSummary
                         :deletion="sampleTrackDeletion"
                         :title="t('placeholders.track', { number: 1 })"
+                    />
+                </section>
+                <section data-part="section" data-item="merge-tracks">
+                    <h2 data-part="section-title">{{ t('trackMerge.title') }}</h2>
+                    <TrackMergeSummary :merge="null" />
+                    <TrackMergeSummary :merge="sampleTrackMerge" />
+                </section>
+                <section data-part="section" data-item="split-track">
+                    <h2 data-part="section-title">{{ t('trackSplit.title') }}</h2>
+                    <p data-part="split-status">{{ t('trackSplit.loading') }}</p>
+                    <p data-part="split-text">
+                        {{
+                            t('trackSplit.text', { title: t('placeholders.track', { number: 1 }) })
+                        }}
+                    </p>
+                    <TrackSplitFiles :files="sampleSplitFiles" :chosen="sampleSplitChosen" />
+                    <p data-part="split-hint">{{ t('trackSplit.hint') }}</p>
+                </section>
+                <section data-part="section" data-item="duplicates">
+                    <h2 data-part="section-title">{{ t('trackMerge.duplicatesTitle') }}</h2>
+                    <TrackDuplicateList
+                        :duplicates="sampleTrackDuplicates"
+                        :label="t('trackMerge.duplicatesTitle')"
+                        busy-id="copy"
+                    />
+                    <p data-part="split-hint">{{ t('trackSplit.hint') }}</p>
+                </section>
+                <section data-part="section" data-item="distinctions">
+                    <h2 data-part="section-title">{{ t('trackMerge.distinctionsTitle') }}</h2>
+                    <TrackDuplicateList
+                        :distinctions="sampleTrackDistinctions"
+                        :label="t('trackMerge.distinctionsTitle')"
                     />
                 </section>
             </div>

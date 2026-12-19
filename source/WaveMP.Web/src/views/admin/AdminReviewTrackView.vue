@@ -7,6 +7,8 @@ import { fetchAllPages } from '@/api/paging'
 import { statusOf } from '@/api/problems'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import TrackDeleteDialog from '@/components/admin/TrackDeleteDialog.vue'
+import TrackDuplicatesPanel from '@/components/admin/TrackDuplicatesPanel.vue'
+import TrackSplitDialog from '@/components/admin/TrackSplitDialog.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
@@ -35,6 +37,10 @@ import { useSessionStore } from '@/stores/session'
  * go through the list without changing anything. Where the admin may delete songs, the files of
  * the song follow the editor with a delete button each (e.g. for a bad audio file), and "Delete
  * song" deletes the whole song; both ask first. A deleted song gives way to the next one.
+ * Where the admin may merge songs, the page lists the possible duplicates of the song to merge or
+ * dismiss them and the songs marked as "not the same song" (TrackDuplicatesPanel), and "Split"
+ * splits files off into a new song (TrackSplitDialog). A song merged into another one gives way
+ * to that song.
  */
 const props = defineProps<{
     id: string
@@ -58,13 +64,15 @@ const error = ref<string | null>(null)
 const editor = ref<InstanceType<typeof TrackMetadataForm> | null>(null)
 const files = ref<MediaFile[]>([])
 const canDelete = computed(() => session.can('DeleteSongs'))
+const canMerge = computed(() => session.can('MergeSongs'))
 /** Files the open delete dialog asks about; none deletes the whole song. */
 const deletingFileIds = ref<readonly string[]>([])
 const deleting = ref(false)
+const splitting = ref(false)
 let generation = 0
 
 function loadFiles(): Promise<MediaFile[]> {
-    return canDelete.value
+    return canDelete.value || canMerge.value
         ? fetchAllPages((offset, limit) => listTrackFiles(props.id, { offset, limit }))
         : Promise.resolve([])
 }
@@ -219,6 +227,15 @@ async function deleted(songGone: boolean): Promise<void> {
     }
 }
 
+/** A song merged into another one gives way to that song; otherwise the page loads again. */
+function merged(trackId: string): void {
+    if (trackId !== props.id) {
+        open(trackId)
+    } else {
+        void load()
+    }
+}
+
 function goPrevious(): void {
     if (position.value.previous) {
         open(position.value.previous)
@@ -281,7 +298,7 @@ function goPrevious(): void {
                 />
             </section>
             <section
-                v-if="canDelete"
+                v-if="canDelete || canMerge"
                 data-part="section"
                 data-item="files"
                 :aria-labelledby="filesTitleId"
@@ -292,11 +309,20 @@ function goPrevious(): void {
                 <TrackFileList
                     :files="files"
                     :label="t('reviewInbox.filesTitle')"
-                    deletable
+                    :deletable="canDelete"
                     :busy="busy"
                     @delete="(file) => file.id && askDelete([file.id])"
                 />
+                <BaseButton
+                    v-if="canMerge"
+                    data-item="split-track"
+                    icon="split-song"
+                    :label="t('trackSplit.open')"
+                    :disabled="busy"
+                    @click="splitting = true"
+                />
             </section>
+            <TrackDuplicatesPanel v-if="canMerge" :track-id="track.id ?? id" @merged="merged" />
             <ReviewActions
                 :form-id="formId"
                 :can-save="canSave"
@@ -313,6 +339,13 @@ function goPrevious(): void {
                 :title="track.title"
                 :file-ids="deletingFileIds"
                 @deleted="deleted"
+            />
+            <TrackSplitDialog
+                v-if="splitting"
+                v-model:open="splitting"
+                :track-id="track.id ?? id"
+                :title="track.title"
+                @split="load"
             />
             <ReviewNav
                 :index="position.index"

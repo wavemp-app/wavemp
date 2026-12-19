@@ -3125,6 +3125,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks/{id}/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the possible duplicates of a track: other tracks of the same media folder with the same artist and the same title, compared normalized (case, accents and punctuation do not matter), whose duration differs by at most a few seconds (LibraryCheck__DuplicateDurationTolerance, 5 seconds by default). Tracks marked as "not the same song" are left out. Sorted by title and folder. */
+        get: operations["ListTrackDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/distinctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the tracks marked as "not the same song" as a track, newest first: by a split or because the admin dismissed a duplicate suggestion. They are never suggested as duplicates of the track until the mark is taken back (UnmarkTracksDistinct). */
+        get: operations["ListTrackDistinctions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/distinctions/{otherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marks two tracks as "not the same song", for example to dismiss a duplicate suggestion for good. Idempotent: a pair that is marked already stays as it is. The library check no longer reports them as possible duplicates of each other. */
+        put: operations["MarkTracksDistinct"];
+        post?: never;
+        /** Takes back that two tracks are "not the same song", so they may be suggested as duplicates again. */
+        delete: operations["UnmarkTracksDistinct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/track-merges/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows what merging tracks into one does, with the audio file and video WaveMP proposes (the best ones). Changes nothing. */
+        post: operations["PreviewTrackMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/track-merges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merges tracks into one. The track of the kept video stays, otherwise the track of the kept audio file; it keeps its id, folder and base name. The kept audio file of another track gets its folder and base name (with its own extension), so the merged track switches between audio and video; pictures and lyrics files of the other tracks follow. Audio files and videos the merged track does not keep, and pictures or lyrics whose name it has already, go into the trash. The plays, ratings, favorites, playlist entries, queues, lyrics and pictures of the other tracks move to it by id (where a profile has a rating, favorite or thumbs down for both, the one of the track that stays wins), and the other tracks leave the library. All or nothing; a merge can be undone with a split as far as the files allow. */
+        post: operations["MergeTracks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/splits/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows what splitting a track does, with the base name WaveMP proposes for the chosen files (the base name of the track with " (Video)" for videos, " (Audio)" for audio files, otherwise " (2)"; with a number if that is taken). Without files it lists the files of the track only. Changes nothing. */
+        post: operations["PreviewTrackSplit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Splits a track into two: the chosen files get the new base name in the folder of the track (renamed, never copied, all or none), so the next scan does not group them again, and become a new track that reads its metadata from its files. The track keeps its id, plays, ratings, favorites, playlist entries and lyrics. The two tracks are marked as "not the same song" (see ListTrackDistinctions). */
+        post: operations["SplitTrack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/track-metadata/batch/preview": {
         parameters: {
             query?: never;
@@ -5918,6 +6038,21 @@ export interface components {
              */
             total: number;
         };
+        /** @description Songs to merge into one (or to preview the merge of). */
+        MergeTracks: {
+            /** @description The songs, at least 2 and at most 10 different ones; duplicates count once. */
+            trackIds: string[];
+            /**
+             * Format: uuid
+             * @description The audio file the merged song keeps, by the id ListTrackFiles gives it; omitted for the one WaveMP proposes (the best one).
+             */
+            audioFileId?: null | string;
+            /**
+             * Format: uuid
+             * @description The video the merged song keeps; omitted for the one WaveMP proposes (the best one).
+             */
+            videoFileId?: null | string;
+        };
         /**
          * @description A field of the tags that the review inbox checks; a track lists those its file lacks.
          * @enum {string}
@@ -6547,7 +6682,7 @@ export interface components {
          * @description Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission.
          * @enum {string}
          */
-        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums" | "ImportFiles" | "DeleteSongs";
+        Permission: "EditMetadata" | "ManageFiles" | "ManageOwnAlbums" | "ImportFiles" | "DeleteSongs" | "MergeSongs";
         /** @description An earlier picture of an album, a song or an artist that an admin replaced in the media folder. WaveMP kept a copy in its data folder, checked byte by byte, before the picture was replaced. */
         PictureVersion: {
             /**
@@ -6903,7 +7038,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -7760,6 +7895,13 @@ export interface components {
          * @enum {string}
          */
         SourceAvailabilityStatus: "Available" | "ReadOnly" | "Missing" | "Inactive";
+        /** @description A split of a song (or a preview of it): the files that become a new song and its base name. */
+        SplitTrack: {
+            /** @description The files that become the new song, by the ids ListTrackFiles gives them; duplicates count once. Each of the two songs needs an audio file or a video. Empty for a preview that only shows the files and the proposed base name. At most 100. */
+            fileIds: string[];
+            /** @description The base name of the new song (file name without extension) in the folder of the song; omitted or empty for the one WaveMP proposes, e.g. the base name of the song with " (Video)". */
+            baseName?: null | string;
+        };
         /** @description An album at Spotify. */
         SpotifyAlbum: {
             id: string;
@@ -8408,6 +8550,110 @@ export interface components {
              */
             sizeBytes: number;
         };
+        /** @description A song marked as "not the same song" as another one: the duplicate suggestions never propose to merge the two until the admin takes it back (UnmarkTracksDistinct). */
+        TrackDistinction: {
+            /**
+             * Format: uuid
+             * @description Id of the other song.
+             */
+            trackId: string;
+            /** @description Its title. */
+            title: string;
+            /** @description Name of its first artist; null if unknown. */
+            artistName?: null | string;
+            /** @description Title of its album; null without album. */
+            albumTitle?: null | string;
+            /**
+             * Format: int64
+             * @description Its duration in milliseconds; null if unknown.
+             */
+            durationMilliseconds?: null | number;
+            /** @description Whether it has an audio file. */
+            hasAudio: boolean;
+            /** @description Whether it has a video. */
+            hasVideo: boolean;
+            /** @description How the two songs were marked. */
+            origin: components["schemas"]["TrackDistinctionOrigin"];
+            /**
+             * Format: date-time
+             * @description When they were marked.
+             */
+            markedAt: string;
+        };
+        /**
+         * @description How two songs came to be marked as "not the same song": Split (one song was split into two) or Dismissed (the admin dismissed the suggestion that they are duplicates).
+         * @enum {string}
+         */
+        TrackDistinctionOrigin: "Split" | "Dismissed";
+        /** @description One page of a collection. */
+        TrackDistinctionPage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["TrackDistinction"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
+        /** @description A possible duplicate of a song: another song of the same media folder with the same artist and title (compared normalized) whose duration differs by a few seconds at most. */
+        TrackDuplicate: {
+            /**
+             * Format: uuid
+             * @description Id of the other song.
+             */
+            trackId: string;
+            /** @description Its title. */
+            title: string;
+            /** @description Name of its first artist; null if unknown. */
+            artistName?: null | string;
+            /** @description Title of its album; null without album. */
+            albumTitle?: null | string;
+            /**
+             * Format: int64
+             * @description Its duration in milliseconds; null if unknown.
+             */
+            durationMilliseconds?: null | number;
+            /** @description Whether it has an audio file. */
+            hasAudio: boolean;
+            /** @description Whether it has a video. */
+            hasVideo: boolean;
+            /** @description Its folder relative to the folder of the media source, with `/`. */
+            directoryPath: string;
+            /** @description Its file name without extension. */
+            baseName: string;
+            /** @description The kind of merge the two songs would make. */
+            mergeKind: components["schemas"]["TrackMergeKind"];
+        };
+        /** @description One page of a collection. */
+        TrackDuplicatePage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["TrackDuplicate"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
         /** @description Files of a track to delete (or to preview the deletion of). */
         TrackFileDeletion: {
             /** @description The files, by the ids ListTrackFiles gives them; duplicates count once. At most 100. */
@@ -8467,6 +8713,144 @@ export interface components {
              * @description Number of items of the whole collection.
              */
             total: number;
+        };
+        /** @description What merging songs does (preview) or did. The song that stays keeps its id: the song of the kept video, otherwise of the kept audio file. Its plays, ratings, favorites, playlist entries and queues are joined by those of the songs that go, and so are their lyrics and pictures; the songs that go leave the library. Files the merged song does not keep go into the trash, never deleted. */
+        TrackMerge: {
+            /**
+             * Format: uuid
+             * @description Id of the song that stays.
+             */
+            trackId: string;
+            /** @description The kind of merge. */
+            kind: components["schemas"]["TrackMergeKind"];
+            /** @description All songs of the merge, the song that stays first. */
+            tracks: components["schemas"]["TrackMergeSong"][];
+            /** @description The folder of the merged song relative to the folder of the media source, with `/`. */
+            directoryPath: string;
+            /** @description The base name all files of the merged song have. */
+            baseName: string;
+            /** @description The files of all songs with what happens to each, by song (the song that stays first) and path. */
+            files: components["schemas"]["TrackMergeFile"][];
+            /**
+             * Format: uuid
+             * @description The audio file the merged song keeps; null without one.
+             */
+            audioFileId?: null | string;
+            /**
+             * Format: uuid
+             * @description The video the merged song keeps; null without one.
+             */
+            videoFileId?: null | string;
+            /**
+             * Format: uuid
+             * @description The audio file WaveMP proposes (the best one by bitrate, length and complete tags); null without one.
+             */
+            proposedAudioFileId?: null | string;
+            /**
+             * Format: uuid
+             * @description The video WaveMP proposes (the best one by resolution, bitrate, length and complete tags); null without one.
+             */
+            proposedVideoFileId?: null | string;
+            /**
+             * Format: int32
+             * @description Plays of the songs that go in the history of all profiles, which move to the song that stays.
+             */
+            movedPlayCount: number;
+            /**
+             * Format: int32
+             * @description Ratings of the songs that go; a profile that rated the song that stays keeps its own rating.
+             */
+            movedRatingCount: number;
+            /**
+             * Format: int32
+             * @description Playlist entries of the songs that go, which play the song that stays.
+             */
+            movedPlaylistEntryCount: number;
+            /**
+             * Format: int32
+             * @description Favorites of the songs that go; a profile that has the song that stays as favorite keeps it once.
+             */
+            movedFavoriteCount: number;
+        };
+        /** @description A file of a merge with what happens to it. */
+        TrackMergeFile: {
+            /**
+             * Format: uuid
+             * @description Id of the file, as ListTrackFiles gives it.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the song the file belongs to before the merge.
+             */
+            trackId: string;
+            /** @description Category of the file. */
+            kind: components["schemas"]["MediaFileKind"];
+            /** @description Its path relative to the folder of the media source, with `/`. */
+            relativePath: string;
+            /** @description Its path after the merge; null for a file that goes into the trash. */
+            newRelativePath?: null | string;
+            /** @description What happens to the file. */
+            action: components["schemas"]["TrackMergeFileAction"];
+            /**
+             * Format: int64
+             * @description Size in bytes, as the last scan saw it.
+             */
+            sizeBytes: number;
+            /**
+             * Format: int32
+             * @description Bitrate in bit/s; null if unknown.
+             */
+            bitrate?: null | number;
+            /**
+             * Format: int64
+             * @description Duration in milliseconds of an audio file or video; null if unknown.
+             */
+            durationMilliseconds?: null | number;
+            /**
+             * Format: int32
+             * @description Width of a video or picture in pixels; null otherwise.
+             */
+            width?: null | number;
+            /**
+             * Format: int32
+             * @description Height of a video or picture in pixels; null otherwise.
+             */
+            height?: null | number;
+            /**
+             * Format: int32
+             * @description How many of the checked tags (title, artist, album, year, track number, genre) the file has.
+             */
+            tagCount: number;
+        };
+        /**
+         * @description What a merge does with a file: Keep (it is a file of the merged song already), Move (it gets the folder and base name of the merged song and keeps its extension) or Trash (it goes into the trash: an audio file or video the merged song does not keep, or a picture or lyrics file whose name the merged song has already).
+         * @enum {string}
+         */
+        TrackMergeFileAction: "Keep" | "Move" | "Trash";
+        /**
+         * @description What kind of merge the songs make: AudioAndVideo when one song brings the audio file and another one the video, SameKind when several songs bring files of the same kind (duplicates), of which the merged song keeps the best.
+         * @enum {string}
+         */
+        TrackMergeKind: "AudioAndVideo" | "SameKind";
+        /** @description A song of a merge or split. */
+        TrackMergeSong: {
+            /**
+             * Format: uuid
+             * @description Id of the song.
+             */
+            trackId: string;
+            /** @description Its title. */
+            title: string;
+            /** @description Name of its first artist; null if unknown. */
+            artistName?: null | string;
+            /**
+             * Format: int64
+             * @description Its duration in milliseconds; null if unknown.
+             */
+            durationMilliseconds?: null | number;
+            /** @description Whether the song keeps its id: the song that stays of a merge, or the song that is split. */
+            stays: boolean;
         };
         /** @description The metadata of a track as the metadata editor shows it: the values of the tags of its audio file; values the tags do not contain come from the library (e.g. derived from the folder and file name). */
         TrackMetadata: {
@@ -8815,6 +9199,43 @@ export interface components {
         };
         /** @enum {string} */
         TrackSort: "AlbumArtist" | "Album" | "Title" | "Artist" | "Duration" | "Year" | "Genre" | "FirstSeenAt" | "Relevance" | "Rating";
+        /** @description What splitting a song does (preview) or did. The chosen files get the new base name in the folder of the song and keep their extension; they are renamed, never copied. The song keeps its id, its plays, ratings, favorites, playlist entries and lyrics; the new song starts empty and reads its metadata from its files. The two songs are marked as "not the same song". */
+        TrackSplit: {
+            /** @description The song that is split. */
+            track: components["schemas"]["TrackMergeSong"];
+            /**
+             * Format: uuid
+             * @description Id of the new song; null in a preview.
+             */
+            newTrackId?: null | string;
+            /** @description The base name of the new song. */
+            baseName: string;
+            /** @description The base name WaveMP proposes for the chosen files. */
+            proposedBaseName: string;
+            /** @description All files of the song, sorted by path, with what happens to each. */
+            files: components["schemas"]["TrackSplitFile"][];
+        };
+        /** @description A file of a song that is split. */
+        TrackSplitFile: {
+            /**
+             * Format: uuid
+             * @description Id of the file, as ListTrackFiles gives it.
+             */
+            id: string;
+            /** @description Category of the file. */
+            kind: components["schemas"]["MediaFileKind"];
+            /** @description Its path relative to the folder of the media source, with `/`. */
+            relativePath: string;
+            /** @description Whether it becomes a file of the new song. */
+            movesToNewTrack: boolean;
+            /** @description Its path after the split: the new one for a file of the new song, otherwise the same. */
+            newRelativePath: string;
+            /**
+             * Format: int64
+             * @description Size in bytes, as the last scan saw it.
+             */
+            sizeBytes: number;
+        };
         /** @description The offset of the video against the audio of a track. */
         TrackVideoOffset: {
             /**
@@ -10065,6 +10486,7 @@ export type MediaFilePage = components['schemas']['MediaFilePage'];
 export type MediaFileSort = components['schemas']['MediaFileSort'];
 export type MediaSource = components['schemas']['MediaSource'];
 export type MediaSourcePage = components['schemas']['MediaSourcePage'];
+export type MergeTracks = components['schemas']['MergeTracks'];
 export type MetadataTag = components['schemas']['MetadataTag'];
 export type MetadataValueState = components['schemas']['MetadataValueState'];
 export type Mood = components['schemas']['Mood'];
@@ -10222,6 +10644,7 @@ export type SortDirection = components['schemas']['SortDirection'];
 export type SoundSource = components['schemas']['SoundSource'];
 export type SourceAvailability = components['schemas']['SourceAvailability'];
 export type SourceAvailabilityStatus = components['schemas']['SourceAvailabilityStatus'];
+export type SplitTrack = components['schemas']['SplitTrack'];
 export type SpotifyAlbum = components['schemas']['SpotifyAlbum'];
 export type SpotifyAlbumPage = components['schemas']['SpotifyAlbumPage'];
 export type SpotifyAuthorization = components['schemas']['SpotifyAuthorization'];
@@ -10264,10 +10687,20 @@ export type Track = components['schemas']['Track'];
 export type TrackCoverOutcome = components['schemas']['TrackCoverOutcome'];
 export type TrackDeletion = components['schemas']['TrackDeletion'];
 export type TrackDeletionFile = components['schemas']['TrackDeletionFile'];
+export type TrackDistinction = components['schemas']['TrackDistinction'];
+export type TrackDistinctionOrigin = components['schemas']['TrackDistinctionOrigin'];
+export type TrackDistinctionPage = components['schemas']['TrackDistinctionPage'];
+export type TrackDuplicate = components['schemas']['TrackDuplicate'];
+export type TrackDuplicatePage = components['schemas']['TrackDuplicatePage'];
 export type TrackFileDeletion = components['schemas']['TrackFileDeletion'];
 export type TrackFileSelection = components['schemas']['TrackFileSelection'];
 export type TrackFileSummary = components['schemas']['TrackFileSummary'];
 export type TrackFileSummaryPage = components['schemas']['TrackFileSummaryPage'];
+export type TrackMerge = components['schemas']['TrackMerge'];
+export type TrackMergeFile = components['schemas']['TrackMergeFile'];
+export type TrackMergeFileAction = components['schemas']['TrackMergeFileAction'];
+export type TrackMergeKind = components['schemas']['TrackMergeKind'];
+export type TrackMergeSong = components['schemas']['TrackMergeSong'];
 export type TrackMetadata = components['schemas']['TrackMetadata'];
 export type TrackMetadataBatchChanges = components['schemas']['TrackMetadataBatchChanges'];
 export type TrackMetadataBatchField = components['schemas']['TrackMetadataBatchField'];
@@ -10289,6 +10722,8 @@ export type TrackReviewStatus = components['schemas']['TrackReviewStatus'];
 export type TrackReviewSummary = components['schemas']['TrackReviewSummary'];
 export type TrackSongSegments = components['schemas']['TrackSongSegments'];
 export type TrackSort = components['schemas']['TrackSort'];
+export type TrackSplit = components['schemas']['TrackSplit'];
+export type TrackSplitFile = components['schemas']['TrackSplitFile'];
 export type TrackVideoOffset = components['schemas']['TrackVideoOffset'];
 export type TrackVideoPlayback = components['schemas']['TrackVideoPlayback'];
 export type TranscodeJob = components['schemas']['TranscodeJob'];
@@ -24461,6 +24896,535 @@ export interface operations {
             };
         };
     };
+    ListTrackDuplicates: {
+        parameters: {
+            query?: {
+                /** @description Number of tracks to skip. */
+                offset?: number;
+                /** @description Maximum number of tracks of the page. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of possible duplicates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackDuplicatePage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListTrackDistinctions: {
+        parameters: {
+            query?: {
+                /** @description Number of tracks to skip. */
+                offset?: number;
+                /** @description Maximum number of tracks of the page. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of tracks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackDistinctionPage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MarkTracksDistinct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+                /** @description Id of the other track. */
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tracks are marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Both ids are the same track (code `request.invalid`, `otherId` `invalid_value`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UnmarkTracksDistinct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+                /** @description Id of the other track. */
+                otherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mark is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`) or the tracks are not marked (code `track.distinction_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewTrackMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tracks and the files to keep. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeTracks"];
+                "application/*+json": components["schemas"]["MergeTracks"];
+            };
+        };
+        responses: {
+            /** @description What the merge does. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackMerge"];
+                };
+            };
+            /** @description Fewer than 2 or more than 10 different tracks (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A track does not exist (code `track.not_found`) or a chosen file is no audio file or video of the tracks (code `track.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The tracks lie in different media folders (code `track.sources_differ`), the media folder is not available (code `track.source_unavailable`) or a file that is not part of the merge has a name a file would get (code `track.name_taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MergeTracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tracks and the files to keep. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeTracks"];
+                "application/*+json": components["schemas"]["MergeTracks"];
+            };
+        };
+        responses: {
+            /** @description What the merge did. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackMerge"];
+                };
+            };
+            /** @description Fewer than 2 or more than 10 different tracks (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A track does not exist (code `track.not_found`) or a chosen file is no audio file or video of the tracks (code `track.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The tracks lie in different media folders (code `track.sources_differ`), the media folder is not available (code `track.source_unavailable`), a file that is not part of the merge has a name a file would get (code `track.name_taken`) or a file cannot be moved (code `track.not_movable`); nothing was changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewTrackSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The files of the new track and its base name. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitTrack"];
+                "application/*+json": components["schemas"]["SplitTrack"];
+            };
+        };
+        responses: {
+            /** @description What the split does. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackSplit"];
+                };
+            };
+            /** @description More than 100 files, or a base name that is no valid file name, the base name of the track or too long (code `request.invalid`, `baseName` `invalid_format`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description One of the two tracks would have no audio file and no video (code `track.split_needs_media`) or the base name is taken in the folder (code `track.name_taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SplitTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The files of the new track and its base name. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitTrack"];
+                "application/*+json": components["schemas"]["SplitTrack"];
+            };
+        };
+        responses: {
+            /** @description What the split did, with the id of the new track; Location is the new track. */
+            201: {
+                headers: {
+                    /** @description Address of the created resource. */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackSplit"];
+                };
+            };
+            /** @description More than 100 files, or a base name that is no valid file name, the base name of the track or too long (code `request.invalid`, `baseName` `invalid_format`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`) or a file is no file of the track (code `track.file_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description One of the two tracks would have no audio file and no video, also without files (code `track.split_needs_media`), the base name is taken in the folder (code `track.name_taken`), the media folder is not available (code `track.source_unavailable`) or a file cannot be renamed (code `track.not_movable`); nothing was changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     PreviewTrackMetadataBatch: {
         parameters: {
             query?: never;
@@ -24620,6 +25584,8 @@ export interface operations {
                 missingTags?: boolean;
                 /** @description Only tracks whose title, artist, album, folder or file name contains the text, without regard to case. */
                 q?: string;
+                /** @description Only tracks with a possible duplicate (true, see ListTrackDuplicates); false lists all tracks. */
+                possibleDuplicates?: boolean;
             };
             header?: never;
             path?: never;
@@ -27400,7 +28366,7 @@ export const organizeWarningValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const ownAlbumSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumSort"]> = ["Title", "UpdatedAt"];
 export const ownAlbumStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumStatus"]> = ["Draft", "Applied", "Changed"];
 export const ownAlbumTrackStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OwnAlbumTrackState"]> = ["Member", "Removed"];
-export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums", "ImportFiles", "DeleteSongs"];
+export const permissionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Permission"]> = ["EditMetadata", "ManageFiles", "ManageOwnAlbums", "ImportFiles", "DeleteSongs", "MergeSongs"];
 export const playbackMethodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackMethod"]> = ["DirectPlay", "Transcode", "Remux"];
 export const playbackSourceKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackSourceKind"]> = ["Album", "Artist", "Playlist", "SmartPlaylist"];
 export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackTarget"]> = ["Local", "Cast"];
@@ -27408,7 +28374,7 @@ export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];
@@ -27447,6 +28413,9 @@ export const themeStatusValues: ReadonlyArray<FlattenedDeepRequired<components>[
 export const themeVariantValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ThemeVariant"]> = ["Light", "Dark"];
 export const timelineGranularityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TimelineGranularity"]> = ["Day", "Week", "Month", "Year"];
 export const trackCoverOutcomeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackCoverOutcome"]> = ["NotSet", "MediaFolder", "DataFolder", "Failed"];
+export const trackDistinctionOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackDistinctionOrigin"]> = ["Split", "Dismissed"];
+export const trackMergeFileActionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMergeFileAction"]> = ["Keep", "Move", "Trash"];
+export const trackMergeKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMergeKind"]> = ["AudioAndVideo", "SameKind"];
 export const trackMetadataBatchFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMetadataBatchField"]> = ["Artists", "Album", "AlbumArtists", "Year", "TrackNumber", "DiscNumber", "Genre", "Mood", "Cover"];
 export const trackMetadataBatchOutcomeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMetadataBatchOutcome"]> = ["Written", "Unchanged", "NoAudio", "NotWritable", "NotFound"];
 export const trackMetadataStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackMetadataStatus"]> = ["Editable", "NoAudio", "NotWritable"];

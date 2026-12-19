@@ -1836,6 +1836,7 @@
             [data-part='theme-meta'],
             [data-part='stat-value'],
             [data-part='file-meta'],
+            [data-part='merge-song'],
             [data-part='library-issue-meta'],
             [data-part='organize-entry-meta'],
             [data-part='own-album-meta'],
@@ -1866,6 +1867,7 @@
             [data-part='service-meta'],
             [data-part='stat-value'],
             [data-part='file-meta'],
+            [data-part='merge-song'],
             [data-part='library-issue-meta'],
             [data-part='organize-entry-meta'],
             [data-part='own-album-meta'],
@@ -3083,6 +3085,131 @@
     [data-part='deletion-hint'] {
         color: var(--wmp-color-text-muted);
         font-size: var(--wmp-font-size-s);
+    }
+
+    /* --- Merging and splitting songs ---------------------------------------------------- */
+
+    [data-part='dialog']:is([data-item='merge-tracks'], [data-item='split-track']) {
+        inline-size: min(44rem, calc(100vw - 2rem));
+    }
+
+    [data-part='dialog']:is([data-item='merge-tracks'], [data-item='split-track'])
+        > [data-part='dialog-body'] {
+        display: grid;
+        align-content: start;
+        gap: var(--wmp-space-m);
+    }
+
+    [data-part='merge-songs'],
+    [data-part='merge-files'],
+    [data-part='split-files'],
+    [data-part='duplicate-list'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='merge-song'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    [data-part='merge-song'] > [data-part='label'][data-item='title'] {
+        font-weight: var(--wmp-font-weight-bold);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='merge-song'] > [data-part='label'][data-item='artist'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='merge-file'],
+    [data-part='split-file'],
+    [data-part='duplicate-item'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='merge-file'][data-state~='trash'] > [data-part='file-path'] {
+        color: var(--wmp-color-text-muted);
+        text-decoration: line-through;
+    }
+
+    [data-part='merge-file-target'],
+    [data-part='split-file-target'] {
+        min-inline-size: 0;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        overflow-wrap: anywhere;
+    }
+
+    :is([data-part='merge-song'], [data-part='file-meta'])
+        > [data-part='badge']:is([data-state~='stays'], [data-state~='proposed']) {
+        --_badge-color: var(--wmp-color-accent);
+    }
+
+    [data-part='file-meta'] > [data-part='badge'][data-state~='trash'] {
+        --_badge-color: var(--wmp-color-danger);
+    }
+
+    [data-part='merge-data'] {
+        margin: 0;
+        padding-inline-start: var(--wmp-space-l);
+    }
+
+    [data-part='merge-status'],
+    [data-part='merge-hint'],
+    [data-part='split-status'],
+    [data-part='split-hint'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    /* A possible duplicate: its buttons beside it, below it on narrow screens. */
+    [data-part='duplicate-item'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--wmp-space-s) var(--wmp-space-m);
+    }
+
+    [data-part='duplicate-info'] {
+        display: grid;
+        flex: 1 1 18rem;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='duplicate-info'] > [data-item='duplicate-track'] {
+        justify-self: start;
+        font-weight: var(--wmp-font-weight-bold);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='duplicate-info'] > [data-part='file-path'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        font-weight: normal;
+    }
+
+    [data-part='duplicate-actions'] {
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
     }
 
     [data-part='file-path'] {

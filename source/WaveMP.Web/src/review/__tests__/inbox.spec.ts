@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { TrackReview } from '@/api/generated/schema'
 import {
-    isMissingTagsFilter,
+    isReviewFilter,
     isReviewed,
     isReviewSort,
     missingTagHints,
-    missingTagsParameter,
     nextOpenId,
     openIds,
+    reviewFilterQuery,
     reviewPosition,
 } from '../inbox'
 import { fixture } from '@/api/__tests__/fixtures'
@@ -18,16 +18,17 @@ function item(trackId: string, status: 'Unreviewed' | 'Reviewed' = 'Unreviewed')
 
 describe('review inbox', () => {
     it('knows its filters and sort orders', () => {
-        expect(isMissingTagsFilter('missing')).toBe(true)
-        expect(isMissingTagsFilter('Missing')).toBe(false)
+        expect(isReviewFilter('missing')).toBe(true)
+        expect(isReviewFilter('Missing')).toBe(false)
         expect(isReviewSort('Artist')).toBe(true)
         expect(isReviewSort('Duration')).toBe(false)
     })
 
-    it('asks the API for songs with or without missing tags only when filtered', () => {
-        expect(missingTagsParameter('all')).toBeUndefined()
-        expect(missingTagsParameter('missing')).toBe(true)
-        expect(missingTagsParameter('complete')).toBe(false)
+    it('asks the API for songs with or without missing tags or with duplicates only when filtered', () => {
+        expect(reviewFilterQuery('all')).toEqual({})
+        expect(reviewFilterQuery('missing')).toEqual({ missingTags: true })
+        expect(reviewFilterQuery('complete')).toEqual({ missingTags: false })
+        expect(reviewFilterQuery('duplicates')).toEqual({ possibleDuplicates: true })
     })
 
     it('names the missing tags with the fields of the metadata editor', () => {

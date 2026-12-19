@@ -392,6 +392,7 @@ describe('ReviewFilters', () => {
             'All',
             'Missing tags',
             'Complete tags',
+            'Possible duplicates',
         ])
         const sort = wrapper.get('[data-item="review-sort"]')
         expect(sort.findAll('[data-part="segment"]').map((segment) => segment.text())).toEqual([

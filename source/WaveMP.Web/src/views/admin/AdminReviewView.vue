@@ -29,7 +29,7 @@ import {
     pruneOrdered,
     type OrderedSelection,
 } from '@/review/batch'
-import { missingTagsParameter, openIds, type MissingTagsFilter } from '@/review/inbox'
+import { openIds, reviewFilterQuery, type ReviewFilter } from '@/review/inbox'
 import { useReviewStore } from '@/stores/review'
 
 /**
@@ -46,7 +46,7 @@ const { t } = useI18n()
 const titleId = useId()
 const review = useReviewStore()
 
-const filter = ref<MissingTagsFilter>('all')
+const filter = ref<ReviewFilter>('all')
 const sort = ref<TrackReviewSort>('FirstSeenAt')
 const search = ref('')
 const query = ref('')
@@ -60,10 +60,9 @@ const error = ref<string | null>(null)
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function currentQuery(): TrackReviewQuery {
-    const missingTags = missingTagsParameter(filter.value)
     return {
         sort: sort.value,
-        ...(missingTags === undefined ? {} : { missingTags }),
+        ...reviewFilterQuery(filter.value),
         ...(query.value ? { q: query.value } : {}),
     }
 }

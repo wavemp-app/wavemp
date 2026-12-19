@@ -2091,7 +2091,8 @@
     "filters": {
       "all": "All",
       "missing": "Missing tags",
-      "complete": "Complete tags"
+      "complete": "Complete tags",
+      "duplicates": "Possible duplicates"
     },
     "sorts": {
       "firstSeenAt": "Date added",
@@ -2459,6 +2460,87 @@
       "sourceUnavailable": "The media folder of the song is not available right now, e.g. its drive is not mounted. Nothing was deleted.",
       "notDeletable": "A file could not be moved into the trash, e.g. because the media folder is read-only. Nothing was deleted.",
       "failed": "The song could not be deleted."
+    }
+  },
+  "trackMerge": {
+    "title": "Merge songs",
+    "loading": "Checking what the merge does …",
+    "text": "{count} songs become one: “{title}” stays ({kind}). Nothing is merged before you confirm.",
+    "kinds": {
+      "audioAndVideo": "audio and video",
+      "sameKind": "duplicates"
+    },
+    "songsLabel": "Songs of the merge",
+    "stays": "Stays",
+    "merged": "Merged into it",
+    "chooseAudio": "Audio file to keep",
+    "chooseVideo": "Video to keep",
+    "proposed": "Proposed",
+    "tags": "Tags: {count}",
+    "filesLabel": "Files of the songs",
+    "newPath": "Becomes {path}",
+    "actions": {
+      "keep": "Stays",
+      "move": "Renamed",
+      "trash": "Into the trash"
+    },
+    "dataText": "Moved to the song that stays, for all profiles:",
+    "dataLabel": "Data that moves to the song that stays",
+    "data": {
+      "plays": "Plays: {count}",
+      "ratings": "Ratings: {count}",
+      "playlistEntries": "Playlist entries: {count}",
+      "favorites": "Favorites: {count}"
+    },
+    "trashHint": "Files the merged song does not keep go into the trash. You can restore them from there until their days are up.",
+    "hint": "No file is deleted; files that move get the name of the song that stays.",
+    "confirm": "Merge songs",
+    "merge": "Merge",
+    "markDistinct": "Not the same song",
+    "unmarkDistinct": "Undo",
+    "duplicatesTitle": "Possible duplicates",
+    "distinctionsTitle": "Not the same song",
+    "noDuplicates": "No other song has the same artist, title and about the same length.",
+    "loadError": "The possible duplicates could not be loaded.",
+    "origins": {
+      "split": "Split",
+      "dismissed": "Dismissed"
+    },
+    "errors": {
+      "invalid": "Choose at least two and at most ten songs.",
+      "notFound": "A song is no longer in the library.",
+      "fileNotFound": "The chosen file is no longer part of the songs. Open the merge again.",
+      "sourcesDiffer": "The songs lie in different media folders and cannot be merged.",
+      "sourceUnavailable": "The media folder of the songs is not available right now, e.g. its drive is not mounted. Nothing was changed.",
+      "nameTaken": "Another file already has a name a file would get. Nothing was changed.",
+      "notMovable": "A file could not be moved, e.g. because the media folder is read-only. Nothing was changed.",
+      "failed": "The songs could not be merged.",
+      "distinctionFailed": "The change could not be saved."
+    }
+  },
+  "trackSplit": {
+    "open": "Split",
+    "title": "Split song",
+    "unknownTitle": "Unknown song",
+    "loading": "Loading the files of the song …",
+    "text": "Choose the files of “{title}” that become a new song. They are renamed, never copied.",
+    "filesLabel": "Files of the song",
+    "newPath": "Becomes {path}",
+    "baseName": "Name of the new song’s files",
+    "baseNameHint": "Without extension. Empty: {name}",
+    "hint": "Plays, ratings, favorites, playlist entries and lyrics stay with this song. The new song reads its metadata from its files, and both are remembered as not the same song.",
+    "confirm": "Split off files ({count})",
+    "done": "The files are a new song now.",
+    "openNewSong": "Open the new song",
+    "errors": {
+      "invalidName": "This name cannot be used: it is empty, the name of the song, too long or contains characters that are not allowed.",
+      "notFound": "The song is no longer in the library.",
+      "fileNotFound": "A file is no longer part of the song. Open the split again.",
+      "needsMedia": "Both songs need an audio file or a video.",
+      "sourceUnavailable": "The media folder of the song is not available right now, e.g. its drive is not mounted. Nothing was changed.",
+      "nameTaken": "A file or song in the folder already has this name.",
+      "notMovable": "A file could not be renamed, e.g. because the media folder is read-only. Nothing was changed.",
+      "failed": "The song could not be split."
     }
   },
   "adminTrash": {

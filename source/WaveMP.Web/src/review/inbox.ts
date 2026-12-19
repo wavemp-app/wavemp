@@ -10,13 +10,18 @@ export interface ReviewOption<T extends string> {
     readonly labelKey: string
 }
 
-/** Which songs the list shows by their tags. */
-export type MissingTagsFilter = 'all' | 'missing' | 'complete'
+/** Which songs the list shows: by their tags, or the songs with a possible duplicate. */
+export type ReviewFilter = 'all' | 'missing' | 'complete' | 'duplicates'
 
-export const missingTagsFilters: readonly ReviewOption<MissingTagsFilter>[] = [
+export const reviewFilters: readonly ReviewOption<ReviewFilter>[] = [
     { value: 'all', item: 'all', labelKey: 'reviewInbox.filters.all' },
     { value: 'missing', item: 'missing-tags', labelKey: 'reviewInbox.filters.missing' },
     { value: 'complete', item: 'complete-tags', labelKey: 'reviewInbox.filters.complete' },
+    {
+        value: 'duplicates',
+        item: 'possible-duplicates',
+        labelKey: 'reviewInbox.filters.duplicates',
+    },
 ]
 
 /** Sort orders of the list; the API shows the songs added last first by default. */
@@ -31,17 +36,29 @@ export const reviewSorts: readonly ReviewOption<TrackReviewSort>[] = [
     { value: 'Title', item: 'title', labelKey: 'reviewInbox.sorts.title' },
 ]
 
-export function isMissingTagsFilter(value: unknown): value is MissingTagsFilter {
-    return missingTagsFilters.some((option) => option.value === value)
+export function isReviewFilter(value: unknown): value is ReviewFilter {
+    return reviewFilters.some((option) => option.value === value)
 }
 
 export function isReviewSort(value: unknown): value is TrackReviewSort {
     return reviewSorts.some((option) => option.value === value)
 }
 
-/** The missingTags parameter of the API for a filter; undefined for all songs. */
-export function missingTagsParameter(filter: MissingTagsFilter): boolean | undefined {
-    return filter === 'all' ? undefined : filter === 'missing'
+/** The query parameters of the API for a filter; none for all songs. */
+export function reviewFilterQuery(filter: ReviewFilter): {
+    missingTags?: boolean
+    possibleDuplicates?: boolean
+} {
+    switch (filter) {
+        case 'missing':
+            return { missingTags: true }
+        case 'complete':
+            return { missingTags: false }
+        case 'duplicates':
+            return { possibleDuplicates: true }
+        default:
+            return {}
+    }
 }
 
 /** data-field and message key of each tag field the inbox checks. */
