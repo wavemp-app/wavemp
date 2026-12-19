@@ -175,7 +175,10 @@ internal sealed class TrackMergeService(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogError(exception, "The merge into the song {TrackId} could not be saved; it is undone", plan.TrackId);
+            logger.LogError(
+                exception,
+                "The merge into the song {TrackId} could not be saved; it is undone",
+                plan.TrackId);
             batch.Undo();
             await trash.PutBackAsync(inTrash.Files, CancellationToken.None);
             throw;

@@ -77,7 +77,11 @@ public class TrackSplitServiceTests
 
         result.Status.Should().Be(TrackSplitStatus.Done);
         result.Preview!.NewTrackId.Should().NotBeNull();
-        Files().Should().BeEquivalentTo("Album/Song.flac", "Album/Song.mp3", "Album/Song.jpg", "Album/Song (Video).mkv");
+        Files().Should().BeEquivalentTo(
+            "Album/Song.flac",
+            "Album/Song.mp3",
+            "Album/Song.jpg",
+            "Album/Song (Video).mkv");
         await _repository.Received(1).SplitAsync(
             Arg.Is<TrackSplitChanges>(changes =>
                 changes.TrackId == _song.TrackId

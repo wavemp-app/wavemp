@@ -71,7 +71,8 @@ public class TrackDuplicateServiceTests
     [Test]
     public async Task MarkDistinctAsync_SameSongOrUnknownSong_ChangesNothing()
     {
-        (await _service.MarkDistinctAsync(_audio.TrackId, _audio.TrackId)).Should().Be(TrackDistinctionStatus.SameTrack);
+        (await _service.MarkDistinctAsync(_audio.TrackId, _audio.TrackId))
+            .Should().Be(TrackDistinctionStatus.SameTrack);
         (await _service.MarkDistinctAsync(_audio.TrackId, Guid.NewGuid()))
             .Should().Be(TrackDistinctionStatus.TrackNotFound);
         await _repository.DidNotReceiveWithAnyArgs().AddDistinctionAsync(default, default, default, default, default);

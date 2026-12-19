@@ -75,7 +75,10 @@ public class TrackMergeRepositoryTests : LibraryDatabaseTests
         merged.FirstSeenAt.Should().Be(LibrarySeed.DefaultTime);
         (merged.AudioSongStartMilliseconds, merged.VideoSongStartMilliseconds).Should().Be((1500, 250));
         merged.CoverPriority.Should().Be(CoverPriority.TrackOnly);
-        (await dbContext.MediaFiles.Where(file => file.TrackId == video).Select(file => file.RelativePath).ToListAsync())
+        (await dbContext.MediaFiles
+                .Where(file => file.TrackId == video)
+                .Select(file => file.RelativePath)
+                .ToListAsync())
             .Should().BeEquivalentTo("New/Clip.mkv", "New/Clip.mp3", "New/Clip.jpg", "New/Clip.lrc");
         MediaFile mp3 = await dbContext.MediaFiles.SingleAsync(file => file.Id == library.Mp3.Id);
         (mp3.DirectoryPath, mp3.FileName, mp3.BaseName, mp3.NormalizedBaseName)

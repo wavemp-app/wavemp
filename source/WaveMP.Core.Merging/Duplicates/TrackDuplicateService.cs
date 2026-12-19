@@ -72,7 +72,10 @@ internal sealed class TrackDuplicateService(
                 timeProvider.GetUtcNow(),
                 cancellationToken))
         {
-            logger.LogInformation("The songs {TrackId} and {OtherTrackId} are not the same song", trackId, otherTrackId);
+            logger.LogInformation(
+                "The songs {TrackId} and {OtherTrackId} are not the same song",
+                trackId,
+                otherTrackId);
         }
 
         return TrackDistinctionStatus.Done;
@@ -106,7 +109,8 @@ internal sealed class TrackDuplicateService(
     /// </summary>
     internal static TrackMergeKind KindOf(TrackDuplicateRow song, TrackDuplicateRow other)
     {
-        bool audioAndVideo = (song is { HasAudio: true, HasVideo: false } && other is { HasAudio: false, HasVideo: true })
+        bool audioAndVideo =
+            (song is { HasAudio: true, HasVideo: false } && other is { HasAudio: false, HasVideo: true })
             || (song is { HasAudio: false, HasVideo: true } && other is { HasAudio: true, HasVideo: false });
         return audioAndVideo ? TrackMergeKind.AudioAndVideo : TrackMergeKind.SameKind;
     }
