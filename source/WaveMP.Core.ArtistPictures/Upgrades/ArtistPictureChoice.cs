@@ -39,7 +39,9 @@ public static class ArtistPictureChoice
     {
         if (sources.LocalFile is { } local)
         {
-            return HasFixedName(local.RelativePath) ? ArtistPictureUpgradeSource.None : ArtistPictureUpgradeSource.Local;
+            return HasFixedName(local.RelativePath)
+                ? ArtistPictureUpgradeSource.None
+                : ArtistPictureUpgradeSource.Local;
         }
 
         return sources switch
