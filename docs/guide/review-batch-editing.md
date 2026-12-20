@@ -63,4 +63,5 @@ Songs written by the editor are marked **Edited** in the list until it loads aga
 - WaveMP keeps a copy of the previous tags of every song it writes, as it does for the editor of a single song.
 - The cover is saved for every selected song as its own cover next to its files (`Song.jpg`), also for songs whose
   tags cannot be written; if the folder is read-only, WaveMP keeps the cover in its own data folder instead.
+  A song whose album has a picture keeps showing the picture of its album (see [Covers and pictures](covers.md)).
 - At most 500 songs can be edited at once.
