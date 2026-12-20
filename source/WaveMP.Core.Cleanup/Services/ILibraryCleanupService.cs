@@ -29,7 +29,8 @@ public interface ILibraryCleanupService
 
     /// <summary>
     /// Looks at the folders again and removes the files the categories have now. Waits a short time for a scan or an
-    /// organize run that works on the media folders, otherwise removes nothing (<see cref="CleanupRemovalStatus.Busy"/>).
+    /// organize run that works on the media folders, otherwise removes nothing
+    /// (<see cref="CleanupRemovalStatus.Busy"/>).
     /// </summary>
     Task<CleanupRemovalResult> RemoveAsync(
         IReadOnlyCollection<CleanupCategory> categories,

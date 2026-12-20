@@ -123,7 +123,12 @@ internal sealed class CleanupWorld : IDisposable
     public void AddLyricsWithoutTrack(string relativePath, int size = 1)
     {
         Media.Write(relativePath, size);
-        LyricsWithoutTrack.Add(new CleanupFileRow(Guid.NewGuid(), Source.Id, relativePath, size, DateTimeOffset.UtcNow));
+        LyricsWithoutTrack.Add(new CleanupFileRow(
+            Guid.NewGuid(),
+            Source.Id,
+            relativePath,
+            size,
+            DateTimeOffset.UtcNow));
     }
 
     public void Dispose()
