@@ -109,19 +109,52 @@ function chosenProjects(args: readonly string[]): string[] {
 const severalWithoutDependencies =
     process.argv.includes('--no-deps') && new Set(chosenProjects(process.argv)).size !== 1
 
+/** The projects that run tests/webkit in WebKit. */
+const webkitProjects: readonly string[] = ['webkit-iphone', 'webkit-ipad']
+
+/**
+ * Whether the run leaves out the WebKit projects: on Windows, unless `--project` names one of
+ * them. They run in the WebKit of Linux, in the Playwright image of the CI (npm run test:webkit),
+ * as the CI runs them. Playwright's WebKit of Windows draws without accelerated compositing; in a
+ * full run under load it once drew no frame for minutes while the scripts of the page went on (a
+ * click waited for the close button of the full-screen player to be stable until the test ran out
+ * of time, #351). Named with `--project`, they still run in it.
+ */
+const leavesOutWebKit =
+    process.platform === 'win32' &&
+    !chosenProjects(process.argv).some((name) => webkitProjects.includes(name))
+
 interface Project {
     readonly name: string
     readonly dependencies?: readonly string[]
 }
 
-/**
- * The projects of the part of the tests that runs (E2E_GROUP). A dependency outside the part is
- * replaced by the dependencies it has itself: in "desktop" the visualization waits for "chromium"
- * only, in "themes" the theme regression waits for "setup" only.
- */
-function inGroup<T extends Project>(projects: readonly T[]): T[] {
-    if (group === undefined) {
+/** The projects without those the run leaves out (leavesOutWebKit), also as dependencies. */
+function withoutLeftOut<T extends Project>(projects: readonly T[]): T[] {
+    if (!leavesOutWebKit) {
         return [...projects]
+    }
+
+    return projects
+        .filter((project) => !webkitProjects.includes(project.name))
+        .map((project) => ({
+            ...project,
+            dependencies: (project.dependencies ?? []).filter(
+                (name) => !webkitProjects.includes(name),
+            ),
+        }))
+}
+
+/**
+ * The projects of the part of the tests that runs (E2E_GROUP), without those the run leaves out
+ * (withoutLeftOut). A dependency outside the part is replaced by the dependencies it has itself:
+ * in "desktop" the visualization waits for "chromium" only, in "themes" the theme regression waits
+ * for "setup" only.
+ */
+function inGroup<T extends Project>(all: readonly T[]): T[] {
+    const projects = withoutLeftOut(all)
+    if (group === undefined) {
+        return projects
     }
 
     const names: readonly string[] = groups[group]
