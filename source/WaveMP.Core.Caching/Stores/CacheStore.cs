@@ -233,6 +233,22 @@ internal sealed class CacheStore(
         }
     }
 
+    public IReadOnlyList<CachedFile> ListFiles()
+    {
+        if (!_available)
+        {
+            return [];
+        }
+
+        lock (_lock)
+        {
+            return [.. _entries.Values
+                .OrderBy(entry => entry.Area)
+                .ThenBy(entry => entry.Name, StringComparer.Ordinal)
+                .Select(entry => new CachedFile(entry.Area, entry.Name, entry.Size, entry.LastUsedAt))];
+        }
+    }
+
     public async Task<int> RemoveAsync(
         CacheArea area,
         Func<string, bool> predicate,

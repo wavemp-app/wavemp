@@ -5,7 +5,8 @@ namespace WaveMP.Core.Images.Files;
 /// <summary>
 /// Keeps the pictures of the media folder that an admin replaces: each is copied into a new folder of
 /// <c>library-images/replaced</c> in the data folder, the copy is compared byte by byte with the original and recorded
-/// as <see cref="ReplacedPicture"/>, so it can be listed and restored. Copies are never removed by WaveMP.
+/// as <see cref="ReplacedPicture"/>, so it can be listed and restored. Copies are only removed by the clean-up of the
+/// library that an admin confirms.
 /// </summary>
 public interface IReplacedPictureArchive
 {

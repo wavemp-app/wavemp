@@ -4,6 +4,7 @@ using WaveMP.Core.ArtistPictures.Extensions;
 using WaveMP.Core.Autoplay.Extensions;
 using WaveMP.Core.Backups.Extensions;
 using WaveMP.Core.Caching.Extensions;
+using WaveMP.Core.Cleanup.Extensions;
 using WaveMP.Core.Collection.Extensions;
 using WaveMP.Core.Devices.Extensions;
 using WaveMP.Core.Images.Extensions;
@@ -83,6 +84,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpOrganizing();
         builder.Services.AddWaveMpImports();
         builder.Services.AddWaveMpMerging();
+        builder.Services.AddWaveMpCleanup();
         builder.Services.AddWaveMpCollection();
         builder.Services.AddWaveMpAutoplay();
         builder.Services.AddWaveMpRadio();

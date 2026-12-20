@@ -6,9 +6,10 @@ namespace WaveMP.Core.Metadata.Files;
 /// <summary>
 /// Checked copies of files of the media folder in a folder of the data folder, made before an explicit replacement
 /// changes the files: each call copies into a new folder <c>&lt;time&gt;-&lt;guid&gt;</c>, writes every copy as a new
-/// file, reads it back and compares it byte by byte with the original. Copies are only ever added; WaveMP never removes
-/// one that was recorded. The shared path of the replaced pictures and the replaced lyrics (files of the media folder
-/// and lyrics of the database, see <see cref="WriteAsync"/>).
+/// file, reads it back and compares it byte by byte with the original. Copies are only ever added here; only the
+/// clean-up of the library that an admin confirms removes one that was recorded. The shared path of the replaced
+/// pictures and the replaced lyrics (files of the media folder and lyrics of the database, see
+/// <see cref="WriteAsync"/>).
 /// </summary>
 public static class VerifiedCopies
 {

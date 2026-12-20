@@ -74,6 +74,12 @@ public interface ICacheStore
     CacheUsage GetUsage();
 
     /// <summary>
+    /// The files of all areas as the index knows them, by area and name; empty if the store is unavailable.
+    /// Unfinished files are not listed.
+    /// </summary>
+    IReadOnlyList<CachedFile> ListFiles();
+
+    /// <summary>
     /// Removes the files of an area whose name matches. Files that cannot be removed (e.g. because they are open) are
     /// skipped. Returns the number of removed files.
     /// </summary>

@@ -96,6 +96,11 @@ internal sealed class FolderCacheStore(string rootPath) : ICacheStore
         throw new NotSupportedException();
     }
 
+    public IReadOnlyList<CachedFile> ListFiles()
+    {
+        throw new NotSupportedException();
+    }
+
     public Task<int> RemoveAsync(
         CacheArea area,
         Func<string, bool> predicate,

@@ -987,6 +987,13 @@ public enum ProblemCodeDto
     TrashNotWritable,
 
     /// <summary>
+    /// A scan or an organize run works on the media folders; the clean-up removed nothing and can be started again
+    /// once it is done (409).
+    /// </summary>
+    [JsonStringEnumMemberName("cleanup.busy")]
+    CleanupBusy,
+
+    /// <summary>
     /// There is no import with this id that the profile may see (404).
     /// </summary>
     [JsonStringEnumMemberName("import.not_found")]

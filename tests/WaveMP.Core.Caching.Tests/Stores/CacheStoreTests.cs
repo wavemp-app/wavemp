@@ -82,6 +82,29 @@ public class CacheStoreTests
     }
 
     [Test]
+    public async Task ListFiles_FilesOfSeveralAreas_ListsThemByAreaAndNameWithoutUnfinishedFiles()
+    {
+        WriteFile("cache/transcodes/session/segment-1.ts", 50);
+        WriteFile("cache/covers/cd/picture-96.webp", 30);
+        WriteFile("cache/covers/ab/picture-96.webp", 100);
+        WriteFile("cache/tmp/unfinished.webp", 10);
+        await _store.InitializeAsync();
+
+        IReadOnlyList<CachedFile> files = _store.ListFiles();
+
+        files.Select(file => (file.Area, file.Name, file.Size)).Should().Equal(
+            (CacheArea.Covers, "ab/picture-96.webp", 100L),
+            (CacheArea.Covers, "cd/picture-96.webp", 30L),
+            (CacheArea.Transcodes, "session/segment-1.ts", 50L));
+    }
+
+    [Test]
+    public void ListFiles_UnavailableStore_ListsNothing()
+    {
+        _store.ListFiles().Should().BeEmpty();
+    }
+
+    [Test]
     public async Task Commit_FinishedFile_MovesItIntoTheAreaAndDeliversIt()
     {
         await _store.InitializeAsync();

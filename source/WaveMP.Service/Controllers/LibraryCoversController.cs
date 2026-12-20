@@ -203,8 +203,9 @@ public sealed class LibraryCoversController(
     /// <summary>
     /// Lists the earlier covers of an album: the pictures in the place of its cover (the names <c>cover</c> and
     /// <c>Title.album</c> in its folder, any picture extension) that an admin replaced, the latest first. Each was
-    /// copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes
-    /// these copies. Empty if the album has no unambiguous place for a cover in the media folder.
+    /// copied into the data folder of WaveMP and checked byte by byte before it was replaced; only the clean-up of the
+    /// library (RemoveLibraryCleanupFiles) removes these copies. Empty if the album has no unambiguous place for a
+    /// cover in the media folder.
     /// </summary>
     /// <param name="id">Id of the album.</param>
     /// <param name="offset">Number of earlier covers to skip.</param>

@@ -2314,7 +2314,7 @@
         "tags": [
           "ArtistPictures"
         ],
-        "summary": "Lists the earlier pictures of an artist, for admins only: the pictures named `artist` (any picture extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if the artist has no single folder of its own. The pictures come from GetPictureVersionPicture.",
+        "summary": "Lists the earlier pictures of an artist, for admins only: the pictures named `artist` (any picture extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; only the clean-up of the library (RemoveLibraryCleanupFiles) removes these copies. Empty if the artist has no single folder of its own. The pictures come from GetPictureVersionPicture.",
         "operationId": "ListArtistPictureVersions",
         "parameters": [
           {
@@ -5842,6 +5842,225 @@
         ]
       }
     },
+    "/api/v1/library-cleanup": {
+      "get": {
+        "tags": [
+          "LibraryCleanup"
+        ],
+        "summary": "Looks at the media folders, the data folder and the cache and counts the files of every category with their total size. Changes nothing. The files of a category come page by page from ListLibraryCleanupFiles.",
+        "operationId": "GetLibraryCleanup",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Every category with the number and size of its files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCleanup"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/library-cleanup/files": {
+      "get": {
+        "tags": [
+          "LibraryCleanup"
+        ],
+        "summary": "Lists the files of a category as GetLibraryCleanup found them last, sorted by media folder and path (empty folders the deepest first). If that was more than ten minutes ago, the folders are looked at again. Changes nothing.",
+        "operationId": "ListLibraryCleanupFiles",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "The category.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LibraryCleanupCategory"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of files to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of files of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCleanupFilePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/library-cleanup/removals": {
+      "post": {
+        "tags": [
+          "LibraryCleanup"
+        ],
+        "summary": "Removes the files of the categories, after the admin confirmed them. The folders are looked at again first, so exactly the files the categories have now go: files of the media folders into the trash (reason CleanedUp), files of the data folder and empty folders for good, the cache is cleared. Files that cannot be removed stay and are counted. Waits a few seconds for a running scan or organize run.",
+        "operationId": "RemoveLibraryCleanupFiles",
+        "requestBody": {
+          "description": "The categories.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCleanupRemovalRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryCleanupRemovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What was removed per category.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCleanupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No category, more than 32 or an unknown one (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A scan or an organize run works on the media folders (code `cleanup.busy`); nothing was removed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/tracks/{id}/cover/state": {
       "get": {
         "tags": [
@@ -6408,7 +6627,7 @@
         "tags": [
           "LibraryCovers"
         ],
-        "summary": "Lists the earlier covers of an album: the pictures in the place of its cover (the names `cover` and `Title.album` in its folder, any picture extension) that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if the album has no unambiguous place for a cover in the media folder.",
+        "summary": "Lists the earlier covers of an album: the pictures in the place of its cover (the names `cover` and `Title.album` in its folder, any picture extension) that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; only the clean-up of the library (RemoveLibraryCleanupFiles) removes these copies. Empty if the album has no unambiguous place for a cover in the media folder.",
         "operationId": "ListAlbumCoverVersions",
         "parameters": [
           {
@@ -29532,6 +29751,267 @@
         },
         "description": "An example song for the preview of a layout template, e.g. while the library is empty. Texts are at most 512 characters (the genre 128), numbers 1 to 9999."
       },
+      "LibraryCleanup": {
+        "required": [
+          "categories",
+          "fileCount",
+          "totalSizeBytes",
+          "checkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryCleanupCategorySummary"
+            },
+            "description": "All categories, also those without files, in the order the clean-up lists them."
+          },
+          "fileCount": {
+            "type": "integer",
+            "description": "Number of the files of all categories.",
+            "format": "int32"
+          },
+          "totalSizeBytes": {
+            "type": "integer",
+            "description": "Size of the files of all categories together in bytes.",
+            "format": "int64"
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "When the folders were looked at.",
+            "format": "date-time"
+          }
+        },
+        "description": "What the clean-up of the library found: every category with the number and size of its files."
+      },
+      "LibraryCleanupCategory": {
+        "enum": [
+          "UnusedPictures",
+          "UnusedLyrics",
+          "ReplacedPictureCopies",
+          "ReplacedLyricsCopies",
+          "OnlineCoversWithoutOwner",
+          "EmptyFolders",
+          "Leftovers",
+          "Cache",
+          "UnknownFiles"
+        ],
+        "type": "string",
+        "description": "A kind of file without a link to the library that the clean-up offers."
+      },
+      "LibraryCleanupCategoryResult": {
+        "required": [
+          "category",
+          "removedCount",
+          "removedSizeBytes",
+          "failedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/LibraryCleanupCategory"
+          },
+          "removedCount": {
+            "type": "integer",
+            "description": "Files (or empty folders) removed.",
+            "format": "int32"
+          },
+          "removedSizeBytes": {
+            "type": "integer",
+            "description": "Size of the removed files together in bytes.",
+            "format": "int64"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Files that stayed, e.g. because they cannot be written or a folder is no longer empty.",
+            "format": "int32"
+          }
+        },
+        "description": "What a removal of the clean-up did in one category."
+      },
+      "LibraryCleanupCategorySummary": {
+        "required": [
+          "category",
+          "fileCount",
+          "totalSizeBytes",
+          "isPreselected",
+          "removals"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/LibraryCleanupCategory"
+          },
+          "fileCount": {
+            "type": "integer",
+            "description": "Number of the files (or empty folders) of the category.",
+            "format": "int32"
+          },
+          "totalSizeBytes": {
+            "type": "integer",
+            "description": "Size of the files of the category together in bytes.",
+            "format": "int64"
+          },
+          "isPreselected": {
+            "type": "boolean",
+            "description": "Whether clients select the category by default; never for UnknownFiles."
+          },
+          "removals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryCleanupRemoval"
+            },
+            "description": "How the files of the category go."
+          }
+        },
+        "description": "One category of the clean-up of the library."
+      },
+      "LibraryCleanupFile": {
+        "required": [
+          "path",
+          "sourceId",
+          "sourceName",
+          "sizeBytes",
+          "modifiedAt",
+          "removal"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path relative to its media folder, or for files of the data folder and the cache relative to the data folder (e.g. `lyrics/replaced/…/Song.lrc`), with `/` as separator."
+          },
+          "sourceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The media source of a file of a media folder; null for the data folder and the cache.",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the media source; null for the data folder and the cache."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes; 0 for a folder.",
+            "format": "int64"
+          },
+          "modifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Time of the last change, or of the last use of a file of the cache.",
+            "format": "date-time"
+          },
+          "removal": {
+            "description": "How the file goes.",
+            "$ref": "#/components/schemas/LibraryCleanupRemoval"
+          }
+        },
+        "description": "A file or an empty folder that the clean-up of the library would remove."
+      },
+      "LibraryCleanupFilePage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryCleanupFile"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "LibraryCleanupRemoval": {
+        "enum": [
+          "Trash",
+          "Delete",
+          "Clear"
+        ],
+        "type": "string",
+        "description": "How the clean-up removes a file."
+      },
+      "LibraryCleanupRemovalRequest": {
+        "required": [
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "maxItems": 32,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryCleanupCategory"
+            },
+            "description": "The categories; duplicates count once. At least one."
+          }
+        },
+        "description": "The categories whose files the clean-up removes."
+      },
+      "LibraryCleanupResult": {
+        "required": [
+          "categories",
+          "removedCount",
+          "removedSizeBytes",
+          "failedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryCleanupCategoryResult"
+            },
+            "description": "The selected categories in the order the clean-up lists them."
+          },
+          "removedCount": {
+            "type": "integer",
+            "description": "Files (and empty folders) removed in all categories.",
+            "format": "int32"
+          },
+          "removedSizeBytes": {
+            "type": "integer",
+            "description": "Size of the removed files together in bytes.",
+            "format": "int64"
+          },
+          "failedCount": {
+            "type": "integer",
+            "description": "Files that stayed in all categories.",
+            "format": "int32"
+          }
+        },
+        "description": "What a removal of the clean-up of the library did."
+      },
       "LibraryCover": {
         "required": [
           "storage"
@@ -33488,6 +33968,7 @@
           "trash.file_missing",
           "trash.target_exists",
           "trash.not_writable",
+          "cleanup.busy",
           "import.not_found",
           "import.unsupported_format",
           "import.too_large",
@@ -41444,6 +41925,9 @@
     },
     {
       "name": "Jobs"
+    },
+    {
+      "name": "LibraryCleanup"
     },
     {
       "name": "Tracks"

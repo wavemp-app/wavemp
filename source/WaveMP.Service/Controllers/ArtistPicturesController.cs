@@ -245,8 +245,9 @@ public sealed class ArtistPicturesController(
     /// <summary>
     /// Lists the earlier pictures of an artist, for admins only: the pictures named <c>artist</c> (any picture
     /// extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data
-    /// folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if
-    /// the artist has no single folder of its own. The pictures come from GetPictureVersionPicture.
+    /// folder of WaveMP and checked byte by byte before it was replaced; only the clean-up of the library
+    /// (RemoveLibraryCleanupFiles) removes these copies. Empty if the artist has no single folder of its own. The
+    /// pictures come from GetPictureVersionPicture.
     /// </summary>
     /// <param name="id">Id of the artist.</param>
     /// <param name="offset">Number of earlier pictures to skip.</param>

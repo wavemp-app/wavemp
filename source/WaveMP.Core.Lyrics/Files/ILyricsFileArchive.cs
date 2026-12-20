@@ -7,8 +7,8 @@ namespace WaveMP.Core.Lyrics.Files;
 /// the replaced pictures (<see cref="Metadata.Files.VerifiedCopies"/>): each is copied into a new folder of
 /// <c>lyrics/replaced</c> in the data folder, the copy is compared byte by byte with the original and recorded as
 /// <see cref="ReplacedLyricsFile"/>, so it can be listed and restored. Lyrics stored in the database, because the
-/// folder of their song could not be written, are kept the same way before they are replaced. Copies are never removed
-/// by WaveMP.
+/// folder of their song could not be written, are kept the same way before they are replaced. Copies are only removed
+/// by the clean-up of the library that an admin confirms.
 /// </summary>
 public interface ILyricsFileArchive
 {

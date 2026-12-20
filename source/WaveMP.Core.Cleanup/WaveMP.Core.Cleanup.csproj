@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WaveMP.Core.Cleanup.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WaveMP.Core.Caching\WaveMP.Core.Caching.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Images\WaveMP.Core.Images.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Imports\WaveMP.Core.Imports.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Library\WaveMP.Core.Library.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Lyrics\WaveMP.Core.Lyrics.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Metadata\WaveMP.Core.Metadata.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Scanning\WaveMP.Core.Scanning.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Settings\WaveMP.Core.Settings.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Trash\WaveMP.Core.Trash.csproj" />
+    <ProjectReference Include="..\WaveMP.Data\WaveMP.Data.csproj" />
+  </ItemGroup>
+
+</Project>

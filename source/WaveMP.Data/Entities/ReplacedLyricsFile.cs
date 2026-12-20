@@ -6,9 +6,10 @@ namespace WaveMP.Data.Entities;
 /// folder of the song could not be written, lyrics stored in the database (see <see cref="Origin"/>). Before WaveMP
 /// replaced them, it wrote them into the folder <c>lyrics/replaced</c> of the data folder and compared the copy byte by
 /// byte with the original. The entry remembers where the lyrics file is or would be, so the admin can list the earlier
-/// lyrics of a song and restore one. Entries are never removed by WaveMP, and neither are the copies; the place is kept
-/// as source and path, not as a link to the song, which may change with the next scan. The place follows the files
-/// when the organizer or a scan moves the song (see <see cref="Repositories.ReplacedFilesMove"/>).
+/// lyrics of a song and restore one. Entries and copies are only removed by the clean-up of the library that an admin
+/// confirms; the place is kept as source and path, not as a link to the song, which may change with the next scan.
+/// The place follows the files when the organizer or a scan moves the song (see
+/// <see cref="Repositories.ReplacedFilesMove"/>).
 /// </summary>
 public class ReplacedLyricsFile
 {
