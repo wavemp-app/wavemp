@@ -39,7 +39,7 @@ Each file goes through these steps, one file at a time:
    and contain sound or a picture WaveMP can read. WaveMP decodes the start of the file for this, so a file whose
    name and header look right but whose sound or picture cannot be decoded counts as damaged. Damaged files, files
    that are not media and files with copy protection (DRM, for example songs bought in old online stores) are
-   rejected.
+   rejected (see [Copy-protected and damaged files](protected-files.md)).
 2. **Reading the tags.** Title, artist, album, track number and the other tags are read like during a scan. A file
    without a title tag keeps the name it was uploaded with.
 3. **Looking for duplicates.** A song of the library with the same artist and title and about the same length is
