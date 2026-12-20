@@ -64,7 +64,7 @@ public static class FolderProcessor
                 albums[index],
                 track.Audio,
                 track.Video,
-                OrderCovers(track.Group, track.Audio, track.Choice.Cover)))],
+                OrderCovers(track.Group, track.Audio)))],
             [.. groups.Where(group => !group.IsTrack)]);
     }
 
@@ -99,12 +99,10 @@ public static class FolderProcessor
 
     /// <summary>
     /// Picture files of the group first (best quality first), then pictures embedded in the primary audio file, in
-    /// the other audio files and in the video files. A selected cover that is one of them comes first.
+    /// the other audio files and in the video files: the own cover of the track is its picture file, otherwise its
+    /// embedded picture. It is never selected.
     /// </summary>
-    internal static IReadOnlyList<CoverCandidate> OrderCovers(
-        FileGroup group,
-        MediaFile? primaryAudio,
-        Guid? selected = null)
+    internal static IReadOnlyList<CoverCandidate> OrderCovers(FileGroup group, MediaFile? primaryAudio)
     {
         IEnumerable<CoverCandidate> pictures = group.Images
             .Where(image => image.Issue is null)
@@ -127,16 +125,7 @@ public static class FolderProcessor
             file.EmbeddedPictureHeight,
             file.EmbeddedPictureMimeType));
 
-        List<CoverCandidate> ordered = [.. pictures.Concat(embedded)];
-        int index = selected is { } id ? ordered.FindIndex(candidate => candidate.File.Id == id) : -1;
-        if (index > 0)
-        {
-            CoverCandidate chosen = ordered[index];
-            ordered.RemoveAt(index);
-            ordered.Insert(0, chosen);
-        }
-
-        return ordered;
+        return [.. pictures.Concat(embedded)];
     }
 
     private static MediaFile? Choose(IOrderedEnumerable<MediaFile> ordered, Guid? selected)

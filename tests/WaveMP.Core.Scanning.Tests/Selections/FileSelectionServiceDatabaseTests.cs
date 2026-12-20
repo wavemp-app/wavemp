@@ -72,9 +72,7 @@ public class FileSelectionServiceDatabaseTests
         Guid trackId = await TrackIdAsync();
         Dictionary<string, Guid> files = await FileIdsAsync();
 
-        FileSelectionResult result = await SetAsync(
-            trackId,
-            new FileChoices(files["Song.mp3"], files["Song.mp4"], files["Song.jpg"]));
+        FileSelectionResult result = await SetAsync(trackId, new FileChoices(files["Song.mp3"], files["Song.mp4"]));
 
         result.Status.Should().Be(FileSelectionStatus.Done);
         FileSelectionDetails details = result.Details!;
@@ -89,8 +87,6 @@ public class FileSelectionServiceDatabaseTests
         details.Audio.CandidateFileIds.Should().Equal(files["Song.flac"], files["Song.mp3"]);
         details.Video.ActiveFileId.Should().Be(files["Song.mp4"]);
         details.Video.AutomaticFileId.Should().Be(files["Song.mkv"]);
-        details.Cover.ActiveFileId.Should().Be(files["Song.jpg"]);
-        details.Cover.AutomaticFileId.Should().Be(files["Song.png"]);
         await ExpectSelectionAppliedAsync(trackId);
 
         // An unchanged folder is not written again; a changed file makes the scan write it.
@@ -186,13 +182,10 @@ public class FileSelectionServiceDatabaseTests
 
         FileSelectionResult result = await SetAsync(
             trackId,
-            new FileChoices(files["Song.mkv"], files["Song.mp3"], files["Other.mp3"]));
+            new FileChoices(files["Song.mkv"], files["Other.mp3"]));
 
         result.Status.Should().Be(FileSelectionStatus.Invalid);
-        result.InvalidCategories.Should().Equal(
-            FileSelectionCategory.Audio,
-            FileSelectionCategory.Video,
-            FileSelectionCategory.Cover);
+        result.InvalidCategories.Should().Equal(FileSelectionCategory.Audio, FileSelectionCategory.Video);
         await using WaveMpDbContext db = _database.CreateDbContext();
         (await db.TrackFileSelections.AnyAsync()).Should().BeFalse();
         (await SetAsync(Guid.NewGuid(), FileChoices.None)).Status.Should().Be(FileSelectionStatus.TrackNotFound);
@@ -205,7 +198,7 @@ public class FileSelectionServiceDatabaseTests
         await ScanAsync();
         Guid trackId = await TrackIdAsync();
         Dictionary<string, Guid> files = await FileIdsAsync();
-        await SetAsync(trackId, new FileChoices(files["Song.mp3"], files["Song.mp4"], files["Song.jpg"]));
+        await SetAsync(trackId, new FileChoices(files["Song.mp3"], files["Song.mp4"]));
 
         bool reset;
         await using (AsyncServiceScope scope = _services.CreateAsyncScope())
@@ -243,14 +236,12 @@ public class FileSelectionServiceDatabaseTests
             CoverCount = 2,
             Audio = FileSelectionState.Automatic,
             Video = FileSelectionState.Selected,
-            Cover = FileSelectionState.Automatic,
         });
 
         foreach (FileSelectionFilter filter in (FileSelectionFilter[])
             [
                 FileSelectionFilter.SeveralAudio,
                 FileSelectionFilter.SeveralVideo,
-                FileSelectionFilter.SeveralCovers,
                 FileSelectionFilter.Choices,
                 FileSelectionFilter.Selected,
             ])
@@ -272,14 +263,15 @@ public class FileSelectionServiceDatabaseTests
         await using WaveMpDbContext db = _database.CreateDbContext();
         (await db.MediaFiles.Where(file => file.IsPrimary).Select(file => file.FileName).ToListAsync())
             .Should().BeEquivalentTo("Song.mp3", "Song.mp4");
+        // The pictures of the song are no choice of the admin: the larger one is its cover.
         (await db.Covers
                 .Where(cover => cover.TrackId == trackId && cover.IsPrimary)
                 .Select(cover => cover.MediaFile!.FileName)
                 .SingleAsync())
-            .Should().Be("Song.jpg");
+            .Should().Be("Song.png");
         Track track = await db.Tracks.SingleAsync(item => item.Id == trackId);
         track.Title.Should().Be("Lossy");
-        (await db.TrackFileSelections.CountAsync(selection => !selection.IsMissing)).Should().Be(3);
+        (await db.TrackFileSelections.CountAsync(selection => !selection.IsMissing)).Should().Be(2);
     }
 
     /// <summary>

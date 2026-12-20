@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Data.Tests.Repositories;
@@ -16,8 +15,8 @@ public class AlbumSuccessionPlannerTests
     public void Plan_Merge_GivesTheUnionOfTheFavoritesAndTheValuesOfTheFirstPredecessor()
     {
         AlbumSuccessionAlbum one = Empty(1, _day.AddDays(2), onlineCover: Id(91));
-        AlbumSuccessionAlbum two = Empty(2, _day.AddDays(1), CoverPriority.TrackFirst, Id(92));
-        AlbumSuccessionAlbum three = Empty(3, _day.AddDays(4), CoverPriority.AlbumFirst);
+        AlbumSuccessionAlbum two = Empty(2, _day.AddDays(1), Id(92));
+        AlbumSuccessionAlbum three = Empty(3, _day.AddDays(4));
         AlbumSuccessionAlbum merged = Live(10, _day.AddDays(5));
 
         AlbumSuccessionPlan plan = AlbumSuccessionPlanner.Plan(
@@ -40,17 +39,17 @@ public class AlbumSuccessionPlannerTests
             new AlbumSuccessionFavorite(_secondUser, merged.Id, _day.AddDays(2)),
         ]);
 
-        // Most songs first, then the earliest: album two comes before album three, both after album one.
+        // The earliest first seen date of the predecessors.
         plan.Updates.Should().Equal(
-            new AlbumSuccessionUpdate(merged.Id, _day.AddDays(1), CoverPriority.TrackFirst, null));
+            new AlbumSuccessionUpdate(merged.Id, _day.AddDays(1)));
         plan.OnlineCovers.Should().Equal(new AlbumSuccessionOnlineCover(Id(91), merged.Id));
         plan.PassedOnMoves.Should().BeEmpty();
     }
 
     [Test]
-    public void Plan_Split_GivesFavoritesRuleAndDateToEveryPartAndTheOnlineCoverToTheMainSuccessor()
+    public void Plan_Split_GivesFavoritesAndDateToEveryPartAndTheOnlineCoverToTheMainSuccessor()
     {
-        AlbumSuccessionAlbum split = Empty(1, _day, CoverPriority.TrackFirst, Id(91));
+        AlbumSuccessionAlbum split = Empty(1, _day, Id(91));
         AlbumSuccessionAlbum small = Live(10, _day.AddDays(1));
         AlbumSuccessionAlbum large = Live(11, _day.AddDays(2));
 
@@ -65,8 +64,8 @@ public class AlbumSuccessionPlannerTests
             new AlbumSuccessionFavorite(_firstUser, large.Id, _day.AddDays(4)),
         ]);
         plan.Updates.Should().BeEquivalentTo([
-            new AlbumSuccessionUpdate(small.Id, _day, CoverPriority.TrackFirst, null),
-            new AlbumSuccessionUpdate(large.Id, _day, CoverPriority.TrackFirst, null),
+            new AlbumSuccessionUpdate(small.Id, _day),
+            new AlbumSuccessionUpdate(large.Id, _day),
         ]);
         plan.OnlineCovers.Should().Equal(new AlbumSuccessionOnlineCover(Id(91), large.Id));
     }
@@ -89,23 +88,23 @@ public class AlbumSuccessionPlannerTests
     {
         AlbumSuccessionPlan plan = AlbumSuccessionPlanner.Plan(
             [
-                Empty(3, _day.AddDays(1), CoverPriority.AlbumFirst, Id(93)),
-                Empty(2, _day.AddDays(1), CoverPriority.TrackFirst, Id(92)),
-                Empty(1, _day.AddDays(2), CoverPriority.AlbumFirst, Id(91)),
+                Empty(3, _day.AddDays(1), Id(93)),
+                Empty(2, _day.AddDays(1), Id(92)),
+                Empty(1, _day.AddDays(2), Id(91)),
                 Live(10, _day.AddDays(3)),
             ],
             [Move(1, 10, 1), Move(2, 10, 1), Move(3, 10, 1)],
             []);
 
-        plan.Updates.Should().Equal(new AlbumSuccessionUpdate(Id(10), _day.AddDays(1), CoverPriority.TrackFirst, null));
+        plan.Updates.Should().Equal(new AlbumSuccessionUpdate(Id(10), _day.AddDays(1)));
         plan.OnlineCovers.Should().Equal(new AlbumSuccessionOnlineCover(Id(92), Id(10)));
     }
 
     [Test]
     public void Plan_SuccessorWithItsOwnValues_KeepsThemAndOnlyGetsTheFavoritesAndAnEarlierDate()
     {
-        AlbumSuccessionAlbum old = Empty(1, _day.AddDays(1), CoverPriority.TrackFirst, Id(91));
-        AlbumSuccessionAlbum existing = Live(10, _day.AddDays(2), CoverPriority.AlbumFirst, Id(90));
+        AlbumSuccessionAlbum old = Empty(1, _day.AddDays(1), Id(91));
+        AlbumSuccessionAlbum existing = Live(10, _day.AddDays(2), Id(90));
 
         AlbumSuccessionPlan plan = AlbumSuccessionPlanner.Plan(
             [old, existing],
@@ -114,15 +113,15 @@ public class AlbumSuccessionPlannerTests
 
         plan.Favorites.Should().Equal(new AlbumSuccessionFavorite(_firstUser, existing.Id, _day));
         plan.Updates.Should().Equal(
-            new AlbumSuccessionUpdate(existing.Id, _day.AddDays(1), CoverPriority.AlbumFirst, null));
+            new AlbumSuccessionUpdate(existing.Id, _day.AddDays(1)));
         plan.OnlineCovers.Should().BeEmpty();
     }
 
     [Test]
-    public void Plan_SuccessorThatIsAlreadyEarlierAndHasARule_IsNotUpdated()
+    public void Plan_SuccessorThatIsAlreadyEarlier_IsNotUpdated()
     {
         AlbumSuccessionPlan plan = AlbumSuccessionPlanner.Plan(
-            [Empty(1, _day.AddDays(1)), Live(10, _day, CoverPriority.AlbumFirst)],
+            [Empty(1, _day.AddDays(1)), Live(10, _day)],
             [Move(1, 10, 1)],
             []);
 
@@ -133,7 +132,7 @@ public class AlbumSuccessionPlannerTests
     [Test]
     public void Plan_Chain_CarriesTheDataThroughAnAlbumLeftEmptyToTheLastOne()
     {
-        AlbumSuccessionAlbum first = Empty(1, _day, CoverPriority.TrackFirst);
+        AlbumSuccessionAlbum first = Empty(1, _day);
         AlbumSuccessionAlbum middle = Empty(2, _day.AddDays(1), onlineCover: Id(92));
         AlbumSuccessionAlbum last = Live(10, _day.AddDays(2));
 
@@ -154,7 +153,7 @@ public class AlbumSuccessionPlannerTests
             new AlbumSuccessionFavorite(_firstUser, last.Id, _day.AddDays(5)),
             new AlbumSuccessionFavorite(_secondUser, last.Id, _day.AddDays(6)),
         ]);
-        plan.Updates.Should().Equal(new AlbumSuccessionUpdate(last.Id, _day, CoverPriority.TrackFirst, null));
+        plan.Updates.Should().Equal(new AlbumSuccessionUpdate(last.Id, _day));
         plan.OnlineCovers.Should().Equal(new AlbumSuccessionOnlineCover(Id(92), last.Id));
     }
 
@@ -185,7 +184,7 @@ public class AlbumSuccessionPlannerTests
     public void Plan_AlbumLeftEmptyWithoutMoves_HasNoSuccessorAndItsDataGoes()
     {
         AlbumSuccessionPlan plan = AlbumSuccessionPlanner.Plan(
-            [Empty(1, _day, CoverPriority.TrackFirst, Id(91)), Live(10, _day.AddDays(1))],
+            [Empty(1, _day, Id(91)), Live(10, _day.AddDays(1))],
             [],
             [new AlbumSuccessionFavorite(_firstUser, Id(1), _day)]);
 
@@ -222,7 +221,7 @@ public class AlbumSuccessionPlannerTests
     public void Plan_PartialMove_CarriesNothingWhileTheOldAlbumHasSongs()
     {
         AlbumSuccessionPlan plan = AlbumSuccessionPlanner.Plan(
-            [Live(1, _day, CoverPriority.TrackFirst, Id(91)), Live(10, _day.AddDays(1))],
+            [Live(1, _day, Id(91)), Live(10, _day.AddDays(1))],
             [Move(1, 10, 1)],
             [new AlbumSuccessionFavorite(_firstUser, Id(1), _day)]);
 
@@ -277,47 +276,14 @@ public class AlbumSuccessionPlannerTests
         plan.OnlineCovers.Should().Equal(new AlbumSuccessionOnlineCover(Id(91), Id(10)));
     }
 
-    private static AlbumSuccessionAlbum Empty(
-        int id,
-        DateTimeOffset firstSeenAt,
-        CoverPriority? coverPriority = null,
-        Guid? onlineCover = null,
-        AlbumCoverFallback? coverFallback = null)
+    private static AlbumSuccessionAlbum Empty(int id, DateTimeOffset firstSeenAt, Guid? onlineCover = null)
     {
-        return new AlbumSuccessionAlbum(Id(id), false, firstSeenAt, coverPriority, coverFallback, onlineCover);
+        return new AlbumSuccessionAlbum(Id(id), false, firstSeenAt, onlineCover);
     }
 
-    private static AlbumSuccessionAlbum Live(
-        int id,
-        DateTimeOffset firstSeenAt,
-        CoverPriority? coverPriority = null,
-        Guid? onlineCover = null,
-        AlbumCoverFallback? coverFallback = null)
+    private static AlbumSuccessionAlbum Live(int id, DateTimeOffset firstSeenAt, Guid? onlineCover = null)
     {
-        return new AlbumSuccessionAlbum(Id(id), true, firstSeenAt, coverPriority, coverFallback, onlineCover);
-    }
-
-    [Test]
-    public void Plan_FallbackOfTheAlbumCover_IsCarriedOnItsOwnAndTheSuccessorKeepsItsOwn()
-    {
-        AlbumSuccessionPlan merged = AlbumSuccessionPlanner.Plan(
-            [
-                Empty(1, _day, CoverPriority.AlbumFirst, coverFallback: AlbumCoverFallback.None),
-                Live(10, _day, CoverPriority.TrackOnly),
-            ],
-            [Move(1, 10, 1)],
-            []);
-        AlbumSuccessionPlan kept = AlbumSuccessionPlanner.Plan(
-            [
-                Empty(1, _day, coverFallback: AlbumCoverFallback.None),
-                Live(10, _day, coverFallback: AlbumCoverFallback.ArtistPicture),
-            ],
-            [Move(1, 10, 1)],
-            []);
-
-        merged.Updates.Should().Equal(
-            new AlbumSuccessionUpdate(Id(10), _day, CoverPriority.TrackOnly, AlbumCoverFallback.None));
-        kept.Updates.Should().BeEmpty();
+        return new AlbumSuccessionAlbum(Id(id), true, firstSeenAt, onlineCover);
     }
 
     private static AlbumSuccessionMove Move(int from, int to, int trackCount, DateTimeOffset? movedAt = null)

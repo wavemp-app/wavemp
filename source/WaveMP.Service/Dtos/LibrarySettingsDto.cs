@@ -31,30 +31,6 @@ public sealed class LibrarySettingsDto
     public required IReadOnlyList<string> ImageExtensions { get; init; }
 
     /// <summary>
-    /// Base names of pictures that are album covers, in the order of their priority.
-    /// </summary>
-    public required IReadOnlyList<string> AlbumCoverNames { get; init; }
-
-    /// <summary>
-    /// Base names of pictures that are artist pictures in the folder named after the artist, in the order of their
-    /// priority (default artist, folder, photo).
-    /// </summary>
-    public required IReadOnlyList<string> ArtistPictureNames { get; init; }
-
-    /// <summary>
-    /// The global cover rule of the songs: own cover, else album cover (TrackFirst, the default); album cover, else own
-    /// cover (AlbumFirst); or only the own cover (TrackOnly). Songs and albums with an exception (GetTrackCoverRule,
-    /// GetAlbumCoverRule) override it.
-    /// </summary>
-    public required CoverPriorityDto CoverPriority { get; init; }
-
-    /// <summary>
-    /// What albums without a cover of their own show: the picture of their album artist (ArtistPicture, the default)
-    /// or nothing (None). Albums with an exception (GetAlbumCoverFallback) override it.
-    /// </summary>
-    public required AlbumCoverFallbackDto AlbumCoverFallback { get; init; }
-
-    /// <summary>
     /// Downloads the lyrics of tracks without lyrics from the online lyrics database LRCLIB (lrclib.net): new tracks
     /// after scans, all tracks when it is switched on, and single tracks on request (DownloadTrackLyrics). Off by
     /// default, because titles, artists and albums of the library are sent to the service.

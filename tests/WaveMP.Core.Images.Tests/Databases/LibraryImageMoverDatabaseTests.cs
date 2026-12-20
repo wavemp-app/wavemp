@@ -63,7 +63,9 @@ public sealed class LibraryImageMoverDatabaseTests : LibraryImageDatabaseTestBas
         (await ShownAlbumCoverAsync(best)).Should().Equal(bestCover);
         (await ShownAlbumCoverAsync(great)).Should().Equal(greatCover);
         (await ShownAlbumCoverAsync(reise)).Should().Equal(reiseCover);
-        (await ShownTrackCoverAsync(reiseSong)).Should().Equal(songCover);
+        // The song shows the picture of its album and keeps its own one.
+        (await ShownTrackCoverAsync(reiseSong)).Should().Equal(reiseCover);
+        (await OwnTrackCoverAsync(reiseSong)).Should().Equal(songCover);
         IReadOnlyDictionary<string, string> after = MediaSnapshot();
         after.Where(entry => before.ContainsKey(entry.Key)).Should().BeEquivalentTo(before);
         after.Keys.Except(before.Keys).Should().BeEquivalentTo(

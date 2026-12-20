@@ -46,7 +46,7 @@ public class AddSongAnalysisTests
             FROM tracks WHERE video_offset_milliseconds <> 0
             """);
 
-        await database.MigrateAsync();
+        await database.MigrateAsync(Migration);
 
         (await SnapshotAsync(database)).Should().Be(before);
         (await QueryAsync(

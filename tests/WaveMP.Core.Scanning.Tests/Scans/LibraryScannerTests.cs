@@ -18,7 +18,6 @@ using WaveMP.Core.Scanning.Selections;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Core.Settings.Extensions;
 using WaveMP.Core.Settings.Groups;
-using WaveMP.Core.Settings.Services;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data;
 using WaveMP.Data.Entities;
@@ -147,7 +146,7 @@ public class LibraryScannerTests
     }
 
     [Test]
-    public async Task Scan_AlbumFolders_FindTheAlbumCoverByItsNameAlsoAboveDiscFolders()
+    public async Task Scan_AlbumFolders_FindTheAlbumCoverByItsFixedNameAlsoAboveDiscFolders()
     {
         Directory.CreateDirectory(_media.Combine("Band/Album"));
         await AudioAsync("Band/Album/01 - One.mp3");
@@ -156,7 +155,8 @@ public class LibraryScannerTests
         await ImageAsync("Band/Album/cover.jpg", 100, 100);
         await AudioAsync("Band/Double/CD1/01 Start.mp3");
         await AudioAsync("Band/Double/CD2/01 End.mp3");
-        await ImageAsync("Band/Double/front.png", 200, 200);
+        await ImageAsync("Band/Double/front.png", 300, 300);
+        await ImageAsync("Band/Double/cover.png", 200, 200);
 
         await ScanAsync();
 
@@ -164,12 +164,13 @@ public class LibraryScannerTests
         Album album = await LoadAlbumAsync(db, "Album");
         album.Tracks.Should().HaveCount(2);
         album.Covers.OrderByDescending(cover => cover.IsPrimary).Select(cover => cover.MediaFile!.FileName)
-            .Should().Equal("cover.jpg", "folder.jpg");
+            .Should().Equal("cover.jpg");
         Album twoDiscs = await LoadAlbumAsync(db, "Double");
         twoDiscs.Tracks.Select(track => (track.Title, track.DiscNumber))
             .Should().BeEquivalentTo([("Start", 1), ("End", (int?)2)]);
         twoDiscs.Covers.Should().ContainSingle(cover => cover.IsPrimary)
-            .Which.MediaFile!.FileName.Should().Be("front.png");
+            .Which.MediaFile!.FileName.Should().Be("cover.png");
+        twoDiscs.Covers.Should().ContainSingle();
         twoDiscs.AlbumArtist!.Name.Should().Be("Band");
     }
 
@@ -200,13 +201,14 @@ public class LibraryScannerTests
     public async Task Rescan_ChangedPicturesOfTheArtistFolder_ChangeAndClearThePictureOfTheArtist()
     {
         await AudioAsync("Band/Album/01 - One.mp3", tags: new TestTags { Artist = "Band", Album = "Album" });
-        await ImageAsync("Band/photo.jpg", 300, 300);
+        await ImageAsync("Band/artist.png", 300, 300);
         await ScanAsync();
         await using (WaveMpDbContext db = _database.CreateDbContext())
         {
-            (await LocalPictureFileOfAsync(db, "Band")).Should().Be("Band/photo.jpg");
+            (await LocalPictureFileOfAsync(db, "Band")).Should().Be("Band/artist.png");
         }
 
+        File.Delete(_media.Combine("Band/artist.png"));
         await ImageAsync("Band/artist.jpg", 100, 100);
         await ScanAsync();
         await using (WaveMpDbContext db = _database.CreateDbContext())
@@ -215,7 +217,6 @@ public class LibraryScannerTests
         }
 
         File.Delete(_media.Combine("Band/artist.jpg"));
-        File.Delete(_media.Combine("Band/photo.jpg"));
         await ScanAsync();
         await using (WaveMpDbContext db = _database.CreateDbContext())
         {
@@ -223,30 +224,18 @@ public class LibraryScannerTests
         }
     }
 
-    [Test]
-    public async Task Rescan_ChangedArtistPictureNames_ApplyWithoutChangedFiles()
+    [TestCase("Band/folder.jpg")]
+    [TestCase("Band/photo.jpg")]
+    [TestCase("Band/band.jpg")]
+    public async Task Scan_ArtistPictureWithAnotherNameThanArtist_IsNoArtistPicture(string path)
     {
         await AudioAsync("Band/01 - One.mp3", tags: new TestTags { Artist = "Band", Title = "One" });
-        await ImageAsync("Band/band.jpg", 300, 300);
+        await ImageAsync(path, 300, 300);
+
         await ScanAsync();
-        await using (WaveMpDbContext db = _database.CreateDbContext())
-        {
-            (await LocalPictureFileOfAsync(db, "Band")).Should().BeNull();
-        }
 
-        await SetArtistPictureNamesAsync(["band"]);
-        try
-        {
-            await ScanAsync();
-        }
-        finally
-        {
-            // The settings are stored in the database the other tests share.
-            await SetArtistPictureNamesAsync(new LibrarySettings().ArtistPictureNames);
-        }
-
-        await using WaveMpDbContext after = _database.CreateDbContext();
-        (await LocalPictureFileOfAsync(after, "Band")).Should().Be("Band/band.jpg");
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        (await LocalPictureFileOfAsync(db, "Band")).Should().BeNull();
     }
 
     [Test]
@@ -1324,7 +1313,7 @@ public class LibraryScannerTests
                 AlbumFavorite(second, oldAlbums["C"], _day.AddDays(3)));
             db.OnlineCovers.Add(OnlineCoverOf(onlineCoverId, oldAlbums["A"]));
             await db.SaveChangesAsync();
-            await SetAlbumAsync(db, oldAlbums["A"], _day.AddDays(-5), CoverPriority.TrackFirst);
+            await SetAlbumAsync(db, oldAlbums["A"], _day.AddDays(-5));
             await SetAlbumAsync(db, oldAlbums["B"], _day.AddDays(-2));
             await SetAlbumAsync(db, oldAlbums["C"], _day.AddDays(-1));
 
@@ -1398,11 +1387,8 @@ public class LibraryScannerTests
             (second.Id, secondAlbumId, _day.AddDays(3)),
         ]);
         albums.Where(album => album.Id == firstAlbumId || album.Id == secondAlbumId)
-            .Select(album => (album.CoverPriority, album.FirstSeenAt))
-            .Should().BeEquivalentTo([
-                ((CoverPriority?)CoverPriority.TrackFirst, _day.AddDays(-5)),
-                ((CoverPriority?)CoverPriority.TrackFirst, _day.AddDays(-5)),
-            ]);
+            .Select(album => album.FirstSeenAt)
+            .Should().BeEquivalentTo([_day.AddDays(-5), _day.AddDays(-5)]);
         (await after.OnlineCovers.Select(cover => new { cover.Id, cover.AlbumId }).ToListAsync())
             .Should().BeEquivalentTo([new { Id = onlineCoverId, AlbumId = (Guid?)firstAlbumId }]);
         (await after.AlbumMoves.CountAsync()).Should().Be(0);
@@ -2634,10 +2620,9 @@ public class LibraryScannerTests
             // The old album still has a song: it keeps its data, and the move waits for its last song.
             Album renamed = await LoadAlbumAsync(db, "New Name");
             newId = renamed.Id;
-            (renamed.Tracks.Count, renamed.CoverPriority).Should().Be((1, (CoverPriority?)null));
+            renamed.Tracks.Count.Should().Be(1);
             Album old = await LoadAlbumAsync(db, "Old Name");
-            (old.Id, old.Tracks.Count, old.CoverPriority).Should().Be(
-                (oldId, 1, (CoverPriority?)CoverPriority.TrackFirst));
+            (old.Id, old.Tracks.Count).Should().Be((oldId, 1));
             (await FavoritesAsync(db, data)).Select(favorite => favorite.AlbumId).Should().Equal(oldId, oldId);
             (await db.OnlineCovers.Select(cover => cover.AlbumId).ToListAsync()).Should().Equal(oldId);
             (await db.AlbumMoves.Select(move => new { move.FromAlbumId, move.ToAlbumId, move.TrackCount })
@@ -2921,11 +2906,11 @@ public class LibraryScannerTests
 
     /// <summary>
     /// Gives albums the data that must follow their songs: the first profile marks two of them (the earlier time
-    /// counts), the second profile marks the third one and plays it, the admin chose a cover rule for one and an
-    /// online cover for the third one, and each was added at another time. The same album may be passed for all three.
+    /// counts), the second profile marks the third one and plays it, the admin chose an online cover for the third
+    /// one, and each was added at another time. The same album may be passed for all three.
     /// <see cref="ExpectAlbumDataAsync"/> expects the result on the album that got their songs.
     /// </summary>
-    private async Task<AlbumData> GiveAlbumDataAsync(Guid favoredTwice, Guid ruled, Guid covered)
+    private async Task<AlbumData> GiveAlbumDataAsync(Guid favoredTwice, Guid earliest, Guid covered)
     {
         LibrarySeed seed = new();
         User first = seed.User();
@@ -2934,13 +2919,13 @@ public class LibraryScannerTests
         await using WaveMpDbContext db = _database.CreateDbContext();
         await seed.SaveAsync(db);
         _users.AddRange([first.Id, second.Id]);
-        if (favoredTwice != ruled)
+        if (favoredTwice != earliest)
         {
             db.Favorites.Add(AlbumFavorite(first, favoredTwice, _day.AddDays(3)));
         }
 
         db.Favorites.AddRange(
-            AlbumFavorite(first, ruled, _day.AddDays(1)),
+            AlbumFavorite(first, earliest, _day.AddDays(1)),
             AlbumFavorite(second, covered, _day.AddDays(2)));
         db.OnlineCovers.Add(OnlineCoverOf(onlineCoverId, covered));
         db.PlaybackStates.Add(new PlaybackState
@@ -2962,13 +2947,13 @@ public class LibraryScannerTests
         await db.SaveChangesAsync();
         await SetAlbumAsync(db, favoredTwice, _day.AddDays(-2));
         await SetAlbumAsync(db, covered, _day.AddDays(-1));
-        await SetAlbumAsync(db, ruled, _day.AddDays(-5), CoverPriority.TrackFirst);
+        await SetAlbumAsync(db, earliest, _day.AddDays(-5));
         return new AlbumData(first, second, onlineCoverId);
     }
 
     /// <summary>
     /// Expects the data of <see cref="GiveAlbumDataAsync"/> on the album: the favorites of both profiles with the
-    /// earliest time, the cover rule, the online cover, the source of the player and the earliest date added, and no
+    /// earliest time, the online cover, the source of the player and the earliest date added, and no
     /// move left behind.
     /// </summary>
     private async Task ExpectAlbumDataAsync(Guid albumId, AlbumData data)
@@ -2982,7 +2967,6 @@ public class LibraryScannerTests
             (data.First.Id, albumId, _day.AddDays(1)),
             (data.Second.Id, albumId, _day.AddDays(2)),
         ]);
-        album.CoverPriority.Should().Be(CoverPriority.TrackFirst);
         (await db.OnlineCovers.Select(cover => new { cover.Id, cover.AlbumId }).ToListAsync())
             .Should().BeEquivalentTo([new { Id = data.OnlineCoverId, AlbumId = (Guid?)albumId }]);
         (await db.PlaybackStates
@@ -3073,8 +3057,8 @@ public class LibraryScannerTests
     /// <summary>
     /// Gives the song <c>Song</c> of <see cref="CreateSongsWithDataAsync"/> everything that belongs to a song:
     /// favorites and ratings of two profiles, plays, a place in the middle of a playlist and of a saved queue, a file
-    /// selection of the MP3 file (not the better FLAC file) and of the picture, the review state, an earlier date
-    /// added, a cover rule, a video offset, an online cover and downloaded lyrics.
+    /// selection of the MP3 file (not the better FLAC file), the review state, an earlier date added, a video
+    /// offset, an online cover and downloaded lyrics.
     /// </summary>
     private async Task<SongData> GiveSongDataAsync(string folder)
     {
@@ -3091,7 +3075,7 @@ public class LibraryScannerTests
         {
             FileSelectionResult selected = await serviceScope.ServiceProvider
                 .GetRequiredService<IFileSelectionService>()
-                .SetAsync(song.Id, new FileChoices(files[$"{folder}/Song.mp3"], null, files[$"{folder}/Song.jpg"]));
+                .SetAsync(song.Id, new FileChoices(files[$"{folder}/Song.mp3"]));
             selected.Status.Should().Be(FileSelectionStatus.Done);
         }
 
@@ -3147,7 +3131,6 @@ public class LibraryScannerTests
                 .SetProperty(track => track.FirstSeenAt, _day.AddDays(-10))
                 .SetProperty(track => track.ReviewedAt, _day)
                 .SetProperty(track => track.ReviewedByUserId, first.Id)
-                .SetProperty(track => track.CoverPriority, CoverPriority.TrackFirst)
                 .SetProperty(track => track.VideoSongStartMilliseconds, 250)
                 .SetProperty(track => track.AudioSongEndMilliseconds, 90_000));
         }
@@ -3192,8 +3175,7 @@ public class LibraryScannerTests
             (song.DirectoryPath, song.BaseName).Should().Be((folder, baseName));
             song.FirstSeenAt.Should().Be(_day.AddDays(-10));
             (song.ReviewedAt, song.ReviewedByUserId).Should().Be(((DateTimeOffset?)_day, (Guid?)data.First.Id));
-            (song.CoverPriority, song.VideoSongStartMilliseconds, song.AudioSongEndMilliseconds).Should().Be(
-                ((CoverPriority?)CoverPriority.TrackFirst, (int?)250, (int?)90_000));
+            (song.VideoSongStartMilliseconds, song.AudioSongEndMilliseconds).Should().Be(((int?)250, (int?)90_000));
             song.Files.Select(file => (file.RelativePath, file.IsPrimary)).Should().BeEquivalentTo([
                 ($"{folder}/{baseName}.mp3", true),
                 ($"{folder}/{baseName}.flac", false),
@@ -3211,7 +3193,6 @@ public class LibraryScannerTests
                         selection.IsMissing))
                 .Should().BeEquivalentTo([
                     (FileSelectionCategory.Audio, mp3?.Id ?? Guid.Empty, mp3?.RelativePath, false),
-                    (FileSelectionCategory.Cover, picture?.Id ?? Guid.Empty, picture?.RelativePath, false),
                 ]);
             song.Covers.Where(cover => cover.IsPrimary).Select(cover => cover.MediaFileId)
                 .Should().Equal(picture?.Id ?? Guid.Empty);
@@ -3396,12 +3377,10 @@ public class LibraryScannerTests
     private static Task SetAlbumAsync(
         WaveMpDbContext db,
         Guid albumId,
-        DateTimeOffset firstSeenAt,
-        CoverPriority? coverPriority = null)
+        DateTimeOffset firstSeenAt)
     {
         return db.Albums.Where(album => album.Id == albumId).ExecuteUpdateAsync(setters => setters
-            .SetProperty(album => album.FirstSeenAt, firstSeenAt)
-            .SetProperty(album => album.CoverPriority, album => coverPriority ?? album.CoverPriority));
+            .SetProperty(album => album.FirstSeenAt, firstSeenAt));
     }
 
     /// <summary>
@@ -3486,17 +3465,6 @@ public class LibraryScannerTests
             .Where(artist => artist.Name == artistName)
             .Select(artist => artist.LocalPictureFile == null ? null : artist.LocalPictureFile.RelativePath)
             .SingleAsync();
-    }
-
-    /// <summary>
-    /// Saves the artist picture names in the database and in the settings the scan of <see cref="_services"/> reads.
-    /// </summary>
-    private async Task SetArtistPictureNamesAsync(IReadOnlyList<string> names)
-    {
-        await using AsyncServiceScope scope = _services.CreateAsyncScope();
-        LibrarySettingsResult result = await scope.ServiceProvider.GetRequiredService<ILibrarySettingsService>()
-            .UpdateAsync(new UpdateLibrarySettingsCommand(ArtistPictureNames: names));
-        result.IsSuccess.Should().BeTrue();
     }
 
     private static Task<Guid> ArtistIdAsync(WaveMpDbContext db, string name)

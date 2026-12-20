@@ -25,7 +25,7 @@ public class FileSelectionMappingExtensionsTests
         CategorySelection none = new(FileSelectionState.Automatic, null, null, null, null, []);
         var trackId = Guid.NewGuid();
 
-        TrackFileSelectionDto dto = new FileSelectionDetails(trackId, missing, none, none).ToDto();
+        TrackFileSelectionDto dto = new FileSelectionDetails(trackId, missing, none).ToDto();
 
         dto.TrackId.Should().Be(trackId);
         dto.Audio.Should().BeEquivalentTo(new FileSelectionDto
@@ -38,7 +38,7 @@ public class FileSelectionMappingExtensionsTests
             CandidateFileIds = [automatic],
         });
         dto.Video.State.Should().Be(FileSelectionStateDto.Automatic);
-        dto.Cover.CandidateFileIds.Should().BeEmpty();
+        dto.Video.CandidateFileIds.Should().BeEmpty();
     }
 
     [Test]
@@ -60,7 +60,6 @@ public class FileSelectionMappingExtensionsTests
             1,
             3,
             FileSelectionState.Selected,
-            FileSelectionState.Automatic,
             FileSelectionState.Missing);
 
         TrackFileSummaryDto dto = row.ToDto();
@@ -83,8 +82,7 @@ public class FileSelectionMappingExtensionsTests
             VideoCount = 1,
             CoverCount = 3,
             Audio = FileSelectionStateDto.Selected,
-            Video = FileSelectionStateDto.Automatic,
-            Cover = FileSelectionStateDto.Missing,
+            Video = FileSelectionStateDto.Missing,
         });
     }
 
@@ -92,11 +90,10 @@ public class FileSelectionMappingExtensionsTests
     public void ToChoices_Request_TakesOverTheIds()
     {
         var audio = Guid.NewGuid();
-        var cover = Guid.NewGuid();
 
-        FileChoices choices = new UpdateTrackFileSelectionDto { AudioFileId = audio, CoverFileId = cover }.ToChoices();
+        FileChoices choices = new UpdateTrackFileSelectionDto { AudioFileId = audio }.ToChoices();
 
-        choices.Should().Be(new FileChoices(audio, null, cover));
+        choices.Should().Be(new FileChoices(audio, null));
     }
 
     [Test]

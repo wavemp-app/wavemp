@@ -174,10 +174,11 @@ public class ApiIntegrationTests
                 StringComparison.Ordinal) == true)
             .Select(response => response.Value!)];
 
-        // Album search (2), cover preview, applying to songs and albums, MusicBrainz matches, picture candidates,
-        // their preview, the take-over, the alias import, the three lyrics endpoints of LRCLIB and the nine endpoints
-        // that ask Spotify (the test of the connection, the player, the devices, the commands and the five lists).
-        responses.Should().HaveCount(22);
+        // Album search (2), cover preview, applying to songs and albums, the picture search of songs and albums and
+        // setting the cover of a release as their picture (4), MusicBrainz matches, picture candidates, their
+        // preview, the take-over, the alias import, the three lyrics endpoints of LRCLIB and the nine endpoints that
+        // ask Spotify (the test of the connection, the player, the devices, the commands and the five lists).
+        responses.Should().HaveCount(26);
         responses.Should().AllSatisfy(response =>
         {
             JsonNode retryAfter = response["headers"]!["Retry-After"]!;
@@ -342,7 +343,7 @@ public class ApiIntegrationTests
     [TestCase("Transcoding", 3)]
     [TestCase("Backups", 4)]
     [TestCase("Trash", 5)]
-    [TestCase("OnlineMetadata", 5)]
+    [TestCase("OnlineMetadata", 9)]
     [TestCase("LibraryIssues", 2)]
     public async Task GetOpenApiDocument_Always_DescribesUnauthorizedAndForbiddenResponses(string tag, int operations)
     {

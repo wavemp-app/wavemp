@@ -114,6 +114,52 @@ internal sealed class LibraryCoverService(
         return await SaveToDataFolderAsync(owner, picture, contentType, releaseId);
     }
 
+    public async Task<LibraryCoverSaveResult> AddAsync(
+        LibraryCoverOwner owner,
+        byte[] picture,
+        CancellationToken cancellationToken = default)
+    {
+        string? contentType = ImageFormats.Detect(picture);
+        if (contentType is null)
+        {
+            return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.UnsupportedFormat);
+        }
+
+        if (LibraryImageExtensions.Of(contentType, librarySettings.Current.ImageExtensions) is { } extension)
+        {
+            IReadOnlyList<PictureTarget>? places = await targets.ForCoverAsync(owner, extension, cancellationToken);
+            if (places is null)
+            {
+                return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.NotFound);
+            }
+
+            foreach (PictureTarget place in places)
+            {
+                // An automatic change: a file in the media folder is never replaced, and a picture with a fixed name
+                // of the owner already is its one picture.
+                PictureWriteResult written = await pictures.AddAsync(place, picture, cancellationToken);
+                if (written.Status == PictureWriteStatus.NameTaken)
+                {
+                    return LibraryCoverSaveResult.Failed(LibraryCoverSaveStatus.NameTaken);
+                }
+
+                if (!written.IsInPlace)
+                {
+                    break;
+                }
+
+                IReadOnlyCollection<string> changed = written.ChangedPaths.Count > 0
+                    ? written.ChangedPaths
+                    : [place.RelativePath];
+                await PictureFolderRefresh.RunAsync(scanner, logger, place, changed);
+                logger.LogInformation("Picture added as {File}", place.RelativePath);
+                return LibraryCoverSaveResult.SavedIn(LibraryImageStorage.MediaFolder);
+            }
+        }
+
+        return await SaveToDataFolderAsync(owner, picture, contentType, releaseId: null);
+    }
+
     public async Task<LibraryCoverSaveResult> RestoreAsync(
         LibraryCoverOwner owner,
         Guid versionId,

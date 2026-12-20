@@ -4,9 +4,9 @@ using WaveMP.Data.Queries;
 namespace WaveMP.Core.Scanning.Selections;
 
 /// <summary>
-/// Lets the admin decide per track which audio, video and cover file it uses instead of the automatic choice by
-/// quality. A change is applied to the library at once (primary files, metadata from the selected audio file,
-/// covers) and stays across scans; a selected file that is deleted leaves the track with the automatic choice and the
+/// Lets the admin decide per track which audio and video file it uses instead of the automatic choice by quality. A
+/// change is applied to the library at once (primary files, metadata from the selected audio file, covers embedded
+/// in it) and stays across scans; a selected file that is deleted leaves the track with the automatic choice and the
 /// selection marked as missing.
 /// </summary>
 public interface IFileSelectionService

@@ -36,7 +36,6 @@ public class ArtistPictureMappingExtensionsTests
         {
             Kind = ArtistPictureKindDto.Uploaded,
             Version = $"u-{uploadedId:N}",
-            AlbumIds = [],
             HasLocalPicture = false,
             HasUploadedPicture = true,
             HasOnlinePicture = true,
@@ -50,16 +49,14 @@ public class ArtistPictureMappingExtensionsTests
     }
 
     [Test]
-    public void ToPictureDto_Collage_NamesTheAlbums()
+    public void ToPictureDto_NoPicture_HasNone()
     {
-        Guid[] albums = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
-        ArtistPictureRow row = new(null, null, null, null, null) { CollageAlbumIds = albums };
+        ArtistPictureRow row = new(null, null, null, null, null);
 
         ArtistPictureDto dto = row.ToPictureDto();
 
-        dto.Kind.Should().Be(ArtistPictureKindDto.Albums);
+        dto.Kind.Should().Be(ArtistPictureKindDto.None);
         dto.Version.Should().BeNull();
-        dto.AlbumIds.Should().Equal(albums);
         dto.OnlineCredit.Should().BeNull();
     }
 
@@ -73,7 +70,6 @@ public class ArtistPictureMappingExtensionsTests
         dto.Picture.Should().BeEquivalentTo(new
         {
             Kind = ArtistPictureKindDto.None,
-            AlbumIds = Array.Empty<Guid>(),
             HasLocalPicture = false,
             HasUploadedPicture = false,
             HasOnlinePicture = false,

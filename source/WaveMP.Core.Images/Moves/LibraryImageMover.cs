@@ -126,7 +126,7 @@ internal sealed class LibraryImageMover(
         await PictureFolderRefresh.RunAsync(scanner, logger, place, changed);
         CoverCandidates candidates = coverOwner.AlbumId is { } albumId
             ? await covers.GetAlbumCandidatesAsync(albumId, cancellationToken)
-            : await covers.GetTrackCandidatesAsync(coverOwner.TrackId!.Value, cancellationToken);
+            : await covers.GetTrackOwnCandidatesAsync(coverOwner.TrackId!.Value, cancellationToken);
         if (!TakesThePlace(candidates.Ordered, place))
         {
             logger.LogWarning(
@@ -150,8 +150,8 @@ internal sealed class LibraryImageMover(
     }
 
     /// <summary>
-    /// Whether the file takes the place of the cover of the data folder in the order of the covers once that one is
-    /// gone, so the album or song keeps showing the same picture.
+    /// Whether the file takes the place of the cover of the data folder in the order of the covers of the album or the
+    /// own covers of the song once that one is gone, so the album or song keeps the same picture.
     /// </summary>
     internal static bool TakesThePlace(IReadOnlyList<CoverCandidateRow> ordered, PictureTarget place)
     {

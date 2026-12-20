@@ -13,8 +13,8 @@ namespace WaveMP.Service.Tests.IntegrationTests;
 
 /// <summary>
 /// The pictures of the artists with synthetic media made by ffmpeg: the picture in the artist folder, an uploaded
-/// picture, an online picture (stored through the data layer; the lookup has tests of its own) and the collage of the
-/// album covers, in this order. Each test works on artists of its own; the file watcher is off.
+/// picture and an online picture (stored through the data layer; the lookup has tests of its own), in this order; the
+/// covers of the albums never. Each test works on artists of its own; the file watcher is off.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -142,7 +142,6 @@ public class ArtistPicturesApiTests
         artist.Picture.Should().BeEquivalentTo(new
         {
             Kind = ArtistPictureKindDto.Local,
-            AlbumIds = Array.Empty<Guid>(),
             HasLocalPicture = true,
             HasUploadedPicture = false,
             HasOnlinePicture = false,
@@ -272,12 +271,11 @@ public class ArtistPicturesApiTests
     }
 
     [Test]
-    public async Task ArtistPicture_EachSourceRemoved_ShowsTheNextOneInPriority()
+    public async Task ArtistPicture_UploadAfterAnOnlinePicture_ReplacesItAndWithoutBothShowsThePlaceholder()
     {
+        // The covers of the albums are never the picture of their artist.
         ArtistDto artist = await ArtistAsync("Ladder Band");
-        AlbumDto album = (await _admin.GetJsonAsync<PageDto<AlbumDto>>($"/api/v1/artists/{artist.Id}/albums"))
-            .Items.Single();
-        artist.Picture.Kind.Should().Be(ArtistPictureKindDto.Albums);
+        artist.Picture.Kind.Should().Be(ArtistPictureKindDto.None);
 
         Guid onlineId = await _factory.AddOnlineArtistPictureAsync(artist.Id, _picture);
         ArtistDto online = await ArtistAsync("Ladder Band");
@@ -285,7 +283,6 @@ public class ArtistPicturesApiTests
         {
             Kind = ArtistPictureKindDto.Online,
             Version = $"o-{onlineId:N}",
-            AlbumIds = Array.Empty<Guid>(),
             HasOnlinePicture = true,
             OnlineCredit = new ArtistPictureCreditDto
             {
@@ -297,27 +294,22 @@ public class ArtistPicturesApiTests
             },
         });
 
+        // An artist has one picture: the upload replaces the online picture.
         HttpResponseMessage response = await _admin.PutAsync(UploadedPath(artist.Id), Upload(_picture));
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         ArtistDto uploaded = (await response.Content.ReadFromJsonAsync<ArtistDto>(HttpClientExtensions.JsonOptions))!;
         uploaded.Picture.Kind.Should().Be(ArtistPictureKindDto.Uploaded);
         uploaded.Picture.Version.Should().StartWith("u-");
-        uploaded.Picture.OnlineCredit!.Author.Should().Be("Jane Doe", "the hidden online picture keeps its credit");
+        uploaded.Picture.HasOnlinePicture.Should().BeFalse();
+        uploaded.Picture.OnlineCredit.Should().BeNull();
         (await PictureETagAsync(artist.Id)).Should().StartWith($"\"{uploaded.Picture.Version}-");
 
         (await _admin.DeleteAsync(UploadedPath(artist.Id))).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ArtistAsync("Ladder Band")).Picture.Kind.Should().Be(ArtistPictureKindDto.Online);
-        (await PictureETagAsync(artist.Id)).Should().StartWith($"\"o-{onlineId:N}-");
-        (await _admin.GetAsync($"/api/v1/artists/{artist.Id}/online-picture")).StatusCode
-            .Should().Be(HttpStatusCode.OK);
-
-        (await _admin.DeleteAsync(OnlinePath(artist.Id))).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        ArtistDto collage = await ArtistAsync("Ladder Band");
-        collage.Picture.Should().BeEquivalentTo(new
+        ArtistDto bare = await ArtistAsync("Ladder Band");
+        bare.Picture.Should().BeEquivalentTo(new
         {
-            Kind = ArtistPictureKindDto.Albums,
+            Kind = ArtistPictureKindDto.None,
             Version = (string?)null,
-            AlbumIds = new[] { album.Id },
             HasUploadedPicture = false,
             HasOnlinePicture = false,
             OnlineCredit = (ArtistPictureCreditDto?)null,
@@ -332,26 +324,20 @@ public class ArtistPicturesApiTests
     }
 
     [Test]
-    public async Task ListArtists_WithoutPicture_NameTheAlbumsWithCoverNewestFirstOrNothing()
+    public async Task ListArtists_WithoutPicture_ShowThePlaceholderWhateverTheCoversOfTheirAlbums()
     {
-        ArtistDto collage = await ArtistAsync("Collage Band");
-        PageDto<AlbumDto> albums = await _admin.GetJsonAsync<PageDto<AlbumDto>>(
-            $"/api/v1/artists/{collage.Id}/albums?limit=100");
-        Guid newer = albums.Items.Single(album => album.Title == "Newer").Id;
-        Guid older = albums.Items.Single(album => album.Title == "Older").Id;
-
-        collage.Picture.Kind.Should().Be(ArtistPictureKindDto.Albums);
-        collage.Picture.AlbumIds.Should().Equal(newer, older);
-        ArtistDto bare = await ArtistAsync("Bare Band");
-        bare.Picture.Should().BeEquivalentTo(new
+        foreach (string name in (string[])["Collage Band", "Bare Band"])
         {
-            Kind = ArtistPictureKindDto.None,
-            Version = (string?)null,
-            AlbumIds = Array.Empty<Guid>(),
-            HasLocalPicture = false,
-        });
-        await (await _listener.GetAsync($"/api/v1/artists/{bare.Id}/picture"))
-            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "artist.picture_not_found");
+            ArtistDto artist = await ArtistAsync(name);
+            artist.Picture.Should().BeEquivalentTo(new
+            {
+                Kind = ArtistPictureKindDto.None,
+                Version = (string?)null,
+                HasLocalPicture = false,
+            });
+            await (await _listener.GetAsync($"/api/v1/artists/{artist.Id}/picture"))
+                .ShouldBeProblemAsync(HttpStatusCode.NotFound, "artist.picture_not_found");
+        }
     }
 
     [Test]

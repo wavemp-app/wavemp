@@ -145,8 +145,8 @@ internal sealed class LibraryScanner(
             [.. moves.Deferred.Where(track => !written.AdoptedTrackIds.Contains(track.TrackId))],
             cancellationToken);
         await library.DeleteOrphansAsync(timeProvider.GetUtcNow(), cancellationToken);
-        await writer.UpdateAlbumCoversAsync(librarySettings.AlbumCoverNames, cancellationToken);
-        await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
+        await writer.UpdateAlbumCoversAsync(cancellationToken);
+        await writer.UpdateArtistPicturesAsync(cancellationToken);
         await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
         await wantedTracks.LinkAsync(written.ChangedTrackIds, cancellationToken: cancellationToken);
 
@@ -256,8 +256,8 @@ internal sealed class LibraryScanner(
         using (await writeLock.AcquireAsync(cancellationToken))
         {
             await library.DeleteOrphansAsync(timeProvider.GetUtcNow(), cancellationToken);
-            await writer.UpdateAlbumCoversAsync(librarySettings.AlbumCoverNames, cancellationToken);
-            await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
+            await writer.UpdateAlbumCoversAsync(cancellationToken);
+            await writer.UpdateArtistPicturesAsync(cancellationToken);
             await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
             await wantedTracks.LinkAsync(changedTracks, cancellationToken: cancellationToken);
         }
@@ -460,8 +460,8 @@ internal sealed class LibraryScanner(
             // picture names apply without changed files.
             if (changed || scope.IsFull)
             {
-                await writer.UpdateAlbumCoversAsync(librarySettings.AlbumCoverNames, cancellationToken);
-                await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
+                await writer.UpdateAlbumCoversAsync(cancellationToken);
+                await writer.UpdateArtistPicturesAsync(cancellationToken);
                 await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
             }
 
@@ -560,8 +560,8 @@ internal sealed class LibraryScanner(
         using (await writeLock.AcquireAsync(cancellationToken))
         {
             await library.DeleteOrphansAsync(timeProvider.GetUtcNow(), cancellationToken);
-            await writer.UpdateAlbumCoversAsync(librarySettings.AlbumCoverNames, cancellationToken);
-            await writer.UpdateArtistPicturesAsync(librarySettings.ArtistPictureNames, cancellationToken);
+            await writer.UpdateAlbumCoversAsync(cancellationToken);
+            await writer.UpdateArtistPicturesAsync(cancellationToken);
             await writer.UpdateAlbumCompilationsAsync(timeProvider.GetUtcNow(), cancellationToken);
             foreach (Guid sourceId in sourceIds)
             {

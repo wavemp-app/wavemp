@@ -495,7 +495,7 @@
         "tags": [
           "Albums"
         ],
-        "summary": "Returns the cover of an album as picture: its own cover (its online cover, the picture in its folder, otherwise a picture embedded in one of its tracks); without one, the picture of its album artist if the rule of the album allows it (GetAlbumCoverFallback), never the cover of another album or a picture with the name of a song. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304.",
+        "summary": "Returns the picture of an album: its picture file (`cover.jpg` in its folder, or `Title.album.jpg` in a folder shared with other albums) or its picture kept in the data folder; never a picture embedded in its songs, the cover of a song or another album or the picture of an artist. Without one it answers 404 and the clients show their placeholder. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304.",
         "operationId": "GetAlbumCover",
         "parameters": [
           {
@@ -1928,7 +1928,7 @@
         "tags": [
           "ArtistPictures"
         ],
-        "summary": "Returns the shown picture of an artist: the picture file in its folder, scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up; never enlarged; as stored if it cannot be scaled), otherwise the uploaded, otherwise the online picture as square WebP of 96, 300 or 1000 pixels. Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Artists without a picture of their own answer 404; clients show the collage of picture.albumIds instead.",
+        "summary": "Returns the shown picture of an artist: the picture file in its folder, scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up; never enlarged; as stored if it cannot be scaled), otherwise the uploaded, otherwise the online picture as square WebP of 96, 300 or 1000 pixels. Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Artists without a picture answer 404; clients show their placeholder.",
         "operationId": "GetArtistPicture",
         "parameters": [
           {
@@ -3487,732 +3487,6 @@
           },
           "204": {
             "description": "The cache is empty."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/albums/{id}/cover-rule": {
-      "get": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Returns the cover rule of the songs of an album, the global rule it inherits and the priority that applies to its songs without a rule of their own.",
-        "operationId": "GetAlbumCoverRule",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the album.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The cover rule of the album.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CoverRule"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The album does not exist (code `album.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Sets the cover rule of the songs of an album; it applies to its songs without a rule of their own, not to the cover of the album itself (see SetAlbumCoverFallback). Inherit follows the global rule again. A change starts the job cover-cache, which prepares the covers shown now; the cover URLs stay the same and deliver the new picture with a new ETag.",
-        "operationId": "SetAlbumCoverRule",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the album.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "description": "The rule.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCoverRule"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCoverRule"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The rule is set.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CoverRule"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The rule is missing or unknown (code `request.invalid`, field `rule`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The album does not exist (code `album.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/albums/{id}/cover-rule/preview": {
-      "get": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Returns the cover an album shows, like GetAlbumCover: the rule of its songs does not change the cover of the album itself. Kept for clients that preview the rule; scaled as WebP with size, as stored without.",
-        "operationId": "GetAlbumCoverRulePreview",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the album.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "rule",
-            "in": "query",
-            "description": "The rule to preview; Inherit previews the global rule.",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CoverRuleOption"
-            }
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "description": "Largest width and height in pixels the client shows the picture with (1 to 4096), its width in CSS pixels times the pixel density of the screen; the server rounds it up to 96, 192, 300, 600, 1000 or 2000.",
-            "schema": {
-              "maximum": 4096,
-              "minimum": 1,
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The picture.",
-            "content": {
-              "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/png": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/webp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/gif": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/bmp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The rule is missing or unknown, or the size is invalid (code `request.invalid`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The album does not exist (code `album.not_found`) or has no cover (code `cover.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/tracks/{id}/cover-rule": {
-      "get": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Returns the cover rule of a track, the rule it inherits (of its album, otherwise the global one) and the priority that applies to it.",
-        "operationId": "GetTrackCoverRule",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the track.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The cover rule of the track.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CoverRule"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The track does not exist (code `track.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Sets the cover rule of a track; Inherit follows the rule of its album again. A cover the admin selected for the track (SetTrackFileSelection) still comes first under every rule. A change starts the job cover-cache, which prepares the covers shown now; the cover URLs stay the same and deliver the new picture with a new ETag.",
-        "operationId": "SetTrackCoverRule",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the track.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "description": "The rule.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCoverRule"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCoverRule"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The rule is set.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CoverRule"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The rule is missing or unknown (code `request.invalid`, field `rule`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The track does not exist (code `track.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/tracks/{id}/cover-rule/preview": {
-      "get": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Returns the cover a track would show with the given rule, without changing it, e.g. to preview a rule before it is set. The picture is delivered like GetTrackCover: scaled as WebP with size, as stored without.",
-        "operationId": "GetTrackCoverRulePreview",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the track.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "rule",
-            "in": "query",
-            "description": "The rule to preview; Inherit previews the rule of its album.",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CoverRuleOption"
-            }
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "description": "Largest width and height in pixels the client shows the picture with (1 to 4096), its width in CSS pixels times the pixel density of the screen; the server rounds it up to 96, 192, 300, 600, 1000 or 2000.",
-            "schema": {
-              "maximum": 4096,
-              "minimum": 1,
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The picture.",
-            "content": {
-              "image/jpeg": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/png": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/webp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/gif": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              },
-              "image/bmp": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The rule is missing or unknown, or the size is invalid (code `request.invalid`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The track does not exist (code `track.not_found`) or has no cover (code `cover.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/albums/{id}/cover-fallback": {
-      "get": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Returns what an album shows without a cover of its own: its exception, the global rule it inherits and the rule that applies.",
-        "operationId": "GetAlbumCoverFallback",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the album.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The rule of the album.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AlbumCoverFallbackRule"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The album does not exist (code `album.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "CoverRules"
-        ],
-        "summary": "Sets what an album shows without a cover of its own: the picture of its album artist (ArtistPicture) or nothing (None); Inherit follows the global rule again. The cover URL of the album stays the same and delivers the new picture with a new ETag.",
-        "operationId": "SetAlbumCoverFallback",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the album.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "description": "The rule.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAlbumCoverFallback"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAlbumCoverFallback"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The rule is set.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AlbumCoverFallbackRule"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The rule is missing or unknown (code `request.invalid`, field `fallback`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The album does not exist (code `album.not_found`).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -6568,12 +5842,302 @@
         ]
       }
     },
+    "/api/v1/tracks/{id}/cover/state": {
+      "get": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Returns what a song shows as its cover for the editor of the song: the picture of its album, otherwise its own cover, otherwise none, and where its own cover comes from (its picture file `Song.jpg`, its picture kept in the data folder or the picture embedded in its file).",
+        "operationId": "GetTrackCoverState",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The cover of the song.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackCoverState"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/own-cover": {
+      "get": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Returns the own cover of a song as picture, also while the picture of its album hides it: its picture kept in the data folder, its picture file with the base name of the song (`Song.jpg`), otherwise the picture embedded in its file. Sizes, ETag and caching as with GetTrackCover.",
+        "operationId": "GetTrackOwnCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Largest width and height in pixels the client shows the picture with (1 to 4096); the server rounds it up to 96, 192, 300, 600, 1000 or 2000.",
+            "schema": {
+              "maximum": 4096,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/bmp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid size (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`) or has no own cover (code `cover.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/cover/embedded": {
+      "post": {
+        "tags": [
+          "LibraryCovers"
+        ],
+        "summary": "Keeps the picture embedded in the file of a song as its picture file: it is decoded and written anew as JPEG with the name of the song next to it (`Song.jpg`), or kept in the data folder if the folder cannot be written. The embedded picture stays in the file; WaveMP never writes or removes embedded pictures.",
+        "operationId": "KeepTrackEmbeddedCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile of the session is not an admin.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the picture is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The own cover of the song is no embedded picture (code `cover.no_embedded`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The embedded picture is no JPEG, PNG or WebP picture (code `cover.unsupported_format`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The embedded picture cannot be read or decoded (code `cover.unreadable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pictures cannot be processed or stored (code `service.unavailable`), or a picture to replace could not be copied into the data folder and checked (code `picture.backup_failed`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/tracks/{id}/cover": {
       "put": {
         "tags": [
           "LibraryCovers"
         ],
-        "summary": "Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are replaced, each copied into the data folder and checked first (ListTrackCoverVersions, RestoreTrackCoverVersion). If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). Whether the song shows it before the cover of its album follows its cover rule.",
+        "summary": "Sets the own cover of a song from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high) with the name of the song next to it (`Song.jpg`); pictures of the same name are replaced, each copied into the data folder and checked first (ListTrackCoverVersions, RestoreTrackCoverVersion). If the folder cannot be written, the cover is kept in the data folder (`storage` DataFolder). The song shows it when its album has no picture.",
         "operationId": "SetTrackCover",
         "parameters": [
           {
@@ -6702,7 +6266,7 @@
         "tags": [
           "Tracks"
         ],
-        "summary": "Returns the cover of a track as picture: a cover chosen in its files first, then by default its own cover (an online cover of the track, a picture with its base name) before the cover of its album (the online cover of the album, a picture in its folder, a picture embedded in the track or another track of the album); the rule of the track, of its album or of the library settings may put the album cover first or show only the own cover. A track never shows the picture of an artist; without any cover it has none. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Besides the session token, it accepts the signed cover URL of the playback endpoints for casting devices (query uid, sid, exp and sig), because they cannot send a token header.",
+        "summary": "Returns the cover of a track as picture: the picture of its album (GetAlbumCover); if the album has none, its own cover (its picture file with the base name of the song, e.g. `Song.jpg`, otherwise the picture embedded in its file). A track never shows the picture of an artist, of another song or of another album; without any cover it has none and clients show their placeholder. With size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Besides the session token, it accepts the signed cover URL of the playback endpoints for casting devices (query uid, sid, exp and sig), because they cannot send a token header.",
         "operationId": "GetTrackCover",
         "parameters": [
           {
@@ -10494,7 +10058,7 @@
         "tags": [
           "OnlineMetadata"
         ],
-        "summary": "Applies the fields of a match the admin confirmed to a song: the tags through the metadata editor (into the audio file only, its current tags saved as backup first) and the front cover of a release, stored following the cover rules: in the media folder if it can be written, otherwise in the data folder. The cover is downloaded first, so a failing Cover Art Archive changes nothing.",
+        "summary": "Applies the fields of a match the admin confirmed to a song: the tags through the metadata editor (into the audio file only, its current tags saved as backup first) and the front cover of a release, stored as the picture of the song (`Song.jpg`): in the media folder if it can be written, otherwise in the data folder. The cover is downloaded first, so a failing Cover Art Archive changes nothing.",
         "operationId": "ApplyTrackOnlineMetadata",
         "parameters": [
           {
@@ -10711,6 +10275,450 @@
           },
           "503": {
             "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/picture-candidates": {
+      "get": {
+        "tags": [
+          "OnlineMetadata"
+        ],
+        "summary": "The online part of the picture search of a song: the releases of MusicBrainz the song may be on, each once, the best first (at most 20). Their front covers come from GetOnlineReleaseCover as previews; SetTrackCoverFromRelease applies one.",
+        "operationId": "SearchTrackPictureCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The releases; empty if MusicBrainz knows none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PictureCandidates"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The online search is switched off (code `lookup.disabled`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/albums/{id}/picture-candidates": {
+      "get": {
+        "tags": [
+          "OnlineMetadata"
+        ],
+        "summary": "The online part of the picture search of an album: the releases of MusicBrainz that may be the album, each once, the best first (at most 20). Their front covers come from GetOnlineReleaseCover as previews; SetAlbumCoverFromRelease applies one.",
+        "operationId": "SearchAlbumPictureCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the album.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The releases; empty if MusicBrainz knows none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PictureCandidates"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `album.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The online search is switched off (code `lookup.disabled`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MusicBrainz cannot be reached or failed (code `lookup.unavailable`) or limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/cover/release": {
+      "put": {
+        "tags": [
+          "OnlineMetadata"
+        ],
+        "summary": "Sets the front cover of a release from the Cover Art Archive as the picture of a song: decoded and written anew as JPEG with the name of the song next to it (`Song.jpg`), the picture it replaces going to the trash first; in the data folder if the media folder cannot be written. The cover is downloaded first, so a failing Cover Art Archive changes nothing. The song shows it when its album has no picture.",
+        "operationId": "SetTrackCoverFromRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The release.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverFromRelease"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverFromRelease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the picture is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid values (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The song does not exist (code `track.not_found`) or the release has no cover (code `lookup.cover_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The online search is switched off (code `lookup.disabled`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`), limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known), or the picture cannot be stored (code `service.unavailable` or `picture.backup_failed`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/albums/{id}/cover/release": {
+      "put": {
+        "tags": [
+          "OnlineMetadata"
+        ],
+        "summary": "Sets the front cover of a release from the Cover Art Archive as the picture of an album: decoded and written anew as JPEG into the folder of the album (`cover.jpg`, or `Title.album.jpg` in a folder shared with other albums), the picture it replaces going to the trash first; in the data folder if the media folder cannot be written. The cover is downloaded first, so a failing Cover Art Archive changes nothing.",
+        "operationId": "SetAlbumCoverFromRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the album.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The release.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverFromRelease"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverFromRelease"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Where the picture is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryCover"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid values (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `album.not_found`) or the release has no cover (code `lookup.cover_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The online search is switched off (code `lookup.disabled`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Cover Art Archive cannot be reached or failed (code `lookup.unavailable`), limits the requests for a while (code `lookup.rate_limited`, with Retry-After if the wait is known), or the picture cannot be stored (code `service.unavailable` or `picture.backup_failed`).",
             "headers": {
               "Retry-After": {
                 "description": "Only with code `lookup.rate_limited`: whole seconds (rounded up) until WaveMP asks the service again. Missing if the wait is unknown.",
@@ -20098,7 +20106,7 @@
         "tags": [
           "TrackFileSelections"
         ],
-        "summary": "Selects the audio, video and cover file of a track instead of the automatic choice by quality and applies the selection at once: the track plays the selected files, takes its metadata from the selected audio file and shows the selected cover before the cover of its album. Replaces the whole selection; a missing or null id leaves the category to the quality rule, and the id of the current selection keeps it (also a missing one). The selection stays across scans; if a selected file is deleted, the track falls back to the automatic choice and the selection becomes Missing.",
+        "summary": "Selects the audio and video file of a track instead of the automatic choice by quality and applies the selection at once: the track plays the selected files and takes its metadata from the selected audio file. The cover is never selected; it follows the fixed rule of the covers. Replaces the whole selection; a missing or null id leaves the category to the quality rule, and the id of the current selection keeps it (also a missing one). The selection stays across scans; if a selected file is deleted, the track falls back to the automatic choice and the selection becomes Missing.",
         "operationId": "SetTrackFileSelection",
         "parameters": [
           {
@@ -20160,7 +20168,7 @@
             }
           },
           "400": {
-            "description": "A selected file is not a file of its category of the track (code `request.invalid`, field `audioFileId`, `videoFileId` or `coverFileId` with `invalid_value`).",
+            "description": "A selected file is not a file of its category of the track (code `request.invalid`, field `audioFileId` or `videoFileId` with `invalid_value`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -26116,46 +26124,6 @@
         },
         "description": "An album artist as the metadata editor writes it: an artist of the library or a new name."
       },
-      "AlbumCoverFallback": {
-        "enum": [
-          "ArtistPicture",
-          "None"
-        ],
-        "type": "string",
-        "description": "What an album shows without a cover of its own (an online cover of the album, a picture in its folder or a picture embedded in its songs). An album never shows the cover of another album or a picture with the name of a song."
-      },
-      "AlbumCoverFallbackOption": {
-        "enum": [
-          "Inherit",
-          "ArtistPicture",
-          "None"
-        ],
-        "type": "string",
-        "description": "What an album shows without a cover of its own, as an exception from the library settings: a rule of its own (see AlbumCoverFallbackDto) or the global rule."
-      },
-      "AlbumCoverFallbackRule": {
-        "required": [
-          "fallback",
-          "inheritedFallback",
-          "effectiveFallback"
-        ],
-        "type": "object",
-        "properties": {
-          "fallback": {
-            "description": "The exception of the album; Inherit if it has none.",
-            "$ref": "#/components/schemas/AlbumCoverFallbackOption"
-          },
-          "inheritedFallback": {
-            "description": "The global rule of the library settings.",
-            "$ref": "#/components/schemas/AlbumCoverFallback"
-          },
-          "effectiveFallback": {
-            "description": "The rule that applies: its own, otherwise the inherited one.",
-            "$ref": "#/components/schemas/AlbumCoverFallback"
-          }
-        },
-        "description": "What an album shows without a cover of its own: its exception, the global rule it inherits and the rule that applies."
-      },
       "AlbumPage": {
         "required": [
           "items",
@@ -26337,7 +26305,7 @@
               "null",
               "string"
             ],
-            "description": "The release whose front cover becomes the cover, following the cover rules; null for none.",
+            "description": "The release whose front cover becomes the picture of the song (`Song.jpg`); null for none.",
             "format": "uuid"
           }
         },
@@ -26383,7 +26351,7 @@
             "description": "Whether the current profile marked the artist as favorite."
           },
           "picture": {
-            "description": "The picture of the artist: its own picture (GetArtistPicture) or a collage of its album covers.",
+            "description": "The picture of the artist (GetArtistPicture); without one clients show their placeholder.",
             "$ref": "#/components/schemas/ArtistPicture"
           },
           "group": {
@@ -26558,7 +26526,6 @@
       "ArtistPicture": {
         "required": [
           "kind",
-          "albumIds",
           "hasLocalPicture",
           "hasUploadedPicture",
           "hasOnlinePicture"
@@ -26574,14 +26541,6 @@
               "string"
             ],
             "description": "Version of the shown picture with Local, Uploaded and Online, otherwise null. It changes whenever another picture is shown, so clients can use it as part of their cache key."
-          },
-          "albumIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Ids of up to four albums with a cover for the collage, only with Albums, otherwise empty: albums with the artist as album artist first, then the newest first (albums without year last), then by title. Their pictures come from the cover endpoint of the albums."
           },
           "hasLocalPicture": {
             "type": "boolean",
@@ -26615,7 +26574,7 @@
             "format": "uuid"
           }
         },
-        "description": "The picture of an artist: the picture file in its folder (Local), else the picture an admin uploaded (Uploaded), else the picture an admin took over from the online lookup (Online), else a collage of the covers of its albums (Albums), else none."
+        "description": "The picture of an artist: the picture file in its folder (Local), else the picture an admin uploaded (Uploaded), else the picture an admin took over from the online lookup (Online), else none (clients show their placeholder). An artist has exactly one picture: uploading or taking over a picture writes the picture file into the folder of the artist (the earlier one goes to the trash); the data folder keeps one only for artists without a folder."
       },
       "ArtistPictureCandidate": {
         "required": [
@@ -26815,7 +26774,6 @@
           "Local",
           "Uploaded",
           "Online",
-          "Albums",
           "None"
         ],
         "type": "string",
@@ -27340,48 +27298,6 @@
           }
         },
         "description": "The answer of Spotify to an authorization, as it arrived at the redirect address."
-      },
-      "CoverPriority": {
-        "enum": [
-          "AlbumFirst",
-          "TrackFirst",
-          "TrackOnly"
-        ],
-        "type": "string",
-        "description": "Which cover a song shows. The own cover of a song is a cover selected for it in its files, an online cover of the song and a picture with its name (Song.jpg); the cover of its album is the online cover of the album, a picture in the folder of the album and a picture embedded in the songs of the album. A song never shows the picture of an artist."
-      },
-      "CoverRule": {
-        "required": [
-          "rule",
-          "inheritedPriority",
-          "effectivePriority"
-        ],
-        "type": "object",
-        "properties": {
-          "rule": {
-            "description": "The rule of the album or track itself; Inherit if it has none.",
-            "$ref": "#/components/schemas/CoverRuleOption"
-          },
-          "inheritedPriority": {
-            "description": "The priority it inherits: for an album the global rule, for a track the rule of its album, otherwise the global rule.",
-            "$ref": "#/components/schemas/CoverPriority"
-          },
-          "effectivePriority": {
-            "description": "The priority that applies: its own rule, otherwise the inherited one.",
-            "$ref": "#/components/schemas/CoverPriority"
-          }
-        },
-        "description": "The cover rule of a song or of the songs of an album and the priority that applies to it."
-      },
-      "CoverRuleOption": {
-        "enum": [
-          "Inherit",
-          "AlbumFirst",
-          "TrackFirst",
-          "TrackOnly"
-        ],
-        "type": "string",
-        "description": "The cover rule of a song or of the songs of an album, as an exception from the library settings: a rule of its own (see CoverPriorityDto) or the rule of the next level."
       },
       "CreateArtistAlias": {
         "required": [
@@ -28253,7 +28169,6 @@
           "All",
           "SeveralAudio",
           "SeveralVideo",
-          "SeveralCovers",
           "Choices",
           "Selected",
           "Missing"
@@ -29998,10 +29913,6 @@
           "audioExtensions",
           "videoExtensions",
           "imageExtensions",
-          "albumCoverNames",
-          "artistPictureNames",
-          "coverPriority",
-          "albumCoverFallback",
           "downloadLyrics",
           "subsonicDownloads"
         ],
@@ -30036,28 +29947,6 @@
               "type": "string"
             },
             "description": "Extensions of pictures (covers), lower case without dot."
-          },
-          "albumCoverNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Base names of pictures that are album covers, in the order of their priority."
-          },
-          "artistPictureNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Base names of pictures that are artist pictures in the folder named after the artist, in the order of their priority (default artist, folder, photo)."
-          },
-          "coverPriority": {
-            "description": "The global cover rule of the songs: own cover, else album cover (TrackFirst, the default); album cover, else own cover (AlbumFirst); or only the own cover (TrackOnly). Songs and albums with an exception (GetTrackCoverRule, GetAlbumCoverRule) override it.",
-            "$ref": "#/components/schemas/CoverPriority"
-          },
-          "albumCoverFallback": {
-            "description": "What albums without a cover of their own show: the picture of their album artist (ArtistPicture, the default) or nothing (None). Albums with an exception (GetAlbumCoverFallback) override it.",
-            "$ref": "#/components/schemas/AlbumCoverFallback"
           },
           "downloadLyrics": {
             "type": "boolean",
@@ -32574,6 +32463,76 @@
         "type": "string",
         "description": "Something the profile of a session may do beyond listening. Clients offer the matching actions (e.g. in the context menu of a song) only if the session names the permission."
       },
+      "PictureCandidate": {
+        "required": [
+          "releaseId",
+          "agreement"
+        ],
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": "string",
+            "description": "The MusicBrainz id (MBID) of the release.",
+            "format": "uuid"
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Title of the release."
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Artist of the release."
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Date of the release: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`."
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Country of the release as ISO 3166-1 code, e.g. `GB`; `XW` stands for worldwide."
+          },
+          "format": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Format of its first medium as MusicBrainz names it, e.g. `CD`."
+          },
+          "agreement": {
+            "type": "integer",
+            "description": "How well the release agrees with the song or album, 0 to 100.",
+            "format": "int32"
+          }
+        },
+        "description": "A release of MusicBrainz whose front cover from the Cover Art Archive may be the picture of a song or album. Its preview comes from GetOnlineReleaseCover; SetTrackCoverFromRelease and SetAlbumCoverFromRelease apply it."
+      },
+      "PictureCandidates": {
+        "required": [
+          "candidates"
+        ],
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PictureCandidate"
+            }
+          }
+        },
+        "description": "The releases whose covers may be the picture of a song or album, each once, the best first (at most 20)."
+      },
       "PictureVersion": {
         "required": [
           "id",
@@ -33430,6 +33389,7 @@
           "cover.unsupported_format",
           "cover.too_large",
           "cover.unreadable",
+          "cover.no_embedded",
           "picture.backup_failed",
           "picture.version_not_found",
           "picture.version_damaged",
@@ -34957,6 +34917,23 @@
           }
         },
         "description": "A session of a profile."
+      },
+      "SetCoverFromRelease": {
+        "required": [
+          "releaseId"
+        ],
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The MusicBrainz id of the release (from SearchTrackPictureCandidates or SearchAlbumPictureCandidates).",
+            "format": "uuid"
+          }
+        },
+        "description": "The release whose front cover becomes the picture of a song or album."
       },
       "SetDeviceTheme": {
         "required": [
@@ -37042,6 +37019,29 @@
         "type": "string",
         "description": "What the metadata editor of several tracks did with the cover of one track."
       },
+      "TrackCoverState": {
+        "required": [
+          "shown",
+          "own",
+          "albumHasPicture"
+        ],
+        "type": "object",
+        "properties": {
+          "shown": {
+            "description": "What the song shows.",
+            "$ref": "#/components/schemas/TrackShownCover"
+          },
+          "own": {
+            "description": "Where its own cover comes from (GetTrackOwnCover), also while the picture of its album hides it.",
+            "$ref": "#/components/schemas/TrackOwnCoverKind"
+          },
+          "albumHasPicture": {
+            "type": "boolean",
+            "description": "Whether its album has a picture; the song shows it instead of its own cover."
+          }
+        },
+        "description": "The cover of a song following the fixed rule: the picture of its album, otherwise its own cover (its picture file `Song.jpg`, otherwise the picture embedded in its file), otherwise none."
+      },
       "TrackDeletion": {
         "required": [
           "trackId",
@@ -37362,8 +37362,7 @@
         "required": [
           "trackId",
           "audio",
-          "video",
-          "cover"
+          "video"
         ],
         "type": "object",
         "properties": {
@@ -37378,13 +37377,9 @@
           "video": {
             "description": "The video file the track plays.",
             "$ref": "#/components/schemas/FileSelection"
-          },
-          "cover": {
-            "description": "The cover of the track itself. A selected cover is shown for the track before the cover of its album.",
-            "$ref": "#/components/schemas/FileSelection"
           }
         },
-        "description": "The file selection of a track: per category the file it uses, the selection of the admin and the files to choose from."
+        "description": "The file selection of a track: per category the file it uses, the selection of the admin and the files to choose from. The cover of a track is never selected: it follows the fixed rule of the covers."
       },
       "TrackFileSummary": {
         "required": [
@@ -37396,8 +37391,7 @@
           "videoCount",
           "coverCount",
           "audio",
-          "video",
-          "cover"
+          "video"
         ],
         "type": "object",
         "properties": {
@@ -37455,9 +37449,6 @@
             "$ref": "#/components/schemas/FileSelectionState"
           },
           "video": {
-            "$ref": "#/components/schemas/FileSelectionState"
-          },
-          "cover": {
             "$ref": "#/components/schemas/FileSelectionState"
           }
         },
@@ -38189,6 +38180,16 @@
         "type": "string",
         "description": "Whether the metadata editor can write the tags of a track."
       },
+      "TrackOwnCoverKind": {
+        "enum": [
+          "None",
+          "File",
+          "DataFolder",
+          "Embedded"
+        ],
+        "type": "string",
+        "description": "Where the own cover of a song comes from."
+      },
       "TrackPage": {
         "required": [
           "items",
@@ -38556,6 +38557,15 @@
           }
         },
         "description": "Number of tracks per review status, for example for the badge of the review inbox."
+      },
+      "TrackShownCover": {
+        "enum": [
+          "None",
+          "Album",
+          "Own"
+        ],
+        "type": "string",
+        "description": "What a song shows as its cover (GetTrackCover)."
       },
       "TrackSongSegments": {
         "required": [
@@ -39244,26 +39254,6 @@
         },
         "description": "All files in the trash together."
       },
-      "UpdateAlbumCoverFallback": {
-        "required": [
-          "fallback"
-        ],
-        "type": "object",
-        "properties": {
-          "fallback": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "The rule; Inherit removes the exception of the album.",
-                "$ref": "#/components/schemas/AlbumCoverFallbackOption"
-              }
-            ]
-          }
-        },
-        "description": "Sets what an album shows without a cover of its own."
-      },
       "UpdateAlbumTags": {
         "type": "object",
         "properties": {
@@ -39399,26 +39389,6 @@
           }
         },
         "description": "Changes the settings of the cache. Missing or null values stay unchanged."
-      },
-      "UpdateCoverRule": {
-        "required": [
-          "rule"
-        ],
-        "type": "object",
-        "properties": {
-          "rule": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "The rule; Inherit removes the rule of its own.",
-                "$ref": "#/components/schemas/CoverRuleOption"
-              }
-            ]
-          }
-        },
-        "description": "Sets the cover rule of an album or a track."
       },
       "UpdateCrossfadeSettings": {
         "type": "object",
@@ -39612,50 +39582,6 @@
               "type": "string"
             },
             "description": "Extensions of pictures; may be empty."
-          },
-          "albumCoverNames": {
-            "maxItems": 50,
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Base names of album covers (without extension), in the order of their priority."
-          },
-          "artistPictureNames": {
-            "maxItems": 50,
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Base names of artist pictures (without extension) in the folder named after the artist, in the order of their priority; applies to the next scan."
-          },
-          "coverPriority": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "The global cover rule of the songs; applies at once to all songs without an exception of their own or of their album.",
-                "$ref": "#/components/schemas/CoverPriority"
-              }
-            ]
-          },
-          "albumCoverFallback": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "What albums without a cover of their own show; applies at once to all albums without an exception.",
-                "$ref": "#/components/schemas/AlbumCoverFallback"
-              }
-            ]
           },
           "downloadLyrics": {
             "type": [
@@ -40063,14 +39989,6 @@
               "string"
             ],
             "description": "Id of a video file of the track.",
-            "format": "uuid"
-          },
-          "coverFileId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Id of a readable picture file of the track, or of an audio or video file of the track with an embedded picture.",
             "format": "uuid"
           }
         },
@@ -41490,9 +41408,6 @@
     },
     {
       "name": "Cache"
-    },
-    {
-      "name": "CoverRules"
     },
     {
       "name": "DeviceHubTickets"

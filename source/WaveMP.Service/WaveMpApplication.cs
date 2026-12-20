@@ -191,6 +191,9 @@ public static class WaveMpApplication
         await app.Services.InitializeWaveMpMediaSourcesAsync(cancellationToken);
         await app.Services.InitializeWaveMpOrganizingAsync(cancellationToken);
         // Needs the media sources and runs before the jobs, so no scan reads the folders while pictures move there.
+        // Once after the update: the pictures of albums and artists get their fixed names before the first scan.
+        await app.Services.UpgradeWaveMpAlbumPicturesAsync(cancellationToken);
+        await app.Services.UpgradeWaveMpArtistPicturesAsync(cancellationToken);
         await app.Services.MoveWaveMpLibraryImagesAsync(cancellationToken);
         await app.Services.MoveWaveMpArtistPicturesAsync(cancellationToken);
         await app.Services.InitializeWaveMpJobsAsync(cancellationToken);

@@ -41,6 +41,4 @@ public sealed class TrackFileSummaryDto
     public required FileSelectionStateDto Audio { get; init; }
 
     public required FileSelectionStateDto Video { get; init; }
-
-    public required FileSelectionStateDto Cover { get; init; }
 }

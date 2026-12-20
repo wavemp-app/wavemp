@@ -12,7 +12,7 @@ public sealed class ApplyTrackOnlineMetadataDto
     public UpdateTrackMetadataDto? Tags { get; init; }
 
     /// <summary>
-    /// The release whose front cover becomes the cover, following the cover rules; null for none.
+    /// The release whose front cover becomes the picture of the song (<c>Song.jpg</c>); null for none.
     /// </summary>
     public Guid? CoverReleaseId { get; init; }
 }

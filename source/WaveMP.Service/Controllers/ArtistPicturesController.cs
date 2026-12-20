@@ -39,8 +39,8 @@ public sealed class ArtistPicturesController(
     /// 300, 600, 1000 or 2000 pixels (the requested size rounded up; never enlarged; as stored if it cannot be
     /// scaled), otherwise the uploaded, otherwise the online picture as square WebP of 96, 300 or 1000 pixels. Every
     /// picture carries a strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a
-    /// request with a matching If-None-Match returns 304. Artists without a picture of their own answer 404; clients
-    /// show the collage of picture.albumIds instead.
+    /// request with a matching If-None-Match returns 304. Artists without a picture answer 404; clients show their
+    /// placeholder.
     /// </summary>
     /// <param name="id">Id of the artist.</param>
     /// <param name="size">Largest width and height in pixels the client shows the picture with (1 to 4096), its width

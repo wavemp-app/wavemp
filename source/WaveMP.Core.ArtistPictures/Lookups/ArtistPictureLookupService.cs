@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
+using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.ArtistPictures.Stores;
+using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Caching.Images;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.OnlineMetadata.Clients;
@@ -18,6 +20,7 @@ namespace WaveMP.Core.ArtistPictures.Lookups;
 internal sealed class ArtistPictureLookupService(
     IArtistPictureRepository pictures,
     IArtistPictureStore store,
+    IArtistPictureFolders folders,
     ArtistLookupCache cache,
     IMusicBrainzArtistClient musicBrainz,
     IWikidataClient wikidata,
@@ -292,7 +295,45 @@ internal sealed class ArtistPictureLookupService(
 
         await pictures.RememberMusicBrainzArtistAsync(artistId, candidate.MusicBrainzArtistId, CancellationToken.None);
         await TakeOverAliasesAsync(artistId);
+        await KeepOnePictureAsync(artistId, pictureId);
         return new ArtistTakeOverResult(ArtistLookupStatus.Found);
+    }
+
+    /// <summary>
+    /// Makes the picture taken over the one picture of the artist: an uploaded picture in the data folder is removed,
+    /// and if the artist has a folder of its own, the picture is written there as its picture file
+    /// (<c>artist.webp</c>), the earlier one going to the trash. The record of the online picture stays in the data
+    /// folder for its credit (author and license) and is shown itself only where the artist has no folder.
+    /// </summary>
+    private async Task KeepOnePictureAsync(Guid artistId, Guid pictureId)
+    {
+        if (await pictures.RemoveAsync(artistId, ArtistPictureKind.Uploaded, CancellationToken.None) is
+            { RemovedPictureId: { } removed })
+        {
+            store.Delete(removed);
+        }
+
+        byte[]? content = null;
+        await using (Stream? stored = store.Open(pictureId, CoverSizes.SnapStored(int.MaxValue)))
+        {
+            if (stored is not null)
+            {
+                using MemoryStream copy = new();
+                await stored.CopyToAsync(copy, CancellationToken.None);
+                content = copy.ToArray();
+            }
+        }
+
+        if (content is null)
+        {
+            return;
+        }
+
+        ArtistPictureFolderStatus written = await folders.RestoreAsync(artistId, content, CancellationToken.None);
+        logger.LogInformation(
+            "The online picture of the artist {ArtistId} in the media folder: {Status}",
+            artistId,
+            written);
     }
 
     /// <summary>

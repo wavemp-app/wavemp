@@ -16,9 +16,7 @@ internal sealed class OnlineMetadataRepository(WaveMpDbContext dbContext) : IOnl
                 track.DirectoryPath,
                 track.BaseName,
                 track.AlbumId,
-                track.Duration,
-                track.CoverPriority,
-                track.Album != null ? track.Album.CoverPriority : null))
+                track.Duration))
             .FirstOrDefaultAsync(cancellationToken);
     }
 

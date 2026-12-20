@@ -11,7 +11,6 @@ public static partial class LibrarySettingsValidator
     public const int MinScanIntervalMinutes = 15;
     public const int MaxScanIntervalMinutes = 1440;
     public const int MaxEntries = 50;
-    public const int MaxCoverNameLength = 50;
 
     /// <summary>
     /// Trims the list entries, removes a leading dot of extensions, writes them in lower case and removes empty and
@@ -23,15 +22,11 @@ public static partial class LibrarySettingsValidator
         {
             ScanIntervalMinutes = settings.ScanIntervalMinutes,
             FileWatcherEnabled = settings.FileWatcherEnabled,
-            AudioExtensions = NormalizeList(settings.AudioExtensions, trimDot: true),
-            VideoExtensions = NormalizeList(settings.VideoExtensions, trimDot: true),
-            ImageExtensions = NormalizeList(settings.ImageExtensions, trimDot: true),
-            AlbumCoverNames = NormalizeList(settings.AlbumCoverNames, trimDot: false),
-            TrackCoverPriority = settings.TrackCoverPriority,
-            AlbumCoverFallback = settings.AlbumCoverFallback,
+            AudioExtensions = NormalizeList(settings.AudioExtensions),
+            VideoExtensions = NormalizeList(settings.VideoExtensions),
+            ImageExtensions = NormalizeList(settings.ImageExtensions),
             DownloadLyrics = settings.DownloadLyrics,
             SubsonicDownloads = settings.SubsonicDownloads,
-            ArtistPictureNames = NormalizeList(settings.ArtistPictureNames, trimDot: false),
         };
     }
 
@@ -85,55 +80,14 @@ public static partial class LibrarySettingsValidator
             errors.Add(new(LibrarySettingsField.VideoExtensions, SettingsErrorReason.Empty));
         }
 
-        AddPictureNameErrors(errors, LibrarySettingsField.AlbumCoverNames, settings.AlbumCoverNames);
-        AddPictureNameErrors(errors, LibrarySettingsField.ArtistPictureNames, settings.ArtistPictureNames);
-
-        // The stored JSON may hold a number instead of the name.
-        if (!Enum.IsDefined(settings.TrackCoverPriority))
-        {
-            errors.Add(new(LibrarySettingsField.TrackCoverPriority, SettingsErrorReason.Invalid));
-        }
-
-        if (!Enum.IsDefined(settings.AlbumCoverFallback))
-        {
-            errors.Add(new(LibrarySettingsField.AlbumCoverFallback, SettingsErrorReason.Invalid));
-        }
-
         return errors;
     }
 
-    /// <summary>
-    /// Base names of pictures (album covers, artist pictures): at most <see cref="MaxEntries"/>, each a file name
-    /// without folder.
-    /// </summary>
-    private static void AddPictureNameErrors(
-        List<SettingsValidationError> errors,
-        LibrarySettingsField field,
-        IReadOnlyList<string> names)
-    {
-        if (names.Count > MaxEntries)
-        {
-            errors.Add(new(field, SettingsErrorReason.TooMany, Maximum: MaxEntries));
-        }
-        else if (!names.All(IsValidCoverName))
-        {
-            errors.Add(new(field, SettingsErrorReason.Invalid));
-        }
-    }
-
-    private static bool IsValidCoverName(string name)
-    {
-        return name.Length <= MaxCoverNameLength
-            && !name.StartsWith('.')
-            && name.IndexOfAny(['/', '\\']) < 0
-            && !name.Any(char.IsControl);
-    }
-
-    private static string[] NormalizeList(IReadOnlyList<string>? values, bool trimDot)
+    private static string[] NormalizeList(IReadOnlyList<string>? values)
     {
         return [.. (values ?? [])
             .Select(value => (value ?? string.Empty).Trim())
-            .Select(value => trimDot ? value.TrimStart('.').Trim() : value)
+            .Select(value => value.TrimStart('.').Trim())
             .Select(value => value.ToLowerInvariant())
             .Where(value => value.Length > 0)
             .Distinct(StringComparer.Ordinal)];

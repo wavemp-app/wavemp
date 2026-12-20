@@ -49,7 +49,7 @@ public sealed class LibraryWriter(
     /// <remarks>
     /// <paramref name="moves"/> are the songs the scan found at a new place. A new file of the folder that is the new
     /// place of a vanished track and that <see cref="TrackMoveEvidence"/> confirms takes over the stored file the track
-    /// played, and its song keeps the track: its id, its data (date added, review state, cover rule, video offset, and
+    /// played, and its song keeps the track: its id, its data (date added, review state, video offset, and
     /// everything that refers to it, such as favorites, ratings, plays, playlist entries and saved queues) and its file
     /// selection, which follows the files to their new names, like the kept copies of its replaced pictures and lyrics
     /// (see <see cref="ReplacedFilesMove"/>). The other stored files of the track are removed, also in other folders.
@@ -307,8 +307,7 @@ public sealed class LibraryWriter(
 
             choices[track.NormalizedBaseName] = new FileChoices(
                 SelectedId(track, FileSelectionCategory.Audio),
-                SelectedId(track, FileSelectionCategory.Video),
-                SelectedId(track, FileSelectionCategory.Cover));
+                SelectedId(track, FileSelectionCategory.Video));
         }
 
         return choices;
@@ -320,25 +319,25 @@ public sealed class LibraryWriter(
     }
 
     /// <summary>
-    /// Replaces the covers of all albums with the pictures of their folders named after the cover names.
+    /// Replaces the covers of all albums with the picture file of each album: the best picture with the fixed name of
+    /// album pictures (see <see cref="PictureNames"/>) in its folders, at most one per album.
     /// </summary>
-    public async Task UpdateAlbumCoversAsync(
-        IReadOnlyList<string> coverNames,
-        CancellationToken cancellationToken = default)
+    public async Task UpdateAlbumCoversAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<AlbumFolder> folders = await library.GetAlbumFoldersAsync(cancellationToken);
         IReadOnlyList<AlbumCoverImage> images = await library.GetAlbumCoverImagesAsync(
-            [.. coverNames.Select(FileGrouper.NormalizeBaseName)],
+            [.. PictureNames.AlbumCovers.Select(FileGrouper.NormalizeBaseName)],
             cancellationToken);
         IReadOnlyDictionary<Guid, IReadOnlyList<AlbumCoverImage>> desired =
-            AlbumCoverCandidates.Select(folders, images, coverNames);
+            AlbumCoverCandidates.Select(folders, images, PictureNames.AlbumCovers);
         ILookup<Guid, Cover> existing = (await library.LoadAlbumCoversAsync(cancellationToken))
             .ToLookup(cover => cover.AlbumId!.Value);
 
         HashSet<Guid> albums = [.. desired.Keys, .. existing.Select(group => group.Key)];
         foreach (Guid albumId in albums)
         {
-            IReadOnlyList<AlbumCoverImage> candidates = desired.GetValueOrDefault(albumId, []);
+            // Exactly one picture per album: the best one; a second picture with the same name is no picture of it.
+            IReadOnlyList<AlbumCoverImage> candidates = [.. desired.GetValueOrDefault(albumId, []).Take(1)];
             SyncCovers(
                 [.. existing[albumId]],
                 [.. candidates.Select((image, index) => (
@@ -360,16 +359,14 @@ public sealed class LibraryWriter(
     /// after the album covers, also after artists were removed, so a renamed artist finds the picture of its own
     /// folder.
     /// </summary>
-    public async Task UpdateArtistPicturesAsync(
-        IReadOnlyList<string> pictureNames,
-        CancellationToken cancellationToken = default)
+    public async Task UpdateArtistPicturesAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<ArtistFolder> folders = await library.GetArtistFoldersAsync(cancellationToken);
         IReadOnlyList<ArtistPictureImage> images = await library.GetArtistPictureImagesAsync(
-            [.. pictureNames.Select(FileGrouper.NormalizeBaseName)],
+            [.. PictureNames.ArtistPictures.Select(FileGrouper.NormalizeBaseName)],
             cancellationToken);
         IReadOnlyDictionary<Guid, IReadOnlyList<ArtistPictureImage>> desired =
-            ArtistPictureCandidates.Select(folders, images, pictureNames);
+            ArtistPictureCandidates.Select(folders, images, PictureNames.ArtistPictures);
         IReadOnlyDictionary<Guid, Guid> current = await library.GetArtistLocalPicturesAsync(cancellationToken);
 
         Dictionary<Guid, Guid?> changes = [];

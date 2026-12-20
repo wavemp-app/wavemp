@@ -55,6 +55,10 @@ public class OnlineMetadataApiTests
         await AudioAsync("Singles/Lonely.mp3", new TestTags { Title = "Lonely", Artist = "Solo" });
         await AudioAsync("Singles/Offline.mp3", new TestTags { Title = "Offline", Artist = "Solo" });
         await AudioAsync("Locked/Locked.mp3", new TestTags { Title = "Locked", Artist = "Solo" });
+        await AudioAsync(
+            "Searched/01 Found.mp3",
+            new TestTags { Title = "Found", Artist = "Band", Album = "Searched" });
+        await AudioAsync("Singles/Picture.mp3", new TestTags { Title = "Picture", Artist = "Solo" });
         await AudioAsync("Shared/01 First.mp3", new TestTags { Title = "First", Artist = "Duo", Album = "One" });
         await AudioAsync("Shared/02 Second.mp3", new TestTags { Title = "Second", Artist = "Duo", Album = "Two" });
         File.SetAttributes(_media.Combine("Locked/Locked.mp3"), FileAttributes.ReadOnly);
@@ -190,6 +194,10 @@ public class OnlineMetadataApiTests
     [TestCase("GET", "/api/v1/online-releases/7a0c3d43-1d7e-4b0e-9a69-2c6dd1b46a01/cover")]
     [TestCase("POST", "/api/v1/tracks/{track}/online-metadata")]
     [TestCase("POST", "/api/v1/albums/{album}/online-metadata")]
+    [TestCase("GET", "/api/v1/tracks/{track}/picture-candidates")]
+    [TestCase("GET", "/api/v1/albums/{album}/picture-candidates")]
+    [TestCase("PUT", "/api/v1/tracks/{track}/cover/release")]
+    [TestCase("PUT", "/api/v1/albums/{album}/cover/release")]
     public async Task OnlineMetadata_AsUser_ReturnsForbidden(string method, string path)
     {
         TrackDto track = await TrackAsync("Song");
@@ -197,7 +205,7 @@ public class OnlineMetadataApiTests
             method,
             path.Replace("{track}", track.Id.ToString(), StringComparison.Ordinal)
                 .Replace("{album}", track.Album!.Id.ToString(), StringComparison.Ordinal),
-            method == "POST" ? "{}" : null);
+            method is "POST" or "PUT" ? $$"""{ "releaseId": "{{_releaseId}}" }""" : null);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
     }
@@ -223,6 +231,16 @@ public class OnlineMetadataApiTests
                 "POST",
                 $"/api/v1/albums/{track.Album.Id}/online-metadata",
                 $$"""{ "coverReleaseId": "{{_releaseId}}" }"""),
+            await _admin.GetAsync($"/api/v1/tracks/{track.Id}/picture-candidates"),
+            await _admin.GetAsync($"/api/v1/albums/{track.Album.Id}/picture-candidates"),
+            await _admin.SendJsonAsync(
+                "PUT",
+                $"/api/v1/tracks/{track.Id}/cover/release",
+                $$"""{ "releaseId": "{{_releaseId}}" }"""),
+            await _admin.SendJsonAsync(
+                "PUT",
+                $"/api/v1/albums/{track.Album.Id}/cover/release",
+                $$"""{ "releaseId": "{{_releaseId}}" }"""),
         ];
 
         foreach (HttpResponseMessage response in responses)
@@ -480,6 +498,97 @@ public class OnlineMetadataApiTests
     }
 
     [Test]
+    public async Task SearchPictureCandidates_SongAndAlbum_NameTheReleasesOnce()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Found");
+
+        PictureCandidatesDto song =
+            await _admin.GetJsonAsync<PictureCandidatesDto>($"/api/v1/tracks/{track.Id}/picture-candidates");
+        PictureCandidatesDto album =
+            await _admin.GetJsonAsync<PictureCandidatesDto>($"/api/v1/albums/{track.Album!.Id}/picture-candidates");
+
+        song.Candidates.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            ReleaseId = _releaseId,
+            Album = "Album",
+            Artist = "Band",
+            Country = "GB",
+        });
+        album.Candidates.Select(candidate => candidate.ReleaseId).Should().Equal(_releaseId);
+        await (await _admin.GetAsync($"/api/v1/tracks/{Guid.NewGuid()}/picture-candidates"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+        await (await _admin.GetAsync($"/api/v1/albums/{Guid.NewGuid()}/picture-candidates"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "album.not_found");
+    }
+
+    [Test]
+    public async Task SetCoverFromRelease_SongAndAlbum_WriteTheirOnePictureAndTheSongFollowsItsAlbum()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Found");
+
+        HttpResponseMessage songResponse = await _admin.SendJsonAsync(
+            "PUT",
+            $"/api/v1/tracks/{track.Id}/cover/release",
+            $$"""{ "releaseId": "{{_otherRelease}}" }""");
+
+        songResponse.StatusCode.Should().Be(HttpStatusCode.OK, await songResponse.Content.ReadAsStringAsync());
+        (await songResponse.Content.ReadFromJsonAsync<LibraryCoverDto>(HttpClientExtensions.JsonOptions))!.Storage
+            .Should().Be(LibraryImageStorageDto.MediaFolder);
+        File.Exists(_media.Combine("Searched/01 Found.jpg")).Should().BeTrue();
+        (await CoverStateAsync(track.Id)).Should().BeEquivalentTo(new TrackCoverStateDto
+        {
+            Shown = TrackShownCoverDto.Own,
+            Own = TrackOwnCoverKindDto.File,
+            AlbumHasPicture = false,
+        });
+
+        HttpResponseMessage albumResponse = await _admin.SendJsonAsync(
+            "PUT",
+            $"/api/v1/albums/{track.Album!.Id}/cover/release",
+            $$"""{ "releaseId": "{{_releaseId}}" }""");
+
+        albumResponse.StatusCode.Should().Be(HttpStatusCode.OK, await albumResponse.Content.ReadAsStringAsync());
+        byte[] albumPicture = await File.ReadAllBytesAsync(_media.Combine("Searched/cover.jpg"));
+        (await CoverStateAsync(track.Id)).Should().BeEquivalentTo(new TrackCoverStateDto
+        {
+            Shown = TrackShownCoverDto.Album,
+            Own = TrackOwnCoverKindDto.File,
+            AlbumHasPicture = true,
+        });
+        (await (await _user.GetAsync($"/api/v1/tracks/{track.Id}/cover")).Content.ReadAsByteArrayAsync())
+            .Should().Equal(albumPicture);
+        (await (await _admin.GetAsync($"/api/v1/tracks/{track.Id}/own-cover")).Content.ReadAsByteArrayAsync())
+            .Should().Equal(await File.ReadAllBytesAsync(_media.Combine("Searched/01 Found.jpg")));
+    }
+
+    [Test]
+    public async Task SetCoverFromRelease_ReleaseWithoutCoverOrWithoutId_ChangesNothing()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Picture");
+
+        HttpResponseMessage missing = await _admin.SendJsonAsync(
+            "PUT",
+            $"/api/v1/tracks/{track.Id}/cover/release",
+            $$"""{ "releaseId": "{{_releaseWithoutCover}}" }""");
+        HttpResponseMessage invalid = await _admin.SendJsonAsync(
+            "PUT",
+            $"/api/v1/tracks/{track.Id}/cover/release",
+            "{}");
+        HttpResponseMessage unknown = await _admin.SendJsonAsync(
+            "PUT",
+            $"/api/v1/albums/{Guid.NewGuid()}/cover/release",
+            $$"""{ "releaseId": "{{_releaseId}}" }""");
+
+        await missing.ShouldBeProblemAsync(HttpStatusCode.NotFound, "lookup.cover_not_found");
+        (await invalid.ShouldBeValidationProblemAsync()).Select(error => error.Field).Should().Contain("releaseId");
+        await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "album.not_found");
+        File.Exists(_media.Combine("Singles/Picture.jpg")).Should().BeFalse();
+    }
+
+    [Test]
     public async Task ApplyAlbumOnlineMetadata_UnknownAlbum_ReturnsNotFound()
     {
         await SetEnabledAsync(true);
@@ -533,6 +642,11 @@ public class OnlineMetadataApiTests
             $$"""{ "tags": {}, "coverReleaseId": "{{releaseId}}" }""");
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<OnlineAlbumApplyResultDto>(HttpClientExtensions.JsonOptions))!;
+    }
+
+    private Task<TrackCoverStateDto> CoverStateAsync(Guid trackId)
+    {
+        return _admin.GetJsonAsync<TrackCoverStateDto>($"/api/v1/tracks/{trackId}/cover/state");
     }
 
     private async Task SetEnabledAsync(bool enabled)

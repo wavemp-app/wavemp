@@ -18,17 +18,13 @@ public class ArtistPictureViewTests
     [Test]
     public void Of_AllSources_ShowsThePictureInTheArtistFolder()
     {
-        ArtistPictureRow row = new(_fileId, _modifiedAt, _uploadedId, _online, null)
-        {
-            CollageAlbumIds = [Guid.NewGuid()],
-        };
+        ArtistPictureRow row = new(_fileId, _modifiedAt, _uploadedId, _online, null);
 
         var view = ArtistPictureView.Of(row);
 
         view.Should().BeEquivalentTo(new ArtistPictureView(
             ArtistPictureShownKind.Local,
-            $"l-{_fileId:N}-{_modifiedAt.UtcTicks:x}",
-            []));
+            $"l-{_fileId:N}-{_modifiedAt.UtcTicks:x}"));
     }
 
     [Test]
@@ -38,7 +34,6 @@ public class ArtistPictureViewTests
 
         view.Kind.Should().Be(ArtistPictureShownKind.Uploaded);
         view.Version.Should().Be($"u-{_uploadedId:N}");
-        view.AlbumIds.Should().BeEmpty();
     }
 
     [Test]
@@ -51,18 +46,7 @@ public class ArtistPictureViewTests
     }
 
     [Test]
-    public void Of_NoPictureButAlbums_ShowsTheCollage()
-    {
-        Guid[] albums = [Guid.NewGuid(), Guid.NewGuid()];
-
-        var view = ArtistPictureView.Of(
-            new ArtistPictureRow(null, null, null, null, null) { CollageAlbumIds = albums });
-
-        view.Should().BeEquivalentTo(new ArtistPictureView(ArtistPictureShownKind.Albums, null, albums));
-    }
-
-    [Test]
-    public void Of_NothingOrNotRead_ShowsNone()
+    public void Of_NothingOrNotRead_ShowsNoneAndNeverTheCoversOfItsAlbums()
     {
         ArtistPictureView.Of(new ArtistPictureRow(null, null, null, null, Guid.NewGuid()))
             .Should().Be(ArtistPictureView.None);

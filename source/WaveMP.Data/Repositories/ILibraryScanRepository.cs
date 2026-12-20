@@ -245,7 +245,7 @@ public interface ILibraryScanRepository
     /// <summary>
     /// Deletes albums without tracks and artists without tracks and albums, in one transaction. Before an album without
     /// tracks is deleted, its data goes to the albums its songs moved to (see <see cref="RecordAlbumMovesAsync"/>):
-    /// the album favorites of all profiles, the cover rule, the online cover and the first seen date, by the rules of
+    /// the album favorites of all profiles, the online cover and the first seen date, by the rules of
     /// <see cref="AlbumSuccessionPlanner"/>; a list in the player that was started from it continues with the album
     /// that got most of its songs. Successors whose values change get <paramref name="now"/> as their change time.
     /// Then, after the albums are deleted (so an artist whose last album went is included), the data of every artist

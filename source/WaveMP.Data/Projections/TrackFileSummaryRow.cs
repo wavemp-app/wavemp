@@ -20,7 +20,6 @@ namespace WaveMP.Data.Projections;
 /// embedded in its files.</param>
 /// <param name="Audio">State of the selection of the audio file.</param>
 /// <param name="Video">State of the selection of the video file.</param>
-/// <param name="Cover">State of the selection of the cover.</param>
 public sealed record TrackFileSummaryRow(
     Guid TrackId,
     string Title,
@@ -37,5 +36,4 @@ public sealed record TrackFileSummaryRow(
     int VideoCount,
     int CoverCount,
     FileSelectionState Audio,
-    FileSelectionState Video,
-    FileSelectionState Cover);
+    FileSelectionState Video);

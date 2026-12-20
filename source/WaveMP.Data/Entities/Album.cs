@@ -5,8 +5,8 @@ namespace WaveMP.Data.Entities;
 /// their main artists. Albums without artist (tracks without any artist, and tracks with the compilation flag but
 /// without album artist tag) are unique by their title and album folder in the media source instead. Created by the
 /// scan and removed once it has no tracks. The spelling of the title and the year follow the folder of the album that
-/// was written last. When its tracks moved to other albums (see <see cref="AlbumMove"/>), its favorites, cover rule,
-/// online cover and <see cref="FirstSeenAt"/> go to those albums before it is removed (<see
+/// was written last. When its tracks moved to other albums (see <see cref="AlbumMove"/>), its favorites, online cover
+/// and <see cref="FirstSeenAt"/> go to those albums before it is removed (<see
 /// cref="Repositories.ILibraryScanRepository.DeleteOrphansAsync"/>).
 /// </summary>
 public class Album
@@ -76,21 +76,6 @@ public class Album
     public required DateTimeOffset FirstSeenAt { get; set; }
 
     public required DateTimeOffset UpdatedAt { get; set; }
-
-    /// <summary>
-    /// The cover rule of the songs of the album, an exception the admin set: whether they show their own cover or the
-    /// cover of the album first, or only their own. <c>null</c> inherits the global rule of the library settings; a
-    /// song with a rule of its own follows that one. A scan never changes it, except that an album without a rule of
-    /// its own takes the rule of an album whose tracks it got once that album is removed. Stored as its name.
-    /// </summary>
-    public CoverPriority? CoverPriority { get; set; }
-
-    /// <summary>
-    /// What the album shows without a cover of its own, an exception the admin set: the picture of its album artist
-    /// or nothing. <c>null</c> inherits the global rule of the library settings. Carried over like
-    /// <see cref="CoverPriority"/>. Stored as its name.
-    /// </summary>
-    public AlbumCoverFallback? CoverFallback { get; set; }
 
     public ICollection<Track> Tracks { get; set; } = [];
 

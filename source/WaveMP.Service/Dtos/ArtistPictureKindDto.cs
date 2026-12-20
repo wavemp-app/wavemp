@@ -26,12 +26,7 @@ public enum ArtistPictureKindDto
     Online,
 
     /// <summary>
-    /// No picture of its own: clients show a collage of the covers of the albums in albumIds.
-    /// </summary>
-    Albums,
-
-    /// <summary>
-    /// Neither a picture nor an album with a cover.
+    /// No picture: clients show their placeholder, never the covers of its albums.
     /// </summary>
     None,
 }

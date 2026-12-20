@@ -18,12 +18,7 @@ public enum FileSelectionFilter
     SeveralVideo,
 
     /// <summary>
-    /// Tracks with more than one cover of their own.
-    /// </summary>
-    SeveralCovers,
-
-    /// <summary>
-    /// Tracks with a choice: more than one audio file, video file or cover of their own.
+    /// Tracks with a choice: more than one audio file or video file.
     /// </summary>
     Choices,
 

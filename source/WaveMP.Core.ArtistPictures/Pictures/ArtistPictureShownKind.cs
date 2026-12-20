@@ -21,12 +21,7 @@ public enum ArtistPictureShownKind
     Online,
 
     /// <summary>
-    /// No picture of its own: a collage of the covers of its albums.
-    /// </summary>
-    Albums,
-
-    /// <summary>
-    /// Neither a picture nor an album with a cover.
+    /// No picture: the clients show their placeholder, never the covers of its albums.
     /// </summary>
     None,
 }

@@ -438,8 +438,6 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         seed.Favorite(first, smaller, _day.AddDays(4));
         seed.Favorite(second, smaller, _day.AddDays(2));
         await SaveAsync(seed);
-        await SetCoverPriorityAsync(smaller, CoverPriority.TrackFirst);
-        await SetCoverFallbackAsync(larger, AlbumCoverFallback.None);
         Guid largerCover = await AddOnlineCoverAsync(larger);
         await AddOnlineCoverAsync(smaller);
         await AddPlaybackStateAsync(first, smaller);
@@ -451,9 +449,7 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         deleted.Should().Be((2, 2));
         WaveMpDbContext db = CreateDbContext();
         Album album = await db.Albums.SingleAsync();
-        (album.Id, album.CoverPriority, album.FirstSeenAt, album.UpdatedAt)
-            .Should().Be((merged.Id, (CoverPriority?)CoverPriority.TrackFirst, _day.AddDays(1), now));
-        album.CoverFallback.Should().Be(AlbumCoverFallback.None);
+        (album.Id, album.FirstSeenAt, album.UpdatedAt).Should().Be((merged.Id, _day.AddDays(1), now));
         (await FavoritesAsync(first, second)).Should().BeEquivalentTo([
             (first.Id, merged.Id, _day.AddDays(3)),
             (second.Id, merged.Id, _day.AddDays(2)),
@@ -464,7 +460,7 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task DeleteOrphansAsync_Split_GivesFavoritesRuleAndDateToEveryPartAndTheOnlineCoverToTheLargest()
+    public async Task DeleteOrphansAsync_Split_GivesFavoritesAndDateToEveryPartAndTheOnlineCoverToTheLargest()
     {
         LibrarySeed seed = new();
         User first = seed.User();
@@ -477,8 +473,6 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         seed.Favorite(second, split, _day.AddDays(5));
         seed.Favorite(second, large, _day.AddDays(2));
         await SaveAsync(seed);
-        await SetCoverPriorityAsync(split, CoverPriority.TrackFirst);
-        await SetCoverPriorityAsync(small, CoverPriority.AlbumFirst);
         Guid onlineCover = await AddOnlineCoverAsync(split);
         await AddPlaybackStateAsync(second, split);
         await AddMovesAsync((split, large, 3), (split, small, 1));
@@ -486,20 +480,10 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         await CreateRepository().DeleteOrphansAsync(_day.AddDays(30));
 
         WaveMpDbContext db = CreateDbContext();
-        (await db.Albums.Select(album => new { album.Id, album.CoverPriority, album.FirstSeenAt }).ToListAsync())
+        (await db.Albums.Select(album => new { album.Id, album.FirstSeenAt }).ToListAsync())
             .Should().BeEquivalentTo([
-                new
-                {
-                    large.Id,
-                    CoverPriority = (CoverPriority?)CoverPriority.TrackFirst,
-                    FirstSeenAt = _day.AddDays(1),
-                },
-                new
-                {
-                    small.Id,
-                    CoverPriority = (CoverPriority?)CoverPriority.AlbumFirst,
-                    FirstSeenAt = _day.AddDays(1),
-                },
+                new { large.Id, FirstSeenAt = _day.AddDays(1) },
+                new { small.Id, FirstSeenAt = _day.AddDays(1) },
             ]);
 
         // An existing favorite keeps the earlier of both times.
@@ -522,8 +506,6 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         Album existing = AlbumWithTrack(seed, "Existing", _day.AddDays(1));
         seed.Favorite(user, old, _day.AddDays(3));
         await SaveAsync(seed);
-        await SetCoverPriorityAsync(old, CoverPriority.TrackFirst);
-        await SetCoverPriorityAsync(existing, CoverPriority.AlbumFirst);
         await AddOnlineCoverAsync(old);
         Guid ownCover = await AddOnlineCoverAsync(existing);
         await AddMovesAsync((old, existing, 1));
@@ -532,8 +514,7 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
 
         WaveMpDbContext db = CreateDbContext();
         Album album = await db.Albums.SingleAsync();
-        (album.CoverPriority, album.FirstSeenAt, album.UpdatedAt)
-            .Should().Be(((CoverPriority?)CoverPriority.AlbumFirst, _day.AddDays(1), _day.AddDays(1)));
+        (album.FirstSeenAt, album.UpdatedAt).Should().Be((_day.AddDays(1), _day.AddDays(1)));
         (await FavoritesAsync(user)).Should().Equal((user.Id, existing.Id, _day.AddDays(3)));
         (await OnlineCoversAsync()).Should().Equal((ownCover, existing.Id));
     }
@@ -572,7 +553,6 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         Album other = AlbumWithTrack(seed, "Other", _day.AddDays(3));
         seed.Favorite(user, old, _day.AddDays(4));
         await SaveAsync(seed);
-        await SetCoverPriorityAsync(old, CoverPriority.TrackFirst);
         await AddMovesAsync((old, middle, 1), (middle, last, 1), (old, other, 1));
 
         await CreateRepository().DeleteOrphansAsync(_day.AddDays(30));
@@ -588,10 +568,10 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
         await CreateRepository().DeleteOrphansAsync(_day.AddDays(31));
 
         WaveMpDbContext after = CreateDbContext();
-        (await after.Albums.Select(album => new { album.Id, album.CoverPriority, album.FirstSeenAt }).ToListAsync())
+        (await after.Albums.Select(album => new { album.Id, album.FirstSeenAt }).ToListAsync())
             .Should().BeEquivalentTo([
-                new { last.Id, CoverPriority = (CoverPriority?)CoverPriority.TrackFirst, FirstSeenAt = _day },
-                new { other.Id, CoverPriority = (CoverPriority?)CoverPriority.TrackFirst, FirstSeenAt = _day },
+                new { last.Id, FirstSeenAt = _day },
+                new { other.Id, FirstSeenAt = _day },
             ]);
         (await FavoritesAsync(user)).Should().BeEquivalentTo([
             (user.Id, last.Id, _day.AddDays(4)),
@@ -1110,22 +1090,6 @@ public class LibraryScanRepositoryTests : LibraryDatabaseTests
             MovedAt = _day,
         }));
         await db.SaveChangesAsync();
-    }
-
-    private async Task SetCoverPriorityAsync(Album album, CoverPriority coverPriority)
-    {
-        WaveMpDbContext db = CreateDbContext();
-        await db.Albums
-            .Where(item => item.Id == album.Id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CoverPriority, coverPriority));
-    }
-
-    private async Task SetCoverFallbackAsync(Album album, AlbumCoverFallback coverFallback)
-    {
-        WaveMpDbContext db = CreateDbContext();
-        await db.Albums
-            .Where(item => item.Id == album.Id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.CoverFallback, coverFallback));
     }
 
     private async Task<Guid> AddOnlineCoverAsync(Album album)

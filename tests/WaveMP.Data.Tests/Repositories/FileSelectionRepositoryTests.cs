@@ -65,12 +65,12 @@ public class FileSelectionRepositoryTests : LibraryDatabaseTests
         seed.Track("Plain");
         MediaFile picture = seed.File("Track.jpg", MediaFileKind.Image, track);
         seed.TrackCover(track, picture);
-        seed.File("Track.flac", MediaFileKind.Audio, track);
+        MediaFile flac = seed.File("Track.flac", MediaFileKind.Audio, track);
         seed.File("Track.mp3", MediaFileKind.Audio, track, isPrimary: false);
         await SaveAsync(seed);
         await using (WaveMpDbContext db = CreateDbContext())
         {
-            db.TrackFileSelections.Add(Selection(track, FileSelectionCategory.Cover, picture, isMissing: true));
+            db.TrackFileSelections.Add(Selection(track, FileSelectionCategory.Audio, flac, isMissing: true));
             await db.SaveChangesAsync();
         }
 
@@ -90,9 +90,8 @@ public class FileSelectionRepositoryTests : LibraryDatabaseTests
             AudioCount = 2,
             VideoCount = 0,
             CoverCount = 1,
-            Audio = FileSelectionState.Automatic,
+            Audio = FileSelectionState.Missing,
             Video = FileSelectionState.Automatic,
-            Cover = FileSelectionState.Missing,
         });
     }
 

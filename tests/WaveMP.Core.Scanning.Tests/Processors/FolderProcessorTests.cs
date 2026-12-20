@@ -200,7 +200,7 @@ public class FolderProcessorTests
         MediaFile small = TestFiles.Create("A/Song.mp4", configure: file => (file.Width, file.Height) = (320, 240));
         MediaFile large = TestFiles.Create("A/Song.mkv", configure: file => (file.Width, file.Height) = (640, 480));
         MediaFile picture = TestFiles.Create("A/Song.jpg", configure: file => (file.Width, file.Height) = (300, 300));
-        Dictionary<string, FileChoices> choices = new() { ["SONG"] = new FileChoices(mp3.Id, small.Id, mp3.Id) };
+        Dictionary<string, FileChoices> choices = new() { ["SONG"] = new FileChoices(mp3.Id, small.Id) };
 
         ProcessedTrack track = FolderProcessor.Process("A", [flac, mp3, small, large, picture], choices)
             .Tracks.Single();
@@ -209,9 +209,10 @@ public class FolderProcessorTests
         track.PrimaryVideo.Should().BeSameAs(small);
         track.Metadata.Title.Should().Be("Lossy");
         track.Duration.Should().Be(TimeSpan.FromSeconds(5));
+        // The picture file of the song comes before the cover embedded in the selected audio file.
         track.Covers.Select(cover => (cover.File, cover.Source)).Should().Equal(
-            (mp3, CoverSource.Embedded),
-            (picture, CoverSource.File));
+            (picture, CoverSource.File),
+            (mp3, CoverSource.Embedded));
     }
 
     [Test]
@@ -223,7 +224,7 @@ public class FolderProcessorTests
         MediaFile picture = TestFiles.Create("A/Song.jpg", configure: file => (file.Width, file.Height) = (300, 300));
         Dictionary<string, FileChoices> choices = new()
         {
-            ["SONG"] = new FileChoices(video.Id, mp3.Id, Guid.NewGuid()),
+            ["SONG"] = new FileChoices(video.Id, mp3.Id),
             ["OTHER"] = new FileChoices(mp3.Id),
         };
 

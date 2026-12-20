@@ -14,6 +14,7 @@ using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Scanning.Scans;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Snapshots;
+using WaveMP.Core.Settings.Stores;
 using WaveMP.Core.Trash.Files;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Files;
@@ -103,6 +104,7 @@ public class ServiceCollectionExtensionsTests
         services.AddSingleton(Substitute.For<ILibraryScanner>());
         services.AddSingleton(Substitute.For<IMediaFileLocator>());
         services.AddSingleton(Substitute.For<ISettingsSnapshot<LibrarySettings>>());
+        services.AddScoped(_ => Substitute.For<ISettingsStore>());
 
         // The cover cache needs the settings of the cache; its own tests cover it.
         services.AddSingleton(Substitute.For<ICoverImageCache>());

@@ -132,10 +132,6 @@ internal sealed class FileSelectionRepository(WaveMpDbContext dbContext) : IFile
                     .Where(selection => selection.Category == FileSelectionCategory.Video)
                     .Select(selection => (bool?)selection.IsMissing)
                     .FirstOrDefault(),
-                Cover = track.FileSelections
-                    .Where(selection => selection.Category == FileSelectionCategory.Cover)
-                    .Select(selection => (bool?)selection.IsMissing)
-                    .FirstOrDefault(),
             })
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
 
@@ -156,8 +152,7 @@ internal sealed class FileSelectionRepository(WaveMpDbContext dbContext) : IFile
                 item.VideoCount,
                 item.CoverCount,
                 StateOf(item.Audio),
-                StateOf(item.Video),
-                StateOf(item.Cover)))],
+                StateOf(item.Video)))],
             page.Offset,
             page.Limit,
             page.Total);
@@ -180,11 +175,9 @@ internal sealed class FileSelectionRepository(WaveMpDbContext dbContext) : IFile
                 tracks.Where(track => track.Files.Count(file => file.Kind == MediaFileKind.Audio) > 1),
             FileSelectionFilter.SeveralVideo =>
                 tracks.Where(track => track.Files.Count(file => file.Kind == MediaFileKind.Video) > 1),
-            FileSelectionFilter.SeveralCovers => tracks.Where(track => track.Covers.Count > 1),
             FileSelectionFilter.Choices => tracks.Where(track =>
                 track.Files.Count(file => file.Kind == MediaFileKind.Audio) > 1
-                || track.Files.Count(file => file.Kind == MediaFileKind.Video) > 1
-                || track.Covers.Count > 1),
+                || track.Files.Count(file => file.Kind == MediaFileKind.Video) > 1),
             FileSelectionFilter.Selected => tracks.Where(track => track.FileSelections.Any()),
             FileSelectionFilter.Missing =>
                 tracks.Where(track => track.FileSelections.Any(selection => selection.IsMissing)),

@@ -5,8 +5,9 @@ namespace WaveMP.Core.ArtistPictures.Pictures;
 
 /// <summary>
 /// The pictures of the artists. An artist shows the picture file in its folder (found by the scan), otherwise the
-/// picture an admin uploaded, otherwise the picture an admin took over from the online lookup; clients show a collage
-/// of its album covers when it has none of them (see <see cref="ArtistPictureView"/>).
+/// picture an admin uploaded, otherwise the picture an admin took over from the online lookup; without any of them the
+/// clients show their placeholder (see <see cref="ArtistPictureView"/>). An artist never shows the covers of its
+/// albums.
 /// </summary>
 public interface IArtistPictureService
 {
@@ -32,9 +33,10 @@ public interface IArtistPictureService
     /// <summary>
     /// Stores an uploaded picture (JPEG, PNG or WebP, recognized by its content), cropped to a square around its
     /// center and written anew without its metadata: as <c>artist.jpg</c> in the folder of the artist if it has a
-    /// single folder of its own that can be written (see <see cref="IArtistPictureFolders"/>; an earlier uploaded
-    /// picture is removed then), otherwise as the uploaded picture of the artist in the data folder, replacing an
-    /// earlier one.
+    /// single folder of its own that can be written (see <see cref="IArtistPictureFolders"/>; the earlier picture goes
+    /// to the trash, and the uploaded picture is removed from the data folder), otherwise as the uploaded picture of
+    /// the artist in the data folder, replacing an earlier one. Either way a picture taken over from the online lookup
+    /// is removed, so the artist keeps exactly one picture.
     /// </summary>
     Task<ArtistPictureUploadStatus> UploadAsync(
         Guid artistId,
@@ -64,6 +66,15 @@ public interface IArtistPictureService
     /// from the data folder only once the library shows the new file. Returns how many moved. Runs on every start.
     /// </summary>
     Task<int> MoveUploadedToFoldersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gives the artists their one picture file with the fixed name (<c>artist.jpg</c>) once after the update to the
+    /// fixed names of the pictures (see <see cref="Upgrades.ArtistPictureChoice"/>): a picture file with a name of
+    /// earlier versions or the picture taken over from the online lookup is copied unchanged into the folder of the
+    /// artist, without replacing a file. The earlier file stays; the clean-up of the library lists it as unused.
+    /// Returns how many artists got their picture file; 0 once the upgrade is done.
+    /// </summary>
+    Task<int> UpgradeToFixedNamesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the files of pictures that no longer exist, e.g. of artists that were removed by a scan.

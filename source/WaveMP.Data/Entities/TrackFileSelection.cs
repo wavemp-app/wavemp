@@ -19,8 +19,7 @@ public class TrackFileSelection
     public required FileSelectionCategory Category { get; set; }
 
     /// <summary>
-    /// Id of the selected file: the audio or video file, or for the cover the picture file or the audio or video file
-    /// the picture is embedded in. Not a foreign key, so the selection stays when the file is deleted.
+    /// Id of the selected audio or video file. Not a foreign key, so the selection stays when the file is deleted.
     /// </summary>
     public required Guid MediaFileId { get; set; }
 

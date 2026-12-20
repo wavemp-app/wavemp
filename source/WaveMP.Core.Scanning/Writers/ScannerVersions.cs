@@ -43,7 +43,7 @@ public static class ScannerVersions
     /// (featured artists no longer split an album without album artist tag). Raising it makes the next
     /// scan form the albums of all stored folders again, without reading files (see
     /// <see cref="MediaSource.AlbumGroupingVersion"/>). Songs that get another album this way are recorded as moves, so
-    /// the favorites, cover rule, online cover and first seen date of an album left empty follow its songs (see
+    /// the favorites, online cover and first seen date of an album left empty follow its songs (see
     /// <see cref="WaveMP.Data.Repositories.ILibraryScanRepository.DeleteOrphansAsync"/>).
     /// </summary>
     public const int AlbumGrouping = 4;

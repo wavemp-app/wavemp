@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Core.OnlineMetadata.Covers;
 using WaveMP.Core.OnlineMetadata.Options;
+using WaveMP.Core.OnlineMetadata.Pictures;
 using WaveMP.Core.OnlineMetadata.Searches;
 using WaveMP.Core.OnlineMetadata.Updates;
 using WaveMP.Core.Settings.Groups;
@@ -66,6 +67,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOnlineMetadataSearchService, OnlineMetadataSearchService>();
         services.AddScoped<IOnlineCoverWriter, OnlineCoverWriter>();
         services.AddScoped<IOnlineMetadataApplier, OnlineMetadataApplier>();
+        services.AddScoped<IReleaseCoverDownloader, ReleaseCoverDownloader>();
+        services.AddScoped<IPictureSearchService, PictureSearchService>();
 
         return services;
     }

@@ -46,6 +46,20 @@ public interface ILibraryCoverService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Sets a picture as it is for an album or song that has none yet, without an admin asking for it (e.g. the upgrade
+    /// to the fixed names of the pictures): it is written next to the media files under the fixed name, but never
+    /// replaces a file there (<see cref="LibraryCoverSaveStatus.NameTaken"/> if a file has the fixed name already).
+    /// Where the media folder has no place or cannot be written, it is kept in the data folder.
+    /// </summary>
+    /// <param name="owner">The album or song.</param>
+    /// <param name="picture">The picture.</param>
+    /// <param name="cancellationToken">Aborts the change.</param>
+    Task<LibraryCoverSaveResult> AddAsync(
+        LibraryCoverOwner owner,
+        byte[] picture,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Restores an earlier cover of the album or song (see <see cref="Versions.IPictureVersions"/>) unchanged, byte
     /// for byte, as its cover. Like every cover an admin sets, it replaces the pictures in its place, each kept as a
     /// checked copy first, so the current cover can be restored again.

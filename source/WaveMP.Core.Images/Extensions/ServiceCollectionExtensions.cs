@@ -10,6 +10,8 @@ using WaveMP.Core.Images.Files;
 using WaveMP.Core.Images.Moves;
 using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Placements;
+using WaveMP.Core.Images.Upgrades;
+using WaveMP.Core.Images.Usages;
 using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Settings.Paths;
 
@@ -63,6 +65,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILibraryImageTargets, LibraryImageTargets>();
         services.AddScoped<ILibraryCoverService, LibraryCoverService>();
         services.AddScoped<ILibraryImageMover, LibraryImageMover>();
+        services.AddScoped<ITrackOwnCoverService, TrackOwnCoverService>();
+        services.AddScoped<IPictureUsageService, PictureUsageService>();
+        services.AddScoped<AlbumPictureUpgrader>();
         return services;
     }
 }

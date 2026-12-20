@@ -1,8 +1,6 @@
 using AwesomeAssertions;
 using NSubstitute;
 using WaveMP.Core.Library.Covers;
-using WaveMP.Core.Settings.Groups;
-using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
@@ -16,7 +14,6 @@ public class CoverServiceTests
     private readonly Guid _albumId = Guid.NewGuid();
 
     private ICoverRepository _covers = null!;
-    private ISettingsSnapshot<LibrarySettings> _settings = null!;
     private CoverService _service = null!;
 
     [SetUp]
@@ -25,12 +22,7 @@ public class CoverServiceTests
         _covers = Substitute.For<ICoverRepository>();
         _covers.ListAlbumIdsWithCoversAsync(Arg.Any<CancellationToken>()).Returns([]);
         _covers.ListLooseTrackIdsWithCoversAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _covers.GetTrackRuleAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new CoverRuleRow(null, null));
-        _covers.GetAlbumCoverFallbackAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new AlbumCoverFallbackRow(null, null));
-        _settings = Substitute.For<ISettingsSnapshot<LibrarySettings>>();
-        _settings.Current.Returns(new LibrarySettings());
-        _service = new CoverService(_covers, _settings);
+        _service = new CoverService(_covers);
     }
 
     [Test]
@@ -46,7 +38,7 @@ public class CoverServiceTests
     }
 
     [Test]
-    public async Task GetTrackCandidatesAsync_AlbumAndOwnCover_PutsTheOwnCoverFirstByDefault()
+    public async Task GetTrackCandidatesAsync_AlbumAndOwnCover_ShowsThePictureOfTheAlbum()
     {
         CoverCandidateRow album = AlbumCover();
         CoverCandidateRow own = TrackCover(_trackId);
@@ -56,105 +48,35 @@ public class CoverServiceTests
         CoverCandidates candidates = await _service.GetTrackCandidatesAsync(_trackId);
 
         candidates.OwnerExists.Should().BeTrue();
-        candidates.Ordered.Should().Equal(own, album);
-        candidates.FallbackArtistId.Should().BeNull();
+        candidates.Ordered.Should().Equal(album);
     }
 
     [Test]
-    public async Task GetTrackCandidatesAsync_GlobalAlbumFirst_PutsTheAlbumCoverFirst()
+    public async Task GetTrackCandidatesAsync_AlbumWithoutPicture_ShowsTheOwnCover()
     {
-        _settings.Current.Returns(new LibrarySettings { TrackCoverPriority = CoverPriority.AlbumFirst });
-        CoverCandidateRow album = AlbumCover();
         CoverCandidateRow own = TrackCover(_trackId);
-        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([own, album]);
+        CoverCandidateRow embedded = TrackCover(_trackId) with { Source = CoverSource.Embedded };
+        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([embedded, own]);
 
         CoverCandidates candidates = await _service.GetTrackCandidatesAsync(_trackId);
 
-        candidates.Ordered.Should().Equal(album, own);
+        candidates.Ordered.Should().Equal(own, embedded);
     }
 
     [Test]
-    public async Task GetTrackCandidatesAsync_GlobalTrackOnly_NeverShowsTheAlbumCover()
+    public async Task GetTrackOwnCandidatesAsync_AlbumWithPicture_StillListsTheOwnCovers()
     {
-        _settings.Current.Returns(new LibrarySettings { TrackCoverPriority = CoverPriority.TrackOnly });
         CoverCandidateRow album = AlbumCover();
         CoverCandidateRow embedded = TrackCover(_trackId) with { Source = CoverSource.Embedded };
         _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([album, embedded]);
 
-        CoverCandidates candidates = await _service.GetTrackCandidatesAsync(_trackId);
+        CoverCandidates candidates = await _service.GetTrackOwnCandidatesAsync(_trackId);
 
-        candidates.OwnerExists.Should().BeTrue();
-        candidates.Ordered.Should().BeEmpty();
+        candidates.Ordered.Should().Equal(embedded);
     }
 
     [Test]
-    public async Task GetTrackCandidatesAsync_RuleOfTheAlbum_OverridesTheGlobalRule()
-    {
-        CoverCandidateRow album = AlbumCover();
-        CoverCandidateRow own = TrackCover(_trackId);
-        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([album, own]);
-        _covers.GetTrackRuleAsync(_trackId, Arg.Any<CancellationToken>())
-            .Returns(new CoverRuleRow(null, CoverPriority.AlbumFirst));
-
-        CoverCandidates candidates = await _service.GetTrackCandidatesAsync(_trackId);
-
-        candidates.Ordered.Should().Equal(album, own);
-    }
-
-    [Test]
-    public async Task GetTrackCandidatesAsync_RuleOfTheTrackWithoutOwnCovers_StillApplies()
-    {
-        // The rule of the track is read on its own: a track without covers of its own carries none in its rows.
-        CoverCandidateRow album = AlbumCover();
-        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([album]);
-        _covers.GetTrackRuleAsync(_trackId, Arg.Any<CancellationToken>())
-            .Returns(new CoverRuleRow(CoverPriority.TrackOnly, CoverPriority.AlbumFirst));
-
-        CoverCandidates candidates = await _service.GetTrackCandidatesAsync(_trackId);
-
-        candidates.Ordered.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task GetTrackCandidatesAsync_UnknownRules_ReturnsOwnerNotFound()
-    {
-        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([AlbumCover()]);
-        _covers.GetTrackRuleAsync(_trackId, Arg.Any<CancellationToken>()).Returns((CoverRuleRow?)null);
-
-        CoverCandidates candidates = await _service.GetTrackCandidatesAsync(_trackId);
-
-        candidates.OwnerExists.Should().BeFalse();
-    }
-
-    [Test]
-    public async Task PreviewTrackCandidatesAsync_OtherRule_OrdersByItWithoutTheStoredRule()
-    {
-        CoverCandidateRow album = AlbumCover();
-        CoverCandidateRow own = TrackCover(_trackId);
-        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>()).Returns([album, own]);
-        _covers.GetTrackRuleAsync(_trackId, Arg.Any<CancellationToken>())
-            .Returns(new CoverRuleRow(CoverPriority.TrackOnly, CoverPriority.AlbumFirst));
-
-        CoverCandidates trackFirst = await _service.PreviewTrackCandidatesAsync(_trackId, CoverPriority.TrackFirst);
-        CoverCandidates inherited = await _service.PreviewTrackCandidatesAsync(_trackId, null);
-
-        trackFirst.Ordered.Should().Equal(own, album);
-        inherited.Ordered.Should().Equal(album, own);
-    }
-
-    [Test]
-    public async Task PreviewTrackCandidatesAsync_UnknownTrack_ReturnsOwnerNotFound()
-    {
-        _covers.GetTrackCandidatesAsync(_trackId, Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<CoverCandidateRow>?)null);
-
-        CoverCandidates candidates = await _service.PreviewTrackCandidatesAsync(_trackId, CoverPriority.TrackFirst);
-
-        candidates.OwnerExists.Should().BeFalse();
-    }
-
-    [Test]
-    public async Task GetAlbumCandidatesAsync_UnknownAndKnownAlbum_ReturnsOwnerNotFoundOrItsOwnCovers()
+    public async Task GetAlbumCandidatesAsync_UnknownAndKnownAlbum_ReturnsOwnerNotFoundOrThePictureOfTheAlbum()
     {
         CoverCandidateRow own = TrackCover(_trackId);
         CoverCandidateRow embedded = TrackCover(_trackId) with { Source = CoverSource.Embedded };
@@ -167,52 +89,28 @@ public class CoverServiceTests
         CoverCandidates known = await _service.GetAlbumCandidatesAsync(_albumId);
 
         missing.OwnerExists.Should().BeFalse();
-        known.Ordered.Should().Equal(album, embedded);
+        known.Ordered.Should().Equal(album);
     }
 
-    [TestCase(AlbumCoverFallback.ArtistPicture, null, true)]
-    [TestCase(AlbumCoverFallback.None, null, false)]
-    [TestCase(AlbumCoverFallback.None, AlbumCoverFallback.ArtistPicture, true)]
-    [TestCase(AlbumCoverFallback.ArtistPicture, AlbumCoverFallback.None, false)]
-    public async Task GetAlbumCandidatesAsync_Fallback_NamesTheAlbumArtistOnlyIfItsPictureMayBeShown(
-        AlbumCoverFallback global,
-        AlbumCoverFallback? album,
-        bool showsArtist)
+    [Test]
+    public async Task GetAlbumCandidatesAsync_OnlyEmbeddedPicturesOfItsSongs_ShowsNoPicture()
     {
-        var artistId = Guid.NewGuid();
-        _settings.Current.Returns(new LibrarySettings { AlbumCoverFallback = global });
-        _covers.GetAlbumCandidatesAsync(_albumId, Arg.Any<CancellationToken>()).Returns([]);
-        _covers.GetAlbumCoverFallbackAsync(_albumId, Arg.Any<CancellationToken>())
-            .Returns(new AlbumCoverFallbackRow(album, artistId));
+        CoverCandidateRow embedded = TrackCover(_trackId) with { Source = CoverSource.Embedded };
+        _covers.GetAlbumCandidatesAsync(_albumId, Arg.Any<CancellationToken>()).Returns([embedded]);
 
         CoverCandidates candidates = await _service.GetAlbumCandidatesAsync(_albumId);
 
+        candidates.OwnerExists.Should().BeTrue();
         candidates.Ordered.Should().BeEmpty();
-        candidates.FallbackArtistId.Should().Be(showsArtist ? artistId : null);
     }
 
     [Test]
-    public async Task GetAlbumCandidatesAsync_RuleOfTheSongs_DoesNotChangeTheCoverOfTheAlbum()
+    public async Task EnumerateShownCoversAsync_AlbumWithoutPicture_ListsTheOwnCoversOfItsSongs()
     {
-        CoverCandidateRow album = AlbumCover() with { AlbumCoverPriority = CoverPriority.TrackOnly };
-        CoverCandidateRow own = TrackCover(_trackId) with { AlbumCoverPriority = CoverPriority.TrackOnly };
-        _covers.GetAlbumCandidatesAsync(_albumId, Arg.Any<CancellationToken>()).Returns([own, album]);
-
-        CoverCandidates candidates = await _service.GetAlbumCandidatesAsync(_albumId);
-        CoverCandidates preview = await _service.PreviewAlbumCandidatesAsync(_albumId, CoverPriority.TrackFirst);
-
-        candidates.Ordered.Should().Equal(album);
-        preview.Ordered.Should().Equal(album);
-    }
-
-    [Test]
-    public async Task EnumerateShownCoversAsync_RulesOfAlbumAndTrack_ListsTheCoversShownByThem()
-    {
-        CoverCandidateRow album = AlbumCover() with { AlbumCoverPriority = CoverPriority.AlbumFirst };
-        CoverCandidateRow own = TrackCover(_trackId) with { AlbumCoverPriority = CoverPriority.AlbumFirst };
+        CoverCandidateRow own = TrackCover(_trackId);
         _covers.ListAlbumIdsWithCoversAsync(Arg.Any<CancellationToken>()).Returns([_albumId]);
         _covers.GetAlbumBatchCandidatesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns([album, own]);
+            .Returns([own]);
 
         List<IReadOnlyList<CoverCandidateRow>> lists = [];
         await foreach (IReadOnlyList<CoverCandidateRow> list in _service.EnumerateShownCoversAsync())
@@ -220,10 +118,7 @@ public class CoverServiceTests
             lists.Add(list);
         }
 
-        // The album shows its cover; by the rule of the album its songs show the album cover first as well.
-        lists.Select(CoverChoices.KeyOf).Should().Equal(
-            CoverChoices.KeyOf([album]),
-            CoverChoices.KeyOf([album, own]));
+        lists.Select(CoverChoices.KeyOf).Should().Equal(CoverChoices.KeyOf([own]));
     }
 
     [Test]
@@ -248,12 +143,12 @@ public class CoverServiceTests
             lists.Add(list);
         }
 
+        // The song of the album with a picture shows the picture of the album, so its own cover is not prepared.
         lists.Select(CoverChoices.KeyOf).Should().OnlyHaveUniqueItems();
-        lists.Should().ContainEquivalentOf(new[] { own, album }, options => options.WithStrictOrdering());
         lists.Should().ContainEquivalentOf(new[] { album }, options => options.WithStrictOrdering());
         lists.Should().ContainEquivalentOf(new[] { otherAlbum }, options => options.WithStrictOrdering());
         lists.Should().ContainEquivalentOf(new[] { loose }, options => options.WithStrictOrdering());
-        lists.Should().HaveCount(4);
+        lists.Should().HaveCount(3);
     }
 
     [Test]

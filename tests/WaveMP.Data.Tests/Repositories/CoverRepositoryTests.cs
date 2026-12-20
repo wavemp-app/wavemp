@@ -13,7 +13,7 @@ public class CoverRepositoryTests : LibraryDatabaseTests
     protected override string DatabaseName => "wavemp_tests_data_library_covers";
 
     [Test]
-    public async Task GetTrackCandidatesAsync_TrackOfAnAlbum_ReturnsItsOwnAndTheAlbumCoversButNotPicturesOfOtherTracks()
+    public async Task GetTrackCandidatesAsync_TrackOfAnAlbum_ReturnsItsOwnAndTheAlbumCoversButNoPicturesOfOtherTracks()
     {
         LibrarySeed seed = new();
         Album album = seed.Album("Album");
@@ -38,10 +38,10 @@ public class CoverRepositoryTests : LibraryDatabaseTests
         IReadOnlyList<CoverCandidateRow> candidates = (await repository.GetTrackCandidatesAsync(first.Id))!;
 
         candidates.Select(candidate => candidate.CoverId).Should().BeEquivalentTo([albumCover.Id, firstCover.Id]);
-        // The picture embedded in the first track is a cover of the album, the picture named after the second one is
-        // not; the picture of the track on the other album never.
+        // The picture embedded in the first track is no cover of the album or of the second track; the picture of the
+        // track on the other album never.
         (await repository.GetTrackCandidatesAsync(second.Id))!.Select(candidate => candidate.CoverId)
-            .Should().BeEquivalentTo([albumCover.Id, firstCover.Id, secondCover.Id]);
+            .Should().BeEquivalentTo([albumCover.Id, secondCover.Id]);
         candidates.Single(candidate => candidate.CoverId == firstCover.Id).Should().BeEquivalentTo(
             new CoverCandidateRow(
                 firstCover.Id,
@@ -72,37 +72,6 @@ public class CoverRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task GetTrackCandidatesAsync_CoverSelectedByTheAdmin_IsMarkedAsSelected()
-    {
-        LibrarySeed seed = new();
-        Track track = seed.Track("Track");
-        MediaFile selectedFile = seed.File("Track.jpg", MediaFileKind.Image, track);
-        Cover selected = seed.TrackCover(track, selectedFile);
-        Cover other = seed.TrackCover(track, seed.File("Track.png", MediaFileKind.Image, track), isPrimary: false);
-        await SaveAsync(seed);
-        await using (WaveMpDbContext db = CreateDbContext())
-        {
-            db.TrackFileSelections.Add(new TrackFileSelection
-            {
-                TrackId = track.Id,
-                Category = FileSelectionCategory.Cover,
-                MediaFileId = selectedFile.Id,
-                RelativePath = selectedFile.RelativePath,
-                IsMissing = false,
-                SelectedAt = LibrarySeed.DefaultTime,
-            });
-            await db.SaveChangesAsync();
-        }
-
-        CoverRepository repository = new(CreateDbContext());
-
-        IReadOnlyList<CoverCandidateRow> candidates = (await repository.GetTrackCandidatesAsync(track.Id))!;
-
-        candidates.Single(candidate => candidate.CoverId == selected.Id).IsSelected.Should().BeTrue();
-        candidates.Single(candidate => candidate.CoverId == other.Id).IsSelected.Should().BeFalse();
-    }
-
-    [Test]
     public async Task GetTrackCandidatesAsync_TrackWithoutAlbum_ReturnsOnlyItsOwnCovers()
     {
         LibrarySeed seed = new();
@@ -120,7 +89,7 @@ public class CoverRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task GetAlbumCandidatesAsync_Album_ReturnsItsCoversAndTheCoversOfItsTracks()
+    public async Task GetAlbumCandidatesAsync_Album_ReturnsOnlyItsOwnCovers()
     {
         LibrarySeed seed = new();
         Album album = seed.Album("Album");
@@ -133,7 +102,9 @@ public class CoverRepositoryTests : LibraryDatabaseTests
 
         IReadOnlyList<CoverCandidateRow> candidates = (await repository.GetAlbumCandidatesAsync(album.Id))!;
 
-        candidates.Select(candidate => candidate.CoverId).Should().BeEquivalentTo([albumCover.Id, trackCover.Id]);
+        // The picture of a song is no cover of its album.
+        candidates.Select(candidate => candidate.CoverId).Should().Equal(albumCover.Id);
+        trackCover.Id.Should().NotBe(albumCover.Id);
         (await repository.GetAlbumCandidatesAsync(empty.Id)).Should().BeEmpty();
         (await repository.GetAlbumCandidatesAsync(Guid.NewGuid())).Should().BeNull();
     }
@@ -196,29 +167,6 @@ public class CoverRepositoryTests : LibraryDatabaseTests
             TrackAlbumId = (Guid?)null,
         });
         (await repository.GetAlbumBatchCandidatesAsync([])).Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task AlbumCoverFallback_SetAndGet_StoresTheExceptionOfTheAlbumOnly()
-    {
-        LibrarySeed seed = new();
-        Artist band = seed.Artist("Band");
-        Album album = seed.Album("Album", band);
-        Album other = seed.Album("Other", band);
-        await SaveAsync(seed);
-        CoverRepository repository = new(CreateDbContext());
-
-        (await repository.GetAlbumCoverFallbackAsync(album.Id)).Should().Be(new AlbumCoverFallbackRow(null, band.Id));
-        (await repository.SetAlbumCoverFallbackAsync(album.Id, AlbumCoverFallback.None)).Should().BeTrue();
-        (await repository.SetAlbumCoverFallbackAsync(Guid.NewGuid(), AlbumCoverFallback.None)).Should().BeFalse();
-
-        CoverRepository reloaded = new(CreateDbContext());
-        (await reloaded.GetAlbumCoverFallbackAsync(album.Id))!.Fallback.Should().Be(AlbumCoverFallback.None);
-        (await reloaded.GetAlbumCoverFallbackAsync(other.Id))!.Fallback.Should().BeNull();
-        (await reloaded.GetAlbumCoverFallbackAsync(Guid.NewGuid())).Should().BeNull();
-        (await reloaded.SetAlbumCoverFallbackAsync(album.Id, null)).Should().BeTrue();
-        (await new CoverRepository(CreateDbContext()).GetAlbumCoverFallbackAsync(album.Id))!.Fallback
-            .Should().BeNull();
     }
 
     [Test]

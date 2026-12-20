@@ -1,11 +1,9 @@
-using System.Text.Json.Serialization;
-using WaveMP.Data.Entities;
-
 namespace WaveMP.Core.Settings.Groups;
 
 /// <summary>
 /// Settings of the media library: how often the media folder is scanned, whether changes are watched, which files
-/// belong to the library, which cover a track shows and whether lyrics are downloaded.
+/// belong to the library and whether lyrics are downloaded. The covers follow a fixed rule without settings; the
+/// settings of earlier versions for them (cover names, artist picture names, cover rules) are removed on update.
 /// Stored as the settings group <see cref="Key"/>; values missing in the stored JSON keep the defaults below.
 /// Extensions are lower case without a dot.
 /// </summary>
@@ -43,37 +41,6 @@ public sealed class LibrarySettings
         ["mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "mpg", "mpeg", "ts"];
 
     public IReadOnlyList<string> ImageExtensions { get; init; } = ["jpg", "jpeg", "png", "webp", "gif", "bmp"];
-
-    /// <summary>
-    /// Base names of pictures that are the cover of the album in their folder, in the order of their priority.
-    /// Lower case; compared without regard to case.
-    /// </summary>
-    public IReadOnlyList<string> AlbumCoverNames { get; init; } = ["cover", "folder", "front", "album", "albumart"];
-
-    /// <summary>
-    /// Base names of pictures that are the picture of an artist in the artist's folder (the folder named after the
-    /// artist, e.g. <c>Artist/artist.jpg</c>), in the order of their priority. Lower case; compared without regard to
-    /// case.
-    /// </summary>
-    public IReadOnlyList<string> ArtistPictureNames { get; init; } = ["artist", "folder", "photo"];
-
-    /// <summary>
-    /// Which cover a song shows: its own cover, else the cover of its album (the default); the cover of its album,
-    /// else its own; or only its own. Never the picture of an artist. Applies to all songs without an exception of
-    /// their own or of their album. Stored as its name. Replaces the setting <c>coverPriority</c> of earlier versions,
-    /// whose two values both showed a picture with the name of a song first, as the default does now; a stored value of
-    /// it is no longer read.
-    /// </summary>
-    [JsonConverter(typeof(JsonStringEnumConverter<CoverPriority>))]
-    public CoverPriority TrackCoverPriority { get; init; } = CoverPriority.TrackFirst;
-
-    /// <summary>
-    /// What an album shows without a cover of its own: the picture of its album artist (the default) or nothing.
-    /// Never the cover of another album; the collage of album covers of an artist without a picture is no picture of
-    /// the artist. Applies to all albums without an exception of their own. Stored as its name.
-    /// </summary>
-    [JsonConverter(typeof(JsonStringEnumConverter<AlbumCoverFallback>))]
-    public AlbumCoverFallback AlbumCoverFallback { get; init; } = AlbumCoverFallback.ArtistPicture;
 
     /// <summary>
     /// Downloads the lyrics of tracks without lyrics from the online lyrics database LRCLIB (lrclib.net): for new

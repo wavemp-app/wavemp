@@ -75,7 +75,8 @@ public sealed class OrganizePlanner(
     /// </summary>
     /// <param name="cover">The uploaded cover.</param>
     /// <param name="trackIds">The members of the album in their order; they must have been planned before.</param>
-    /// <param name="coverNames">Names of pictures the library takes as album covers (without extension).</param>
+    /// <param name="coverNames">Names of pictures the library takes as album covers (without extension, see
+    /// <see cref="Scanning.Groupings.PictureNames"/>).</param>
     public IReadOnlyList<OrganizeItem> PlanCover(
         PlannedCover cover,
         IReadOnlyList<Guid> trackIds,

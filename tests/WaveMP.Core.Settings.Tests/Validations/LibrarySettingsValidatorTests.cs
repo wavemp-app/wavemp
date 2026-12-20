@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Validations;
-using WaveMP.Data.Entities;
 
 namespace WaveMP.Core.Settings.Tests.Validations;
 
@@ -26,50 +25,11 @@ public class LibrarySettingsValidatorTests
         LibrarySettings settings = new()
         {
             AudioExtensions = [" .MP3", "flac", "", "  ", "Mp3", "..ogg"],
-            AlbumCoverNames = [" Cover ", "FOLDER", "cover"],
-            ArtistPictureNames = [" Photo", "ARTIST", "", "photo"],
         };
 
         LibrarySettings normalized = LibrarySettingsValidator.Normalize(settings);
 
         normalized.AudioExtensions.Should().Equal("mp3", "flac", "ogg");
-        normalized.AlbumCoverNames.Should().Equal("cover", "folder");
-        normalized.ArtistPictureNames.Should().Equal("photo", "artist");
-    }
-
-    [Test]
-    public void ArtistPictureNames_ByDefault_AreArtistFolderAndPhoto()
-    {
-        new LibrarySettings().ArtistPictureNames.Should().Equal("artist", "folder", "photo");
-    }
-
-    [TestCase(".artist")]
-    [TestCase("artists/photo")]
-    [TestCase("artists\\photo")]
-    [TestCase("abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijk")]
-    public void Validate_InvalidArtistPictureName_IsInvalid(string name)
-    {
-        LibrarySettings settings = new() { ArtistPictureNames = ["artist", name] };
-
-        IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(settings);
-
-        errors.Should().Equal(
-            new SettingsValidationError(LibrarySettingsField.ArtistPictureNames, SettingsErrorReason.Invalid));
-    }
-
-    [Test]
-    public void Validate_TooManyArtistPictureNames_IsReportedAndNoNamesAreValid()
-    {
-        LibrarySettings tooMany = new()
-        {
-            ArtistPictureNames = [.. Enumerable.Range(0, 51).Select(index => $"artist{index}")],
-        };
-
-        LibrarySettingsValidator.Validate(tooMany).Should().Equal(new SettingsValidationError(
-            LibrarySettingsField.ArtistPictureNames,
-            SettingsErrorReason.TooMany,
-            Maximum: 50));
-        LibrarySettingsValidator.Validate(new LibrarySettings { ArtistPictureNames = [] }).Should().BeEmpty();
     }
 
     [TestCase(14, true)]
@@ -170,7 +130,7 @@ public class LibrarySettingsValidatorTests
         LibrarySettings settings = new()
         {
             AudioExtensions = [.. Enumerable.Range(0, 51).Select(index => $"a{index}")],
-            AlbumCoverNames = [.. Enumerable.Range(0, 51).Select(index => $"cover{index}")],
+            ImageExtensions = [.. Enumerable.Range(0, 51).Select(index => $"i{index}")],
         };
 
         IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(settings);
@@ -178,7 +138,7 @@ public class LibrarySettingsValidatorTests
         errors.Should().BeEquivalentTo(
         [
             new SettingsValidationError(LibrarySettingsField.AudioExtensions, SettingsErrorReason.TooMany, Maximum: 50),
-            new SettingsValidationError(LibrarySettingsField.AlbumCoverNames, SettingsErrorReason.TooMany, Maximum: 50),
+            new SettingsValidationError(LibrarySettingsField.ImageExtensions, SettingsErrorReason.TooMany, Maximum: 50),
         ]);
     }
 
@@ -197,68 +157,10 @@ public class LibrarySettingsValidatorTests
     }
 
     [Test]
-    public void Validate_OnlyVideoExtensionsAndNoCoverNames_IsValid()
+    public void Validate_OnlyVideoExtensions_IsValid()
     {
-        LibrarySettings settings = new() { AudioExtensions = [], ImageExtensions = [], AlbumCoverNames = [] };
+        LibrarySettings settings = new() { AudioExtensions = [], ImageExtensions = [] };
 
         LibrarySettingsValidator.Validate(settings).Should().BeEmpty();
-    }
-
-    [TestCase(".cover")]
-    [TestCase("covers/front")]
-    [TestCase("covers\\front")]
-    [TestCase("abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijk")]
-    public void Validate_InvalidCoverName_IsInvalid(string name)
-    {
-        LibrarySettings settings = new() { AlbumCoverNames = ["cover", name] };
-
-        IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(settings);
-
-        errors.Should().Equal(
-            new SettingsValidationError(LibrarySettingsField.AlbumCoverNames, SettingsErrorReason.Invalid));
-    }
-
-    [Test]
-    public void CoverRules_ByDefault_AreOwnCoverFirstAndArtistPicture()
-    {
-        new LibrarySettings().TrackCoverPriority.Should().Be(CoverPriority.TrackFirst);
-        new LibrarySettings().AlbumCoverFallback.Should().Be(AlbumCoverFallback.ArtistPicture);
-    }
-
-    [Test]
-    public void Normalize_CoverRules_KeepsTheValues()
-    {
-        LibrarySettings settings = new()
-        {
-            TrackCoverPriority = CoverPriority.TrackOnly,
-            AlbumCoverFallback = AlbumCoverFallback.None,
-        };
-
-        LibrarySettings normalized = LibrarySettingsValidator.Normalize(settings);
-
-        normalized.TrackCoverPriority.Should().Be(CoverPriority.TrackOnly);
-        normalized.AlbumCoverFallback.Should().Be(AlbumCoverFallback.None);
-    }
-
-    [Test]
-    public void Validate_UndefinedTrackCoverPriority_IsInvalid()
-    {
-        LibrarySettings settings = new() { TrackCoverPriority = (CoverPriority)7 };
-
-        IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(settings);
-
-        errors.Should().Equal(
-            new SettingsValidationError(LibrarySettingsField.TrackCoverPriority, SettingsErrorReason.Invalid));
-    }
-
-    [Test]
-    public void Validate_UndefinedAlbumCoverFallback_IsInvalid()
-    {
-        LibrarySettings settings = new() { AlbumCoverFallback = (AlbumCoverFallback)7 };
-
-        IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(settings);
-
-        errors.Should().Equal(
-            new SettingsValidationError(LibrarySettingsField.AlbumCoverFallback, SettingsErrorReason.Invalid));
     }
 }

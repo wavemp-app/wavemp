@@ -51,11 +51,7 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
                 track.HasVideo,
                 HasCover = track.Covers.Any()
                     || (track.AlbumId != null
-                        && dbContext.Covers.Any(cover =>
-                            cover.AlbumId == track.AlbumId
-                            || (cover.Source == CoverSource.Embedded
-                                && cover.Track != null
-                                && cover.Track.AlbumId == track.AlbumId)))
+                        && dbContext.Covers.Any(cover => cover.AlbumId == track.AlbumId))
                     || dbContext.OnlineCovers.Any(cover =>
                         cover.TrackId == track.Id
                         || (track.AlbumId != null

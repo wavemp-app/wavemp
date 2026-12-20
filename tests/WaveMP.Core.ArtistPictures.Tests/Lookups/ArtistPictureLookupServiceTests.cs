@@ -4,6 +4,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using WaveMP.Core.ArtistPictures.Lookups;
 using WaveMP.Core.ArtistPictures.Options;
+using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.ArtistPictures.Tests.Fakes;
 using WaveMP.Core.Caching.Images;
@@ -44,6 +45,7 @@ public class ArtistPictureLookupServiceTests
     private ManualClock _clock = null!;
     private IArtistPictureRepository _repository = null!;
     private IArtistPictureStore _store = null!;
+    private IArtistPictureFolders _folders = null!;
     private IMusicBrainzArtistClient _musicBrainz = null!;
     private IWikidataClient _wikidata = null!;
     private IWikimediaCommonsClient _commons = null!;
@@ -69,6 +71,9 @@ public class ArtistPictureLookupServiceTests
         _store = Substitute.For<IArtistPictureStore>();
         _store.SaveAsync(Arg.Any<Guid>(), Arg.Any<Stream>(), Arg.Any<CoverCrop?>(), Arg.Any<CancellationToken>())
             .Returns(new ArtistPictureSaveResult(ArtistPictureSaveStatus.Saved, 1000, 1000));
+        _store.Open(Arg.Any<Guid>(), Arg.Any<int>()).Returns(_ => new MemoryStream([1, 2, 3]));
+        _folders = Substitute.For<IArtistPictureFolders>();
+        _folders.RestoreAsync(default, default!, default).ReturnsForAnyArgs(ArtistPictureFolderStatus.NoPlace);
         _musicBrainz = Substitute.For<IMusicBrainzArtistClient>();
         _musicBrainz.SearchAsync(default!, default, default, default)
             .ReturnsForAnyArgs(OnlineResponse<MusicBrainzArtistPage>.Found(new MusicBrainzArtistPage(
@@ -124,6 +129,7 @@ public class ArtistPictureLookupServiceTests
         _service = new ArtistPictureLookupService(
             _repository,
             _store,
+            _folders,
             new ArtistLookupCache(_cacheStore, options, _clock, NullLogger<ArtistLookupCache>.Instance),
             _musicBrainz,
             _wikidata,
@@ -693,6 +699,39 @@ public class ArtistPictureLookupServiceTests
             _artistId,
             _musicBrainzId,
             Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task TakeOverAsync_Taken_WritesThePictureIntoTheArtistFolderAndRemovesTheUploadedOne()
+    {
+        var uploaded = Guid.NewGuid();
+        _repository.RemoveAsync(_artistId, ArtistPictureKind.Uploaded, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureRemoval(uploaded));
+        _folders.RestoreAsync(_artistId, Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+        string id = await FirstCandidateIdAsync();
+
+        ArtistLookupStatus status = (await _service.TakeOverAsync(_artistId, id, null)).Status;
+
+        // Exactly one picture: the picture taken over becomes artist.webp, the earlier one goes to the trash.
+        status.Should().Be(ArtistLookupStatus.Found);
+        await _folders.Received(1).RestoreAsync(
+            _artistId,
+            Arg.Is<byte[]>(content => content.SequenceEqual(new byte[] { 1, 2, 3 })),
+            Arg.Any<CancellationToken>());
+        _store.Received(1).Delete(uploaded);
+    }
+
+    [Test]
+    public async Task TakeOverAsync_NotTaken_WritesNothingIntoTheArtistFolder()
+    {
+        _store.SaveAsync(Arg.Any<Guid>(), Arg.Any<Stream>(), Arg.Any<CoverCrop?>(), Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureSaveResult(ArtistPictureSaveStatus.Unreadable, 0, 0));
+        string id = await FirstCandidateIdAsync();
+
+        await _service.TakeOverAsync(_artistId, id, null);
+
+        await _folders.DidNotReceiveWithAnyArgs().RestoreAsync(default, default!, default);
     }
 
     [Test]

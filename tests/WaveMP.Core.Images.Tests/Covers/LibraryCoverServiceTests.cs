@@ -65,7 +65,7 @@ public class LibraryCoverServiceTests
         _repository.RemoveOnlineCoverAsync(Arg.Any<Guid?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns((string?)null);
         _repository.FindTrackAsync(_track, Arg.Any<CancellationToken>())
-            .Returns(new OnlineTrackRow(_track, _source, "Band/Reise", "Reise, Reise", _album, null, null, null));
+            .Returns(new OnlineTrackRow(_track, _source, "Band/Reise", "Reise, Reise", _album, null));
         _files = new FolderCoverFiles(_data.Combine("online-covers"));
         IMediaFileLocator locator = Substitute.For<IMediaFileLocator>();
         locator.TryGetFullPath(_source, Arg.Any<string>(), out Arg.Any<string>()).Returns(call =>
@@ -84,7 +84,7 @@ public class LibraryCoverServiceTests
             options,
             TimeProvider.System,
             NullLogger<ReplacedPictureArchive>.Instance);
-        LibraryImageTargets targets = new(_images, _repository, _librarySettings);
+        LibraryImageTargets targets = new(_images, _repository);
         _versions = new PictureVersions(
             targets,
             Substitute.For<IArtistPictureRepository>(),
@@ -259,6 +259,71 @@ public class LibraryCoverServiceTests
 
         result.Status.Should().Be(LibraryCoverSaveStatus.Unavailable);
         await _repository.DidNotReceive().SetOnlineCoverAsync(Arg.Any<OnlineCover>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AddAsync_AlbumWithAPictureOfAnEarlierName_WritesCoverJpgAndKeepsTheOtherPicture()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Reise/folder.jpg"), [3]);
+
+        LibraryCoverSaveResult result = await _service.AddAsync(LibraryCoverOwner.Album(_album), _jpeg);
+
+        result.Should().Be(LibraryCoverSaveResult.SavedIn(LibraryImageStorage.MediaFolder));
+        FilesOf("Band/Reise").Should().Equal("cover.jpg", "folder.jpg");
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.jpg")).Should().Equal(_jpeg);
+        _replaced.Pictures.Should().BeEmpty();
+        await _scanner.Received(1).RefreshFolderAsync(
+            _source,
+            "Band/Reise",
+            Arg.Is<IReadOnlyCollection<string>>(changed => changed.SequenceEqual(new[] { "Band/Reise/cover.jpg" })),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AddAsync_FixedNameTakenByAnotherPicture_ReplacesNothing()
+    {
+        File.WriteAllBytes(_media.Combine("Band/Reise/cover.png"), [1, 2]);
+
+        LibraryCoverSaveResult result = await _service.AddAsync(LibraryCoverOwner.Album(_album), _jpeg);
+
+        result.Status.Should().Be(LibraryCoverSaveStatus.NameTaken);
+        FilesOf("Band/Reise").Should().Equal("cover.png");
+        File.ReadAllBytes(_media.Combine("Band/Reise/cover.png")).Should().Equal([1, 2]);
+        _replaced.Pictures.Should().BeEmpty();
+        _files.ListFileNames().Should().BeEmpty();
+        _scanner.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AddAsync_FolderNotReachable_KeepsThePictureInTheDataFolder()
+    {
+        Directory.Delete(_media.Combine("Band/Reise"));
+
+        LibraryCoverSaveResult result = await _service.AddAsync(LibraryCoverOwner.Album(_album), _jpeg);
+
+        result.Storage.Should().Be(LibraryImageStorage.DataFolder);
+        _files.ListFileNames().Should().ContainSingle();
+        await _repository.Received(1).SetOnlineCoverAsync(
+            Arg.Is<OnlineCover>(cover => cover.AlbumId == _album && cover.ReleaseId == null),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AddAsync_Song_WritesThePictureWithTheBaseNameOfTheSong()
+    {
+        LibraryCoverSaveResult result = await _service.AddAsync(LibraryCoverOwner.Track(_track), _jpeg);
+
+        result.Should().Be(LibraryCoverSaveResult.SavedIn(LibraryImageStorage.MediaFolder));
+        FilesOf("Band/Reise").Should().Equal("Reise, Reise.jpg");
+    }
+
+    [Test]
+    public async Task AddAsync_NoPicture_ChangesNothing()
+    {
+        LibraryCoverSaveResult result = await _service.AddAsync(LibraryCoverOwner.Album(_album), [1, 2, 3]);
+
+        result.Status.Should().Be(LibraryCoverSaveStatus.UnsupportedFormat);
+        FilesOf("Band/Reise").Should().BeEmpty();
     }
 
     [Test]

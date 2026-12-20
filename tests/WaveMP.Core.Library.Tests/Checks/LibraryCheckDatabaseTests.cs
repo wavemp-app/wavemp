@@ -148,7 +148,7 @@ public class LibraryCheckDatabaseTests
         await CheckAsync();
         (await ListAsync()).Should().Contain(issue => issue.Type == LibraryIssueType.MissingCover);
 
-        await TestMediaGenerator.CreateImageAsync(_media.Combine("Artist/Album/folder.jpg"), 100, 100);
+        await TestMediaGenerator.CreateImageAsync(_media.Combine("Artist/Album/cover.jpg"), 100, 100);
         await ScanAsync();
         LibraryCheckJobResult result = await CheckAsync();
 

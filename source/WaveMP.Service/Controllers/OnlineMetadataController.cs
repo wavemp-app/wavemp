@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WaveMP.Core.Images.Covers;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Metadata.Tags;
 using WaveMP.Core.OnlineMetadata.Clients;
+using WaveMP.Core.OnlineMetadata.Pictures;
 using WaveMP.Core.OnlineMetadata.Searches;
 using WaveMP.Core.OnlineMetadata.Updates;
 using WaveMP.Service.Dtos;
@@ -25,7 +27,8 @@ namespace WaveMP.Service.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 public sealed class OnlineMetadataController(
     IOnlineMetadataSearchService search,
-    IOnlineMetadataApplier applier) : ControllerBase
+    IOnlineMetadataApplier applier,
+    IPictureSearchService pictures) : ControllerBase
 {
     /// <summary>
     /// How long the browser may keep the preview of a cover; the covers of a release rarely change.
@@ -159,9 +162,9 @@ public sealed class OnlineMetadataController(
 
     /// <summary>
     /// Applies the fields of a match the admin confirmed to a song: the tags through the metadata editor (into the
-    /// audio file only, its current tags saved as backup first) and the front cover of a release, stored following
-    /// the cover rules: in the media folder if it can be written, otherwise in the data folder. The cover is
-    /// downloaded first, so a failing Cover Art Archive changes nothing.
+    /// audio file only, its current tags saved as backup first) and the front cover of a release, stored as the
+    /// picture of the song (<c>Song.jpg</c>): in the media folder if it can be written, otherwise in the data folder.
+    /// The cover is downloaded first, so a failing Cover Art Archive changes nothing.
     /// </summary>
     /// <param name="id">Id of the song.</param>
     /// <param name="request">The tags and the release of the cover.</param>
@@ -241,6 +244,151 @@ public sealed class OnlineMetadataController(
                 TracksSkipped = result.TracksSkipped,
                 Cover = result.Cover.ToDto(),
             });
+        }
+
+        return ApplyProblem(result.Error, result.RetryAfter);
+    }
+
+    /// <summary>
+    /// The online part of the picture search of a song: the releases of MusicBrainz the song may be on, each once,
+    /// the best first (at most 20). Their front covers come from GetOnlineReleaseCover as previews;
+    /// SetTrackCoverFromRelease applies one.
+    /// </summary>
+    /// <param name="id">Id of the song.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The releases; empty if MusicBrainz knows none.</response>
+    /// <response code="404">The song does not exist (code <c>track.not_found</c>).</response>
+    /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
+    /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
+    /// requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known).</response>
+    [HttpGet("api/v1/tracks/{id:guid}/picture-candidates", Name = "SearchTrackPictureCandidates")]
+    [ProducesResponseType<PictureCandidatesDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
+    public async Task<ActionResult<PictureCandidatesDto>> SearchTrackPictureCandidatesAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        PictureSearchResult result = await pictures.SearchTrackAsync(id, cancellationToken);
+        return result.Status == OnlineSearchStatus.Searched
+            ? Ok(result.ToDto())
+            : SearchProblem(result.Status, result.RetryAfter, ProblemCodeDto.TrackNotFound);
+    }
+
+    /// <summary>
+    /// The online part of the picture search of an album: the releases of MusicBrainz that may be the album, each
+    /// once, the best first (at most 20). Their front covers come from GetOnlineReleaseCover as previews;
+    /// SetAlbumCoverFromRelease applies one.
+    /// </summary>
+    /// <param name="id">Id of the album.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The releases; empty if MusicBrainz knows none.</response>
+    /// <response code="404">The album does not exist (code <c>album.not_found</c>).</response>
+    /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
+    /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
+    /// requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known).</response>
+    [HttpGet("api/v1/albums/{id:guid}/picture-candidates", Name = "SearchAlbumPictureCandidates")]
+    [ProducesResponseType<PictureCandidatesDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
+    public async Task<ActionResult<PictureCandidatesDto>> SearchAlbumPictureCandidatesAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        PictureSearchResult result = await pictures.SearchAlbumAsync(id, cancellationToken);
+        return result.Status == OnlineSearchStatus.Searched
+            ? Ok(result.ToDto())
+            : SearchProblem(result.Status, result.RetryAfter, ProblemCodeDto.AlbumNotFound);
+    }
+
+    /// <summary>
+    /// Sets the front cover of a release from the Cover Art Archive as the picture of a song: decoded and written
+    /// anew as JPEG with the name of the song next to it (<c>Song.jpg</c>), the picture it replaces going to the trash
+    /// first; in the data folder if the media folder cannot be written. The cover is downloaded first, so a failing
+    /// Cover Art Archive changes nothing. The song shows it when its album has no picture.
+    /// </summary>
+    /// <param name="id">Id of the song.</param>
+    /// <param name="request">The release.</param>
+    /// <param name="cancellationToken">Aborts the request before anything is written.</param>
+    /// <response code="200">Where the picture is kept.</response>
+    /// <response code="400">Invalid values (code <c>request.invalid</c>).</response>
+    /// <response code="404">The song does not exist (code <c>track.not_found</c>) or the release has no cover (code
+    /// <c>lookup.cover_not_found</c>).</response>
+    /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
+    /// <response code="503">The Cover Art Archive cannot be reached or failed (code <c>lookup.unavailable</c>), limits
+    /// the requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known), or the
+    /// picture cannot be stored (code <c>service.unavailable</c> or <c>picture.backup_failed</c>).</response>
+    [HttpPut("api/v1/tracks/{id:guid}/cover/release", Name = "SetTrackCoverFromRelease")]
+    [Consumes("application/json")]
+    [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
+    public Task<ActionResult<LibraryCoverDto>> SetTrackCoverFromReleaseAsync(
+        Guid id,
+        SetCoverFromReleaseDto request,
+        CancellationToken cancellationToken)
+    {
+        return ApplyPictureAsync(
+            LibraryCoverOwner.Track(id),
+            request.ReleaseId!.Value,
+            ProblemCodeDto.TrackNotFound,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets the front cover of a release from the Cover Art Archive as the picture of an album: decoded and written
+    /// anew as JPEG into the folder of the album (<c>cover.jpg</c>, or <c>Title.album.jpg</c> in a folder shared with
+    /// other albums), the picture it replaces going to the trash first; in the data folder if the media folder cannot
+    /// be written. The cover is downloaded first, so a failing Cover Art Archive changes nothing.
+    /// </summary>
+    /// <param name="id">Id of the album.</param>
+    /// <param name="request">The release.</param>
+    /// <param name="cancellationToken">Aborts the request before anything is written.</param>
+    /// <response code="200">Where the picture is kept.</response>
+    /// <response code="400">Invalid values (code <c>request.invalid</c>).</response>
+    /// <response code="404">The album does not exist (code <c>album.not_found</c>) or the release has no cover (code
+    /// <c>lookup.cover_not_found</c>).</response>
+    /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
+    /// <response code="503">The Cover Art Archive cannot be reached or failed (code <c>lookup.unavailable</c>), limits
+    /// the requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known), or the
+    /// picture cannot be stored (code <c>service.unavailable</c> or <c>picture.backup_failed</c>).</response>
+    [HttpPut("api/v1/albums/{id:guid}/cover/release", Name = "SetAlbumCoverFromRelease")]
+    [Consumes("application/json")]
+    [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
+    public Task<ActionResult<LibraryCoverDto>> SetAlbumCoverFromReleaseAsync(
+        Guid id,
+        SetCoverFromReleaseDto request,
+        CancellationToken cancellationToken)
+    {
+        return ApplyPictureAsync(
+            LibraryCoverOwner.Album(id),
+            request.ReleaseId!.Value,
+            ProblemCodeDto.AlbumNotFound,
+            cancellationToken);
+    }
+
+    private async Task<ActionResult<LibraryCoverDto>> ApplyPictureAsync(
+        LibraryCoverOwner owner,
+        Guid releaseId,
+        ProblemCodeDto notFound,
+        CancellationToken cancellationToken)
+    {
+        PictureApplyResult result = await pictures.ApplyAsync(owner, releaseId, cancellationToken);
+        if (result.Saved is { } saved)
+        {
+            return this.CoverResult(saved, notFound);
         }
 
         return ApplyProblem(result.Error, result.RetryAfter);

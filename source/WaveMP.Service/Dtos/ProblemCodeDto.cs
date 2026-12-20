@@ -362,6 +362,12 @@ public enum ProblemCodeDto
     CoverUnreadable,
 
     /// <summary>
+    /// The own cover of the song is no picture embedded in its file, so there is nothing to keep (409).
+    /// </summary>
+    [JsonStringEnumMemberName("cover.no_embedded")]
+    CoverNoEmbedded,
+
+    /// <summary>
     /// A picture in the media folder that the new picture would replace could not be copied into the data folder and
     /// checked byte by byte, e.g. because the data folder is full or cannot be written; nothing was changed (503).
     /// </summary>
@@ -415,7 +421,7 @@ public enum ProblemCodeDto
     AvatarUnreadable,
 
     /// <summary>
-    /// The artist has no picture of its own (clients show the collage of its album covers instead), or no stored
+    /// The artist has no picture (clients show their placeholder), or no stored
     /// picture of the requested kind (404).
     /// </summary>
     [JsonStringEnumMemberName("artist.picture_not_found")]

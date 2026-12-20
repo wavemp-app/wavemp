@@ -9,9 +9,9 @@ using WaveMP.Testing.Media;
 namespace WaveMP.Service.Tests.IntegrationTests;
 
 /// <summary>
-/// Album data after the metadata editor gave the songs of an album another album name: the favorites of all profiles,
-/// the cover rule and the date added go to the album that got the songs once the old album has no songs left. Each
-/// test works on albums of its own. The file watcher is off, so only the API changes the library.
+/// Album data after the metadata editor gave the songs of an album another album name: the favorites of all profiles
+/// and the date added go to the album that got the songs once the old album has no songs left. Each test works on
+/// albums of its own. The file watcher is off, so only the API changes the library.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -68,13 +68,12 @@ public class AlbumDataCarryOverApiTests
     }
 
     [Test]
-    public async Task UpdateTrackMetadata_AlbumNameOfEverySongOneByOne_FavoritesAndCoverRuleFollowOnceOldAlbumIsEmpty()
+    public async Task UpdateTrackMetadata_AlbumNameOfEverySongOneByOne_FavoritesFollowOnceTheOldAlbumIsEmpty()
     {
         TrackDto first = await TrackAsync("Song One");
         AlbumDto old = await _admin.GetJsonAsync<AlbumDto>($"/api/v1/albums/{first.Album!.Id}");
         await MarkAlbumAsync(_admin, old.Id);
         await MarkAlbumAsync(_listener, old.Id);
-        await SetCoverRuleAsync(old.Id, "TrackFirst");
         FavoriteDto adminMarked = await AlbumFavoriteAsync(_admin, old.Id);
         FavoriteDto listenerMarked = await AlbumFavoriteAsync(_listener, old.Id);
 
@@ -85,7 +84,6 @@ public class AlbumDataCarryOverApiTests
         moved.Album!.Title.Should().Be("New");
         (await AlbumFavoriteIdsAsync(_admin)).Should().Contain(old.Id).And.NotContain(moved.Album.Id);
         (await AlbumFavoriteIdsAsync(_listener)).Should().Contain(old.Id).And.NotContain(moved.Album.Id);
-        (await CoverRuleAsync(moved.Album.Id)).Rule.Should().Be(CoverRuleOptionDto.Inherit);
 
         await RenameAlbumAsync("Song Two", "New");
         await RenameAlbumAsync("Song Three", "New");
@@ -95,7 +93,6 @@ public class AlbumDataCarryOverApiTests
         AlbumDto renamed = await _admin.GetJsonAsync<AlbumDto>($"/api/v1/albums/{last.Album!.Id}");
         (renamed.Id, renamed.Title, renamed.TrackCount).Should().Be((moved.Album.Id, "New", 3));
         renamed.FirstSeenAt.Should().Be(old.FirstSeenAt);
-        (await CoverRuleAsync(renamed.Id)).Rule.Should().Be(CoverRuleOptionDto.TrackFirst);
         (await AlbumFavoriteAsync(_admin, renamed.Id)).AddedAt.Should().Be(adminMarked.AddedAt);
         (await AlbumFavoriteAsync(_listener, renamed.Id)).AddedAt.Should().Be(listenerMarked.AddedAt);
         (await AlbumFavoriteIdsAsync(_admin)).Should().NotContain(old.Id);
@@ -109,8 +106,6 @@ public class AlbumDataCarryOverApiTests
         Guid late = (await TrackAsync("Late One")).Album!.Id;
         await MarkAlbumAsync(_admin, early);
         await MarkAlbumAsync(_listener, late);
-        await SetCoverRuleAsync(early, "AlbumFirst");
-        await SetCoverRuleAsync(late, "TrackFirst");
 
         await RenameAlbumAsync("Early One", "Joined");
         await RenameAlbumAsync("Early Two", "Joined");
@@ -120,9 +115,6 @@ public class AlbumDataCarryOverApiTests
         (await _admin.GetJsonAsync<AlbumDto>($"/api/v1/albums/{joined}")).TrackCount.Should().Be(3);
         (await AlbumFavoriteIdsAsync(_admin)).Should().Contain(joined).And.NotContain([early, late]);
         (await AlbumFavoriteIdsAsync(_listener)).Should().Contain(joined).And.NotContain([early, late]);
-
-        // "Early" was left empty first and gave its rule to the new album; a rule the album already has is kept.
-        (await CoverRuleAsync(joined)).Rule.Should().Be(CoverRuleOptionDto.AlbumFirst);
     }
 
     private async Task RenameAlbumAsync(string title, string album)
@@ -138,20 +130,6 @@ public class AlbumDataCarryOverApiTests
     {
         PageDto<TrackDto> tracks = await _admin.GetJsonAsync<PageDto<TrackDto>>("/api/v1/tracks?limit=100");
         return tracks.Items.Single(track => track.Title == title);
-    }
-
-    private async Task SetCoverRuleAsync(Guid albumId, string rule)
-    {
-        HttpResponseMessage response = await _admin.SendJsonAsync(
-            "PUT",
-            $"/api/v1/albums/{albumId}/cover-rule",
-            $$"""{ "rule": "{{rule}}" }""");
-        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-    }
-
-    private Task<CoverRuleDto> CoverRuleAsync(Guid albumId)
-    {
-        return _admin.GetJsonAsync<CoverRuleDto>($"/api/v1/albums/{albumId}/cover-rule");
     }
 
     private static async Task MarkAlbumAsync(HttpClient client, Guid albumId)

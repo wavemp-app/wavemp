@@ -21,7 +21,6 @@ public static class ArtistPictureMappingExtensions
         {
             Kind = view.Kind.ToDto(),
             Version = view.Version,
-            AlbumIds = view.AlbumIds,
             HasLocalPicture = picture?.LocalFileId is not null,
             HasUploadedPicture = picture?.UploadedPictureId is not null,
             HasOnlinePicture = picture?.OnlinePicture is not null,
@@ -92,7 +91,6 @@ public static class ArtistPictureMappingExtensions
             ArtistPictureShownKind.Local => ArtistPictureKindDto.Local,
             ArtistPictureShownKind.Uploaded => ArtistPictureKindDto.Uploaded,
             ArtistPictureShownKind.Online => ArtistPictureKindDto.Online,
-            ArtistPictureShownKind.Albums => ArtistPictureKindDto.Albums,
             ArtistPictureShownKind.None => ArtistPictureKindDto.None,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown kind."),
         };

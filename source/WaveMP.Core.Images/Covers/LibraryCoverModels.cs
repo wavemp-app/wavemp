@@ -70,6 +70,17 @@ public enum LibraryCoverSaveStatus
     BackupFailed,
 
     /// <summary>
+    /// Only <see cref="ILibraryCoverService.AddAsync"/>: a file with the fixed name of the picture holds another
+    /// picture, which stays; the next scan shows it.
+    /// </summary>
+    NameTaken,
+
+    /// <summary>
+    /// Only <see cref="ITrackOwnCoverService.KeepEmbeddedAsync"/>: the own cover of the song is no embedded picture.
+    /// </summary>
+    NoEmbeddedCover,
+
+    /// <summary>
     /// The earlier picture to restore does not exist for the album or song, or its copy is gone.
     /// </summary>
     VersionNotFound,

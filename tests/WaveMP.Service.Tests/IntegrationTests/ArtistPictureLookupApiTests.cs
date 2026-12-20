@@ -260,10 +260,12 @@ public class ArtistPictureLookupApiTests
         takenOver.StatusCode.Should().Be(HttpStatusCode.OK, takenOverJson);
         ArtistDto updated = (await takenOver.Content.ReadFromJsonAsync<ArtistDto>(HttpClientExtensions.JsonOptions))!;
 
+        // The picture is written into the folder of the artist as its one picture file; the online picture stays in
+        // the data folder for its credit.
         updated.Picture.Should().BeEquivalentTo(new
         {
-            Kind = ArtistPictureKindDto.Online,
-            HasLocalPicture = false,
+            Kind = ArtistPictureKindDto.Local,
+            HasLocalPicture = true,
             HasUploadedPicture = false,
             HasOnlinePicture = true,
             OnlineCredit = new ArtistPictureCreditDto
@@ -276,7 +278,7 @@ public class ArtistPictureLookupApiTests
             },
             MusicBrainzArtistId = _musicBrainzId,
         });
-        updated.Picture.Version.Should().StartWith("o-");
+        updated.Picture.Version.Should().StartWith("l-");
         HttpResponseMessage shown = await _listener.GetAsync($"{path}/picture?size=1000");
         shown.StatusCode.Should().Be(HttpStatusCode.OK);
         (await ImageSizeAsync(await shown.Content.ReadAsByteArrayAsync())).Should().Be((400, 400));

@@ -3,8 +3,6 @@ using WaveMP.Core.Scanning.Groupings;
 using WaveMP.Core.Scanning.Processors;
 using WaveMP.Core.Scanning.Qualities;
 using WaveMP.Core.Scanning.Writers;
-using WaveMP.Core.Settings.Groups;
-using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
@@ -22,7 +20,6 @@ internal sealed class FileSelectionService(
     ILibraryScanRepository library,
     LibraryWriter writer,
     LibraryWriteLock writeLock,
-    ISettingsSnapshot<LibrarySettings> settings,
     TimeProvider timeProvider,
     ILogger<FileSelectionService> logger) : IFileSelectionService
 {
@@ -72,7 +69,6 @@ internal sealed class FileSelectionService(
                 [
                     (FileSelectionCategory.Audio, choices.Audio),
                     (FileSelectionCategory.Video, choices.Video),
-                    (FileSelectionCategory.Cover, choices.Cover),
                 ])
             {
                 if (id is not { } fileId)
@@ -119,8 +115,8 @@ internal sealed class FileSelectionService(
             // The selection is stored: the library follows it even if the client is gone by now.
             await writer.RewriteFolderAsync(track.SourceId, track.DirectoryPath, now, CancellationToken.None);
             await library.DeleteOrphansAsync(now, CancellationToken.None);
-            await writer.UpdateAlbumCoversAsync(settings.Current.AlbumCoverNames, CancellationToken.None);
-            await writer.UpdateArtistPicturesAsync(settings.Current.ArtistPictureNames, CancellationToken.None);
+            await writer.UpdateAlbumCoversAsync(CancellationToken.None);
+            await writer.UpdateArtistPicturesAsync(CancellationToken.None);
             await writer.UpdateAlbumCompilationsAsync(now, CancellationToken.None);
             logger.LogInformation(
                 "File selection of track {TrackId} changed: {Count} categories selected",
@@ -139,29 +135,21 @@ internal sealed class FileSelectionService(
     }
 
     /// <summary>
-    /// The selection of the track as the scan applies it: the same choice of files and order of covers.
+    /// The selection of the track as the scan applies it: the same choice of files.
     /// </summary>
     internal static FileSelectionDetails Describe(TrackFiles track)
     {
         var candidates = Candidates.Of(track);
         TrackFileSelection? audio = SelectionOf(track, FileSelectionCategory.Audio);
         TrackFileSelection? video = SelectionOf(track, FileSelectionCategory.Video);
-        TrackFileSelection? cover = SelectionOf(track, FileSelectionCategory.Cover);
 
         MediaFile? activeAudio = FolderProcessor.ChooseAudio(candidates.Group, audio?.MediaFileId);
         MediaFile? activeVideo = FolderProcessor.ChooseVideo(candidates.Group, video?.MediaFileId);
-        IReadOnlyList<CoverCandidate> covers = FolderProcessor.OrderCovers(
-            candidates.Group,
-            activeAudio,
-            cover?.MediaFileId);
-        MediaFile[] coverFiles = [.. FolderProcessor.OrderCovers(candidates.Group, activeAudio)
-            .Select(candidate => candidate.File)];
 
         return new FileSelectionDetails(
             track.TrackId,
             Describe(audio, candidates.Audio, activeAudio),
-            Describe(video, candidates.Video, activeVideo),
-            Describe(cover, coverFiles, covers.Count > 0 ? covers[0].File : null));
+            Describe(video, candidates.Video, activeVideo));
     }
 
     private static CategorySelection Describe(
@@ -189,14 +177,9 @@ internal sealed class FileSelectionService(
     }
 
     /// <summary>
-    /// The files of a track that can be selected per category, in the order of the quality rule. Covers are the
-    /// readable picture files and the files with an embedded picture.
+    /// The files of a track that can be selected per category, in the order of the quality rule.
     /// </summary>
-    private sealed record Candidates(
-        FileGroup Group,
-        IReadOnlyList<MediaFile> Audio,
-        IReadOnlyList<MediaFile> Video,
-        IReadOnlyList<MediaFile> Covers)
+    private sealed record Candidates(FileGroup Group, IReadOnlyList<MediaFile> Audio, IReadOnlyList<MediaFile> Video)
     {
         public static Candidates Of(TrackFiles track)
         {
@@ -204,19 +187,12 @@ internal sealed class FileSelectionService(
             return new Candidates(
                 group,
                 [.. group.Audio.Order(AudioQualityComparer.Instance)],
-                [.. group.Video.Order(VideoQualityComparer.Instance)],
-                [.. FolderProcessor.OrderCovers(group, FolderProcessor.ChooseAudio(group))
-                    .Select(candidate => candidate.File)]);
+                [.. group.Video.Order(VideoQualityComparer.Instance)]);
         }
 
         public IReadOnlyList<MediaFile> Of(FileSelectionCategory category)
         {
-            return category switch
-            {
-                FileSelectionCategory.Audio => Audio,
-                FileSelectionCategory.Video => Video,
-                _ => Covers,
-            };
+            return category == FileSelectionCategory.Audio ? Audio : Video;
         }
     }
 }

@@ -71,78 +71,22 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
-    public async Task ListAsync_ArtistsWithoutPicture_NameTheAlbumsWithACoverForTheCollage()
+    public async Task ListAsync_ArtistsWithoutPicture_HaveNoPictureWhateverTheCoversOfTheirAlbums()
     {
-        StandardLibrary library = await SeedStandardLibraryAsync();
+        await SeedStandardLibraryAsync();
 
         Page<ArtistRow> page = await ListAsync(new ArtistListQuery(0, 100, ArtistSortField.Name, SortDirection.Asc));
 
-        // Alpha Band: its own album with a cover, not the compilation without one; Beta Singer: the album whose track
-        // has an embedded cover; Guest Star: the album with its duet.
-        Guid[][] expected = [[library.FirstAlbum.Id], [library.SecondAlbum.Id], [library.FirstAlbum.Id]];
-        page.Items.Select(artist => artist.Picture!.CollageAlbumIds)
-            .Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
         page.Items.Should().AllSatisfy(artist => artist.Picture.Should().BeEquivalentTo(new
         {
             LocalFileId = (Guid?)null,
             UploadedPictureId = (Guid?)null,
             OnlinePicture = (ArtistOnlinePictureRow?)null,
-            HasOwnPicture = false,
         }));
     }
 
     [Test]
-    public async Task FindAsync_ManyAlbums_NamesFourForTheCollageAlbumArtistFirstThenNewestFirst()
-    {
-        LibrarySeed seed = new();
-        Artist band = seed.Artist("Collage Band");
-        Artist other = seed.Artist("Other Band");
-        Album older = AlbumWithCover(seed, "Older", band, 2001);
-        Album undated = AlbumWithCover(seed, "Undated", band, null);
-        Album newerB = AlbumWithCover(seed, "Bright", band, 2010);
-        Album newerA = AlbumWithCover(seed, "Afternoon", band, 2010);
-        Album guestAppearance = AlbumWithCover(seed, "Guest Appearance", other, 2024);
-        seed.Track("Feature", band, guestAppearance, 2);
-        Album withoutCover = seed.Album("Without Cover", band, year: 2030);
-        seed.Track("Plain", band, withoutCover, 1);
-        await SaveAsync(seed);
-
-        ArtistRow? artist = await new ArtistRepository(CreateDbContext()).FindAsync(band.Id);
-
-        artist!.Picture!.CollageAlbumIds.Should().Equal(newerA.Id, newerB.Id, older.Id, undated.Id);
-        ArtistRow? guest = await new ArtistRepository(CreateDbContext()).FindAsync(other.Id);
-        guest!.Picture!.CollageAlbumIds.Should().Equal(guestAppearance.Id);
-    }
-
-    [Test]
-    public async Task FindAsync_FewAlbumArtistAlbums_AddsTheAlbumsWithItsTracksAfterThem()
-    {
-        LibrarySeed seed = new();
-        Artist singer = seed.Artist("Solo Singer");
-        Artist host = seed.Artist("Host");
-        Album own = AlbumWithCover(seed, "Own Record", singer, 1999);
-        Album hosted = AlbumWithCover(seed, "Hosted Show", host, 2025);
-        seed.Track("Guest Spot", singer, hosted, 3);
-        Album compilation = seed.Album("Hits", isCompilation: true, year: 2020);
-        Track hit = seed.Track("Hit", singer, compilation, 1);
-        seed.TrackCover(
-            hit,
-            seed.File("Hits/01.mp3", MediaFileKind.Audio, hit, hasEmbeddedPicture: true),
-            CoverSource.Embedded);
-        // A picture with the name of a song is no cover of its album, so this album has none for the collage.
-        Album singles = seed.Album("Singles", year: 2021);
-        Track single = seed.Track("Single", singer, singles, 1);
-        seed.TrackCover(single, seed.File("Singles/01 Single.jpg", MediaFileKind.Image, single));
-        await SaveAsync(seed);
-
-        IReadOnlyList<ArtistRow> artists =
-            await new ArtistRepository(CreateDbContext()).ListByIdsAsync([singer.Id]);
-
-        artists.Single().Picture!.CollageAlbumIds.Should().Equal(own.Id, hosted.Id, compilation.Id);
-    }
-
-    [Test]
-    public async Task FindAsync_PicturesOfAllKinds_NamesThemAndLeavesOutTheCollage()
+    public async Task FindAsync_PicturesOfAllKinds_NamesThem()
     {
         LibrarySeed seed = new();
         Artist band = seed.Artist("Pictured Band");
@@ -169,8 +113,6 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
                 "https://creativecommons.org/licenses/by-sa/4.0/",
                 "https://commons.wikimedia.org/wiki/File:Example.jpg"),
             band.MusicBrainzArtistId,
-            CollageAlbumIds = Array.Empty<Guid>(),
-            HasOwnPicture = true,
         });
     }
 
@@ -187,7 +129,6 @@ public class ArtistRepositoryTests : LibraryDatabaseTests
 
         artist!.Picture!.OnlinePicture!.Id.Should().Be(online.Id);
         artist.Picture.UploadedPictureId.Should().BeNull();
-        artist.Picture.CollageAlbumIds.Should().BeEmpty();
     }
 
     [TestCase(SortDirection.Asc, new[] { "A", "B", "G" })]

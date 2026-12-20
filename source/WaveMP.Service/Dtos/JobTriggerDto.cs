@@ -30,7 +30,8 @@ public enum JobTriggerDto
     LibraryScan,
 
     /// <summary>
-    /// A change of a cover rule (global, of an album or of a track), e.g. to prepare the covers shown now.
+    /// A change of a cover rule of an earlier version; there are no cover rules any more, the value stays for the runs
+    /// in the history.
     /// </summary>
     CoverRule,
 

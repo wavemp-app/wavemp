@@ -384,15 +384,15 @@ public class LibraryApiTests
     }
 
     [Test]
-    public async Task GetAlbumCover_AlbumWithEmbeddedPictureOnly_DeliversThePictureOfItsTrack()
+    public async Task GetAlbumCover_AlbumWithEmbeddedPictureOnly_HasNoPictureButItsTrackShowsItsOwn()
     {
         HttpResponseMessage album = await _user.GetAsync($"/api/v1/albums/{Ballad.Album!.Id}/cover");
         HttpResponseMessage track = await _user.GetAsync($"/api/v1/tracks/{Ballad.Id}/cover");
 
-        album.StatusCode.Should().Be(HttpStatusCode.OK);
-        album.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
-        (await album.Content.ReadAsByteArrayAsync()).Should().StartWith([0x89, 0x50, 0x4E, 0x47]);
+        await album.ShouldBeProblemAsync(HttpStatusCode.NotFound, "cover.not_found");
+        track.StatusCode.Should().Be(HttpStatusCode.OK);
         track.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await track.Content.ReadAsByteArrayAsync()).Should().StartWith([0x89, 0x50, 0x4E, 0x47]);
     }
 
     [Test]

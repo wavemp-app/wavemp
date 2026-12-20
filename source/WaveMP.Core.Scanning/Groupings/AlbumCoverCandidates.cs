@@ -6,12 +6,13 @@ using WaveMP.Data.Texts;
 namespace WaveMP.Core.Scanning.Groupings;
 
 /// <summary>
-/// Finds the covers of albums: pictures named after the cover names of the settings (e.g. <c>cover.jpg</c>) in the
-/// folders of the album's tracks (in their media source), and for disc folders such as <c>CD1</c> also in the folder
-/// above. A picture named after the album (<c>Title.album.jpg</c>, see <see cref="AlbumCoverImage.AlbumNameSuffix"/>)
-/// in these folders belongs to the album whose title has the same key (<see cref="NameKeys"/>) and comes before the
-/// pictures with a cover name: an admin chose it for this album. The best one comes first: by the order of the cover
-/// names, then by quality.
+/// Finds the covers of albums: pictures with the given cover names (the scan passes the fixed name of
+/// <see cref="PictureNames"/>, <c>cover.jpg</c>) in the folders of the album's tracks (in their media source), and
+/// for disc folders such as <c>CD1</c> also in the folder above. A picture named after the album
+/// (<c>Title.album.jpg</c>, see <see cref="AlbumCoverImage.AlbumNameSuffix"/>) in these folders belongs to the album
+/// whose title has the same key (<see cref="NameKeys"/>) and comes before the pictures with a cover name: WaveMP
+/// writes it in a folder shared with other albums. The best one comes first: by the order of the cover names, then by
+/// quality.
 /// </summary>
 public static class AlbumCoverCandidates
 {

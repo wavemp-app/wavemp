@@ -236,17 +236,15 @@ public sealed class TracksController(
     }
 
     /// <summary>
-    /// Returns the cover of a track as picture: a cover chosen in its files first, then by default its own cover (an
-    /// online cover of the track, a picture with its base name) before the cover of its album (the online cover of the
-    /// album, a picture in its folder, a picture embedded in the track or another track of the album); the rule of the
-    /// track, of its album or of the library settings may put the album cover first or show only the own cover. A
-    /// track never shows the picture of an artist; without any cover it has none. With
-    /// size, the picture is scaled to fit into a square of 96, 192, 300, 600, 1000 or 2000 pixels (the requested size
-    /// rounded up, at most 2000; never enlarged) and delivered as WebP from the cache; without size, as stored (JPEG,
-    /// PNG, WebP, GIF or BMP). Every picture carries a strong ETag of its version and size, Last-Modified and
-    /// Cache-Control: private, no-cache; a request with a matching If-None-Match returns 304. Besides the session
-    /// token, it accepts the signed cover URL of the playback endpoints for casting devices (query uid, sid, exp and
-    /// sig), because they cannot send a token header.
+    /// Returns the cover of a track as picture: the picture of its album (GetAlbumCover); if the album has none, its
+    /// own cover (its picture file with the base name of the song, e.g. <c>Song.jpg</c>, otherwise the picture embedded
+    /// in its file). A track never shows the picture of an artist, of another song or of another album; without any
+    /// cover it has none and clients show their placeholder. With size, the picture is scaled to fit into a square of
+    /// 96, 192, 300, 600, 1000 or 2000 pixels (the requested size rounded up, at most 2000; never enlarged) and
+    /// delivered as WebP from the cache; without size, as stored (JPEG, PNG, WebP, GIF or BMP). Every picture carries a
+    /// strong ETag of its version and size, Last-Modified and Cache-Control: private, no-cache; a request with a
+    /// matching If-None-Match returns 304. Besides the session token, it accepts the signed cover URL of the playback
+    /// endpoints for casting devices (query uid, sid, exp and sig), because they cannot send a token header.
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="size">Largest width and height in pixels the client shows the picture with (1 to 4096), its width

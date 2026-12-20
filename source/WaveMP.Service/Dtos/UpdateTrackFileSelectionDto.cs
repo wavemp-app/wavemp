@@ -15,10 +15,4 @@ public sealed class UpdateTrackFileSelectionDto
     /// Id of a video file of the track.
     /// </summary>
     public Guid? VideoFileId { get; init; }
-
-    /// <summary>
-    /// Id of a readable picture file of the track, or of an audio or video file of the track with an embedded
-    /// picture.
-    /// </summary>
-    public Guid? CoverFileId { get; init; }
 }

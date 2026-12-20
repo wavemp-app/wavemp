@@ -15,10 +15,6 @@ public static class LibrarySettingsMappingExtensions
             AudioExtensions = settings.AudioExtensions,
             VideoExtensions = settings.VideoExtensions,
             ImageExtensions = settings.ImageExtensions,
-            AlbumCoverNames = settings.AlbumCoverNames,
-            ArtistPictureNames = settings.ArtistPictureNames,
-            CoverPriority = settings.TrackCoverPriority.ToDto(),
-            AlbumCoverFallback = settings.AlbumCoverFallback.ToDto(),
             DownloadLyrics = settings.DownloadLyrics,
             SubsonicDownloads = settings.SubsonicDownloads,
         };
@@ -32,12 +28,8 @@ public static class LibrarySettingsMappingExtensions
             request.AudioExtensions,
             request.VideoExtensions,
             request.ImageExtensions,
-            request.AlbumCoverNames,
-            request.CoverPriority?.ToEntity(),
             request.DownloadLyrics,
-            request.SubsonicDownloads,
-            request.ArtistPictureNames,
-            request.AlbumCoverFallback?.ToEntity());
+            request.SubsonicDownloads);
     }
 
     /// <summary>
@@ -52,10 +44,6 @@ public static class LibrarySettingsMappingExtensions
             LibrarySettingsField.AudioExtensions => "audioExtensions",
             LibrarySettingsField.VideoExtensions => "videoExtensions",
             LibrarySettingsField.ImageExtensions => "imageExtensions",
-            LibrarySettingsField.AlbumCoverNames => "albumCoverNames",
-            LibrarySettingsField.TrackCoverPriority => "coverPriority",
-            LibrarySettingsField.AlbumCoverFallback => "albumCoverFallback",
-            LibrarySettingsField.ArtistPictureNames => "artistPictureNames",
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }

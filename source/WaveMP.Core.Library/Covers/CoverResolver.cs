@@ -4,127 +4,74 @@ using WaveMP.Data.Projections;
 namespace WaveMP.Core.Library.Covers;
 
 /// <summary>
-/// Orders the covers that may be shown for a track or an album, the best first. Covers come only from one level up:
-/// a track shows its own cover or the cover of its album, never the picture of an artist; an album shows its own cover
-/// (the picture of its album artist is a fallback of the delivery, see <see cref="CoverCandidates.FallbackArtistId"/>),
-/// never the cover of another album.
-/// <para>
-/// The <b>own cover of a track</b> is a cover the admin selected for it, an online cover of the track and a picture
-/// file with its base name (e.g. <c>Song.jpg</c>). The <b>cover of its album</b> is the online cover of the album, a
-/// picture in the folder of the album (one that belongs to the album by the rules of the scan), then a picture
-/// embedded in the files of the track and then one embedded in the files of the other tracks of the album, in the
-/// order of the tracks. The rule of the track decides the order (<see cref="CoverPriority"/>): own cover, else album
-/// cover; album cover, else own cover; or only the own cover. A cover the admin selected for the track comes first
-/// under every rule.
-/// </para>
-/// <para>
-/// The <b>own cover of an album</b> is its online cover, a picture in its folder and the pictures embedded in the files
-/// of its tracks, in the order of the tracks. Pictures with the name of a track and the online covers of tracks are no
-/// covers of the album.
-/// </para>
-/// Within a group the primary cover comes first, picture files before embedded pictures.
+/// Orders the covers that may be shown for a track or an album, the best first, by the one fixed rule of the covers;
+/// there are no settings and no further fallbacks.
+/// <list type="bullet">
+/// <item>An <b>album</b> shows its picture: its picture file (<c>cover.jpg</c> or <c>Title.album.jpg</c>) or its
+/// picture kept in the data folder because the media folder could not take it. Without one the clients show their
+/// placeholder; an album never shows a picture embedded in its songs, the picture of a song, of another album or of an
+/// artist.</item>
+/// <item>A <b>track</b> shows the picture of its album. If the album has none (or the track has no album), it shows its
+/// own cover: its picture kept in the data folder, its picture file with its base name (<c>Song.jpg</c>), otherwise a
+/// picture embedded in its files. Without one the clients show their placeholder; a track never shows the cover of
+/// another track or the picture of an artist.</item>
+/// </list>
+/// Within one owner a picture kept in the data folder comes first (WaveMP keeps a picture there only when the admin set
+/// it and the media folder could not take it), then the primary picture, picture files before embedded pictures.
 /// </summary>
 public static class CoverResolver
 {
+    /// <summary>
+    /// The covers a track shows: the covers of its album if there are any, otherwise its own covers.
+    /// </summary>
     /// <param name="trackId">Id of the track.</param>
-    /// <param name="priority">The cover rule that applies to the track.</param>
     /// <param name="candidates">The covers of the track and of its album (see
-    /// <see cref="Data.Repositories.ICoverRepository.GetTrackCandidatesAsync"/>); covers of other tracks that are no
-    /// covers of the album are left out.</param>
+    /// <see cref="Data.Repositories.ICoverRepository.GetTrackCandidatesAsync"/>); covers of other tracks are left out.
+    /// </param>
     public static IReadOnlyList<CoverCandidateRow> OrderForTrack(
         Guid trackId,
-        CoverPriority priority,
         IEnumerable<CoverCandidateRow> candidates)
     {
-        return Order(
-            candidates.Where(candidate => KindForTrack(trackId, candidate) is { } kind
-                && (kind != TrackKind.Album || priority != CoverPriority.TrackOnly)),
-            candidate => KindForTrack(trackId, candidate) switch
-            {
-                TrackKind.Selected => 0,
-                TrackKind.Own => priority == CoverPriority.AlbumFirst ? 2 : 1,
-                _ => priority == CoverPriority.AlbumFirst ? 1 : 2,
-            },
-            candidate => candidate switch
-            {
-                { Source: CoverSource.Online } => 0,
-                { AlbumId: not null } => 1,
-                _ when candidate.TrackId == trackId => 2,
-                _ => 3,
-            });
+        CoverCandidateRow[] rows = [.. candidates];
+        IReadOnlyList<CoverCandidateRow> album = OrderForAlbum(rows);
+        return album.Count > 0 ? album : OrderOwn(trackId, rows);
     }
 
     /// <summary>
-    /// The own covers of an album, the best first; the same for every rule of the album.
+    /// The covers of an album itself, the best first; covers of its tracks are left out.
     /// </summary>
     public static IReadOnlyList<CoverCandidateRow> OrderForAlbum(IEnumerable<CoverCandidateRow> candidates)
     {
-        return Order(
-            candidates.Where(IsAlbumCover),
-            _ => 0,
-            candidate => candidate switch
-            {
-                { Source: CoverSource.Online } => 0,
-                { AlbumId: not null } => 1,
-                _ => 2,
-            });
+        return Order(candidates.Where(IsAlbumCover));
     }
 
     /// <summary>
-    /// Whether a cover is a cover of its album: a picture in the folder of the album, its online cover or a picture
-    /// embedded in the files of one of its tracks.
+    /// The own covers of a track, the best first, whether or not its album has a picture: its picture kept in the data
+    /// folder, its picture files and the pictures embedded in its files.
+    /// </summary>
+    public static IReadOnlyList<CoverCandidateRow> OrderOwn(Guid trackId, IEnumerable<CoverCandidateRow> candidates)
+    {
+        return Order(candidates.Where(candidate => candidate.TrackId == trackId));
+    }
+
+    /// <summary>
+    /// Whether a cover is the picture of an album: its picture file or its picture kept in the data folder.
     /// </summary>
     public static bool IsAlbumCover(CoverCandidateRow candidate)
     {
-        return candidate.AlbumId is not null || candidate.Source == CoverSource.Embedded;
+        return candidate.AlbumId is not null;
     }
 
-    /// <summary>
-    /// Whether a cover is an own cover of its track: a picture with its name, a selected one or an online cover of the
-    /// track.
-    /// </summary>
-    public static bool IsOwnTrackCover(CoverCandidateRow candidate)
-    {
-        return candidate.TrackId is not null && candidate.Source != CoverSource.Embedded;
-    }
-
-    private static TrackKind? KindForTrack(Guid trackId, CoverCandidateRow candidate)
-    {
-        // A cover the admin selected in the files of the track, also a picture embedded in them.
-        if (candidate.TrackId == trackId && candidate.IsSelected)
-        {
-            return TrackKind.Selected;
-        }
-
-        if (IsAlbumCover(candidate))
-        {
-            return TrackKind.Album;
-        }
-
-        return candidate.TrackId == trackId ? TrackKind.Own : null;
-    }
-
-    private static CoverCandidateRow[] Order(
-        IEnumerable<CoverCandidateRow> candidates,
-        Func<CoverCandidateRow, int> group,
-        Func<CoverCandidateRow, int> place)
+    private static CoverCandidateRow[] Order(IEnumerable<CoverCandidateRow> candidates)
     {
         return [.. candidates
-            .OrderBy(group)
-            .ThenBy(place)
-            .ThenBy(candidate => candidate.DiscNumber ?? int.MaxValue)
-            .ThenBy(candidate => candidate.TrackNumber ?? int.MaxValue)
-            .ThenBy(candidate => candidate.TrackTitle, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(candidate => candidate.TrackId)
+            .OrderBy(candidate => candidate.Source switch
+            {
+                CoverSource.Online => 0,
+                CoverSource.File => 1,
+                _ => 2,
+            })
             .ThenByDescending(candidate => candidate.IsPrimary)
-            .ThenBy(candidate => candidate.Source == CoverSource.File ? 0 : 1)
             .ThenBy(candidate => candidate.CoverId)];
-    }
-
-    private enum TrackKind
-    {
-        Selected,
-        Own,
-        Album,
     }
 }

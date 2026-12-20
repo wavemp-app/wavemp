@@ -139,7 +139,6 @@ public class FileSelectionApiTests
         automatic.Audio.ActiveFileId.Should().Be(files["Song.flac"]);
         automatic.Audio.CandidateFileIds.Should().Equal(files["Song.flac"], files["Song.mp3"]);
         automatic.Video.AutomaticFileId.Should().Be(files["Song.mkv"]);
-        automatic.Cover.CandidateFileIds.Should().Equal(files["Song.png"], files["Song.jpg"]);
 
         HttpResponseMessage response = await _admin.SendJsonAsync(
             "PUT",
@@ -147,8 +146,7 @@ public class FileSelectionApiTests
             $$"""
             {
               "audioFileId": "{{files["Song.mp3"]}}",
-              "videoFileId": "{{files["Song.mp4"]}}",
-              "coverFileId": "{{files["Song.jpg"]}}"
+              "videoFileId": "{{files["Song.mp4"]}}"
             }
             """);
 
@@ -164,14 +162,14 @@ public class FileSelectionApiTests
             AutomaticFileId = files["Song.flac"],
         });
         selected.Video.ActiveFileId.Should().Be(files["Song.mp4"]);
-        selected.Cover.ActiveFileId.Should().Be(files["Song.jpg"]);
 
         PageDto<MediaFileDto> primary = await _admin.GetJsonAsync<PageDto<MediaFileDto>>(
             $"/api/v1/tracks/{trackId}/files");
         primary.Items.Where(file => file.IsPrimary).Select(file => file.FileName)
             .Should().BeEquivalentTo("Song.mp3", "Song.mp4");
         (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{trackId}")).Title.Should().Be("Song Lossy");
-        (await CoverFileOfAsync(trackId)).Should().Be(files["Song.jpg"].ToString("N"));
+        // The song shows the picture of its album, whatever files it plays.
+        (await CoverFileOfAsync(trackId)).Should().Be(albumCover);
         PageDto<TrackFileSummaryDto> list = await _admin.GetJsonAsync<PageDto<TrackFileSummaryDto>>(
             "/api/v1/file-selections?filter=Selected");
         list.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
@@ -184,7 +182,6 @@ public class FileSelectionApiTests
             CoverCount = 2,
             Audio = FileSelectionStateDto.Selected,
             Video = FileSelectionStateDto.Selected,
-            Cover = FileSelectionStateDto.Selected,
         });
 
         HttpResponseMessage reset = await _admin.DeleteAsync($"/api/v1/tracks/{trackId}/file-selection");

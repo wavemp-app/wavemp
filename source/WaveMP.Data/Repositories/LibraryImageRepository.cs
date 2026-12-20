@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 
 namespace WaveMP.Data.Repositories;
@@ -90,5 +91,40 @@ internal sealed class LibraryImageRepository(WaveMpDbContext dbContext) : ILibra
         return await dbContext.OnlineCovers
             .Where(cover => cover.Id == id && cover.FileName == fileName)
             .ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    public async Task<IReadOnlyList<PictureFileRow>> ListPictureFilesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.MediaFiles.AsNoTracking()
+            .Where(file => file.Kind == MediaFileKind.Image)
+            .OrderBy(file => file.SourceId)
+            .ThenBy(file => file.RelativePath)
+            .Select(file => new PictureFileRow(
+                file.Id,
+                file.SourceId,
+                file.RelativePath,
+                file.Size,
+                file.ModifiedAt))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PictureLinkRow>> ListPictureLinksAsync(
+        CancellationToken cancellationToken = default)
+    {
+        List<PictureLinkRow> links = await dbContext.Covers.AsNoTracking()
+            .Where(cover => cover.Source == CoverSource.File)
+            .Select(cover => new PictureLinkRow(
+                cover.MediaFileId,
+                cover.AlbumId,
+                cover.TrackId,
+                null,
+                cover.IsPrimary))
+            .ToListAsync(cancellationToken);
+        links.AddRange(await dbContext.Artists.AsNoTracking()
+            .Where(artist => artist.LocalPictureFileId != null)
+            .Select(artist => new PictureLinkRow(artist.LocalPictureFileId!.Value, null, null, artist.Id, true))
+            .ToListAsync(cancellationToken));
+        return links;
     }
 }

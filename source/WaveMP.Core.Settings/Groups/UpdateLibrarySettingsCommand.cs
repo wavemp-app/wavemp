@@ -1,5 +1,3 @@
-using WaveMP.Data.Entities;
-
 namespace WaveMP.Core.Settings.Groups;
 
 /// <summary>
@@ -11,9 +9,5 @@ public sealed record UpdateLibrarySettingsCommand(
     IReadOnlyList<string>? AudioExtensions = null,
     IReadOnlyList<string>? VideoExtensions = null,
     IReadOnlyList<string>? ImageExtensions = null,
-    IReadOnlyList<string>? AlbumCoverNames = null,
-    CoverPriority? TrackCoverPriority = null,
     bool? DownloadLyrics = null,
-    bool? SubsonicDownloads = null,
-    IReadOnlyList<string>? ArtistPictureNames = null,
-    AlbumCoverFallback? AlbumCoverFallback = null);
+    bool? SubsonicDownloads = null);

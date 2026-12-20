@@ -4,8 +4,8 @@ namespace WaveMP.Core.OnlineMetadata.Updates;
 
 /// <summary>
 /// Applies the fields of a match the admin confirmed: tags through the metadata editor (audio files only, the current
-/// tags saved in <c>tag_backups</c> first) and the cover of the release, stored following the cover rules. The cover
-/// is downloaded before anything is written, so an unreachable Cover Art Archive changes nothing.
+/// tags saved in <c>tag_backups</c> first) and the cover of the release, stored as the picture of the album or song.
+/// The cover is downloaded before anything is written, so an unreachable Cover Art Archive changes nothing.
 /// </summary>
 public interface IOnlineMetadataApplier
 {

@@ -11,13 +11,13 @@ namespace WaveMP.Core.Images.Placements;
 /// <list type="bullet">
 /// <item>The cover of a song has the base name of the song in its folder (<c>Song.jpg</c>).</item>
 /// <item>The cover of an album lies in the folder of the album: the folder with most of its tracks (the folder above
-/// disc folders such as <c>CD1</c>). If no other album has tracks there, it is the first cover name of the settings
-/// (<c>cover.jpg</c>); otherwise it is named after the album (<c>Title.album.jpg</c>), so it never becomes the cover
-/// of the other albums and never collides with the cover of a song of the same name. If another album of the folder
-/// has a title with the same key, there is no unambiguous place.</item>
-/// <item>The picture of an artist is the first artist picture name of the settings (<c>artist.jpg</c>) in the folder
-/// of the artist, if it has exactly one (see <see cref="ArtistPictureCandidates"/>); otherwise there is no unambiguous
+/// disc folders such as <c>CD1</c>). If no other album has tracks there, it is the fixed cover name
+/// (<c>cover.jpg</c>, see <see cref="PictureNames"/>); otherwise it is named after the album
+/// (<c>Title.album.jpg</c>), so it never becomes the cover of the other albums and never collides with the cover of a
+/// song of the same name. If another album of the folder has a title with the same key, there is no unambiguous
 /// place.</item>
+/// <item>The picture of an artist is the fixed artist picture name (<c>artist.jpg</c>) in the folder of the artist,
+/// if it has exactly one (see <see cref="ArtistPictureCandidates"/>); otherwise there is no unambiguous place.</item>
 /// </list>
 /// </summary>
 public static class LibraryImagePlaces
@@ -61,7 +61,7 @@ public static class LibraryImagePlaces
     /// <param name="title">Title of the album.</param>
     /// <param name="folder">The folder of the album (see <see cref="AlbumFolderOf"/>).</param>
     /// <param name="albumsAtFolder">The albums with tracks in the folder or below it.</param>
-    /// <param name="coverName">The first cover name of the settings.</param>
+    /// <param name="coverName">The fixed cover name (see <see cref="PictureNames.AlbumCover"/>).</param>
     public static IReadOnlyList<string> AlbumCoverNamesOf(
         Guid albumId,
         string title,

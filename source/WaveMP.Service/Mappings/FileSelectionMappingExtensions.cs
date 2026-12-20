@@ -14,7 +14,6 @@ public static class FileSelectionMappingExtensions
             TrackId = details.TrackId,
             Audio = details.Audio.ToDto(),
             Video = details.Video.ToDto(),
-            Cover = details.Cover.ToDto(),
         };
     }
 
@@ -55,13 +54,12 @@ public static class FileSelectionMappingExtensions
             CoverCount = row.CoverCount,
             Audio = row.Audio.ToDto(),
             Video = row.Video.ToDto(),
-            Cover = row.Cover.ToDto(),
         };
     }
 
     public static FileChoices ToChoices(this UpdateTrackFileSelectionDto request)
     {
-        return new FileChoices(request.AudioFileId, request.VideoFileId, request.CoverFileId);
+        return new FileChoices(request.AudioFileId, request.VideoFileId);
     }
 
     public static FileSelectionStateDto ToDto(this FileSelectionState state)
@@ -82,7 +80,6 @@ public static class FileSelectionMappingExtensions
             FileSelectionFilterDto.All => FileSelectionFilter.All,
             FileSelectionFilterDto.SeveralAudio => FileSelectionFilter.SeveralAudio,
             FileSelectionFilterDto.SeveralVideo => FileSelectionFilter.SeveralVideo,
-            FileSelectionFilterDto.SeveralCovers => FileSelectionFilter.SeveralCovers,
             FileSelectionFilterDto.Choices => FileSelectionFilter.Choices,
             FileSelectionFilterDto.Selected => FileSelectionFilter.Selected,
             FileSelectionFilterDto.Missing => FileSelectionFilter.Missing,

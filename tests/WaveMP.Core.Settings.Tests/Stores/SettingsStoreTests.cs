@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Stores;
-using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Core.Settings.Tests.Stores;
@@ -47,30 +46,18 @@ public class SettingsStoreTests
     }
 
     [Test]
-    public async Task GetAsync_WithCoverRuleNames_ReadsThem()
+    public async Task GetAsync_WithTheCoverSettingsOfEarlierVersions_IgnoresThemAndKeepsTheOthers()
     {
+        // The cover rules and picture names of earlier versions are no settings any more.
         _repository.FindAsync(LibrarySettings.Key, Arg.Any<CancellationToken>())
-            .Returns("{\"trackCoverPriority\":\"TrackOnly\",\"albumCoverFallback\":\"None\"}");
-
-        LibrarySettings settings = await _store.GetAsync<LibrarySettings>(LibrarySettings.Key);
-
-        settings.TrackCoverPriority.Should().Be(CoverPriority.TrackOnly);
-        settings.AlbumCoverFallback.Should().Be(AlbumCoverFallback.None);
-    }
-
-    [TestCase("AlbumFirst")]
-    [TestCase("TrackFirst")]
-    public async Task GetAsync_WithTheCoverRuleOfEarlierVersions_KeepsTheOtherSettingsAndUsesTheDefaults(string old)
-    {
-        // Both values of the former global rule showed a picture with the name of a song first, like the default.
-        _repository.FindAsync(LibrarySettings.Key, Arg.Any<CancellationToken>())
-            .Returns($"{{\"scanIntervalMinutes\":60,\"coverPriority\":\"{old}\"}}");
+            .Returns(
+                "{\"scanIntervalMinutes\":60,\"trackCoverPriority\":\"TrackOnly\","
+                + "\"albumCoverFallback\":\"None\",\"albumCoverNames\":[\"front\"]}");
 
         LibrarySettings settings = await _store.GetAsync<LibrarySettings>(LibrarySettings.Key);
 
         settings.ScanIntervalMinutes.Should().Be(60);
-        settings.TrackCoverPriority.Should().Be(CoverPriority.TrackFirst);
-        settings.AlbumCoverFallback.Should().Be(AlbumCoverFallback.ArtistPicture);
+        settings.Should().BeEquivalentTo(new LibrarySettings { ScanIntervalMinutes = 60 });
     }
 
     [Test]
@@ -99,18 +86,13 @@ public class SettingsStoreTests
             AudioExtensions = ["mp3"],
             VideoExtensions = [],
             ImageExtensions = ["png"],
-            AlbumCoverNames = ["front"],
-            TrackCoverPriority = CoverPriority.AlbumFirst,
-            AlbumCoverFallback = AlbumCoverFallback.None,
         };
 
         await _store.SaveAsync(LibrarySettings.Key, settings);
         _repository.FindAsync(LibrarySettings.Key, Arg.Any<CancellationToken>()).Returns(saved);
         LibrarySettings loaded = await _store.GetAsync<LibrarySettings>(LibrarySettings.Key);
 
-        saved.Should().Contain("\"scanIntervalMinutes\":60")
-            .And.Contain("\"trackCoverPriority\":\"AlbumFirst\"")
-            .And.Contain("\"albumCoverFallback\":\"None\"");
+        saved.Should().Contain("\"scanIntervalMinutes\":60").And.NotContain("albumCoverNames");
         loaded.Should().BeEquivalentTo(settings);
     }
 }

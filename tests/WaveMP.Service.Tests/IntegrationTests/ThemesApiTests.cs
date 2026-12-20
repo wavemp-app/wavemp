@@ -143,7 +143,7 @@ public class ThemesApiTests
                 Name = "Aurora",
                 Author = "Test Author",
                 Version = "1.0.0",
-                ThemeApi = 17,
+                ThemeApi = 18,
                 Variants = new[] { ThemeVariantDto.Light, ThemeVariantDto.Dark },
             });
         theme.StylesheetUrl.Should().MatchRegex("^/api/v1/themes/aurora/files/[0-9a-f]{32}\\.css$");
@@ -282,7 +282,7 @@ public class ThemesApiTests
 
         errors.Should().ContainSingle().Which!.ToJsonString().Should().Be(
             """{"code":"manifest.unsupported_api_version","path":"manifest.json","field":"themeApi","min":"""
-                + """5,"max":17}""");
+                + """5,"max":18}""");
     }
 
     [Test]

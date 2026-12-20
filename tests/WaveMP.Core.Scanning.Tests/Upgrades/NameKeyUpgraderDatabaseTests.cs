@@ -21,7 +21,7 @@ namespace WaveMP.Core.Scanning.Tests.Upgrades;
 /// <summary>
 /// The migration to ids and normalized names with the upgrade that the service runs after it, on a realistic library
 /// stored before the migration (see NameKeyUpgradeSeed.sql): entries whose normalized names are equal are joined, and
-/// no favorite, rating, play, playlist entry, cover rule, picture or player is lost.
+/// no favorite, rating, play, playlist entry, picture or player is lost.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -98,10 +98,7 @@ public class NameKeyUpgraderDatabaseTests
         (await db.Tracks.CountAsync(track => track.ArtistId == kFlay)).Should().Be(10);
         (await db.Tracks.CountAsync(track => track.AlbumId == solutions)).Should().Be(6);
         Album album = await db.Albums.SingleAsync(item => item.Id == solutions);
-        (album.Title, album.NormalizedTitle, album.CoverPriority, album.CoverFallback)
-            .Should().Be(("Solutions", "solutions", CoverPriority.TrackFirst, AlbumCoverFallback.None));
-        (await db.Albums.SingleAsync(item => item.Id == backInBlack)).CoverPriority
-            .Should().Be(CoverPriority.TrackOnly);
+        (album.Title, album.NormalizedTitle).Should().Be(("Solutions", "solutions"));
         (await db.OnlineCovers.SingleAsync()).AlbumId.Should().Be(backInBlack);
         (await db.ArtistPictures.SingleAsync(picture => picture.Kind == ArtistPictureKind.Uploaded)).ArtistId
             .Should().Be(kFlay);
@@ -277,7 +274,6 @@ public class NameKeyUpgraderDatabaseTests
             await db.SmartPlaylists.CountAsync(),
             await db.ArtistPictures.CountAsync(),
             await db.OnlineCovers.CountAsync(),
-            await db.Albums.CountAsync(album => album.CoverPriority != null || album.CoverFallback != null),
             await db.PlaybackStates.CountAsync());
     }
 
@@ -321,6 +317,5 @@ public class NameKeyUpgraderDatabaseTests
         int SmartPlaylists,
         int ArtistPictures,
         int OnlineCovers,
-        int AlbumsWithCoverRules,
         int PlaybackStates);
 }

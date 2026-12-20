@@ -4,8 +4,10 @@ using NSubstitute;
 using WaveMP.Core.ArtistPictures.Pictures;
 using WaveMP.Core.ArtistPictures.Stores;
 using WaveMP.Core.Caching.Covers;
+using WaveMP.Core.Images.Upgrades;
 using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Library.Covers;
+using WaveMP.Core.Settings.Stores;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
@@ -33,6 +35,8 @@ public class ArtistPictureServiceTests
     private IArtistPictureFolders _folders = null!;
     private IPictureVersions _versions = null!;
     private ICoverImageCache _covers = null!;
+    private ISettingsStore _settingsStore = null!;
+    private PictureUpgradeState _upgrade = null!;
     private ArtistPictureService _service = null!;
 
     [SetUp]
@@ -47,6 +51,12 @@ public class ArtistPictureServiceTests
             .Returns(ArtistPictureFolderStatus.NoPlace);
         _versions = Substitute.For<IPictureVersions>();
         _covers = Substitute.For<ICoverImageCache>();
+        _upgrade = new PictureUpgradeState();
+        _settingsStore = Substitute.For<ISettingsStore>();
+        _settingsStore.GetAsync<PictureUpgradeState>(PictureUpgradeState.Key, Arg.Any<CancellationToken>())
+            .Returns(_ => _upgrade);
+        _repository.ListArtistIdsWithLocalPictureAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _repository.ListArtistIdsWithAsync(Arg.Any<ArtistPictureKind>(), Arg.Any<CancellationToken>()).Returns([]);
         TimeProvider timeProvider = Substitute.For<TimeProvider>();
         timeProvider.GetUtcNow().Returns(_now.AddTicks(7));
         _service = new ArtistPictureService(
@@ -55,6 +65,7 @@ public class ArtistPictureServiceTests
             _folders,
             _versions,
             _covers,
+            _settingsStore,
             timeProvider,
             NullLogger<ArtistPictureService>.Instance);
     }
@@ -420,6 +431,110 @@ public class ArtistPictureServiceTests
         await _service.RemoveOrphansAsync();
 
         await _repository.DidNotReceiveWithAnyArgs().ListExistingIdsAsync(default!);
+    }
+
+    [Test]
+    public async Task UploadAsync_FolderOfTheArtist_RemovesTheOnlinePictureAsWell()
+    {
+        GivenSources(null, null, _online);
+        _folders.UploadAsync(_artistId, Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+        _repository.RemoveAsync(_artistId, ArtistPictureKind.Online, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureRemoval(_online.Id));
+
+        (await _service.UploadAsync(_artistId, Stream.Null)).Should().Be(ArtistPictureUploadStatus.Saved);
+
+        // Exactly one picture per artist: the online picture would only wait behind the new one.
+        _store.Received(1).Delete(_online.Id);
+    }
+
+    [Test]
+    public async Task UploadAsync_DataFolder_RemovesTheOnlinePicture()
+    {
+        GivenSources(null, null, _online);
+        _store.SaveAsync(Arg.Any<Guid>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureSaveResult(ArtistPictureSaveStatus.Saved, 640, 640));
+        _repository.ReplaceAsync(Arg.Any<ArtistPicture>(), Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureReplacement(true, []));
+        _repository.RemoveAsync(_artistId, ArtistPictureKind.Online, Arg.Any<CancellationToken>())
+            .Returns(new ArtistPictureRemoval(_online.Id));
+
+        (await _service.UploadAsync(_artistId, Stream.Null)).Should().Be(ArtistPictureUploadStatus.Saved);
+
+        _store.Received(1).Delete(_online.Id);
+    }
+
+    [Test]
+    public async Task UpgradeToFixedNamesAsync_PictureFileWithAnEarlierName_CopiesItAsTheArtistPicture()
+    {
+        ArtistLocalPictureRow folder = _local with { RelativePath = "Band/folder.jpg" };
+        _repository.ListArtistIdsWithLocalPictureAsync(Arg.Any<CancellationToken>()).Returns([_artistId]);
+        GivenSources(folder, _uploaded, null);
+        _covers.DeliverAsync(Arg.Any<IReadOnlyList<CoverCandidateRow>>(), null, Arg.Any<CancellationToken>())
+            .Returns(new CoverDelivery(new MemoryStream([5, 6]), "image/jpeg", "etag", null));
+        _folders.MoveAsync(_artistId, Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+
+        int upgraded = await _service.UpgradeToFixedNamesAsync();
+
+        upgraded.Should().Be(1);
+        await _covers.Received(1).DeliverAsync(
+            Arg.Is<IReadOnlyList<CoverCandidateRow>>(list => list.Single().RelativePath == "Band/folder.jpg"),
+            null,
+            Arg.Any<CancellationToken>());
+        await _folders.Received(1).MoveAsync(
+            _artistId,
+            Arg.Is<byte[]>(picture => picture.SequenceEqual(new byte[] { 5, 6 })),
+            Arg.Any<CancellationToken>());
+        _upgrade.ArtistsDone.Should().BeTrue();
+        await _settingsStore.Received(1).SaveAsync(PictureUpgradeState.Key, _upgrade, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task UpgradeToFixedNamesAsync_OnlyAnOnlinePicture_CopiesItIntoTheArtistFolder()
+    {
+        _repository.ListArtistIdsWithAsync(ArtistPictureKind.Online, Arg.Any<CancellationToken>())
+            .Returns([_artistId]);
+        GivenSources(null, null, _online);
+        _store.Open(_online.Id, 1000).Returns(_ => new MemoryStream([9]));
+        _folders.MoveAsync(_artistId, Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns(ArtistPictureFolderStatus.Written);
+
+        int upgraded = await _service.UpgradeToFixedNamesAsync();
+
+        upgraded.Should().Be(1);
+        await _folders.Received(1).MoveAsync(
+            _artistId,
+            Arg.Is<byte[]>(picture => picture.SequenceEqual(new byte[] { 9 })),
+            Arg.Any<CancellationToken>());
+        // The record of the online picture stays for its credit.
+        await _repository.DidNotReceiveWithAnyArgs().RemoveAsync(default, default);
+    }
+
+    [Test]
+    public async Task UpgradeToFixedNamesAsync_FixedNameAlready_ChangesNothing()
+    {
+        _repository.ListArtistIdsWithLocalPictureAsync(Arg.Any<CancellationToken>()).Returns([_artistId]);
+        GivenSources(_local, null, _online);
+
+        int upgraded = await _service.UpgradeToFixedNamesAsync();
+
+        upgraded.Should().Be(0);
+        await _folders.DidNotReceiveWithAnyArgs().MoveAsync(default, default!, default);
+        _upgrade.ArtistsDone.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task UpgradeToFixedNamesAsync_Done_RunsNoMore()
+    {
+        _upgrade.ArtistsDone = true;
+        _repository.ListArtistIdsWithLocalPictureAsync(Arg.Any<CancellationToken>()).Returns([_artistId]);
+
+        int upgraded = await _service.UpgradeToFixedNamesAsync();
+
+        upgraded.Should().Be(0);
+        await _repository.DidNotReceiveWithAnyArgs().FindSourcesAsync(default, default);
+        await _settingsStore.DidNotReceiveWithAnyArgs().SaveAsync<PictureUpgradeState>(default!, default!, default);
     }
 
     private void GivenSources(

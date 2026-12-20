@@ -145,13 +145,6 @@ public class Track
     public int? VideoSongEndMilliseconds { get; set; }
 
     /// <summary>
-    /// The cover rule of the track, an exception the admin set: whether it shows its own cover or the cover of its
-    /// album first, or only its own. <c>null</c> inherits the rule of its album, and that one the global rule. A scan
-    /// never changes it. Stored as its name.
-    /// </summary>
-    public CoverPriority? CoverPriority { get; set; }
-
-    /// <summary>
     /// When an admin marked the metadata of the track as reviewed; <c>null</c> while the track is unreviewed. New
     /// tracks start unreviewed; a scan never changes it.
     /// </summary>

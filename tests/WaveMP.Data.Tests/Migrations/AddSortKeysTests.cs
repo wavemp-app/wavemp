@@ -149,7 +149,8 @@ public class AddSortKeysTests
             (await new SortKeyUpgradeRepository(dbContext).IsPendingAsync()).Should().BeFalse();
         }
 
-        await database.MigrateAsync();
+        // Later migrations change other columns; this one is applied once and runs no statement again.
+        await database.MigrateAsync(Migration);
 
         (await MigrationSnapshots.SnapshotAsync(database, columns)).Should().BeEquivalentTo(before);
     }

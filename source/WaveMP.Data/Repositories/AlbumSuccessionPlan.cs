@@ -6,7 +6,7 @@ namespace WaveMP.Data.Repositories;
 /// <param name="Successors">Per album left empty that has any: the albums with tracks that got its songs, the main
 /// successor first.</param>
 /// <param name="Favorites">Album favorites the successors get; an existing favorite keeps the earlier time.</param>
-/// <param name="Updates">The successors whose first seen date or cover rule changes.</param>
+/// <param name="Updates">The successors whose first seen date changes.</param>
 /// <param name="OnlineCovers">Online covers that move to a main successor.</param>
 /// <param name="PassedOnMoves">Moves from albums with tracks into albums left empty, passed on to the successors of
 /// the latter; added to an existing move of the same pair.</param>

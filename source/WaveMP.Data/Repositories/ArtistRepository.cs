@@ -8,19 +8,13 @@ namespace WaveMP.Data.Repositories;
 
 internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepository
 {
-    /// <summary>
-    /// Largest number of album covers of the collage of an artist without a picture of its own.
-    /// </summary>
-    public const int MaxCollageAlbums = 4;
-
     public async Task<Page<ArtistRow>> ListAsync(
         ArtistListQuery query,
         CancellationToken cancellationToken = default)
     {
         IQueryable<Artist> artists = Filter(dbContext.Artists.AsNoTracking(), query);
-        Page<ArtistRow> page = await Project(Sort(artists, query).ThenBy(artist => artist.Id), query.UserId)
+        return await Project(Sort(artists, query).ThenBy(artist => artist.Id), query.UserId)
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
-        return page with { Items = await WithCollagesAsync(page.Items, cancellationToken) };
     }
 
     public async Task<IReadOnlyList<GroupKeyRow>> ListGroupKeysAsync(
@@ -83,9 +77,8 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
         Guid? userId = null,
         CancellationToken cancellationToken = default)
     {
-        ArtistRow? artist = await Project(dbContext.Artists.AsNoTracking().Where(artist => artist.Id == id), userId)
+        return await Project(dbContext.Artists.AsNoTracking().Where(artist => artist.Id == id), userId)
             .FirstOrDefaultAsync(cancellationToken);
-        return artist is null ? null : (await WithCollagesAsync([artist], cancellationToken))[0];
     }
 
     public async Task<IReadOnlyList<ArtistRow>> ListByIdsAsync(
@@ -99,11 +92,10 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
         }
 
         Guid[] distinct = [.. ids.Distinct()];
-        List<ArtistRow> rows = await Project(
+        return await Project(
                 dbContext.Artists.AsNoTracking().Where(artist => distinct.Contains(artist.Id)),
                 userId)
             .ToListAsync(cancellationToken);
-        return await WithCollagesAsync(rows, cancellationToken);
     }
 
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default)
@@ -178,9 +170,8 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
     /// <summary>
     /// Albums count with the artist as one of their album artists or with tracks of the artist, tracks with the artist
     /// as one of their artists or on albums of the artist, like the artist filters of the album and track lists.
-    /// Without a user, no artist is a favorite. The albums of the collage are added afterwards by <see
-    /// cref="WithCollagesAsync"/>. Both counts start from the credits of the artist (index on the artist) and count
-    /// the union of both ways, so a count reads only the rows of the artist instead of every album or track.
+    /// Without a user, no artist is a favorite. Both counts start from the credits of the artist (index on the artist)
+    /// and count the union of both ways, so a count reads only the rows of the artist instead of every album or track.
     /// </summary>
     private IQueryable<ArtistRow> Project(IQueryable<Artist> artists, Guid? userId)
     {
@@ -224,86 +215,4 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
                     .FirstOrDefault(),
                 artist.MusicBrainzArtistId)));
     }
-
-    /// <summary>
-    /// Adds the albums of the collage to the artists without a picture of their own, with two queries for all of them:
-    /// the albums of the artist as album artist and the albums with its tracks, each only with a cover of its own (a
-    /// picture in its folder, a picture embedded in one of its tracks or an online cover).
-    /// </summary>
-    private async Task<IReadOnlyList<ArtistRow>> WithCollagesAsync(
-        IReadOnlyList<ArtistRow> rows,
-        CancellationToken cancellationToken)
-    {
-        Guid[] ids = [.. rows
-            .Where(row => row.Picture is { HasOwnPicture: false })
-            .Select(row => row.Id)
-            .Distinct()];
-        if (ids.Length == 0)
-        {
-            return rows;
-        }
-
-        // Only albums with a cover of their own: the picture of the artist an album may fall back to is no album cover.
-        IQueryable<Album> withCover = dbContext.Albums.AsNoTracking().Where(album =>
-            dbContext.Covers.Any(cover =>
-                cover.AlbumId == album.Id
-                || (cover.Source == CoverSource.Embedded && cover.Track != null && cover.Track.AlbumId == album.Id))
-            || dbContext.OnlineCovers.Any(cover => cover.AlbumId == album.Id));
-        List<CollageAlbum> asAlbumArtist = await withCover
-            .SelectMany(
-                album => album.ArtistCredits.Where(credit => ids.Contains(credit.ArtistId)),
-                (album, credit) => new CollageAlbum(
-                    credit.ArtistId,
-                    album.Id,
-                    true,
-                    album.Year,
-                    album.NormalizedTitle))
-            .ToListAsync(cancellationToken);
-        List<CollageAlbum> withTracks = await withCover
-            .SelectMany(
-                album => album.Tracks.SelectMany(track => track.ArtistCredits)
-                    .Where(credit => ids.Contains(credit.ArtistId)),
-                (album, credit) => new CollageAlbum(
-                    credit.ArtistId,
-                    album.Id,
-                    false,
-                    album.Year,
-                    album.NormalizedTitle))
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var collages = asAlbumArtist
-            .Concat(withTracks)
-            .GroupBy(album => album.ArtistId)
-            .ToDictionary(group => group.Key, group => OrderForCollage(group));
-        return [.. rows.Select(row =>
-            row.Picture is { HasOwnPicture: false } picture && collages.TryGetValue(row.Id, out Guid[]? albumIds)
-                ? row with { Picture = picture with { CollageAlbumIds = albumIds } }
-                : row)];
-    }
-
-    /// <summary>
-    /// The albums of the collage of one artist: each album once, albums with the artist as album artist first, then
-    /// the newest year first (albums without year last), then by title and id.
-    /// </summary>
-    private static Guid[] OrderForCollage(IEnumerable<CollageAlbum> albums)
-    {
-        return [.. albums
-            .GroupBy(album => album.AlbumId)
-            .Select(same => same.OrderByDescending(album => album.IsAlbumArtist).First())
-            .OrderByDescending(album => album.IsAlbumArtist)
-            .ThenBy(album => album.Year is null)
-            .ThenByDescending(album => album.Year)
-            .ThenBy(album => album.NormalizedTitle, StringComparer.Ordinal)
-            .ThenBy(album => album.AlbumId)
-            .Take(MaxCollageAlbums)
-            .Select(album => album.AlbumId)];
-    }
-
-    private sealed record CollageAlbum(
-        Guid ArtistId,
-        Guid AlbumId,
-        bool IsAlbumArtist,
-        int? Year,
-        string NormalizedTitle);
 }

@@ -14,11 +14,10 @@ public class OnlineMetadataRepositoryTests : LibraryDatabaseTests
     protected override string DatabaseName => "wavemp_tests_data_library_online_metadata";
 
     [Test]
-    public async Task FindTrackAsync_TrackOfAnAlbum_ReturnsItsFolderAndCoverRules()
+    public async Task FindTrackAsync_TrackOfAnAlbum_ReturnsItsFolder()
     {
         LibrarySeed seed = new();
         Album album = seed.Album("Album");
-        album.CoverPriority = CoverPriority.TrackFirst;
         Track track = seed.Track("Song", album: album, duration: TimeSpan.FromSeconds(200));
         await SaveAsync(seed);
         OnlineMetadataRepository repository = new(CreateDbContext());
@@ -31,9 +30,7 @@ public class OnlineMetadataRepositoryTests : LibraryDatabaseTests
             "Album",
             track.BaseName,
             album.Id,
-            TimeSpan.FromSeconds(200),
-            null,
-            CoverPriority.TrackFirst));
+            TimeSpan.FromSeconds(200)));
         (await repository.FindTrackAsync(Guid.NewGuid())).Should().BeNull();
     }
 

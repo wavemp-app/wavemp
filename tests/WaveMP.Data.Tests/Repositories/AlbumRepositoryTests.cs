@@ -34,7 +34,8 @@ public class AlbumRepositoryTests : LibraryDatabaseTests
             true,
             library.FirstAlbum.FirstSeenAt,
             Artists: [new ArtistCreditRow(library.Alpha.Id, "Alpha Band")]));
-        page.Items.Single(album => album.Id == library.SecondAlbum.Id).HasCover.Should().BeTrue();
+        // The cover of the second album is only embedded in its track: the album has no picture of its own.
+        page.Items.Single(album => album.Id == library.SecondAlbum.Id).HasCover.Should().BeFalse();
         page.Items.Single(album => album.Id == library.Hits.Id).Should().BeEquivalentTo(new
         {
             ArtistId = (Guid?)null,
@@ -234,7 +235,7 @@ public class AlbumRepositoryTests : LibraryDatabaseTests
         IReadOnlyList<GroupAlbumRow> rows = await new AlbumRepository(CreateDbContext()).ListGroupAlbumsAsync(
             [library.FirstAlbum.Id, library.SecondAlbum.Id, library.Hits.Id, library.Hits.Id, Guid.NewGuid()]);
 
-        // The cover of the second album is embedded in its track.
+        // The cover of the second album is only embedded in its track: the album has no picture of its own.
         rows.Should().BeEquivalentTo(
         [
             new GroupAlbumRow(
@@ -251,39 +252,37 @@ public class AlbumRepositoryTests : LibraryDatabaseTests
                 library.Beta.Id,
                 "Beta Singer",
                 false,
-                true,
+                false,
                 [new ArtistCreditRow(library.Beta.Id, "Beta Singer")]),
             new GroupAlbumRow(library.Hits.Id, "Hits Collection", null, null, true, false, []),
         ]);
     }
 
     [Test]
-    public async Task FindAsync_AlbumWithoutOwnCover_HasACoverOnlyIfItMayShowARealPictureOfItsArtist()
+    public async Task FindAsync_AlbumWithoutPictureFile_HasNoCoverWhateverItsSongsAndArtistHave()
     {
         LibrarySeed seed = new();
         Artist pictured = seed.Artist("Pictured");
         seed.ArtistPicture(pictured, ArtistPictureKind.Uploaded);
         Artist plain = seed.Artist("Plain");
-        Album fallsBack = seed.Album("Falls Back", pictured);
-        Album noFallback = seed.Album("No Fallback", pictured);
-        noFallback.CoverFallback = AlbumCoverFallback.None;
-        Album withoutPicture = seed.Album("Without Picture", plain);
+        Album ofPictured = seed.Album("Of Pictured", pictured);
         Album embedded = seed.Album("Embedded", plain);
         Track song = seed.Track("Song", plain, embedded, 1);
         seed.TrackCover(song, seed.File("Embedded/01 Song.mp3", MediaFileKind.Audio, song), CoverSource.Embedded);
         Album named = seed.Album("Named", plain);
         Track other = seed.Track("Other", plain, named, 1);
         seed.TrackCover(other, seed.File("Named/01 Other.jpg", MediaFileKind.Image, other));
+        Album withFile = seed.Album("With File", plain);
+        seed.Track("Third", plain, withFile, 1);
+        seed.AlbumCover(withFile, seed.File("With File/cover.jpg", MediaFileKind.Image));
         await SaveAsync(seed);
         AlbumRepository repository = new(CreateDbContext());
 
-        // The collage of an artist without a picture is no picture of the artist, and a picture with the name of a
-        // song is no cover of its album.
-        (await repository.FindAsync(fallsBack.Id))!.HasCover.Should().BeTrue();
-        (await repository.FindAsync(noFallback.Id))!.HasCover.Should().BeFalse();
-        (await repository.FindAsync(withoutPicture.Id))!.HasCover.Should().BeFalse();
-        (await repository.FindAsync(embedded.Id))!.HasCover.Should().BeTrue();
+        // The picture of an artist, a picture embedded in a song and the picture of a song are no covers of an album.
+        (await repository.FindAsync(ofPictured.Id))!.HasCover.Should().BeFalse();
+        (await repository.FindAsync(embedded.Id))!.HasCover.Should().BeFalse();
         (await repository.FindAsync(named.Id))!.HasCover.Should().BeFalse();
+        (await repository.FindAsync(withFile.Id))!.HasCover.Should().BeTrue();
     }
 
     [Test]

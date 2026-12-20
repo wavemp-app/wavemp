@@ -74,7 +74,6 @@ public class TrackMergeRepositoryTests : LibraryDatabaseTests
         Track merged = await dbContext.Tracks.SingleAsync(track => track.Id == video);
         merged.FirstSeenAt.Should().Be(LibrarySeed.DefaultTime);
         (merged.AudioSongStartMilliseconds, merged.VideoSongStartMilliseconds).Should().Be((1500, 250));
-        merged.CoverPriority.Should().Be(CoverPriority.TrackOnly);
         (await dbContext.MediaFiles
                 .Where(file => file.TrackId == video)
                 .Select(file => file.RelativePath)
@@ -228,7 +227,6 @@ public class TrackMergeRepositoryTests : LibraryDatabaseTests
         Place(audio, "Old", "Song");
         Place(video, "New", "Clip");
         audio.AudioSongStartMilliseconds = 1500;
-        audio.CoverPriority = CoverPriority.TrackOnly;
         video.VideoSongStartMilliseconds = 250;
         MediaFile mp3 = seed.File("Old/Song.mp3", MediaFileKind.Audio, audio);
         mp3.Tags.Title = "Song";

@@ -1,20 +1,14 @@
 using WaveMP.Core.Images.Covers;
 using WaveMP.Core.Images.Files;
-using WaveMP.Core.Settings.Groups;
-using WaveMP.Core.Settings.Snapshots;
+using WaveMP.Core.Scanning.Groupings;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Core.Images.Placements;
 
-internal sealed class LibraryImageTargets(
-    ILibraryImageRepository images,
-    IOnlineMetadataRepository tracks,
-    ISettingsSnapshot<LibrarySettings> librarySettings) : ILibraryImageTargets
+internal sealed class LibraryImageTargets(ILibraryImageRepository images, IOnlineMetadataRepository tracks)
+    : ILibraryImageTargets
 {
-    internal const string DefaultCoverName = "cover";
-    internal const string DefaultArtistPictureName = "artist";
-
     public async Task<IReadOnlyList<PictureTarget>?> ForCoverAsync(
         LibraryCoverOwner owner,
         string extension,
@@ -40,7 +34,7 @@ internal sealed class LibraryImageTargets(
 
         IReadOnlyList<AlbumFolder> albumsAtFolder =
             await images.ListAlbumFoldersAtAsync(folder.SourceId, folder.DirectoryPath, cancellationToken);
-        string coverName = librarySettings.Current.AlbumCoverNames.FirstOrDefault() ?? DefaultCoverName;
+        string coverName = PictureNames.AlbumCover;
         IReadOnlyList<string> names = LibraryImagePlaces.AlbumCoverNamesOf(
             album.AlbumId,
             album.Title,
@@ -67,7 +61,6 @@ internal sealed class LibraryImageTargets(
             return null;
         }
 
-        string name = librarySettings.Current.ArtistPictureNames.FirstOrDefault() ?? DefaultArtistPictureName;
-        return new PictureTarget(folder.SourceId, folder.DirectoryPath, name, extension);
+        return new PictureTarget(folder.SourceId, folder.DirectoryPath, PictureNames.ArtistPicture, extension);
     }
 }

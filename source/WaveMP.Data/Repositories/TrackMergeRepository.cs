@@ -158,8 +158,8 @@ internal sealed class TrackMergeRepository(WaveMpDbContext dbContext) : ITrackMe
     }
 
     /// <summary>
-    /// The song that stays is known since the earliest of the songs, keeps its cover rule or takes the first one of
-    /// the others, and takes the corrected song start and end of the song whose audio file or video it plays now.
+    /// The song that stays is known since the earliest of the songs and takes the corrected song start and end of the
+    /// song whose audio file or video it plays now.
     /// </summary>
     private async Task TakeOverTrackValuesAsync(
         TrackMergeChanges changes,
@@ -172,9 +172,6 @@ internal sealed class TrackMergeRepository(WaveMpDbContext dbContext) : ITrackMe
             .ToListAsync(cancellationToken);
         Track target = tracks.Single(track => track.Id == changes.TrackId);
         target.FirstSeenAt = tracks.Min(track => track.FirstSeenAt);
-        target.CoverPriority ??= merged
-            .Select(id => tracks.FirstOrDefault(track => track.Id == id)?.CoverPriority)
-            .FirstOrDefault(priority => priority is not null);
         if (changes.AudioTrackId is { } audioTrackId && audioTrackId != target.Id
             && tracks.FirstOrDefault(track => track.Id == audioTrackId) is { } audio)
         {

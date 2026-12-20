@@ -49,7 +49,9 @@ public sealed class LibraryCoverServiceDatabaseTests : LibraryImageDatabaseTestB
 
         (await ShownAlbumCoverAsync(best)).Should().Equal(bestFile);
         (await ShownAlbumCoverAsync(great)).Should().Equal(greatFile);
-        (await ShownTrackCoverAsync(song)).Should().Equal(songFile);
+        // The song shows the picture of its album and keeps its own one for an album without a picture.
+        (await ShownTrackCoverAsync(song)).Should().Equal(bestFile);
+        (await OwnTrackCoverAsync(song)).Should().Equal(songFile);
         (await StoredCoverCountAsync()).Should().Be(0);
     }
 

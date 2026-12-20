@@ -5,14 +5,14 @@ using WaveMP.Data.Repositories;
 namespace WaveMP.Core.Scanning.Groupings;
 
 /// <summary>
-/// Finds the pictures of artists in their folders: pictures named after the artist picture names of the settings (e.g.
-/// <c>artist.jpg</c>) directly in the folder of the artist. The folder of an artist is, for every folder with its
-/// tracks (as track artist or as album artist of their album), the topmost folder on the way from the source down to
-/// it whose name matches the artist (<c>Weezer/Weezer/Album</c>: the outer one). Names match when their letters and
-/// digits are the same, without regard to case (<c>AC/DC</c> matches the folders <c>AC_DC</c> and <c>ACDC</c>); a name
-/// without letters and digits matches nothing. Folders not named after the artist, such as <c>Compilations</c> or the
-/// folder of an album, are never used. The best picture comes first: by the order of the names, then by quality, then
-/// by source and path, so the choice is always the same.
+/// Finds the pictures of artists in their folders: pictures with the given picture names (the scan passes the fixed
+/// name of <see cref="PictureNames"/>, <c>artist.jpg</c>) directly in the folder of the artist. The folder of an
+/// artist is, for every folder with its tracks (as track artist or as album artist of their album), the topmost
+/// folder on the way from the source down to it whose name matches the artist (<c>Weezer/Weezer/Album</c>: the outer
+/// one). Names match when their letters and digits are the same, without regard to case (<c>AC/DC</c> matches the
+/// folders <c>AC_DC</c> and <c>ACDC</c>); a name without letters and digits matches nothing. Folders not named after
+/// the artist, such as <c>Compilations</c> or the folder of an album, are never used. The best picture comes first: by
+/// the order of the names, then by quality, then by source and path, so the choice is always the same.
 /// </summary>
 public static class ArtistPictureCandidates
 {

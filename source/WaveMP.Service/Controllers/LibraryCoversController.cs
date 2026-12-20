@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Images.Covers;
 using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Versions;
@@ -24,9 +25,99 @@ namespace WaveMP.Service.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
 public sealed class LibraryCoversController(
     ILibraryCoverService covers,
+    ITrackOwnCoverService ownCovers,
+    ICoverCacheService coverCache,
     IPictureVersions versions,
     IOptions<LibraryImageOptions> options) : ControllerBase
 {
+    /// <summary>
+    /// Returns what a song shows as its cover for the editor of the song: the picture of its album, otherwise its own
+    /// cover, otherwise none, and where its own cover comes from (its picture file <c>Song.jpg</c>, its picture kept in
+    /// the data folder or the picture embedded in its file).
+    /// </summary>
+    /// <param name="id">Id of the song.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The cover of the song.</response>
+    /// <response code="403">The profile of the session is not an admin.</response>
+    /// <response code="404">The song does not exist (code <c>track.not_found</c>).</response>
+    [HttpGet("api/v1/tracks/{id:guid}/cover/state", Name = "GetTrackCoverState")]
+    [ProducesResponseType<TrackCoverStateDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<TrackCoverStateDto>> GetTrackCoverStateAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        TrackCoverState? state = await ownCovers.GetStateAsync(id, cancellationToken);
+        return state is null
+            ? this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound)
+            : Ok(state.ToDto());
+    }
+
+    /// <summary>
+    /// Returns the own cover of a song as picture, also while the picture of its album hides it: its picture kept in
+    /// the data folder, its picture file with the base name of the song (<c>Song.jpg</c>), otherwise the picture
+    /// embedded in its file. Sizes, ETag and caching as with GetTrackCover.
+    /// </summary>
+    /// <param name="id">Id of the song.</param>
+    /// <param name="size">Largest width and height in pixels the client shows the picture with (1 to 4096); the
+    /// server rounds it up to 96, 192, 300, 600, 1000 or 2000.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The picture.</response>
+    /// <response code="400">Invalid size (code <c>request.invalid</c>).</response>
+    /// <response code="403">The profile of the session is not an admin.</response>
+    /// <response code="404">The song does not exist (code <c>track.not_found</c>) or has no own cover (code
+    /// <c>cover.not_found</c>).</response>
+    [HttpGet("api/v1/tracks/{id:guid}/own-cover", Name = "GetTrackOwnCover")]
+    [ProducesResponseType<Stream>(
+        StatusCodes.Status200OK,
+        ImageFormats.Jpeg,
+        ImageFormats.Png,
+        ImageFormats.WebP,
+        ImageFormats.Gif,
+        ImageFormats.Bmp)]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetTrackOwnCoverAsync(
+        Guid id,
+        [FromQuery, Range(CoverSizes.MinRequested, CoverSizes.MaxRequested)] int? size = null,
+        CancellationToken cancellationToken = default)
+    {
+        CoverDeliveryResult result = await coverCache.GetTrackOwnCoverAsync(id, size, cancellationToken);
+        return this.Cover(result, ProblemCodeDto.TrackNotFound);
+    }
+
+    /// <summary>
+    /// Keeps the picture embedded in the file of a song as its picture file: it is decoded and written anew as JPEG
+    /// with the name of the song next to it (<c>Song.jpg</c>), or kept in the data folder if the folder cannot be
+    /// written. The embedded picture stays in the file; WaveMP never writes or removes embedded pictures.
+    /// </summary>
+    /// <param name="id">Id of the song.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">Where the picture is kept.</response>
+    /// <response code="403">The profile of the session is not an admin.</response>
+    /// <response code="404">The song does not exist (code <c>track.not_found</c>).</response>
+    /// <response code="409">The own cover of the song is no embedded picture (code <c>cover.no_embedded</c>).
+    /// </response>
+    /// <response code="415">The embedded picture is no JPEG, PNG or WebP picture (code
+    /// <c>cover.unsupported_format</c>).</response>
+    /// <response code="422">The embedded picture cannot be read or decoded (code <c>cover.unreadable</c>).</response>
+    /// <response code="503">Pictures cannot be processed or stored (code <c>service.unavailable</c>), or a picture to
+    /// replace could not be copied into the data folder and checked (code <c>picture.backup_failed</c>).</response>
+    [HttpPost("api/v1/tracks/{id:guid}/cover/embedded", Name = "KeepTrackEmbeddedCover")]
+    [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<LibraryCoverDto>> KeepTrackEmbeddedCoverAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        LibraryCoverSaveResult result = await ownCovers.KeepEmbeddedAsync(id, cancellationToken);
+        return this.CoverResult(result, ProblemCodeDto.TrackNotFound);
+    }
+
     /// <summary>
     /// Sets the cover of an album from the raw bytes of a JPEG, PNG or WebP picture (10 MiB at most by default). The
     /// server decodes the picture and writes it anew as JPEG without its metadata (at most 2000 pixels wide and high)
@@ -67,7 +158,7 @@ public sealed class LibraryCoversController(
     /// with the name of the song next to it (<c>Song.jpg</c>); pictures of the same name are replaced, each copied
     /// into the data folder and checked first (ListTrackCoverVersions, RestoreTrackCoverVersion). If the folder
     /// cannot be written, the cover is kept in the data folder (<c>storage</c>
-    /// DataFolder). Whether the song shows it before the cover of its album follows its cover rule.
+    /// DataFolder). The song shows it when its album has no picture.
     /// </summary>
     /// <param name="id">Id of the song.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -106,7 +197,7 @@ public sealed class LibraryCoversController(
         }
 
         LibraryCoverSaveResult result = await covers.UploadAsync(owner, content, cancellationToken: cancellationToken);
-        return ToResult(result, notFound);
+        return this.CoverResult(result, notFound);
     }
 
     /// <summary>
@@ -194,7 +285,7 @@ public sealed class LibraryCoversController(
             LibraryCoverOwner.Album(id),
             versionId,
             cancellationToken);
-        return ToResult(result, ProblemCodeDto.AlbumNotFound);
+        return this.CoverResult(result, ProblemCodeDto.AlbumNotFound);
     }
 
     /// <summary>
@@ -228,7 +319,7 @@ public sealed class LibraryCoversController(
             LibraryCoverOwner.Track(id),
             versionId,
             cancellationToken);
-        return ToResult(result, ProblemCodeDto.TrackNotFound);
+        return this.CoverResult(result, ProblemCodeDto.TrackNotFound);
     }
 
     /// <summary>
@@ -279,35 +370,5 @@ public sealed class LibraryCoversController(
         return list is null
             ? this.Problem(notFound, StatusCodes.Status404NotFound)
             : Ok(list.ToPageDto(offset, limit));
-    }
-
-    private ActionResult<LibraryCoverDto> ToResult(LibraryCoverSaveResult result, ProblemCodeDto notFound)
-    {
-        return result switch
-        {
-            { Status: LibraryCoverSaveStatus.Saved, Storage: { } storage } => Ok(new LibraryCoverDto
-            {
-                Storage = storage == LibraryImageStorage.MediaFolder
-                    ? LibraryImageStorageDto.MediaFolder
-                    : LibraryImageStorageDto.DataFolder,
-            }),
-            { Status: LibraryCoverSaveStatus.NotFound } => this.Problem(notFound, StatusCodes.Status404NotFound),
-            { Status: LibraryCoverSaveStatus.UnsupportedFormat } => this.Problem(
-                ProblemCodeDto.CoverUnsupportedFormat,
-                StatusCodes.Status415UnsupportedMediaType),
-            { Status: LibraryCoverSaveStatus.Unreadable } => this.Problem(
-                ProblemCodeDto.CoverUnreadable,
-                StatusCodes.Status422UnprocessableEntity),
-            { Status: LibraryCoverSaveStatus.VersionNotFound } => this.Problem(
-                ProblemCodeDto.PictureVersionNotFound,
-                StatusCodes.Status404NotFound),
-            { Status: LibraryCoverSaveStatus.VersionDamaged } => this.Problem(
-                ProblemCodeDto.PictureVersionDamaged,
-                StatusCodes.Status422UnprocessableEntity),
-            { Status: LibraryCoverSaveStatus.BackupFailed } => this.Problem(
-                ProblemCodeDto.PictureBackupFailed,
-                StatusCodes.Status503ServiceUnavailable),
-            _ => this.Problem(ProblemCodeDto.ServiceUnavailable, StatusCodes.Status503ServiceUnavailable),
-        };
     }
 }

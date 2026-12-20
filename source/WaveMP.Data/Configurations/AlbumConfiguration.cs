@@ -28,12 +28,6 @@ internal sealed class AlbumConfiguration : IEntityTypeConfiguration<Album>
         builder.Property(album => album.SearchKey).HasMaxLength(SearchKeys.MaxLength);
         builder.Property(album => album.SortGroup).HasMaxLength(SortGroups.MaxLength).HasDefaultValue(SortGroups.Other);
         builder.Property(album => album.AlbumKey).HasMaxLength(LibraryColumns.AlbumKeyLength);
-        builder.Property(album => album.CoverPriority)
-            .HasConversion<string>()
-            .HasMaxLength(LibraryColumns.EnumMaxLength);
-        builder.Property(album => album.CoverFallback)
-            .HasConversion<string>()
-            .HasMaxLength(LibraryColumns.EnumMaxLength);
 
         builder.HasIndex(album => album.AlbumKey).IsUnique();
         builder.HasIndex(album => album.AlbumArtistId);

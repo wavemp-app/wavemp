@@ -15,7 +15,7 @@ public enum OnlineCoverOutcomeDto
     None,
 
     /// <summary>
-    /// As picture in the media folder, named after the cover rules (e.g. <c>cover.jpg</c> in the folder of the album
+    /// As picture in the media folder with its fixed name (e.g. <c>cover.jpg</c> in the folder of the album
     /// or <c>Song.jpg</c> next to the song); a picture of the same name was replaced.
     /// </summary>
     MediaFolder,

@@ -1,8 +1,11 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using WaveMP.Core.ArtistPictures.Stores;
+using WaveMP.Core.ArtistPictures.Upgrades;
 using WaveMP.Core.Caching.Covers;
+using WaveMP.Core.Images.Upgrades;
 using WaveMP.Core.Images.Versions;
+using WaveMP.Core.Settings.Stores;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
@@ -15,6 +18,7 @@ internal sealed class ArtistPictureService(
     IArtistPictureFolders folders,
     IPictureVersions versions,
     ICoverImageCache covers,
+    ISettingsStore settingsStore,
     TimeProvider timeProvider,
     ILogger<ArtistPictureService> logger) : IArtistPictureService
 {
@@ -94,6 +98,7 @@ internal sealed class ArtistPictureService(
         {
             case ArtistPictureFolderStatus.Written:
                 await RemoveAsync(artistId, ArtistPictureKind.Uploaded, CancellationToken.None);
+                await RemoveAsync(artistId, ArtistPictureKind.Online, CancellationToken.None);
                 return ArtistPictureUploadStatus.Saved;
             case ArtistPictureFolderStatus.UnsupportedFormat:
                 return ArtistPictureUploadStatus.UnsupportedFormat;
@@ -105,7 +110,14 @@ internal sealed class ArtistPictureService(
                 return ArtistPictureUploadStatus.BackupFailed;
         }
 
-        return await StoreAsync(artistId, picture, cancellationToken);
+        ArtistPictureUploadStatus stored = await StoreAsync(artistId, picture, cancellationToken);
+        if (stored == ArtistPictureUploadStatus.Saved)
+        {
+            // Exactly one picture: a picture taken over from the online lookup would only wait behind it.
+            await RemoveAsync(artistId, ArtistPictureKind.Online, CancellationToken.None);
+        }
+
+        return stored;
     }
 
     public async Task<ArtistPictureRestoreStatus> RestoreVersionAsync(
@@ -192,6 +204,88 @@ internal sealed class ArtistPictureService(
         }
 
         return moved;
+    }
+
+    public async Task<int> UpgradeToFixedNamesAsync(CancellationToken cancellationToken = default)
+    {
+        PictureUpgradeState state =
+            await settingsStore.GetAsync<PictureUpgradeState>(PictureUpgradeState.Key, cancellationToken);
+        if (state.ArtistsDone)
+        {
+            return 0;
+        }
+
+        HashSet<Guid> artistIds =
+        [
+            .. await pictures.ListArtistIdsWithLocalPictureAsync(cancellationToken),
+            .. await pictures.ListArtistIdsWithAsync(ArtistPictureKind.Online, cancellationToken),
+        ];
+        int upgraded = 0;
+        foreach (Guid artistId in artistIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (await UpgradeAsync(artistId, cancellationToken))
+            {
+                upgraded++;
+            }
+        }
+
+        logger.LogInformation(
+            "Upgrade to the fixed picture names: {Upgraded} of {Count} artists with pictures got their picture file",
+            upgraded,
+            artistIds.Count);
+        state = await settingsStore.GetAsync<PictureUpgradeState>(PictureUpgradeState.Key, CancellationToken.None);
+        state.ArtistsDone = true;
+        await settingsStore.SaveAsync(PictureUpgradeState.Key, state, CancellationToken.None);
+        return upgraded;
+    }
+
+    private async Task<bool> UpgradeAsync(Guid artistId, CancellationToken cancellationToken)
+    {
+        ArtistPictureSources? sources = await pictures.FindSourcesAsync(artistId, cancellationToken);
+        if (sources is null)
+        {
+            return false;
+        }
+
+        byte[]? picture = null;
+        switch (ArtistPictureChoice.Choose(sources))
+        {
+            case ArtistPictureUpgradeSource.Local:
+                CoverDelivery? delivery =
+                    await covers.DeliverAsync([CandidateOf(sources.LocalFile!)], null, cancellationToken);
+                if (delivery is not null)
+                {
+                    await using (delivery.Content)
+                    {
+                        using MemoryStream copy = new();
+                        await delivery.Content.CopyToAsync(copy, cancellationToken);
+                        picture = copy.ToArray();
+                    }
+                }
+
+                break;
+            case ArtistPictureUpgradeSource.Online:
+                picture = await ReadStoredAsync(sources.Online!.Id, cancellationToken);
+                break;
+            default:
+                return false;
+        }
+
+        if (picture is null)
+        {
+            logger.LogWarning("The picture of the artist {ArtistId} cannot be read for its picture file", artistId);
+            return false;
+        }
+
+        ArtistPictureFolderStatus status = await folders.MoveAsync(artistId, picture, cancellationToken);
+        if (status != ArtistPictureFolderStatus.Written)
+        {
+            logger.LogInformation("The artist {ArtistId} got no picture file: {Status}", artistId, status);
+            return false;
+        }
+
+        return true;
     }
 
     private async Task<byte[]?> ReadStoredAsync(Guid pictureId, CancellationToken cancellationToken)

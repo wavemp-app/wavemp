@@ -10,8 +10,4 @@ public enum LibrarySettingsField
     AudioExtensions,
     VideoExtensions,
     ImageExtensions,
-    AlbumCoverNames,
-    TrackCoverPriority,
-    AlbumCoverFallback,
-    ArtistPictureNames,
 }

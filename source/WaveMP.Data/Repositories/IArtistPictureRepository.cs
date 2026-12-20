@@ -61,4 +61,9 @@ public interface IArtistPictureRepository
     Task<IReadOnlyList<Guid>> ListArtistIdsWithAsync(
         ArtistPictureKind kind,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The artists whose folder holds a picture file the scan linked to them, ordered by id.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListArtistIdsWithLocalPictureAsync(CancellationToken cancellationToken = default);
 }

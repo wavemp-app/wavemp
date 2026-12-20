@@ -5,7 +5,7 @@ namespace WaveMP.Data.Repositories;
 
 /// <summary>
 /// Reads the artists of the library. Nothing is tracked. Every artist comes with its pictures
-/// (<see cref="ArtistRow.Picture"/>); artists without a picture of their own get the albums of their collage.
+/// (<see cref="ArtistRow.Picture"/>).
 /// </summary>
 public interface IArtistRepository
 {

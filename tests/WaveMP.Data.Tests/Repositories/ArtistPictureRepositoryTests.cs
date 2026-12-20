@@ -165,6 +165,20 @@ public class ArtistPictureRepositoryTests : LibraryDatabaseTests
         (await StoredAsync()).Should().BeEmpty();
     }
 
+    [Test]
+    public async Task ListArtistIdsWithLocalPictureAsync_Library_NamesTheArtistsWithAPictureInTheirFolder()
+    {
+        LibrarySeed seed = new();
+        Artist framed = seed.Artist("Framed");
+        framed.LocalPictureFileId = seed.File("Framed/folder.jpg", MediaFileKind.Image).Id;
+        Artist uploaded = seed.Artist("Uploaded");
+        seed.ArtistPicture(uploaded, ArtistPictureKind.Uploaded);
+        seed.Artist("Bare");
+        await SaveAsync(seed);
+
+        (await Repository().ListArtistIdsWithLocalPictureAsync()).Should().Equal(framed.Id);
+    }
+
     private ArtistPictureRepository Repository()
     {
         return new ArtistPictureRepository(CreateDbContext());

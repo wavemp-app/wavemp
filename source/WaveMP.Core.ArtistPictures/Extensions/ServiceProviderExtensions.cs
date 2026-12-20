@@ -44,4 +44,28 @@ public static class ServiceProviderExtensions
                 .LogError(exception, "The uploaded artist pictures could not be moved next to the media files");
         }
     }
+
+    /// <summary>
+    /// Gives the artists their one picture file with the fixed name once after the update to the fixed names of the
+    /// pictures (see <see cref="IArtistPictureService.UpgradeToFixedNamesAsync"/>). Runs after the media sources are
+    /// loaded and before the jobs start; an error is logged, never stops the start, and the upgrade runs again on the
+    /// next start.
+    /// </summary>
+    public static async Task UpgradeWaveMpArtistPicturesAsync(
+        this IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        await using AsyncServiceScope scope = services.CreateAsyncScope();
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<IArtistPictureService>()
+                .UpgradeToFixedNamesAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("WaveMP.Core.ArtistPictures")
+                .LogError(exception, "The artists could not get their picture files with the fixed names");
+        }
+    }
 }

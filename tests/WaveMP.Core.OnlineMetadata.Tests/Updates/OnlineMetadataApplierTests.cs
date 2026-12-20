@@ -9,7 +9,6 @@ using WaveMP.Core.OnlineMetadata.Tests.Fakes;
 using WaveMP.Core.OnlineMetadata.Updates;
 using WaveMP.Core.Scanning.Edits;
 using WaveMP.Core.Settings.Groups;
-using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
 
@@ -28,7 +27,6 @@ public class OnlineMetadataApplierTests
     private static readonly Guid _releaseId = Guid.NewGuid();
 
     private FakeSnapshot<OnlineMetadataSettings> _settings = null!;
-    private FakeSnapshot<LibrarySettings> _librarySettings = null!;
     private IOnlineMetadataRepository _repository = null!;
     private ITrackMetadataEditor _editor = null!;
     private ICoverArtArchiveClient _coverArtArchive = null!;
@@ -39,17 +37,15 @@ public class OnlineMetadataApplierTests
     public void SetUp()
     {
         _settings = new FakeSnapshot<OnlineMetadataSettings>(new OnlineMetadataSettings { Enabled = true });
-        _librarySettings = new FakeSnapshot<LibrarySettings>(new LibrarySettings());
         _repository = Substitute.For<IOnlineMetadataRepository>();
         _editor = Substitute.For<ITrackMetadataEditor>();
         _coverArtArchive = Substitute.For<ICoverArtArchiveClient>();
         _covers = Substitute.For<IOnlineCoverWriter>();
         _applier = new OnlineMetadataApplier(
             _settings,
-            _librarySettings,
             _repository,
             _editor,
-            _coverArtArchive,
+            new ReleaseCoverDownloader(_coverArtArchive),
             _covers,
             NullLogger<OnlineMetadataApplier>.Instance);
 
@@ -59,9 +55,7 @@ public class OnlineMetadataApplierTests
             "Band/Album",
             "01 Song",
             _albumId,
-            TimeSpan.FromSeconds(200),
-            null,
-            null));
+            TimeSpan.FromSeconds(200)));
         _repository.FindAlbumAsync(_albumId, Arg.Any<CancellationToken>()).Returns(new OnlineAlbumRow(
             _albumId,
             [new OnlineAlbumTrackRow(_trackId, _sourceId, "Band/Album", null)]));
@@ -89,9 +83,8 @@ public class OnlineMetadataApplierTests
     }
 
     [Test]
-    public async Task ApplyToTrackAsync_AlbumFirstRule_WritesThroughTheEditorAndStoresTheCoverOfTheAlbum()
+    public async Task ApplyToTrackAsync_SongOfAnAlbum_WritesThroughTheEditorAndStoresThePictureOfTheSong()
     {
-        _librarySettings.Current = new LibrarySettings { TrackCoverPriority = CoverPriority.AlbumFirst };
         TagChanges changes = TitleChange();
 
         TrackApplyResult result = await _applier.ApplyToTrackAsync(_trackId, changes, _releaseId);
@@ -102,14 +95,14 @@ public class OnlineMetadataApplierTests
         await _coverArtArchive.Received(1)
             .GetFrontCoverAsync(_releaseId, CoverArtSize.ExtraLarge, Arg.Any<CancellationToken>());
         await _covers.Received(1).SaveAsync(
-            CoverTarget.ForAlbum(_albumId),
+            new CoverTarget(null, _trackId, _sourceId, "Band/Album", "01 Song"),
             _jpeg,
             _releaseId,
             Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task ApplyToTrackAsync_DefaultRule_StoresTheCoverOfTheSong()
+    public async Task ApplyToTrackAsync_OnlyACover_StoresThePictureOfTheSongWithoutWritingTags()
     {
         await _applier.ApplyToTrackAsync(_trackId, new TagChanges(), _releaseId);
 

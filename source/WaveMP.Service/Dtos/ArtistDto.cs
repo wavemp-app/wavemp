@@ -33,7 +33,7 @@ public sealed class ArtistDto
     public required bool IsFavorite { get; init; }
 
     /// <summary>
-    /// The picture of the artist: its own picture (GetArtistPicture) or a collage of its album covers.
+    /// The picture of the artist (GetArtistPicture); without one clients show their placeholder.
     /// </summary>
     public required ArtistPictureDto Picture { get; init; }
 

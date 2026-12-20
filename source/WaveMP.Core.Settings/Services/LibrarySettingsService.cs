@@ -42,12 +42,8 @@ internal sealed class LibrarySettingsService(
                 AudioExtensions = command.AudioExtensions ?? current.AudioExtensions,
                 VideoExtensions = command.VideoExtensions ?? current.VideoExtensions,
                 ImageExtensions = command.ImageExtensions ?? current.ImageExtensions,
-                AlbumCoverNames = command.AlbumCoverNames ?? current.AlbumCoverNames,
-                TrackCoverPriority = command.TrackCoverPriority ?? current.TrackCoverPriority,
-                AlbumCoverFallback = command.AlbumCoverFallback ?? current.AlbumCoverFallback,
                 DownloadLyrics = command.DownloadLyrics ?? current.DownloadLyrics,
                 SubsonicDownloads = command.SubsonicDownloads ?? current.SubsonicDownloads,
-                ArtistPictureNames = command.ArtistPictureNames ?? current.ArtistPictureNames,
             });
 
             IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(changed);

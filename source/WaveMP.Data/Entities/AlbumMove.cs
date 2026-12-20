@@ -4,7 +4,7 @@ namespace WaveMP.Data.Entities;
 /// Songs that left one album for another because the identity of their album changed (album name or album artist
 /// edited, tags changed outside WaveMP, a new version of the album rules). One row per pair of albums; the track count
 /// adds up over all moves. It is stored together with the changed tracks, so a move survives an interrupted scan.
-/// Once <see cref="FromAlbumId"/> has no tracks left, its favorites, cover rule, online cover and first seen date go to
+/// Once <see cref="FromAlbumId"/> has no tracks left, its favorites, online cover and first seen date go to
 /// the albums that got its songs and the album is removed with its moves. While it still has tracks, nothing is carried
 /// over and the row waits.
 /// </summary>

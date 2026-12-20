@@ -5,7 +5,7 @@ namespace WaveMP.Data.Repositories;
 /// once after the migration that added it (see <see cref="Entities.DataUpgrade.NameKeys"/>). Artists, albums and
 /// genres get their new normalized names and keys; entries whose new names are equal are joined by the existing merge
 /// logic: the songs of the joined entries move to the one that stays, with a recorded move, and
-/// <see cref="ILibraryScanRepository.DeleteOrphansAsync"/> passes their favorites, cover rules, pictures, dates and
+/// <see cref="ILibraryScanRepository.DeleteOrphansAsync"/> passes their favorites, pictures, dates and
 /// lists in the player on and removes them. Rules of smart playlists that name an artist, album or genre get its id.
 /// </summary>
 public interface INameKeyUpgradeRepository

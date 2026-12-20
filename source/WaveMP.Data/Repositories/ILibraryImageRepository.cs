@@ -40,4 +40,15 @@ public interface ILibraryImageRepository
     /// stored in the meantime stays. Returns whether it was removed.
     /// </summary>
     Task<bool> RemoveStoredCoverAsync(Guid id, string fileName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// All picture files of the media folder that the scan found, ordered by source and path.
+    /// </summary>
+    Task<IReadOnlyList<PictureFileRow>> ListPictureFilesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The links of picture files to albums and songs (covers from picture files, not embedded ones) and to artists
+    /// (the picture file in the folder of the artist).
+    /// </summary>
+    Task<IReadOnlyList<PictureLinkRow>> ListPictureLinksAsync(CancellationToken cancellationToken = default);
 }

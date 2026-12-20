@@ -1,7 +1,5 @@
 using Microsoft.Extensions.Logging;
-using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Metadata.Tags;
-using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Core.OnlineMetadata.Covers;
 using WaveMP.Core.Scanning.Edits;
 using WaveMP.Core.Settings.Groups;
@@ -13,10 +11,9 @@ namespace WaveMP.Core.OnlineMetadata.Updates;
 
 internal sealed class OnlineMetadataApplier(
     ISettingsSnapshot<OnlineMetadataSettings> settings,
-    ISettingsSnapshot<LibrarySettings> librarySettings,
     IOnlineMetadataRepository repository,
     ITrackMetadataEditor editor,
-    ICoverArtArchiveClient coverArtArchive,
+    IReleaseCoverDownloader downloader,
     IOnlineCoverWriter covers,
     ILogger<OnlineMetadataApplier> logger) : IOnlineMetadataApplier
 {
@@ -59,9 +56,9 @@ internal sealed class OnlineMetadataApplier(
         CoverSaveOutcome cover = CoverSaveOutcome.None;
         if (picture is not null && coverReleaseId is { } releaseId)
         {
-            // The song may have a new album now; its cover goes where the cover rules expect it today.
+            // The song may lie in a new folder now; its picture goes next to it.
             OnlineTrackRow current = await repository.FindTrackAsync(trackId, CancellationToken.None) ?? track;
-            var target = CoverTarget.ForTrack(current, librarySettings.Current.TrackCoverPriority);
+            var target = CoverTarget.ForTrack(current);
             cover = await covers.SaveAsync(target, picture, releaseId, CancellationToken.None);
         }
 
@@ -155,8 +152,8 @@ internal sealed class OnlineMetadataApplier(
     }
 
     /// <summary>
-    /// The front cover of the release (1200 pixels, or 500 if the release has no larger one), or the error why it
-    /// cannot be applied, with the wait of a limit; nothing without a release.
+    /// The front cover of the release, or the error why it cannot be applied, with the wait of a limit; nothing
+    /// without a release.
     /// </summary>
     private async Task<(byte[]? Picture, OnlineApplyError? Error, TimeSpan? RetryAfter)> DownloadCoverAsync(
         Guid? releaseId,
@@ -167,22 +164,8 @@ internal sealed class OnlineMetadataApplier(
             return (null, null, null);
         }
 
-        OnlineResponse<byte[]> response =
-            await coverArtArchive.GetFrontCoverAsync(release, CoverArtSize.ExtraLarge, cancellationToken);
-        if (response.Status == OnlineStatus.NotFound)
-        {
-            response = await coverArtArchive.GetFrontCoverAsync(release, CoverArtSize.Large, cancellationToken);
-        }
-
-        return response.Status switch
-        {
-            OnlineStatus.Found when response.IsFound && ImageFormats.Detect(response.Value) is not null =>
-                (response.Value, null, null),
-            OnlineStatus.NotFound => (null, OnlineApplyError.CoverNotFound, null),
-            OnlineStatus.Disabled => (null, OnlineApplyError.Disabled, null),
-            OnlineStatus.RateLimited => (null, OnlineApplyError.RateLimited, response.RetryAfter),
-            _ => (null, OnlineApplyError.Unavailable, null),
-        };
+        ReleaseCoverDownload download = await downloader.DownloadAsync(release, cancellationToken);
+        return (download.Picture, download.Error, download.RetryAfter);
     }
 
     private static OnlineApplyError ToError(TrackMetadataError? error)

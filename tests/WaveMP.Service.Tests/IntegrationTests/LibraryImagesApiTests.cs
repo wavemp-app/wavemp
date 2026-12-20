@@ -46,6 +46,12 @@ public class LibraryImagesApiTests
             _png = await File.ReadAllBytesAsync(upload.Combine("upload.png"));
             await TestMediaGenerator.CreateImageAsync(upload.Combine("other.png"), 300, 400);
             _otherPng = await File.ReadAllBytesAsync(upload.Combine("other.png"));
+            await TestMediaGenerator.CreateImageAsync(upload.Combine("embedded.jpg"), 120, 120);
+            await TestMediaGenerator.CreateAudioAsync(
+                _media.Combine("Band/Embedded/01 Five.mp3"),
+                AudioFormat.Mp3,
+                new TestTags { Artist = "Band", AlbumArtist = "Band", Album = "Embedded", Title = "Five" },
+                embeddedCoverPath: upload.Combine("embedded.jpg"));
         }
 
         _factory = new WaveMpWebApplicationFactory(
@@ -181,6 +187,56 @@ public class LibraryImagesApiTests
 
         Directory.EnumerateFiles(_media.Combine("Band/Errors")).Select(Path.GetFileName)
             .Should().Equal("01 Three.mp3");
+    }
+
+    [Test]
+    public async Task KeepTrackEmbeddedCover_EmbeddedCover_IsWrittenAsThePictureOfTheSongOnce()
+    {
+        Guid track = await TrackIdAsync("Five");
+        Guid album = await AlbumIdAsync("Embedded");
+        (await CoverStateAsync(track)).Should().BeEquivalentTo(new TrackCoverStateDto
+        {
+            Shown = TrackShownCoverDto.Own,
+            Own = TrackOwnCoverKindDto.Embedded,
+            AlbumHasPicture = false,
+        });
+        (await _admin.GetAsync($"/api/v1/tracks/{track}/own-cover")).StatusCode.Should().Be(HttpStatusCode.OK);
+        // A picture embedded in a song is no picture of its album.
+        (await _admin.GetJsonAsync<AlbumDto>($"/api/v1/albums/{album}")).HasCover.Should().BeFalse();
+
+        HttpResponseMessage response = await _admin.PostAsync($"/api/v1/tracks/{track}/cover/embedded", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadFromJsonAsync<LibraryCoverDto>(HttpClientExtensions.JsonOptions))!.Storage
+            .Should().Be(LibraryImageStorageDto.MediaFolder);
+        byte[] written = await File.ReadAllBytesAsync(_media.Combine("Band/Embedded/01 Five.jpg"));
+        (await ImageProbe.GetSizeAsync(written)).Should().Be((120, 120));
+        (await CoverStateAsync(track)).Own.Should().Be(TrackOwnCoverKindDto.File);
+        (await (await _admin.GetAsync($"/api/v1/tracks/{track}/own-cover")).Content.ReadAsByteArrayAsync())
+            .Should().Equal(written);
+        await (await _admin.PostAsync($"/api/v1/tracks/{track}/cover/embedded", null))
+            .ShouldBeProblemAsync(HttpStatusCode.Conflict, "cover.no_embedded");
+    }
+
+    [Test]
+    public async Task TrackCoverEndpoints_UnknownSongOrNoCover_ReturnTheirCodes()
+    {
+        Guid plain = await TrackIdAsync("Three");
+
+        await (await _admin.GetAsync($"/api/v1/tracks/{Guid.NewGuid()}/cover/state"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+        await (await _admin.GetAsync($"/api/v1/tracks/{Guid.NewGuid()}/own-cover"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+        await (await _admin.PostAsync($"/api/v1/tracks/{Guid.NewGuid()}/cover/embedded", null))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+        await (await _admin.GetAsync($"/api/v1/tracks/{plain}/own-cover"))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "cover.not_found");
+        await (await _admin.PostAsync($"/api/v1/tracks/{plain}/cover/embedded", null))
+            .ShouldBeProblemAsync(HttpStatusCode.Conflict, "cover.no_embedded");
+        await (await _listener.GetAsync($"/api/v1/tracks/{plain}/cover/state"))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await (await _listener.PostAsync($"/api/v1/tracks/{plain}/cover/embedded", null))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
     }
 
     [Test]
@@ -370,6 +426,11 @@ public class LibraryImagesApiTests
         HttpResponseMessage response = await _admin.PutAsync(path, Picture(picture));
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<LibraryCoverDto>(HttpClientExtensions.JsonOptions))!;
+    }
+
+    private Task<TrackCoverStateDto> CoverStateAsync(Guid trackId)
+    {
+        return _admin.GetJsonAsync<TrackCoverStateDto>($"/api/v1/tracks/{trackId}/cover/state");
     }
 
     private async Task<Guid> AlbumIdAsync(string title)

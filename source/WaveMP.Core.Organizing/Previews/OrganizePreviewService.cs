@@ -12,6 +12,7 @@ using WaveMP.Core.Organizing.Operations;
 using WaveMP.Core.Organizing.Options;
 using WaveMP.Core.Organizing.OwnAlbums;
 using WaveMP.Core.Organizing.Templates;
+using WaveMP.Core.Scanning.Groupings;
 using WaveMP.Core.Scanning.Options;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Core.Settings.Groups;
@@ -31,7 +32,6 @@ internal sealed class OrganizePreviewService(
     IOwnAlbumRepository ownAlbums,
     IOwnAlbumCoverStore covers,
     IOrganizingSettingsService organizingSettings,
-    ILibrarySettingsService librarySettings,
     IMediaSourceCatalog sources,
     IMediaWriteProbe writeProbe,
     IFileWriteAccess writeAccess,
@@ -134,11 +134,10 @@ internal sealed class OrganizePreviewService(
         {
             if (template.IsFolderBased)
             {
-                LibrarySettings library = await librarySettings.GetAsync(cancellationToken);
                 items.AddRange(planner.PlanCover(
                     cover,
                     [.. current.Select(member => member.TrackId)],
-                    library.AlbumCoverNames));
+                    PictureNames.AlbumCovers));
             }
             else if (items.FirstOrDefault(item => item.Kind == OrganizeItemKind.Track) is { } first)
             {

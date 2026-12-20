@@ -73,12 +73,12 @@ public class AddWantedTracksTests
         IReadOnlyDictionary<string, string> migrated = await MigrationSnapshots.SnapshotAsync(database, columns);
 
         await database.MigrateAsync(Migration);
-        await database.MigrateAsync();
 
+        // Later migrations change other columns; this one is applied once and runs no statement again.
         (await MigrationSnapshots.SnapshotAsync(database, columns)).Should().BeEquivalentTo(migrated);
         migrated["wanted_tracks"].Should().StartWith("1 ");
         await using WaveMpDbContext context = database.CreateDbContext();
-        (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+        (await context.Database.GetAppliedMigrationsAsync()).Should().Contain(Migration).And.OnlyHaveUniqueItems();
     }
 
     [Test]

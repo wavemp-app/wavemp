@@ -187,6 +187,16 @@ public abstract class LibraryImageDatabaseTestBase
     }
 
     /// <summary>
+    /// The own cover of a song, whether or not its album has a picture: the bytes of its first own cover.
+    /// </summary>
+    protected async Task<byte[]?> OwnTrackCoverAsync(Guid trackId)
+    {
+        CoverCandidates candidates = await InScopeAsync(services =>
+            services.GetRequiredService<ICoverService>().GetTrackOwnCandidatesAsync(trackId));
+        return candidates.Ordered.Count == 0 ? null : await BytesOfAsync(candidates.Ordered[0]);
+    }
+
+    /// <summary>
     /// The path and a hash of the content of every file below the media folder, to prove what changed.
     /// </summary>
     protected IReadOnlyDictionary<string, string> MediaSnapshot()
