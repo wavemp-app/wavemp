@@ -3824,7 +3824,10 @@
         padding-inline: var(--wmp-space-m);
     }
 
-    :is([data-part='artist-match'], [data-part='picture-candidate']):hover {
+    /* A release without a cover cannot be chosen, so it does not light up under the pointer. */
+    :is([data-part='artist-match'], [data-part='picture-candidate']):hover:not(
+            [aria-disabled='true']
+        ) {
         border-color: var(--wmp-color-accent);
     }
 
