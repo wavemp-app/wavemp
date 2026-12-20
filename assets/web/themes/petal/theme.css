@@ -1,5 +1,5 @@
 /*
- * Theme "Petal" for WaveMP, theme API version 17 (see THEMING.md).
+ * Theme "Petal" for WaveMP, theme API version 18 (see THEMING.md).
  *
  * A bright, calm music room: large artwork with soft shadows on clean white pages, a sidebar of
  * frosted glass over a quiet wash of rose and lilac, and one red-pink for everything that plays or
@@ -984,14 +984,12 @@ a[data-part='breadcrumb-link']:hover {
     color: rgb(var(--pet-ink-rgb) / 35%);
 }
 
-[data-part='playlist-cover-slide'] > [data-part='cover'],
-[data-part='artist-collage-tile'] > [data-part='cover'] {
+[data-part='playlist-cover-slide'] > [data-part='cover'] {
     border-radius: 0;
     box-shadow: none;
 }
 
-[data-part='cover'][data-kind='artist'],
-[data-part='artist-collage'] {
+[data-part='cover'][data-kind='artist'] {
     border-radius: var(--wmp-artist-picture-radius);
 }
 
@@ -1004,14 +1002,14 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     margin-block-end: 0.5rem;
     box-shadow: var(--pet-shadow);
     transition: box-shadow var(--wmp-motion-duration-medium) var(--wmp-motion-easing-standard);
 }
 
 [data-part='tile']:hover
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     box-shadow: var(--pet-shadow-art);
 }
 
@@ -1034,7 +1032,7 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Detail pages: a large artwork with a soft, deep shadow beside a clean title. */
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     box-shadow: var(--pet-shadow-art);
 }
 
@@ -1468,7 +1466,6 @@ a[data-part='breadcrumb-link']:hover {
     mask-image: linear-gradient(transparent 0.5rem, #000000 6rem);
 }
 
-
 [data-part='transport'][data-state~='expanded'] [data-part='btn-play'] {
     --wmp-icon-size: 2.25rem;
 }
@@ -1845,7 +1842,6 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='letter']:hover {
     background: var(--pet-raised);
 }
-
 
 [data-part='letter'][data-state~='current'] {
     background: var(--pet-accent);

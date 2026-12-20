@@ -8,11 +8,14 @@ import { fixture } from '@/api/__tests__/fixtures'
 const api = vi.hoisted(() => ({
     getTrackMetadata: vi.fn(),
     updateTrackMetadata: vi.fn(),
-    getCoverRule: vi.fn(),
-    setCoverRule: vi.fn(),
-    fetchCoverRulePreview: vi.fn(),
-    getAlbumCoverFallback: vi.fn(),
-    setAlbumCoverFallback: vi.fn(),
+    fetchTrackCover: vi.fn(),
+    fetchTrackOwnCover: vi.fn(),
+    fetchAlbumCover: vi.fn(),
+    getTrackCoverState: vi.fn(),
+    keepTrackEmbeddedCover: vi.fn(),
+    searchPictureCandidates: vi.fn(),
+    setCoverFromRelease: vi.fn(),
+    setLibraryCover: vi.fn(),
     listArtists: vi.fn(),
     getTrackSongSegments: vi.fn(),
     setTrackSongSegment: vi.fn(),
@@ -103,10 +106,8 @@ function saveButton(wrapper: Wrapper) {
     return wrapper.get('[data-part="dialog-footer"] button[data-variant="primary"]')
 }
 
-async function chooseCoverRule(wrapper: Wrapper, item: string) {
-    await wrapper
-        .get(`[data-item="cover-rule"] [data-part="segment"][data-item="${item}"]`)
-        .trigger('click')
+async function keepEmbedded(wrapper: Wrapper) {
+    await wrapper.get('[data-item="keep-embedded"]').trigger('click')
     await flushPromises()
 }
 
@@ -117,12 +118,13 @@ describe('TrackMetadataDialog', () => {
             mock.mockReset()
         }
         api.getTrackMetadata.mockResolvedValue(metadata)
-        api.getCoverRule.mockResolvedValue({
-            rule: 'Inherit',
-            inheritedPriority: 'TrackFirst',
-            effectivePriority: 'TrackFirst',
+        api.getTrackCoverState.mockResolvedValue({
+            shown: 'Album',
+            own: 'Embedded',
+            albumHasPicture: true,
         })
-        api.fetchCoverRulePreview.mockResolvedValue(undefined)
+        api.fetchTrackCover.mockResolvedValue(new Uint8Array([1]).buffer)
+        api.fetchTrackOwnCover.mockResolvedValue(new Uint8Array([2]).buffer)
         api.getTrackSongSegments.mockResolvedValue(songSegments)
     })
 
@@ -159,7 +161,7 @@ describe('TrackMetadataDialog', () => {
         const inputs = wrapper.findAll('[data-part="form"] input')
         expect(inputs).toHaveLength(9)
         expect(inputs.every((item) => item.attributes('disabled') !== undefined)).toBe(true)
-        // The cover rule of the song can still be saved.
+        // The picture of the song can still be saved.
         expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
         expect(wrapper.get('[data-part="alert"][data-state="info"]').text()).toContain(hint)
         const notes = wrapper.findAll('[data-part="form-note"]').map((note) => note.text())
@@ -305,69 +307,84 @@ describe('TrackMetadataDialog', () => {
         wrapper.unmount()
     })
 
-    it('shows the rule of the song with the inherited one and saves a changed rule after the tags', async () => {
+    it('shows what the song shows and keeps its embedded cover as Song.jpg after the tags', async () => {
         api.updateTrackMetadata.mockResolvedValue({ ...metadata, title: 'Other' })
-        api.setCoverRule.mockResolvedValue({
-            rule: 'TrackOnly',
-            inheritedPriority: 'TrackFirst',
-            effectivePriority: 'TrackOnly',
-        })
+        api.keepTrackEmbeddedCover.mockResolvedValue({ storage: 'MediaFolder' })
         const wrapper = await mountDialog()
         const invalidate = vi.spyOn(useCoversStore(), 'invalidate')
 
-        const segments = wrapper.findAll('[data-item="cover-rule"] [data-part="segment"]')
-        expect(segments.map((segment) => segment.text())).toEqual([
-            'Default',
-            'Own first',
-            'Album first',
-            'Own only',
-        ])
-        expect(segments[0]?.attributes('aria-checked')).toBe('true')
-        expect(api.fetchCoverRulePreview).toHaveBeenCalledWith('track', 'song', 'Inherit', 300)
+        const current = wrapper.get('[data-part="cover-current"]')
+        expect(current.attributes('data-shown')).toBe('album')
+        expect(current.attributes('data-own')).toBe('embedded')
+        expect(current.get('[data-part="label"]').text()).toBe('Shows the picture of its album')
+        expect(wrapper.get('[data-part="cover-own"] [data-part="label"]').text()).toBe(
+            'Own picture: embedded in the file of the song',
+        )
+        expect(api.getTrackCoverState).toHaveBeenCalledWith('song')
+        expect(api.fetchTrackOwnCover).toHaveBeenCalled()
+        expect(wrapper.find('[data-item="cover-rule"]').exists()).toBe(false)
 
         await input(wrapper, 'title').setValue('Other')
-        await chooseCoverRule(wrapper, 'track-only')
+        await keepEmbedded(wrapper)
+        expect(wrapper.get('[data-part="cover-source"]').attributes('data-state')).toBe(
+            'chosen-embedded',
+        )
+        expect(api.keepTrackEmbeddedCover).not.toHaveBeenCalled()
         await saveButton(wrapper).trigger('click')
         await flushPromises()
 
         expect(api.updateTrackMetadata).toHaveBeenCalledWith('song', { title: 'Other' })
-        expect(api.setCoverRule).toHaveBeenCalledWith('track', 'song', 'TrackOnly')
-        expect(invalidate).toHaveBeenCalled()
+        expect(api.keepTrackEmbeddedCover).toHaveBeenCalledWith('song')
+        expect(invalidate).toHaveBeenCalledWith(['album', 'track', 'track-own'])
+        expect(wrapper.emitted('coverSaved')).toHaveLength(1)
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false])
         wrapper.unmount()
     })
 
-    it('saves only the cover rule when the file cannot be written', async () => {
-        api.getTrackMetadata.mockResolvedValue({ ...metadata, status: 'NotWritable' })
-        api.setCoverRule.mockResolvedValue({
-            rule: 'AlbumFirst',
-            inheritedPriority: 'TrackFirst',
-            effectivePriority: 'AlbumFirst',
+    it('offers to keep no embedded cover when the song has a picture file', async () => {
+        api.getTrackCoverState.mockResolvedValue({
+            shown: 'Own',
+            own: 'File',
+            albumHasPicture: false,
         })
         const wrapper = await mountDialog()
 
-        await chooseCoverRule(wrapper, 'album-first')
+        expect(wrapper.find('[data-item="keep-embedded"]').exists()).toBe(false)
+        expect(wrapper.find('[data-part="cover-own"]').exists()).toBe(false)
+        expect(wrapper.get('[data-item="cover-own-source"]').text()).toBe(
+            'Own picture: picture file next to the song',
+        )
+        wrapper.unmount()
+    })
+
+    it('saves only the picture when the file cannot be written', async () => {
+        api.getTrackMetadata.mockResolvedValue({ ...metadata, status: 'NotWritable' })
+        api.keepTrackEmbeddedCover.mockResolvedValue({ storage: 'MediaFolder' })
+        const wrapper = await mountDialog()
+
+        await keepEmbedded(wrapper)
         await saveButton(wrapper).trigger('click')
         await flushPromises()
 
         expect(api.updateTrackMetadata).not.toHaveBeenCalled()
-        expect(api.setCoverRule).toHaveBeenCalledWith('track', 'song', 'AlbumFirst')
+        expect(api.keepTrackEmbeddedCover).toHaveBeenCalledWith('song')
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false])
         wrapper.unmount()
     })
 
-    it('stays open with a message when the cover rule cannot be saved', async () => {
-        api.setCoverRule.mockRejectedValue(new Error('offline'))
+    it('stays open with a message when the picture cannot be saved', async () => {
+        api.keepTrackEmbeddedCover.mockRejectedValue({ status: 409, code: 'cover.no_embedded' })
         const wrapper = await mountDialog()
 
-        await chooseCoverRule(wrapper, 'album-first')
+        await keepEmbedded(wrapper)
         await saveButton(wrapper).trigger('click')
         await flushPromises()
 
-        expect(api.updateTrackMetadata).not.toHaveBeenCalled()
-        expect(wrapper.get('[data-item="cover-rule"] [data-part="alert"]').text()).toBe(
-            'The cover rule could not be saved.',
-        )
+        expect(
+            wrapper
+                .get('[data-item="cover-source"] [data-part="alert"][data-state="error"]')
+                .text(),
+        ).toBe('This song has no embedded cover any more.')
         expect(wrapper.emitted('update:open')).toBeUndefined()
         wrapper.unmount()
     })

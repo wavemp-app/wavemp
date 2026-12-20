@@ -1527,15 +1527,7 @@
     "audioExtensions": "Endungen von Audiodateien",
     "videoExtensions": "Endungen von Videodateien",
     "imageExtensions": "Endungen von Bildern",
-    "albumCoverNames": "Namen von Album-Covern",
     "listHint": "Einträge mit Kommas trennen. Gilt ab dem nächsten Scan.",
-    "coverNamesHint": "Dateinamen ohne Endung, die wichtigsten zuerst. Gilt ab dem nächsten Scan.",
-    "artistPictureNames": "Namen von Künstlerbildern",
-    "artistPictureNamesHint": "Dateinamen ohne Endung, die wichtigsten zuerst, für Bilder direkt im Ordner mit dem Namen des Künstlers. Gilt ab dem nächsten Scan.",
-    "coverPriority": "Cover von Titeln",
-    "coverPriorityHint": "Eigenes zuerst: das Bild mit dem Namen des Titels, sonst das Album-Cover. Album zuerst: das Album-Cover, sonst das Bild des Titels. Nur eigenes: nie das Album-Cover. Titel zeigen nie das Bild eines Interpreten. Einzelne Alben und Titel können in ihrem Editor eine Ausnahme haben.",
-    "albumCoverFallback": "Cover von Alben ohne eigenes Cover",
-    "albumCoverFallbackHint": "Ein Album zeigt sein eigenes Cover: ein Bild in seinem Ordner, ein in seine Titel eingebettetes Bild oder ein Cover aus der Online-Suche. Ohne eines zeigt es das Bild seines Interpreten oder kein Cover, nie das Cover eines anderen Albums. Die Collage aus Album-Covern zählt nicht als Bild eines Interpreten.",
     "save": "Speichern",
     "saved": "Die Einstellungen sind gespeichert.",
     "saveError": "Die Einstellungen konnten nicht gespeichert werden.",
@@ -1544,8 +1536,7 @@
       "interval": "Wähle ein Intervall zwischen {min} und {max} Minuten.",
       "extensionFormat": "Pro Endung 1 bis 10 Buchstaben oder Ziffern.",
       "extensionDuplicate": "Eine Endung darf nur in einer Liste stehen, und lrc ist für Songtext-Dateien reserviert.",
-      "extensionsRequired": "Gib Audio- oder Videoendungen ein.",
-      "coverNames": "Namen ohne Schrägstriche, ohne Punkt am Anfang und mit höchstens 50 Zeichen."
+      "extensionsRequired": "Gib Audio- oder Videoendungen ein."
     },
     "downloadLyrics": "Songtexte von LRCLIB herunterladen",
     "downloadLyricsHint": "Sucht nach jedem Scan die Songtexte neuer Titel ohne Songtext auf lrclib.net und speichert sie neben dem Titel als .lrc-Datei (oder in der Datenbank, wenn der Ordner nicht beschreibbar ist). Titel, für die LRCLIB noch keinen Songtext hat, werden später erneut gesucht. Dabei werden Titel, Interpreten und Alben deiner Bibliothek an den Dienst gesendet.",
@@ -1622,7 +1613,6 @@
       "choices": "Mehrere Dateien",
       "severalAudio": "Mehrere Audiodateien",
       "severalVideo": "Mehrere Videos",
-      "severalCovers": "Mehrere Cover",
       "selected": "Ausgewählt",
       "missing": "Ausgewählte Datei fehlt"
     },
@@ -1640,26 +1630,21 @@
       "audioSelected": "Audio ausgewählt",
       "audioMissing": "Ausgewähltes Audio fehlt",
       "videoSelected": "Video ausgewählt",
-      "videoMissing": "Ausgewähltes Video fehlt",
-      "coverSelected": "Cover ausgewählt",
-      "coverMissing": "Ausgewähltes Cover fehlt"
+      "videoMissing": "Ausgewähltes Video fehlt"
     },
     "categories": {
       "audio": "Audio",
-      "video": "Video",
-      "cover": "Cover"
+      "video": "Video"
     },
     "none": {
       "audio": "Dieser Titel hat keine Audiodatei.",
-      "video": "Dieser Titel hat kein Video.",
-      "cover": "Dieser Titel hat kein eigenes Cover. Er zeigt das Album-Cover, falls es eines gibt."
+      "video": "Dieser Titel hat kein Video."
     },
     "automatic": "Automatisch",
     "automaticFile": "Beste Qualität: {path}",
     "noFile": "Keine Datei",
     "missingFile": "Datei fehlt",
     "missingAlert": "Die ausgewählte Datei {path} ist nicht mehr vorhanden. Der Titel nutzt die automatische Auswahl, bis die Datei wieder da ist oder eine andere Datei ausgewählt wird.",
-    "embedded": "Eingebettetes Bild",
     "inUse": "In Verwendung",
     "best": "Beste Qualität",
     "song": "Titel",
@@ -2927,20 +2912,61 @@
     "saveError": "Beginn und Ende des Songs konnten nicht gespeichert werden."
   },
   "coverSource": {
-    "title": "Neues Cover",
-    "hint": "WaveMP schreibt das Cover als JPEG neben die Musikdateien. Ein Bild dort, das es ersetzt, wird vorher in den Datenordner kopiert, damit du es wiederherstellen kannst.",
+    "title": "Bild",
+    "hintAlbum": "Ein Album hat ein Bild: cover.jpg in seinem Ordner (Titel.album.jpg, wo sich mehrere Alben einen Ordner teilen). Ohne es zeigt das Album den Platzhalter. Ein neues Bild ersetzt es; das vorige kommt in den Papierkorb und bleibt hier erhalten, damit du es wiederherstellen kannst.",
+    "hintTrack": "Ein Song zeigt das Bild seines Albums. Nur ohne eines zeigt er sein eigenes Bild: Song.jpg neben seinen Dateien, sonst das in seine Datei eingebettete Cover. Ein neues Bild wird als Song.jpg geschrieben; das vorige kommt in den Papierkorb und bleibt hier erhalten, damit du es wiederherstellen kannst.",
+    "current": "Aktuelles Bild",
+    "shown": {
+      "album": "Zeigt das Bild seines Albums",
+      "own": "Zeigt sein eigenes Bild",
+      "none": "Kein Bild: zeigt den Platzhalter"
+    },
+    "own": {
+      "file": "Eigenes Bild: Bilddatei neben dem Song",
+      "dataFolder": "Eigenes Bild: von WaveMP im Datenordner aufbewahrt",
+      "embedded": "Eigenes Bild: in die Datei des Songs eingebettet",
+      "none": "Kein eigenes Bild"
+    },
+    "chosen": {
+      "file": "Neues Bild aus einer Datei oder Adresse",
+      "release": "Neues Bild: das Front-Cover der gewählten Veröffentlichung",
+      "embedded": "Neues Bild: das eingebettete Cover, als Song.jpg gespeichert"
+    },
+    "keepEmbedded": "Eingebettetes Cover als Bilddatei speichern",
     "discard": "Bild verwerfen",
-    "save": "Cover setzen",
-    "saved": "Das Cover wurde neben den Musikdateien gespeichert.",
-    "savedInData": "Der Musikordner ist hier nicht beschreibbar, deshalb bewahrt WaveMP das Cover in seinem Datenordner auf. Es wird genauso angezeigt.",
+    "save": "Bild setzen",
+    "saved": "Das Bild wurde neben den Musikdateien gespeichert.",
+    "savedInData": "Der Musikordner ist hier nicht beschreibbar, deshalb bewahrt WaveMP das Bild in seinem Datenordner auf. Es wird genauso angezeigt.",
     "errors": {
       "type": "Bitte wähle ein Bild als JPEG, PNG oder WebP.",
       "size": "Das Bild ist zu groß (höchstens 10 MB).",
       "unreadable": "Das Bild ist beschädigt und kann nicht gelesen werden.",
-      "notFound": "Dieses Album oder dieser Titel ist nicht mehr in der Bibliothek.",
-      "backupFailed": "Das Cover wurde nicht geändert: Das Bild, das es ersetzt, konnte nicht in den Datenordner kopiert werden. Prüfe den freien Speicher und die Rechte des Datenordners.",
-      "failed": "Das Cover konnte nicht gespeichert werden."
+      "noEmbedded": "Dieser Song hat kein eingebettetes Cover mehr.",
+      "notFound": "Dieses Album oder dieser Song ist nicht mehr in der Bibliothek.",
+      "releaseWithoutCover": "Diese Veröffentlichung hat kein Cover im Cover Art Archive. Es wurde nichts geändert.",
+      "coverArtUnavailable": "Das Cover Art Archive ist nicht erreichbar. Es wurde nichts geändert; versuche es später erneut.",
+      "coverArtRateLimited": "Das Cover Art Archive begrenzt gerade die Anfragen. Es wurde nichts geändert; versuche es in ein paar Minuten erneut.",
+      "coverArtRateLimitedWait": "Das Cover Art Archive begrenzt gerade die Anfragen. Es wurde nichts geändert; versuche es in {wait} erneut.",
+      "backupFailed": "Das Bild wurde nicht geändert: Das Bild, das es ersetzt, konnte nicht in den Datenordner kopiert werden. Prüfe den freien Speicher und die Rechte des Datenordners.",
+      "failed": "Das Bild konnte nicht gespeichert werden."
     }
+  },
+  "pictureSearch": {
+    "title": "Online suchen",
+    "privacy": "Nur wenn du suchst, sendet WaveMP Titel, Album und Interpret an MusicBrainz und lädt die Cover aus dem Cover Art Archive.",
+    "search": "Bilder online suchen",
+    "again": "Erneut suchen",
+    "loading": "Bilder werden gesucht …",
+    "empty": "Es wurde keine Veröffentlichung mit diesem Album oder Song gefunden.",
+    "disabled": "Die Online-Suche ist aus. Schalte sie in den Bibliothekseinstellungen ein.",
+    "unavailable": "MusicBrainz ist nicht erreichbar. Prüfe die Internetverbindung des Servers und versuche es erneut.",
+    "rateLimited": "MusicBrainz begrenzt gerade die Anfragen. Versuche es in ein paar Minuten erneut.",
+    "rateLimitedWait": "MusicBrainz begrenzt gerade die Anfragen. Versuche es in {wait} erneut.",
+    "notFound": "Dieses Album oder dieser Song ist nicht mehr in der Bibliothek.",
+    "failed": "Die Suche ist fehlgeschlagen. Versuche es erneut.",
+    "toSettings": "Zu den Bibliothekseinstellungen",
+    "untitled": "Veröffentlichung ohne Titel",
+    "noCover": "Kein Cover"
   },
   "pictureVersions": {
     "title": "Ersetzte Bilder",
@@ -2979,29 +3005,6 @@
       "trackNotFound": "Den Titel gibt es nicht mehr.",
       "failed": "Der Songtext konnte nicht wiederhergestellt werden."
     }
-  },
-  "coverRule": {
-    "title": "Cover",
-    "label": "Cover dieses Titels",
-    "inherit": "Standard",
-    "priorities": {
-      "trackFirst": "Eigenes zuerst",
-      "albumFirst": "Album zuerst",
-      "trackOnly": "Nur eigenes"
-    },
-    "fallbacks": {
-      "artistPicture": "Interpretenbild",
-      "none": "Kein Cover"
-    },
-    "albumLabel": "Ohne eigenes Cover",
-    "albumHint": "Was das Album zeigt, wenn es kein eigenes Cover hat. Standard: {rule}, aus den Einstellungen der Bibliothek.",
-    "songsLabel": "Cover seiner Titel",
-    "songsHint": "Gilt für die Titel dieses Albums ohne eigene Regel. Standard: {rule}, aus den Einstellungen der Bibliothek.",
-    "trackHint": "Standard: {rule}, vom Album oder aus den Einstellungen der Bibliothek. Ein in den Dateien des Titels gewähltes Cover kommt immer zuerst.",
-    "preview": "Vorschau",
-    "previewNone": "Kein Cover",
-    "loadError": "Die Cover-Regel konnte nicht geladen werden.",
-    "saveError": "Die Cover-Regel konnte nicht gespeichert werden."
   },
   "albumMetadata": {
     "edit": "Album bearbeiten",
@@ -3134,22 +3137,19 @@
       "names": {
         "local": "Bild im Künstlerordner",
         "uploaded": "Hochgeladenes Bild",
-        "online": "Online-Bild",
-        "albums": "Album-Cover"
+        "online": "Online-Bild"
       },
       "shown": "Wird gezeigt",
       "stored": "Gespeichert",
-      "fallback": "Wird genutzt, wenn es kein anderes Bild gibt",
       "hiddenBy": {
         "local": "Gespeichert, verdeckt vom Bild im Künstlerordner",
         "uploaded": "Gespeichert, verdeckt vom hochgeladenen Bild",
         "online": "Gespeichert, verdeckt vom Online-Bild"
       },
       "missing": {
-        "local": "Kein Bild mit einem der Namen für Künstlerbilder im Künstlerordner",
+        "local": "Kein Bild artist.jpg im Künstlerordner",
         "uploaded": "Keins hochgeladen",
-        "online": "Keins übernommen",
-        "albums": "Kein Album hat ein Cover"
+        "online": "Keins übernommen"
       }
     },
     "upload": {

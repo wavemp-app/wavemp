@@ -30,14 +30,13 @@ const selection: TrackFileSelection = {
         automaticFileId: 'flac',
         candidateFileIds: ['flac', 'mp3'],
     },
-    video: { state: 'Automatic', candidateFileIds: [] },
-    cover: {
+    video: {
         state: 'Missing',
         selectedFileId: 'gone',
-        selectedPath: 'A/Song.png',
-        activeFileId: 'jpg',
-        automaticFileId: 'jpg',
-        candidateFileIds: ['jpg'],
+        selectedPath: 'A/Song.mkv',
+        activeFileId: 'mp4',
+        automaticFileId: 'mp4',
+        candidateFileIds: ['mp4'],
     },
 }
 
@@ -54,7 +53,6 @@ describe('file selection', () => {
             'Choices',
             'SeveralAudio',
             'SeveralVideo',
-            'SeveralCovers',
             'Selected',
             'Missing',
         ])
@@ -76,19 +74,20 @@ describe('file selection', () => {
     it('lists the categories that do not use the automatic choice', () => {
         const summary: TrackFileSummary = fixture({
             audio: 'Selected',
-            video: 'Automatic',
-            cover: 'Missing',
+            video: 'Missing',
             audioCount: 2,
             videoCount: 0,
-            coverCount: 1,
+            coverCount: 3,
         })
 
         expect(summaryStates(summary)).toEqual([
             { category: 'audio', state: 'Selected' },
-            { category: 'cover', state: 'Missing' },
+            { category: 'video', state: 'Missing' },
         ])
         expect(summaryStateTokens(summary)).toBe('selected missing choices')
         expect(summaryStateTokens(fixture({ audio: 'Automatic', audioCount: 1 }))).toBe('')
+        // A song has one cover: several pictures and embedded covers are no choice.
+        expect(summaryStateTokens(fixture({ audioCount: 1, coverCount: 3 }))).toBe('')
         for (const { category, state } of summaryStates(summary)) {
             expect(exists(categoryStateKey(category, state))).toBe(true)
         }
@@ -146,13 +145,13 @@ describe('file selection', () => {
     })
 
     it('shows a selected file that is gone as checked option with its path', () => {
-        const choices = fileChoices(selection.cover, [])
+        const choices = fileChoices(selection.video, [])
 
         expect(choices.at(-1)).toMatchObject({
             key: 'missing',
             kind: 'missing',
             fileId: 'gone',
-            path: 'A/Song.png',
+            path: 'A/Song.mkv',
             checked: true,
         })
         expect(choices.filter((choice) => choice.checked)).toHaveLength(1)
@@ -163,12 +162,10 @@ describe('file selection', () => {
         expect(changedSelection(selection, 'video', 'mkv')).toEqual({
             audioFileId: 'mp3',
             videoFileId: 'mkv',
-            coverFileId: 'gone',
         })
         expect(changedSelection(selection, 'audio', null)).toEqual({
             audioFileId: null,
-            videoFileId: null,
-            coverFileId: 'gone',
+            videoFileId: 'gone',
         })
     })
 
@@ -180,7 +177,8 @@ describe('file selection', () => {
         expect(hasSelection(null)).toBe(false)
 
         expect(categoryOfField('audioFileId')).toBe('audio')
-        expect(categoryOfField('coverFileId')).toBe('cover')
+        expect(categoryOfField('videoFileId')).toBe('video')
+        expect(categoryOfField('coverFileId')).toBeUndefined()
         expect(categoryOfField('title')).toBeUndefined()
     })
 })

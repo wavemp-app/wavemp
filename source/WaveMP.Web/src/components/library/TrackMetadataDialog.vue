@@ -5,16 +5,15 @@ import type { TrackMetadata, TrackSongSegments } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BackButton from './BackButton.vue'
-import CoverRuleFields from './CoverRuleFields.vue'
 import CoverSourceFields from './CoverSourceFields.vue'
 import SongSegmentFields from './SongSegmentFields.vue'
 import TrackMetadataForm from './TrackMetadataForm.vue'
 
 /**
- * Metadata editor of a track for admins in a dialog: the tags (see TrackMetadataForm), the
- * exception of the song from the cover rules (see CoverRuleFields) and where the song starts and
- * ends in its files (see SongSegmentFields). Saving writes what changed and closes the dialog, also
- * if nothing changed; cover rule and song segments can be saved also when the file cannot be
+ * Metadata editor of a track for admins in a dialog: the tags (see TrackMetadataForm), its own
+ * picture with the picture search (see CoverSourceFields) and where the song starts and ends in
+ * its files (see SongSegmentFields). Saving writes what changed and closes the dialog, also if
+ * nothing changed; the picture and the song segments can be saved also when the file cannot be
  * written. The back button in its header returns to the page the editor was opened
  * from: the previous page if the editor came with the address (the menu of a song in a list),
  * otherwise it closes and shows the song. With section song-segments it opens at where the song
@@ -45,7 +44,6 @@ const { t } = useI18n()
 const formId = useId()
 const editor = ref<InstanceType<typeof TrackMetadataForm> | null>(null)
 const coverSource = ref<InstanceType<typeof CoverSourceFields> | null>(null)
-const coverRule = ref<InstanceType<typeof CoverRuleFields> | null>(null)
 const songSegments = ref<InstanceType<typeof SongSegmentFields> | null>(null)
 const finishing = ref(false)
 
@@ -72,18 +70,16 @@ const canSave = computed(
     () =>
         !finishing.value &&
         !editor.value?.saving &&
-        !coverRule.value?.saving &&
         !coverSource.value?.busy &&
         !songSegments.value?.saving &&
         (!!editor.value?.editable ||
             !!coverSource.value?.pending ||
-            coverRule.value?.state === 'ready' ||
             songSegments.value?.state === 'ready'),
 )
 
 /**
- * Saves the cover rule, the song segments and a chosen cover after the tags; closes the dialog
- * once all are done, unless the cover had to stay in the data folder, which the dialog then shows.
+ * Saves the song segments and a chosen picture after the tags; closes the dialog once all are
+ * done, unless the picture had to stay in the data folder, which the dialog then shows.
  */
 async function finish(): Promise<void> {
     if (finishing.value) {
@@ -92,12 +88,10 @@ async function finish(): Promise<void> {
 
     finishing.value = true
     try {
-        const coverSaved = (await coverRule.value?.save()) ?? true
         const segmentsSaved = (await songSegments.value?.save()) ?? true
-        // The cover last: a new cover reloads the previews of the cover rule, which then cannot be saved.
         const coverSet = (await coverSource.value?.save()) ?? 'none'
         const coverShown = coverSet === 'none' || coverSet === 'media-folder'
-        if (coverShown && coverSaved && segmentsSaved) {
+        if (coverShown && segmentsSaved) {
             open.value = false
         }
     } finally {
@@ -107,7 +101,7 @@ async function finish(): Promise<void> {
 
 /**
  * The button submits the form of the tags, which then reports saved or unchanged; without a
- * writable file it saves only the cover rule and the song segments.
+ * writable file it saves only the picture and the song segments.
  */
 function onSave(): void {
     if (!editor.value?.editable) {
@@ -141,7 +135,6 @@ function onSaved(metadata: TrackMetadata): void {
             :active="open"
             @saved="emit('coverSaved')"
         />
-        <CoverRuleFields ref="coverRule" owner="track" :id="props.trackId" :active="open" />
         <SongSegmentFields
             ref="songSegments"
             :track-id="props.trackId"

@@ -5,7 +5,6 @@ import {
     creditPartsOf,
     httpsUrlOf,
     lifeSpanOf,
-    maxCollageCovers,
     pictureFailureKey,
     pictureSourceRows,
     previewExpired,
@@ -24,22 +23,10 @@ describe('artistPictureViewOf', () => {
         }
     })
 
-    it('shows the covers of up to four albums without a picture', () => {
-        expect(
-            artistPictureViewOf(
-                fixture({ kind: 'Albums', albumIds: ['a', 'b', 'a', '', 'c', 'd', 'e'] }),
-            ),
-        ).toEqual({ kind: 'albums', albumIds: ['a', 'b', 'c', 'd'] })
-        expect(maxCollageCovers).toBe(4)
-    })
-
-    it('shows the icon without a picture and album covers or for incomplete summaries', () => {
+    it('shows the icon without a picture or for incomplete summaries, never album covers', () => {
         expect(artistPictureViewOf(null)).toEqual({ kind: 'none' })
         expect(artistPictureViewOf(undefined)).toEqual({ kind: 'none' })
         expect(artistPictureViewOf(fixture({ kind: 'None' }))).toEqual({ kind: 'none' })
-        expect(artistPictureViewOf(fixture({ kind: 'Albums', albumIds: [] }))).toEqual({
-            kind: 'none',
-        })
         expect(artistPictureViewOf(fixture({ kind: 'Uploaded', version: null }))).toEqual({
             kind: 'none',
         })
@@ -52,7 +39,6 @@ describe('pictureSourceRows', () => {
             'local',
             'uploaded',
             'online',
-            'albums',
         ])
     })
 
@@ -68,7 +54,6 @@ describe('pictureSourceRows', () => {
             { source: 'local', state: 'active', hiddenBy: null },
             { source: 'uploaded', state: 'available', hiddenBy: 'local' },
             { source: 'online', state: 'available', hiddenBy: 'local' },
-            { source: 'albums', state: 'available', hiddenBy: 'local' },
         ])
     })
 
@@ -85,16 +70,11 @@ describe('pictureSourceRows', () => {
             ['local', 'missing', null],
             ['uploaded', 'active', null],
             ['online', 'available', 'uploaded'],
-            ['albums', 'available', 'uploaded'],
         ])
     })
 
-    it('shows the collage as active and nothing as missing without album covers', () => {
-        expect(
-            pictureSourceRows(fixture({ kind: 'Albums', albumIds: ['a'] })).map((row) => row.state),
-        ).toEqual(['missing', 'missing', 'missing', 'active'])
+    it('shows every source as missing without a picture', () => {
         expect(pictureSourceRows(fixture({ kind: 'None' })).map((row) => row.state)).toEqual([
-            'missing',
             'missing',
             'missing',
             'missing',

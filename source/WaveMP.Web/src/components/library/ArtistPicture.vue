@@ -7,12 +7,10 @@ import { artistPictureViewOf } from '@/library/artistPictures'
 import LibraryCover from './LibraryCover.vue'
 
 /**
- * Picture of an artist: its own picture (from its folder, uploaded or taken over from an online
- * service; a cover with data-kind="artist"), otherwise a collage of the covers of up to four of its
- * albums (artist-collage, data-count 1 to 4, each cover in an artist-collage-tile with its
- * data-index), otherwise a cover with the icon of artists. Pictures and covers load in the size
- * they are shown with, times the pixel density of the screen. The collage never moves, so a page
- * of artists stays calm.
+ * Picture of an artist: its one picture (from its folder, uploaded or taken over from an online
+ * service; a cover with data-kind="artist"), otherwise a cover with the icon of artists. Covers of
+ * its albums are never shown in its place. The picture loads in the size it is shown with, times
+ * the pixel density of the screen.
  */
 const props = defineProps<{
     id: string | null | undefined
@@ -31,22 +29,6 @@ const view = computed(() => artistPictureViewOf(props.picture))
         :available="!!id"
         :version="view.version"
     />
-    <span
-        v-else-if="view.kind === 'albums'"
-        data-part="artist-collage"
-        :data-count="view.albumIds.length"
-        aria-hidden="true"
-        :style="{ '--wmp-item-count': view.albumIds.length }"
-    >
-        <span
-            v-for="(albumId, index) in view.albumIds"
-            :key="albumId"
-            data-part="artist-collage-tile"
-            :data-index="index"
-        >
-            <LibraryCover kind="album" :id="albumId" :available="true" />
-        </span>
-    </span>
     <BaseCover v-else data-kind="artist" :placeholder="false">
         <BaseIcon name="artist" />
     </BaseCover>

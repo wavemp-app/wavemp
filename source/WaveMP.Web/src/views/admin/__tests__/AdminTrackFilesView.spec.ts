@@ -36,6 +36,7 @@ const files: MediaFile[] = [
     }),
     fixture({ id: 'mp3', kind: 'Audio', relativePath: 'Band/Song.mp3', codec: 'mp3', size: 500 }),
     fixture({ id: 'jpg', kind: 'Image', relativePath: 'Band/Song.jpg', size: 100 }),
+    fixture({ id: 'mp4', kind: 'Video', relativePath: 'Band/Song.mp4', size: 2000 }),
 ]
 
 function selection(overrides: Partial<TrackFileSelection> = {}): TrackFileSelection {
@@ -48,12 +49,6 @@ function selection(overrides: Partial<TrackFileSelection> = {}): TrackFileSelect
             candidateFileIds: ['flac', 'mp3'],
         },
         video: { state: 'Automatic', candidateFileIds: [] },
-        cover: {
-            state: 'Automatic',
-            activeFileId: 'jpg',
-            automaticFileId: 'jpg',
-            candidateFileIds: ['jpg', 'flac'],
-        },
         ...overrides,
     }
 }
@@ -115,7 +110,8 @@ describe('AdminTrackFilesView', () => {
         expect(wrapper.get('[data-part="section"][data-item="video"]').text()).toContain(
             'This song has no video.',
         )
-        expect(choices(wrapper, 'cover')[2]?.find('[data-state="embedded"]').exists()).toBe(true)
+        // A song has one cover file: there is no choice of covers.
+        expect(wrapper.find('[data-part="section"][data-item="cover"]').exists()).toBe(false)
         expect(wrapper.find('[data-item="reset-file-selection"]').exists()).toBe(false)
         wrapper.unmount()
     })
@@ -140,7 +136,6 @@ describe('AdminTrackFilesView', () => {
         expect(api.setTrackFileSelection).toHaveBeenCalledWith('track-1', {
             audioFileId: 'mp3',
             videoFileId: null,
-            coverFileId: null,
         })
         expect(library.listTrackFiles).toHaveBeenCalledTimes(2)
         expect(choices(wrapper, 'audio')[2]?.attributes('aria-checked')).toBe('true')
@@ -152,46 +147,56 @@ describe('AdminTrackFilesView', () => {
     it('shows a selected file that is gone and resets the selection', async () => {
         api.getTrackFileSelection.mockResolvedValueOnce(
             selection({
-                cover: {
+                video: {
                     state: 'Missing',
-                    selectedFileId: 'png',
-                    selectedPath: 'Band/Song.png',
-                    activeFileId: 'jpg',
-                    automaticFileId: 'jpg',
-                    candidateFileIds: ['jpg'],
+                    selectedFileId: 'mkv',
+                    selectedPath: 'Band/Song.mkv',
+                    activeFileId: 'mp4',
+                    automaticFileId: 'mp4',
+                    candidateFileIds: ['mp4'],
                 },
             }),
         )
         const { wrapper } = await mountView()
 
-        const cover = wrapper.get('[data-part="section"][data-item="cover"]')
-        expect(cover.get('[data-part="alert"]').text()).toContain('Band/Song.png')
-        const missing = choices(wrapper, 'cover').at(-1)
+        const video = wrapper.get('[data-part="section"][data-item="video"]')
+        expect(video.get('[data-part="alert"]').text()).toContain('Band/Song.mkv')
+        const missing = choices(wrapper, 'video').at(-1)
         expect(missing?.attributes('data-item')).toBe('missing')
         expect(missing?.attributes('aria-checked')).toBe('true')
-        expect(missing?.get('[data-part="file-path"]').text()).toBe('Band/Song.png')
+        expect(missing?.get('[data-part="file-path"]').text()).toBe('Band/Song.mkv')
 
         // A change of another category sends the missing selection again, so it stays.
-        api.setTrackFileSelection.mockResolvedValue(selection())
+        api.setTrackFileSelection.mockResolvedValue(
+            selection({
+                video: {
+                    state: 'Missing',
+                    selectedFileId: 'mkv',
+                    selectedPath: 'Band/Song.mkv',
+                    activeFileId: 'mp4',
+                    automaticFileId: 'mp4',
+                    candidateFileIds: ['mp4'],
+                },
+            }),
+        )
         await choices(wrapper, 'audio')[2]?.trigger('click')
         await flushPromises()
         expect(api.setTrackFileSelection).toHaveBeenLastCalledWith('track-1', {
             audioFileId: 'mp3',
-            videoFileId: null,
-            coverFileId: 'png',
+            videoFileId: 'mkv',
         })
 
         api.getTrackFileSelection.mockResolvedValue(
             selection({
-                cover: { state: 'Selected', selectedFileId: 'jpg', candidateFileIds: ['jpg'] },
+                video: { state: 'Selected', selectedFileId: 'mp4', candidateFileIds: ['mp4'] },
             }),
         )
         api.setTrackFileSelection.mockResolvedValue(
             selection({
-                cover: { state: 'Selected', selectedFileId: 'jpg', candidateFileIds: ['jpg'] },
+                video: { state: 'Selected', selectedFileId: 'mp4', candidateFileIds: ['mp4'] },
             }),
         )
-        await choices(wrapper, 'cover')[1]?.trigger('click')
+        await choices(wrapper, 'video')[1]?.trigger('click')
         await flushPromises()
         api.getTrackFileSelection.mockResolvedValue(selection())
         await wrapper.get('[data-item="reset-file-selection"]').trigger('click')

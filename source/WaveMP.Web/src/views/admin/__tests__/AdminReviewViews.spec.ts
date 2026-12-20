@@ -16,10 +16,27 @@ const library = vi.hoisted(() => ({
     getTrack: vi.fn(),
     getTrackMetadata: vi.fn(),
     updateTrackMetadata: vi.fn(),
+    fetchAlbumCover: vi.fn(),
+    fetchTrackCover: vi.fn(),
+    fetchTrackOwnCover: vi.fn(),
+    getTrackCoverState: vi.fn(),
+    keepTrackEmbeddedCover: vi.fn(),
+    searchPictureCandidates: vi.fn(),
+    setCoverFromRelease: vi.fn(),
+    setLibraryCover: vi.fn(),
+}))
+const online = vi.hoisted(() => ({ fetchReleaseCover: vi.fn() }))
+const versions = vi.hoisted(() => ({
+    listPictureVersions: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
+    fetchPictureVersion: vi.fn(),
+    restorePictureVersion: vi.fn(),
+    pictureVersionPageSize: 12,
 }))
 
 vi.mock('@/review/api', () => review)
 vi.mock('@/library/api', () => library)
+vi.mock('@/library/onlineMetadata', () => online)
+vi.mock('@/library/pictureVersionApi', () => versions)
 
 const { default: AdminReviewView } = await import('../AdminReviewView.vue')
 const { createWaveMpI18n } = await import('@/i18n')
@@ -80,6 +97,12 @@ describe('review inbox pages', () => {
         }))
         library.getTrack.mockImplementation(async (id: string) => track(id))
         library.getTrackMetadata.mockImplementation(async (id: string) => metadata(id))
+        library.getTrackCoverState.mockResolvedValue({
+            shown: 'None',
+            own: 'None',
+            albumHasPicture: false,
+        })
+        online.fetchReleaseCover.mockReset().mockResolvedValue(new Uint8Array([1]).buffer)
     })
 
     describe('AdminReviewView', () => {
@@ -231,6 +254,68 @@ describe('review inbox pages', () => {
             expect(library.updateTrackMetadata).not.toHaveBeenCalled()
             expect(review.setTrackReview).toHaveBeenCalledWith('a', 'Reviewed')
             expect(router.currentRoute.value.fullPath).toBe('/admin/review/b')
+            wrapper.unmount()
+        })
+
+        it('writes a picture found online as Song.jpg before it marks the song', async () => {
+            library.searchPictureCandidates.mockResolvedValue({
+                candidates: [
+                    { releaseId: 'r1', album: 'Album', artist: 'Band', agreement: 90 },
+                    { releaseId: 'r2', album: 'Other', artist: 'Band', agreement: 40 },
+                ],
+            })
+            online.fetchReleaseCover.mockImplementation(async (releaseId: string) => {
+                if (releaseId === 'r2') {
+                    throw { status: 404, code: 'lookup.cover_not_found' }
+                }
+                return new Uint8Array([1]).buffer
+            })
+            library.setCoverFromRelease.mockResolvedValue({ storage: 'MediaFolder' })
+            const { wrapper, router } = await mountTrackView('a')
+
+            const section = wrapper.get('[data-part="section"][data-item="cover-source"]')
+            expect(section.attributes('data-owner')).toBe('track')
+            expect(section.get('[data-part="cover-current"]').attributes('data-shown')).toBe('none')
+            await section.get('[data-item="search-pictures"]').trigger('click')
+            await flushPromises()
+            const candidates = section.findAll('[data-part="picture-candidate"]')
+            expect(candidates).toHaveLength(2)
+            expect(candidates[1]!.attributes('data-state')).toBe('missing')
+            expect(candidates[1]!.attributes('aria-disabled')).toBe('true')
+            await candidates[1]!.trigger('click')
+            expect(section.find('[data-part="cover-source"]').exists()).toBe(false)
+            await candidates[0]!.trigger('click')
+            await wrapper.get('form').trigger('submit')
+            await flushPromises()
+
+            expect(library.setCoverFromRelease).toHaveBeenCalledWith('track', 'a', 'r1')
+            expect(review.setTrackReview).toHaveBeenCalledWith('a', 'Reviewed')
+            expect(router.currentRoute.value.fullPath).toBe('/admin/review/b')
+            wrapper.unmount()
+        })
+
+        it('keeps the song unmarked when its picture cannot be written', async () => {
+            library.getTrackCoverState.mockResolvedValue({
+                shown: 'Own',
+                own: 'Embedded',
+                albumHasPicture: false,
+            })
+            library.keepTrackEmbeddedCover.mockRejectedValue({
+                status: 503,
+                code: 'picture.backup_failed',
+            })
+            const { wrapper, router } = await mountTrackView('a')
+
+            await wrapper.get('[data-item="keep-embedded"]').trigger('click')
+            await wrapper.get('form').trigger('submit')
+            await flushPromises()
+
+            expect(library.keepTrackEmbeddedCover).toHaveBeenCalledWith('a')
+            expect(review.setTrackReview).not.toHaveBeenCalled()
+            expect(router.currentRoute.value.fullPath).toBe('/admin/review/a')
+            expect(wrapper.get('[data-item="cover-source"] [data-part="alert"]').text()).toContain(
+                'could not be copied to the data folder',
+            )
             wrapper.unmount()
         })
 

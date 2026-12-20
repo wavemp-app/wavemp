@@ -1,5 +1,5 @@
 /*
- * Theme "Pinstripe" for WaveMP, theme API version 17 (see THEMING.md).
+ * Theme "Pinstripe" for WaveMP, theme API version 18 (see THEMING.md).
  *
  * A light hi-fi look on fine horizontal pinstripes. The transport bar moves to the top of the
  * window and forms one brushed-metal plate with the header: round gel buttons on the left, a
@@ -535,9 +535,9 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Covers are prints on the paper: a white mat and a soft shadow. */
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']),
+    > :is([data-part='cover'], [data-part='playlist-cover']),
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     border-radius: 0.125rem;
     box-shadow:
         0 0 0 1px rgb(0 0 0 / 18%),
@@ -545,11 +545,11 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /*
- * Artists are portraits: their picture and the collage of their albums keep the shape of artist
- * pictures inside the frame of the covers.
+ * Artists are portraits: their picture keeps the shape of artist pictures inside the frame of
+ * the covers.
  */
 :is([data-part='tile'], [data-part='detail-header'])
-    > :is([data-part='cover'][data-kind='artist'], [data-part='artist-collage']) {
+    > :is([data-part='cover'][data-kind='artist']) {
     border-radius: var(--wmp-artist-picture-radius);
 }
 
@@ -1732,7 +1732,6 @@ a[data-part='breadcrumb-link']:hover {
     background: rgb(30 42 27 / 12%);
 }
 
-
 [data-part='letter'][data-state~='current'] {
     background: #1e2a1b;
     color: #e8efda;
@@ -2677,7 +2676,7 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     [data-part='detail-header']
-        > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+        > :is([data-part='cover'], [data-part='playlist-cover']) {
         inline-size: 11rem;
     }
 

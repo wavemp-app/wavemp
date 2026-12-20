@@ -1,7 +1,7 @@
-// Artist pictures as the web app shows them: the picture of an artist (its own, from its folder,
-// uploaded or taken over from an online service), otherwise a collage of the covers of its albums,
-// otherwise the icon; the order of the sources for the admin dialog and the credit of an online
-// picture. Pure functions only.
+// Artist pictures as the web app shows them: the one picture of an artist (from its folder,
+// uploaded or taken over from an online service), otherwise the icon; never the covers of its
+// albums. The order of the sources for the admin dialog and the credit of an online picture. Pure
+// functions only.
 
 import {
     type ArtistPicture,
@@ -14,19 +14,14 @@ import {
 import type { AvatarCrop, PictureSize } from '@/profiles/avatarCrop'
 import { cropRectangle } from '@/profiles/avatarCrop'
 
-/** Most album covers a collage shows. */
-export const maxCollageCovers = 4
-
 /** What the picture of an artist shows. */
 export type ArtistPictureView =
-    | { readonly kind: 'picture'; readonly version: string }
-    | { readonly kind: 'albums'; readonly albumIds: readonly string[] }
-    | { readonly kind: 'none' }
+    { readonly kind: 'picture'; readonly version: string } | { readonly kind: 'none' }
 
 /**
  * The view of the picture summary of an artist: its picture with the version of the API (a new
- * version is a new picture), otherwise the covers of up to four albums, otherwise nothing (the
- * icon). Unknown or incomplete summaries show the icon.
+ * version is a new picture), otherwise nothing (the icon). Unknown or incomplete summaries show
+ * the icon.
  */
 export function artistPictureViewOf(picture: ArtistPicture | null | undefined): ArtistPictureView {
     switch (picture?.kind) {
@@ -36,21 +31,13 @@ export function artistPictureViewOf(picture: ArtistPicture | null | undefined): 
             return picture.version
                 ? { kind: 'picture', version: picture.version }
                 : { kind: 'none' }
-        case 'Albums': {
-            const albumIds = [
-                ...new Set((picture.albumIds ?? []).filter((id): id is string => !!id)),
-            ]
-            return albumIds.length > 0
-                ? { kind: 'albums', albumIds: albumIds.slice(0, maxCollageCovers) }
-                : { kind: 'none' }
-        }
         default:
             return { kind: 'none' }
     }
 }
 
 /** The sources of an artist picture in the order of their priority. */
-export const pictureSources = ['local', 'uploaded', 'online', 'albums'] as const
+export const pictureSources = ['local', 'uploaded', 'online'] as const
 
 export type PictureSource = (typeof pictureSources)[number]
 
@@ -75,8 +62,6 @@ function activeSource(picture: ArtistPicture | null | undefined): PictureSource 
             return 'uploaded'
         case 'Online':
             return 'online'
-        case 'Albums':
-            return 'albums'
         default:
             return null
     }
@@ -88,12 +73,8 @@ function isStored(picture: ArtistPicture | null | undefined, source: PictureSour
             return picture?.hasLocalPicture ?? false
         case 'uploaded':
             return picture?.hasUploadedPicture ?? false
-        case 'online':
-            return picture?.hasOnlinePicture ?? false
         default:
-            // The collage needs no picture of its own; it is missing only when the artist has no
-            // album with a cover (kind None).
-            return picture?.kind !== 'None'
+            return picture?.hasOnlinePicture ?? false
     }
 }
 

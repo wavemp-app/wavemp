@@ -14,8 +14,8 @@ import type { PartName } from '@/themes/parts'
  * shows. When the cover grows or moves to a screen with a higher density (e.g. the cover of the
  * mini player that becomes the full-screen player on phones), the larger picture is loaded and
  * replaces the smaller one once it is there; a cover that shrinks keeps its picture. After a
- * change of a cover rule the store raises the revision of covers of albums and tracks, and the
- * cover is loaded again.
+ * new picture of an album or song the store raises the revision of covers of albums and tracks,
+ * and the cover is loaded again.
  */
 const props = withDefaults(
     defineProps<{
@@ -57,7 +57,7 @@ const resized = useShownSize(cover)
 const src = ref<string | null>(null)
 let held: Held | null = null
 
-/** The version of the picture in the store: of the own cover and of the cover rules. */
+/** The version of the picture in the store: of the own cover and of the revision of its kind. */
 const version = computed(() => covers.versionOf(props.kind, props.version))
 
 function coverElement(): Element | null {
@@ -82,7 +82,7 @@ watch(
 
 /**
  * The size of the API for the shown size of the cover: its larger side, since a cover that fills
- * a tile higher than wide (e.g. in the collage of an artist) is cut to that tile.
+ * a tile higher than wide is cut to that tile.
  */
 function measure(): CoverSize {
     if (props.size) {

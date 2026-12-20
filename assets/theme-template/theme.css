@@ -1,5 +1,5 @@
 /*
- * Template of a WaveMP theme, theme API version 17.
+ * Template of a WaveMP theme, theme API version 18.
  *
  * A theme is this one CSS file plus its pictures (SVG, PNG or WebP) and, if it needs them, its
  * fonts (WOFF2), packed with manifest.json into a ZIP file that an admin uploads under
@@ -185,17 +185,11 @@
 }
 
 /*
- * Artists are portraits: their picture and the collage of their album covers keep the shape of
- * --wmp-artist-picture-radius (round unless the theme sets it), and the covers of the collage sit
- * flush inside it.
+ * Artists are portraits: their picture keeps the shape of --wmp-artist-picture-radius (round
+ * unless the theme sets it).
  */
-[data-part='cover'][data-kind='artist'],
-[data-part='artist-collage'] {
+[data-part='cover'][data-kind='artist'] {
     border-radius: var(--wmp-artist-picture-radius);
-}
-
-[data-part='artist-collage-tile'] > [data-part='cover'] {
-    border-radius: 0;
 }
 
 /* --- Scrollbars ------------------------------------------------------------------------------ */

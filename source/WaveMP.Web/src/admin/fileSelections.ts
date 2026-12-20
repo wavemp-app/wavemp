@@ -12,7 +12,8 @@ import {
     type UpdateTrackFileSelection,
 } from '@/api/generated/schema'
 
-export const fileCategories = ['audio', 'video', 'cover'] as const
+/** The categories with a choice of files; a song has one cover file and no choice of covers. */
+export const fileCategories = ['audio', 'video'] as const
 
 export type FileCategory = (typeof fileCategories)[number]
 
@@ -40,11 +41,6 @@ export const fileSelectionFilters: readonly FileSelectionOption<FileSelectionFil
         value: 'SeveralVideo',
         item: 'several-video',
         labelKey: 'adminFiles.filters.severalVideo',
-    },
-    {
-        value: 'SeveralCovers',
-        item: 'several-covers',
-        labelKey: 'adminFiles.filters.severalCovers',
     },
     {
         value: 'Selected',
@@ -110,11 +106,7 @@ export function summaryStateTokens(summary: TrackFileSummary): string {
         tokens.push('missing')
     }
 
-    if (
-        (summary.audioCount ?? 0) > 1 ||
-        (summary.videoCount ?? 0) > 1 ||
-        (summary.coverCount ?? 0) > 1
-    ) {
+    if ((summary.audioCount ?? 0) > 1 || (summary.videoCount ?? 0) > 1) {
         tokens.push('choices')
     }
 
@@ -209,7 +201,6 @@ export function choiceStateTokens(choice: FileChoice): string {
 const requestFields = {
     audio: 'audioFileId',
     video: 'videoFileId',
-    cover: 'coverFileId',
 } as const satisfies Record<FileCategory, keyof UpdateTrackFileSelection>
 
 /** Category of a field of the request, e.g. "audio" for "audioFileId". */

@@ -3,7 +3,6 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import LibrarySettingsForm from '../LibrarySettingsForm.vue'
 import { createWaveMpI18n } from '@/i18n'
-import { useCoversStore } from '@/stores/covers'
 import { useLibrarySettingsStore } from '@/stores/librarySettings'
 
 const settings = {
@@ -12,10 +11,6 @@ const settings = {
     audioExtensions: ['mp3', 'flac'],
     videoExtensions: ['mkv'],
     imageExtensions: ['jpg'],
-    albumCoverNames: ['cover', 'folder'],
-    artistPictureNames: ['artist', 'folder', 'photo'],
-    coverPriority: 'TrackFirst' as const,
-    albumCoverFallback: 'ArtistPicture' as const,
     downloadLyrics: false,
     subsonicDownloads: false,
 }
@@ -61,13 +56,10 @@ describe('LibrarySettingsForm', () => {
         await flushPromises()
 
         const fields = () => wrapper.findAll('select, input')
-        expect(fields().length).toBe(9)
+        expect(fields().length).toBe(7)
         for (const field of fields()) {
             expect(field.attributes('disabled')).toBeDefined()
         }
-        expect(wrapper.get('[data-part="segmented-control"]').attributes('aria-disabled')).toBe(
-            'true',
-        )
         expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
 
         answer()
@@ -76,9 +68,6 @@ describe('LibrarySettingsForm', () => {
         for (const field of fields()) {
             expect(field.attributes('disabled')).toBeUndefined()
         }
-        expect(
-            wrapper.get('[data-part="segmented-control"]').attributes('aria-disabled'),
-        ).toBeUndefined()
         expect(wrapper.findAll('input[data-part="input"]')[0]!.element).toHaveProperty(
             'value',
             'mp3, flac',
@@ -87,7 +76,7 @@ describe('LibrarySettingsForm', () => {
         wrapper.unmount()
     })
 
-    it('shows the saved settings', async () => {
+    it('shows the saved settings and no names or rules of pictures', async () => {
         const { wrapper } = await mountForm()
 
         expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('360')
@@ -99,9 +88,10 @@ describe('LibrarySettingsForm', () => {
             'mp3, flac',
             'mkv',
             'jpg',
-            'cover, folder',
-            'artist, folder, photo',
         ])
+        // Pictures have fixed names; there are no cover rules any more.
+        expect(wrapper.find('[data-field="cover-priority"]').exists()).toBe(false)
+        expect(wrapper.find('[data-field="artist-picture-names"]').exists()).toBe(false)
         wrapper.unmount()
     })
 
@@ -139,58 +129,6 @@ describe('LibrarySettingsForm', () => {
         wrapper.unmount()
     })
 
-    it('shows the global cover rule of songs as segmented control and saves a change', async () => {
-        const { wrapper, update } = await mountForm()
-        const covers = useCoversStore()
-        const invalidate = vi.spyOn(covers, 'invalidate')
-        update.mockResolvedValue({ ...settings, coverPriority: 'TrackOnly' })
-
-        const field = wrapper.get('[data-field="cover-priority"]')
-        const segments = field.findAll('[data-part="segment"]')
-        expect(segments.map((segment) => segment.attributes('data-item'))).toEqual([
-            'track-first',
-            'album-first',
-            'track-only',
-        ])
-        expect(segments.map((segment) => segment.text())).toEqual([
-            'Own first',
-            'Album first',
-            'Own only',
-        ])
-        expect(segments[0]!.attributes('aria-checked')).toBe('true')
-
-        await segments[2]!.trigger('click')
-        await wrapper.get('form').trigger('submit')
-        await flushPromises()
-
-        expect(update).toHaveBeenCalledWith({ coverPriority: 'TrackOnly' })
-        expect(invalidate).toHaveBeenCalledTimes(1)
-        wrapper.unmount()
-    })
-
-    it('shows what albums without a cover show and saves a change', async () => {
-        const { wrapper, update } = await mountForm()
-        const invalidate = vi.spyOn(useCoversStore(), 'invalidate')
-        update.mockResolvedValue({ ...settings, albumCoverFallback: 'None' })
-
-        const field = wrapper.get('[data-field="album-cover-fallback"]')
-        const segments = field.findAll('[data-part="segment"]')
-        expect(segments.map((segment) => segment.attributes('data-item'))).toEqual([
-            'artist-picture',
-            'none',
-        ])
-        expect(segments.map((segment) => segment.text())).toEqual(['Artist picture', 'No cover'])
-        expect(segments[0]!.attributes('aria-checked')).toBe('true')
-
-        await segments[1]!.trigger('click')
-        await wrapper.get('form').trigger('submit')
-        await flushPromises()
-
-        expect(update).toHaveBeenCalledWith({ albumCoverFallback: 'None' })
-        expect(invalidate).toHaveBeenCalledTimes(1)
-        wrapper.unmount()
-    })
-
     it('switches the download of lyrics on', async () => {
         const { wrapper, update } = await mountForm()
         update.mockResolvedValue({ ...settings, downloadLyrics: true })
@@ -225,45 +163,6 @@ describe('LibrarySettingsForm', () => {
         wrapper.unmount()
     })
 
-    it('saves the names of artist pictures as list and shows their errors', async () => {
-        const { wrapper, update } = await mountForm()
-        update.mockResolvedValue({ ...settings, artistPictureNames: ['portrait', 'artist'] })
-
-        const field = wrapper.get('[data-field="artist-picture-names"]')
-        expect(field.text()).toContain('Names of artist pictures')
-        await field.get('input').setValue(' Portrait, artist ,')
-        await wrapper.get('form').trigger('submit')
-        await flushPromises()
-
-        expect(update).toHaveBeenCalledWith({ artistPictureNames: ['Portrait', 'artist'] })
-        expect((field.get('input').element as HTMLInputElement).value).toBe('portrait, artist')
-
-        update.mockRejectedValue({
-            status: 400,
-            code: 'request.invalid',
-            errors: [{ field: 'artistPictureNames', code: 'invalid_format' }],
-        })
-        await wrapper.get('form').trigger('submit')
-        await flushPromises()
-
-        expect(
-            wrapper.get('[data-field="artist-picture-names"] [data-part="field-error"]').text(),
-        ).toBe('Use names without slashes, without a leading dot and with at most 50 characters.')
-        wrapper.unmount()
-    })
-
-    it('keeps the loaded covers while the cover rule stays the same', async () => {
-        const { wrapper, update } = await mountForm()
-        const invalidate = vi.spyOn(useCoversStore(), 'invalidate')
-        update.mockResolvedValue({ ...settings, scanIntervalMinutes: 720 })
-
-        await wrapper.get('form').trigger('submit')
-        await flushPromises()
-
-        expect(invalidate).not.toHaveBeenCalled()
-        wrapper.unmount()
-    })
-
     it('sends nothing unchanged and shows the settings the server answers with', async () => {
         const { wrapper, update } = await mountForm()
         // The server has a value another admin saved after the form was loaded.
@@ -289,7 +188,7 @@ describe('LibrarySettingsForm', () => {
             errors: [
                 { field: 'scanIntervalMinutes', code: 'out_of_range', min: 15, max: 1440 },
                 { field: 'videoExtensions', code: 'duplicate' },
-                { field: 'albumCoverNames', code: 'max_items', max: 50 },
+                { field: 'imageExtensions', code: 'max_items', max: 50 },
                 { field: '', code: 'required' },
             ],
         })

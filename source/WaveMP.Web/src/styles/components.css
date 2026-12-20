@@ -2897,59 +2897,11 @@
     /* --- Artist pictures ----------------------------------------------------------------- */
 
     /*
-     * Artists are portraits among the square album sleeves: their picture, the icon without one
-     * and the collage of album covers share the radius --wmp-artist-picture-radius (round by
-     * default). The collage is a calm contact sheet of up to four covers, separated by a thin gap
-     * in the color of the surface: one fills it, two stand side by side, three are one large and
-     * two small ones, four a 2x2 grid.
+     * Artists are portraits among the square album sleeves: their picture and the icon without one
+     * share the radius --wmp-artist-picture-radius (round by default).
      */
     [data-part='cover'][data-kind='artist'] {
         border-radius: var(--wmp-artist-picture-radius);
-    }
-
-    [data-part='artist-collage'] {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: repeat(2, minmax(0, 1fr));
-        gap: var(--wmp-artist-collage-gap);
-        flex: none;
-        inline-size: var(--wmp-cover-size);
-        aspect-ratio: 1;
-        overflow: hidden;
-        border-radius: var(--wmp-artist-picture-radius);
-        background: var(--wmp-color-surface);
-    }
-
-    [data-part='artist-collage-tile'] {
-        display: grid;
-        min-inline-size: 0;
-        min-block-size: 0;
-        overflow: hidden;
-    }
-
-    [data-part='artist-collage'][data-count='1'] > [data-part='artist-collage-tile'] {
-        grid-area: 1 / 1 / -1 / -1;
-    }
-
-    [data-part='artist-collage'][data-count='2'] > [data-part='artist-collage-tile'],
-    [data-part='artist-collage'][data-count='3']
-        > [data-part='artist-collage-tile'][data-index='0'] {
-        grid-row: 1 / -1;
-    }
-
-    [data-part='artist-collage-tile'] > [data-part='cover'] {
-        inline-size: 100%;
-        block-size: 100%;
-        aspect-ratio: auto;
-        border-radius: 0;
-    }
-
-    [data-part='tile'] > [data-part='artist-collage'] {
-        inline-size: 100%;
-    }
-
-    [data-part='detail-header'] > [data-part='artist-collage'] {
-        inline-size: min(var(--wmp-cover-size-l), 100%);
     }
 
     /* The credit of an online picture: a quiet caption with links to the license and the source. */
@@ -2958,19 +2910,6 @@
         color: var(--wmp-color-text-muted);
         font-size: var(--wmp-font-size-s);
         overflow-wrap: anywhere;
-    }
-
-    /* Preview of a cover rule: the cover the chosen rule shows, with a caption below. */
-    [data-part='cover-preview'] {
-        display: grid;
-        justify-items: start;
-        gap: var(--wmp-space-xs);
-        margin: 0;
-        color: var(--wmp-color-text-muted);
-    }
-
-    [data-part='cover-preview'][data-state='loading'] > [data-part='cover'] {
-        opacity: 0.6;
     }
 
     [data-part='detail-info'] {
@@ -3921,15 +3860,22 @@
         border-radius: var(--wmp-radius-s);
     }
 
-    [data-part='picture-candidate-provider'] {
+    :is([data-part='picture-candidate-provider'], [data-part='picture-candidate-title']) {
         font-weight: var(--wmp-font-weight-bold);
         font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='picture-candidate-title'] {
+        overflow-wrap: anywhere;
     }
 
     :is(
         [data-part='picture-candidate-author'],
         [data-part='picture-candidate-license'],
-        [data-part='picture-candidate-size']
+        [data-part='picture-candidate-size'],
+        [data-part='picture-candidate-artist'],
+        [data-part='picture-candidate-detail'],
+        [data-part='picture-candidate-note']
     ) {
         min-inline-size: 0;
         overflow: hidden;
@@ -7956,15 +7902,57 @@
         min-inline-size: 0;
     }
 
-    /* The picture chosen as cover of an album or song before it is set. */
+    /* The picture chosen as cover of an album or song before it is set, with a caption below. */
     [data-part='cover-source'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
         margin: 0;
         inline-size: var(--wmp-cover-size-l);
         max-inline-size: 100%;
+        color: var(--wmp-color-text-muted);
     }
 
     [data-part='cover-source'] > [data-part='cover'] {
         inline-size: 100%;
+    }
+
+    /* The current picture of an album or song and the own cover of a song its album hides. */
+    [data-part='cover-current-list'] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--wmp-space-m);
+        align-items: start;
+    }
+
+    :is([data-part='cover-current'], [data-part='cover-own']) {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        margin: 0;
+        inline-size: var(--wmp-cover-size-l);
+        max-inline-size: 100%;
+        color: var(--wmp-color-text-muted);
+    }
+
+    :is([data-part='cover-current'], [data-part='cover-own']) > [data-part='cover'] {
+        inline-size: 100%;
+    }
+
+    [data-part='cover-own'] > [data-part='cover'] {
+        opacity: 0.7;
+    }
+
+    /* The online picture search: its actions, messages and the releases found, one below the other. */
+    [data-part='picture-search'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        container: wavemp-picture-search / inline-size;
+    }
+
+    @container wavemp-picture-search (width >= 30rem) {
+        [data-part='picture-search'] > [data-part='picture-candidate-list'] {
+            grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        }
     }
 
     /* The pictures the admin replaced: a preview, when and what, and the restore button. On phones the

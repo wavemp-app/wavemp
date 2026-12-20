@@ -1,5 +1,5 @@
 /*
- * Theme "Daylight" for WaveMP, theme API version 17 (see THEMING.md).
+ * Theme "Daylight" for WaveMP, theme API version 18 (see THEMING.md).
  *
  * A light glass media library, seen in daylight. On the desktop the window reads like a calm
  * library: the header is a frosted breadcrumb bar with two touching round glass buttons for back
@@ -570,9 +570,9 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Covers are framed like the album covers of the list. */
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']),
+    > :is([data-part='cover'], [data-part='playlist-cover']),
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     border: 1px solid #b4c9de;
     border-radius: var(--wmp-radius-s);
     box-shadow:
@@ -581,11 +581,11 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /*
- * Artists are portraits: their picture and the collage of their albums keep the shape of artist
- * pictures inside the frame of the covers.
+ * Artists are portraits: their picture keeps the shape of artist pictures inside the frame of
+ * the covers.
  */
 :is([data-part='tile'], [data-part='detail-header'])
-    > :is([data-part='cover'][data-kind='artist'], [data-part='artist-collage']) {
+    > :is([data-part='cover'][data-kind='artist']) {
     border-radius: var(--wmp-artist-picture-radius);
 }
 
@@ -1790,7 +1790,6 @@ a[data-part='breadcrumb-link']:hover {
     color: var(--daylight-azure-deep);
 }
 
-
 [data-part='letter'][data-state~='current'] {
     background: linear-gradient(#2a72bf, var(--daylight-azure-deep));
     box-shadow: inset 0 1px rgb(255 255 255 / 30%);
@@ -2535,7 +2534,7 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     [data-part='detail-header']
-        > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+        > :is([data-part='cover'], [data-part='playlist-cover']) {
         inline-size: 10rem;
     }
 

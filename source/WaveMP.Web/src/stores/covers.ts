@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import { statusOf } from '@/api/problems'
-import { fetchAlbumCover, fetchTrackCover } from '@/library/api'
+import { fetchAlbumCover, fetchTrackCover, fetchTrackOwnCover } from '@/library/api'
 import {
     fetchArtistPicture,
     fetchOnlineArtistPicture,
@@ -12,14 +12,16 @@ import { fetchPlaylistCover } from '@/playlists/api'
 import { fetchAvatar, fetchAvatarPreset } from '@/profiles/avatarApi'
 
 /**
- * What a picture belongs to: covers of albums, tracks and playlists, avatars of profiles (by the id
- * of the profile), built-in avatars (by their id), the picture an artist shows, its uploaded and
- * its online picture (for the admin, by the id of the artist). The previews of pictures found
+ * What a picture belongs to: covers of albums, tracks and playlists, the own cover of a track (for
+ * the admin, also while the picture of its album hides it), avatars of profiles (by the id of the
+ * profile), built-in avatars (by their id), the picture an artist shows, its uploaded and its
+ * online picture (for the admin, by the id of the artist). The previews of pictures found
  * online are no covers: they come from signed addresses (see PictureCandidateList).
  */
 export type CoverKind =
     | 'album'
     | 'track'
+    | 'track-own'
     | 'playlist'
     | 'avatar'
     | 'avatar-preset'
@@ -33,8 +35,11 @@ export const artistPictureSlotKinds: readonly CoverKind[] = ['artist-uploaded', 
 /** Covers kept loaded without a component that shows them, the least recently used go first. */
 export const maxCachedCovers = 100
 
-/** Covers whose picture follows the cover rules (cover of the album or of the track first). */
-export const ruleCoverKinds: readonly CoverKind[] = ['album', 'track']
+/**
+ * Covers of the library without a version: a new picture of an album changes what its songs show,
+ * a new picture of a song what the song shows when its album has none.
+ */
+export const libraryCoverKinds: readonly CoverKind[] = ['album', 'track', 'track-own']
 
 interface Entry {
     kind: CoverKind
@@ -56,8 +61,8 @@ interface Entry {
  * errors are not, so the next attempt loads again. Own covers of playlists, avatars and the
  * pictures of artists carry the version the API names, so a new picture gets a new entry instead
  * of the one already loaded. Covers of albums and tracks have no such version; after a change of a
- * cover rule, invalidate() raises the revision of their kind, and components that show them load
- * them again with versionOf(). The uploaded and the online picture of an artist have no version
+ * picture or of the tags, invalidate() raises the revision of their kind, and components that show
+ * them load them again with versionOf(). The uploaded and the online picture of an artist have no version
  * in the API either; the dialog of the artist picture invalidates them after every change.
  */
 export const useCoversStore = defineStore('covers', () => {
@@ -73,6 +78,8 @@ export const useCoversStore = defineStore('covers', () => {
         switch (kind) {
             case 'album':
                 return fetchAlbumCover(id, size)
+            case 'track-own':
+                return fetchTrackOwnCover(id, size)
             case 'playlist':
                 return fetchPlaylistCover(id, size)
             case 'avatar':
@@ -234,11 +241,11 @@ export const useCoversStore = defineStore('covers', () => {
     }
 
     /**
-     * Drops the loaded pictures of the kinds, e.g. after a cover rule changed: the same album or
+     * Drops the loaded pictures of the kinds, e.g. after a new picture was set: the same album or
      * track may show another picture now. Pictures no component shows are freed at once, the
      * others as soon as their components release them; the next acquire loads them again.
      */
-    function invalidate(kinds: readonly CoverKind[] = ruleCoverKinds): void {
+    function invalidate(kinds: readonly CoverKind[] = libraryCoverKinds): void {
         for (const [key, entry] of entries) {
             if (!kinds.includes(entry.kind)) {
                 continue

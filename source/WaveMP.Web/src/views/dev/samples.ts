@@ -338,7 +338,7 @@ export function sampleFiles(): MediaFile[] {
     ])
 }
 
-/** Songs of the file selection: one with a selected audio file and a missing cover, one plain. */
+/** Songs of the file selection: one with a selected audio file and a missing video, one plain. */
 /** The result of a library check: every kind of problem once, the duplicate with its twin. */
 export function sampleLibraryIssueSummary(): LibraryIssueSummary {
     return {
@@ -456,8 +456,7 @@ export function sampleFileSummaries(t: Translate): TrackFileSummary[] {
             videoCount: 1,
             coverCount: 2,
             audio: 'Selected',
-            video: 'Automatic',
-            cover: 'Missing',
+            video: 'Missing',
         },
         {
             trackId: 'sample-automatic',
@@ -471,7 +470,6 @@ export function sampleFileSummaries(t: Translate): TrackFileSummary[] {
             coverCount: 0,
             audio: 'Automatic',
             video: 'Automatic',
-            cover: 'Automatic',
         },
     ])
 }
@@ -683,7 +681,7 @@ export function sampleVideoDiagnostics(): VideoDiagnosticsSnapshot {
     }
 }
 
-/** The selection of the sample files: the mp3 selected, the video automatic, a cover missing. */
+/** The selection of the sample files: the mp3 selected and a selected video missing. */
 export function sampleFileSelection(): TrackFileSelection {
     return {
         trackId: 'sample-selected',
@@ -696,18 +694,12 @@ export function sampleFileSelection(): TrackFileSelection {
             candidateFileIds: ['flac', 'mp3'],
         },
         video: {
-            state: 'Automatic',
+            state: 'Missing',
+            selectedFileId: 'mp4',
+            selectedPath: 'Artist/Album/02 - Song.mp4',
             activeFileId: 'mkv',
             automaticFileId: 'mkv',
             candidateFileIds: ['mkv'],
-        },
-        cover: {
-            state: 'Missing',
-            selectedFileId: 'png',
-            selectedPath: 'Artist/Album/02 - Song.png',
-            activeFileId: 'jpg',
-            automaticFileId: 'jpg',
-            candidateFileIds: ['jpg'],
         },
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Theme "Encore" for WaveMP, theme API version 17 (see THEMING.md).
+ * Theme "Encore" for WaveMP, theme API version 18 (see THEMING.md).
  *
  * A dark screening room for songs and their videos: the whole app is one flat near-black surface
  * without frames, and the pictures do the talking. Covers are large thumbnails with softly rounded
@@ -962,14 +962,12 @@ a[data-part='breadcrumb-link']:hover {
     color: #7f7f7f;
 }
 
-[data-part='playlist-cover-slide'] > [data-part='cover'],
-[data-part='artist-collage-tile'] > [data-part='cover'] {
+[data-part='playlist-cover-slide'] > [data-part='cover'] {
     border-radius: 0;
     box-shadow: none;
 }
 
-[data-part='cover'][data-kind='artist'],
-[data-part='artist-collage'] {
+[data-part='cover'][data-kind='artist'] {
     border-radius: var(--wmp-artist-picture-radius);
 }
 
@@ -982,13 +980,13 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     margin-block-end: 0.5rem;
     transition: filter var(--wmp-motion-duration-fast) var(--wmp-motion-easing-standard);
 }
 
 [data-part='tile']:hover
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     filter: brightness(0.8);
 }
 
@@ -1008,7 +1006,7 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Detail pages: a large thumbnail and a bold title on the wash of the cover. */
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
 }
 
@@ -1836,7 +1834,6 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='letter']:hover {
     background: var(--enc-raised);
 }
-
 
 [data-part='letter'][data-state~='current'] {
     background: #ffffff;

@@ -31,8 +31,7 @@ const song: TrackFileSummary = {
     videoCount: 1,
     coverCount: 1,
     audio: 'Selected',
-    video: 'Automatic',
-    cover: 'Missing',
+    video: 'Missing',
 }
 
 async function mountView() {
@@ -77,7 +76,7 @@ describe('AdminFilesView', () => {
         expect(item.get('[data-part="file-path"]').text()).toBe('Band/Album/01 Song')
         expect(
             item.findAll('[data-part="badge"]').map((badge) => badge.attributes('data-state')),
-        ).toEqual(['selected audio', 'missing cover'])
+        ).toEqual(['selected audio', 'missing video'])
         expect(item.get('[data-field="audio"]').text()).toBe('Audio: 2')
         wrapper.unmount()
     })

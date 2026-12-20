@@ -2,10 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { ArtistPicture as ArtistPictureModel } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
-import { fixture } from '@/api/__tests__/fixtures'
 
 const libraryApi = vi.hoisted(() => ({
     fetchAlbumCover: vi.fn(),
@@ -69,7 +67,6 @@ describe('ArtistPicture', () => {
         expect(cover.attributes('data-kind')).toBe('artist')
         expect(cover.get('[data-part="cover-image"]').attributes('src')).toBe('blob:picture-1')
         expect(artistApi.fetchArtistPicture).toHaveBeenCalledWith('alpha', 300)
-        expect(wrapper.find('[data-part="artist-collage"]').exists()).toBe(false)
         wrapper.unmount()
     })
 
@@ -99,38 +96,16 @@ describe('ArtistPicture', () => {
         wrapper.unmount()
     })
 
-    it('loads the covers of a collage tile for its larger side', async () => {
+    it('loads the picture for the larger side of its tile', async () => {
         vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80)
         vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(160)
 
         const wrapper = await mountWith(ArtistPicture, {
             id: 'alpha',
-            picture: { kind: 'Albums', albumIds: ['a', 'b'] },
+            picture: { kind: 'Local', version: 'l-1' },
         })
 
-        expect(libraryApi.fetchAlbumCover).toHaveBeenCalledWith('a', 192)
-        expect(libraryApi.fetchAlbumCover).toHaveBeenCalledWith('b', 192)
-        wrapper.unmount()
-    })
-
-    it.each([1, 2, 3, 4])('lays out a collage of %i album covers', async (count) => {
-        const albumIds = ['a', 'b', 'c', 'd'].slice(0, count)
-        const wrapper = await mountWith(ArtistPicture, {
-            id: 'alpha',
-            picture: fixture<ArtistPictureModel>({ kind: 'Albums', albumIds }),
-        })
-
-        const collage = wrapper.get('[data-part="artist-collage"]')
-        expect(collage.attributes('data-count')).toBe(String(count))
-        expect(collage.attributes('aria-hidden')).toBe('true')
-        expect(collage.attributes('style')).toContain(`--wmp-item-count: ${count}`)
-        const tiles = collage.findAll('[data-part="artist-collage-tile"]')
-        expect(tiles.map((tile) => tile.attributes('data-index'))).toEqual(
-            albumIds.map((_, index) => String(index)),
-        )
-        expect(tiles.every((tile) => tile.find('[data-part="cover-image"]').exists())).toBe(true)
-        expect(libraryApi.fetchAlbumCover).toHaveBeenCalledTimes(count)
-        expect(artistApi.fetchArtistPicture).not.toHaveBeenCalled()
+        expect(artistApi.fetchArtistPicture).toHaveBeenCalledWith('alpha', 192)
         wrapper.unmount()
     })
 
@@ -163,7 +138,7 @@ describe('artist tiles', () => {
         vi.unstubAllGlobals()
     })
 
-    it('show the picture of the artist or the collage of its album covers', async () => {
+    it('show the picture of the artist or the icon, never the covers of its albums', async () => {
         const Host = {
             props: ['artists'],
             setup() {
@@ -175,14 +150,16 @@ describe('artist tiles', () => {
         const wrapper = await mountWith(Host, {
             artists: [
                 { id: 'alpha', name: 'Alpha', picture: { kind: 'Local', version: 'l-1' } },
-                { id: 'beta', name: 'Beta', picture: { kind: 'Albums', albumIds: ['x', 'y'] } },
+                { id: 'beta', name: 'Beta', picture: { kind: 'None' } },
             ],
         })
 
         const [alpha, beta] = wrapper.findAll('[data-part="tile"]')
         expect(alpha!.get('[data-part="cover"]').attributes('data-kind')).toBe('artist')
         expect(alpha!.find('[data-part="cover-image"]').exists()).toBe(true)
-        expect(beta!.get('[data-part="artist-collage"]').attributes('data-count')).toBe('2')
+        expect(beta!.get('[data-part="cover"]').attributes('data-kind')).toBe('artist')
+        expect(beta!.find('[data-part="cover-image"]').exists()).toBe(false)
+        expect(libraryApi.fetchAlbumCover).not.toHaveBeenCalled()
         expect(artistApi.fetchArtistPicture).toHaveBeenCalledWith('alpha', 300)
         wrapper.unmount()
     })

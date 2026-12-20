@@ -8,17 +8,15 @@ import type {
     AlbumPage,
     Artist,
     ArtistPage,
-    AlbumCoverFallbackOption,
-    AlbumCoverFallbackRule,
-    CoverRule,
-    CoverRuleOption,
     GenrePage,
     MoodPage,
     LibraryCover,
     ListGroupPage,
     MediaFilePage,
+    PictureCandidates,
     SearchResult,
     Track,
+    TrackCoverState,
     TrackMetadata,
     SongAnalysesStarted,
     TrackPage,
@@ -227,16 +225,16 @@ export async function searchLibrary(q: string, limit: number): Promise<SearchRes
     return (await apiClient.GET('/api/v1/search', { params: { query: { q, limit } } })).data
 }
 
-/** What a cover rule belongs to: an album or a track. */
-export type CoverRuleOwner = 'album' | 'track'
+/** What a cover belongs to: an album or a song. */
+export type CoverOwner = 'album' | 'track'
 
 /**
- * Sets the cover of an album or the own cover of a song from a JPEG, PNG or WebP picture (admins
- * only). The server writes it anew as JPEG next to the media files, or keeps it in its data folder
- * where it cannot (storage).
+ * Sets the picture of an album or of a song from a JPEG, PNG or WebP picture (admins only). The
+ * server writes it anew as JPEG under the fixed name next to the media files (the picture it
+ * replaces goes to the trash), or keeps it in its data folder where it cannot (storage).
  */
 export async function setLibraryCover(
-    owner: CoverRuleOwner,
+    owner: CoverOwner,
     id: string,
     picture: ArrayBuffer,
     contentType: string,
@@ -247,62 +245,51 @@ export async function setLibraryCover(
         : (await apiClient.PUT('/api/v1/tracks/{id}/cover', options)).data
 }
 
-/** The cover rule of a song or of the songs of an album with the rule it inherits (admins only). */
-export async function getCoverRule(
-    owner: CoverRuleOwner,
-    id: string,
-): Promise<CoverRule | undefined> {
-    const options = { params: { path: { id } } }
-    return owner === 'album'
-        ? (await apiClient.GET('/api/v1/albums/{id}/cover-rule', options)).data
-        : (await apiClient.GET('/api/v1/tracks/{id}/cover-rule', options)).data
-}
-
-/** Sets the cover rule of a song or of the songs of an album; Inherit removes it (admins only). */
-export async function setCoverRule(
-    owner: CoverRuleOwner,
-    id: string,
-    rule: CoverRuleOption,
-): Promise<CoverRule | undefined> {
-    const options = { params: { path: { id } }, body: { rule } }
-    return owner === 'album'
-        ? (await apiClient.PUT('/api/v1/albums/{id}/cover-rule', options)).data
-        : (await apiClient.PUT('/api/v1/tracks/{id}/cover-rule', options)).data
-}
-
-/** The cover an album or track would show with the rule, without changing it (admins only). */
-export async function fetchCoverRulePreview(
-    owner: CoverRuleOwner,
-    id: string,
-    rule: CoverRuleOption,
-    size: CoverSize,
-): Promise<ArrayBuffer | undefined> {
-    const options = {
-        params: { path: { id }, query: { rule, size } },
-        parseAs: 'arrayBuffer' as const,
-    }
-    return owner === 'album'
-        ? (await apiClient.GET('/api/v1/albums/{id}/cover-rule/preview', options)).data
-        : (await apiClient.GET('/api/v1/tracks/{id}/cover-rule/preview', options)).data
-}
-
-/** What an album shows without a cover of its own, with the rule it inherits (admins only). */
-export async function getAlbumCoverFallback(
-    id: string,
-): Promise<AlbumCoverFallbackRule | undefined> {
-    return (await apiClient.GET('/api/v1/albums/{id}/cover-fallback', { params: { path: { id } } }))
+/** What a song shows as cover and where its own cover comes from (admins only). */
+export async function getTrackCoverState(id: string): Promise<TrackCoverState | undefined> {
+    return (await apiClient.GET('/api/v1/tracks/{id}/cover/state', { params: { path: { id } } }))
         .data
 }
 
-/** Sets what an album shows without a cover of its own; Inherit removes its exception (admins only). */
-export async function setAlbumCoverFallback(
+/** The own cover of a song, also while the picture of its album hides it (admins only). */
+export async function fetchTrackOwnCover(
     id: string,
-    fallback: AlbumCoverFallbackOption,
-): Promise<AlbumCoverFallbackRule | undefined> {
+    size: CoverSize,
+): Promise<ArrayBuffer | undefined> {
     return (
-        await apiClient.PUT('/api/v1/albums/{id}/cover-fallback', {
-            params: { path: { id } },
-            body: { fallback },
+        await apiClient.GET('/api/v1/tracks/{id}/own-cover', {
+            params: { path: { id }, query: { size } },
+            parseAs: 'arrayBuffer',
         })
     ).data
+}
+
+/** Keeps the picture embedded in the file of a song as its picture file Song.jpg (admins only). */
+export async function keepTrackEmbeddedCover(id: string): Promise<LibraryCover | undefined> {
+    return (
+        await apiClient.POST('/api/v1/tracks/{id}/cover/embedded', { params: { path: { id } } })
+    ).data
+}
+
+/** The releases found online whose front cover may become the picture (admins only). */
+export async function searchPictureCandidates(
+    owner: CoverOwner,
+    id: string,
+): Promise<PictureCandidates | undefined> {
+    const options = { params: { path: { id } } }
+    return owner === 'album'
+        ? (await apiClient.GET('/api/v1/albums/{id}/picture-candidates', options)).data
+        : (await apiClient.GET('/api/v1/tracks/{id}/picture-candidates', options)).data
+}
+
+/** Sets the front cover of a release as the picture of an album or song (admins only). */
+export async function setCoverFromRelease(
+    owner: CoverOwner,
+    id: string,
+    releaseId: string,
+): Promise<LibraryCover | undefined> {
+    const options = { params: { path: { id } }, body: { releaseId } }
+    return owner === 'album'
+        ? (await apiClient.PUT('/api/v1/albums/{id}/cover/release', options)).data
+        : (await apiClient.PUT('/api/v1/tracks/{id}/cover/release', options)).data
 }

@@ -9,7 +9,7 @@ import { indicatorVariables, useIndicator } from '@/composables/useIndicator'
 import { fileKindKey, fileKindToken } from '@/library/presentation'
 
 /**
- * The files a song can use in one category (audio, video or cover) as a radio group: the
+ * The files a song can use in one category (audio or video) as a radio group: the
  * automatic choice and every file with its format and quality. Clicking a file selects it. Like
  * the segmented control, the group holds an indicator part and tells themes the position of the
  * checked option (--wmp-active-index, --wmp-item-count, --wmp-indicator-x, -y, -width, -height).
@@ -89,11 +89,6 @@ function title(choice: FileChoice): string {
             return choice.file?.relativePath ?? choice.fileId ?? ''
     }
 }
-
-/** A cover inside an audio or video file instead of a picture file. */
-function isEmbedded(choice: FileChoice): boolean {
-    return props.category === 'cover' && choice.file !== null && choice.file.kind !== 'Image'
-}
 </script>
 
 <template>
@@ -148,9 +143,6 @@ function isEmbedded(choice: FileChoice): boolean {
                         :data-state="fileKindToken(choice.file.kind)"
                     >
                         <span data-part="label">{{ t(fileKindKey(choice.file.kind)) }}</span>
-                    </span>
-                    <span v-if="isEmbedded(choice)" data-part="badge" data-state="embedded">
-                        <span data-part="label">{{ t('adminFiles.embedded') }}</span>
                     </span>
                     <span v-if="choice.active" data-part="badge" data-state="active">
                         <span data-part="label">{{ t('adminFiles.inUse') }}</span>

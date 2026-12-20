@@ -1,5 +1,5 @@
 /*
- * Theme "Meadow" for WaveMP, theme API version 17 (see THEMING.md).
+ * Theme "Meadow" for WaveMP, theme API version 18 (see THEMING.md).
  *
  * A cheerful, chunky desktop look on a sunny day: a strong blue window frame with a glossy title
  * bar and transport bar, the client area inside it with rounded edges, a periwinkle task pane with
@@ -618,9 +618,9 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Covers are pictures in a white frame with a soft shadow. */
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']),
+    > :is([data-part='cover'], [data-part='playlist-cover']),
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']),
+    > :is([data-part='cover'], [data-part='playlist-cover']),
 [data-part='list-group-info'] [data-part='cover'] {
     border: 3px solid #ffffff;
     border-radius: var(--wmp-radius-s);
@@ -630,11 +630,11 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /*
- * Artists are portraits: their picture and the collage of their albums keep the shape of artist
- * pictures inside the frame of the covers.
+ * Artists are portraits: their picture keeps the shape of artist pictures inside the frame of
+ * the covers.
  */
 :is([data-part='tile'], [data-part='detail-header'])
-    > :is([data-part='cover'][data-kind='artist'], [data-part='artist-collage']) {
+    > :is([data-part='cover'][data-kind='artist']) {
     border-radius: var(--wmp-artist-picture-radius);
 }
 
@@ -661,7 +661,7 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='tile']:is(:hover, :focus-visible)
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     box-shadow:
         0 0 0 1px #6f98e6,
         0 4px 10px rgb(16 40 110 / 30%);
@@ -1960,7 +1960,6 @@ a[data-part='breadcrumb-link']:hover {
     background: linear-gradient(#ffffff, #f5f9ff);
 }
 
-
 [data-part='letter'][data-state~='current'] {
     border-color: #185c14;
     background: linear-gradient(#2a8424, #1d6a19);
@@ -2666,7 +2665,7 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     [data-part='detail-header']
-        > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+        > :is([data-part='cover'], [data-part='playlist-cover']) {
         inline-size: 11rem;
     }
 }

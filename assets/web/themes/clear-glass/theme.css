@@ -1,5 +1,5 @@
 /*
- * Theme "Clear Glass" for WaveMP, theme API version 17 (see THEMING.md).
+ * Theme "Clear Glass" for WaveMP, theme API version 18 (see THEMING.md).
  *
  * Thick, clear glass floating over light. Behind the app lies a field of light with soft caustic
  * filaments around two pools of light, washed with the color of the current cover
@@ -1000,9 +1000,9 @@ a[data-part='breadcrumb-link']:hover {
 
 /* Covers are pictures under a thin layer of glass: a rounded edge with a light rim on top. */
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']),
+    > :is([data-part='cover'], [data-part='playlist-cover']),
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     position: relative;
     border-radius: var(--cg-cover-radius);
     box-shadow:
@@ -1011,18 +1011,18 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 /*
- * Artists are portraits: their picture and the collage of their albums keep the shape of artist
- * pictures inside the frame of the covers.
+ * Artists are portraits: their picture keeps the shape of artist pictures inside the frame of
+ * the covers.
  */
 :is([data-part='tile'], [data-part='detail-header'])
-    > :is([data-part='cover'][data-kind='artist'], [data-part='artist-collage']) {
+    > :is([data-part='cover'][data-kind='artist']) {
     border-radius: var(--wmp-artist-picture-radius);
 }
 
 [data-part='tile']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage'])::after,
+    > :is([data-part='cover'], [data-part='playlist-cover'])::after,
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage'])::after,
+    > :is([data-part='cover'], [data-part='playlist-cover'])::after,
 [data-part='stage-view'] > [data-part='cover']::after {
     position: absolute;
     inset: 0;
@@ -1062,7 +1062,7 @@ a[data-part='breadcrumb-link']:hover {
 }
 
 [data-part='detail-header']
-    > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+    > :is([data-part='cover'], [data-part='playlist-cover']) {
     border-radius: 1.5rem;
     box-shadow:
         0 0 0 1px rgb(12 22 36 / 8%),
@@ -1460,7 +1460,6 @@ a[data-part='breadcrumb-link']:hover {
     background: var(--cg-hover);
     box-shadow: var(--cg-hover-rim);
 }
-
 
 [data-part='letter'][data-state~='current'] {
     background: var(--cg-lens);
@@ -3216,7 +3215,7 @@ a[data-part='breadcrumb-link']:hover {
     }
 
     [data-part='detail-header']
-        > :is([data-part='cover'], [data-part='playlist-cover'], [data-part='artist-collage']) {
+        > :is([data-part='cover'], [data-part='playlist-cover']) {
         inline-size: 13rem;
     }
 

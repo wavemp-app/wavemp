@@ -571,16 +571,14 @@ describe('ArtistView', () => {
         wrapper.unmount()
     })
 
-    it('shows the collage of album covers without a credit', async () => {
-        api.getArtist.mockResolvedValue({
-            ...onlineArtist,
-            picture: { kind: 'Albums' as const, albumIds: ['first', 'second', 'third'] },
-        })
+    it('shows the placeholder of artists without a picture and no credit', async () => {
+        api.getArtist.mockResolvedValue({ ...onlineArtist, picture: { kind: 'None' as const } })
 
         const { wrapper } = await mountView(ArtistView, '/library/artists/alpha', { id: 'alpha' })
 
-        const collage = wrapper.get('[data-part="detail-header"] > [data-part="artist-collage"]')
-        expect(collage.attributes('data-count')).toBe('3')
+        const cover = wrapper.get('[data-part="detail-header"] > [data-part="cover"]')
+        expect(cover.attributes('data-kind')).toBe('artist')
+        expect(cover.find('[data-part="cover-image"]').exists()).toBe(false)
         expect(wrapper.find('[data-part="artist-credit"]').exists()).toBe(false)
         wrapper.unmount()
     })

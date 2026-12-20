@@ -12,6 +12,7 @@ import TrackSplitDialog from '@/components/admin/TrackSplitDialog.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
+import CoverSourceFields from '@/components/library/CoverSourceFields.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
 import MetaItem from '@/components/library/MetaItem.vue'
@@ -40,7 +41,10 @@ import { useSessionStore } from '@/stores/session'
  * Where the admin may merge songs, the page lists the possible duplicates of the song to merge or
  * dismiss them and the songs marked as "not the same song" (TrackDuplicatesPanel), and "Split"
  * splits files off into a new song (TrackSplitDialog). A song merged into another one gives way
- * to that song.
+ * to that song. The picture of the song follows the editor with its picture search
+ * (CoverSourceFields): a picture chosen there (a file, a paste, an address, a release found online
+ * or the embedded cover to keep) is written as Song.jpg by "Save and mark as reviewed" before the
+ * song is marked, or at once by its own button.
  */
 const props = defineProps<{
     id: string
@@ -62,6 +66,7 @@ const busy = ref(false)
 const finished = ref(false)
 const error = ref<string | null>(null)
 const editor = ref<InstanceType<typeof TrackMetadataForm> | null>(null)
+const coverSource = ref<InstanceType<typeof CoverSourceFields> | null>(null)
 const files = ref<MediaFile[]>([])
 const canDelete = computed(() => session.can('DeleteSongs'))
 const canMerge = computed(() => session.can('MergeSongs'))
@@ -125,7 +130,9 @@ const reviewText = computed(() => {
     }
     return t('reviewInbox.reviewed')
 })
-const canSave = computed(() => !!editor.value?.editable && !editor.value.saving)
+const canSave = computed(
+    () => !!editor.value?.editable && !editor.value.saving && !coverSource.value?.busy,
+)
 
 function open(id: string): void {
     void router.replace({ name: 'admin-review-track', params: { id } })
@@ -236,6 +243,32 @@ function merged(trackId: string): void {
     }
 }
 
+/** Writes a chosen picture after the tags, then marks the song; a failed picture keeps the page. */
+async function saveAndAdvance(): Promise<void> {
+    if (busy.value) {
+        return
+    }
+
+    if ((await coverSource.value?.save()) === 'failed') {
+        return
+    }
+
+    await markAndAdvance()
+}
+
+/** A new picture: the header shows it (the song may have had none before). */
+async function coverSaved(): Promise<void> {
+    const current = generation
+    try {
+        const loaded = await getTrack(props.id)
+        if (current === generation && loaded) {
+            track.value = loaded
+        }
+    } catch {
+        // The header keeps the cover it had; the section shows the new picture.
+    }
+}
+
 function goPrevious(): void {
     if (position.value.previous) {
         open(position.value.previous)
@@ -293,10 +326,16 @@ function goPrevious(): void {
                     ref="editor"
                     :track-id="id"
                     :form-id="formId"
-                    @saved="markAndAdvance"
-                    @unchanged="markAndAdvance"
+                    @saved="saveAndAdvance"
+                    @unchanged="saveAndAdvance"
                 />
             </section>
+            <CoverSourceFields
+                ref="coverSource"
+                owner="track"
+                :id="track.id ?? id"
+                @saved="coverSaved"
+            />
             <section
                 v-if="canDelete || canMerge"
                 data-part="section"

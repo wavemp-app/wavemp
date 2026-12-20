@@ -57,12 +57,11 @@ vi.mock('@/stores/covers', () => ({
 
 const { default: ArtistPictureDialog } = await import('../ArtistPictureDialog.vue')
 
-const albumsOnly: Artist = fixture({
+const withoutPicture: Artist = fixture({
     id: 'alpha',
     name: 'Alpha Band',
     picture: {
-        kind: 'Albums',
-        albumIds: ['a1'],
+        kind: 'None',
         hasLocalPicture: false,
         hasUploadedPicture: false,
         hasOnlinePicture: false,
@@ -111,7 +110,7 @@ const candidates = [
     },
 ]
 
-async function mountDialog(artist: Artist = albumsOnly) {
+async function mountDialog(artist: Artist = withoutPicture) {
     const router = createRouter({ history: createMemoryHistory(), routes: createRoutes() })
     await router.push('/library/artists/alpha')
     const wrapper = mount(ArtistPictureDialog, {
@@ -148,13 +147,13 @@ describe('ArtistPictureDialog', () => {
         for (const fn of Object.values(api)) {
             fn.mockReset()
         }
-        api.uploadArtistPicture.mockResolvedValue({ ...albumsOnly, name: 'uploaded' })
+        api.uploadArtistPicture.mockResolvedValue({ ...withoutPicture, name: 'uploaded' })
         api.removeUploadedArtistPicture.mockResolvedValue(undefined)
         api.removeOnlineArtistPicture.mockResolvedValue(undefined)
         api.listMusicBrainzMatches.mockResolvedValue({ items: matches, total: 2 })
         api.listPictureCandidates.mockResolvedValue({ items: candidates, total: 2 })
         api.fetchCandidatePreview.mockResolvedValue(new Uint8Array([1, 2]).buffer)
-        api.takeOverPicture.mockResolvedValue({ ...albumsOnly, name: 'taken' })
+        api.takeOverPicture.mockResolvedValue({ ...withoutPicture, name: 'taken' })
         image.loadPicture
             .mockReset()
             .mockImplementation(async (blob: Blob) =>
@@ -168,14 +167,13 @@ describe('ArtistPictureDialog', () => {
 
     it('lists the sources in their order with the one viewers see', async () => {
         const wrapper = await mountDialog({
-            ...albumsOnly,
+            ...withoutPicture,
             picture: {
                 kind: 'Local',
                 version: 'l-1',
                 hasLocalPicture: true,
                 hasUploadedPicture: true,
                 hasOnlinePicture: false,
-                albumIds: [],
             },
         })
 
@@ -189,7 +187,6 @@ describe('ArtistPictureDialog', () => {
             ['local', 'active'],
             ['uploaded', 'available'],
             ['online', 'missing'],
-            ['albums', 'available'],
         ])
         expect(rows[0]!.attributes('aria-current')).toBe('true')
         expect(rows[1]!.get('[data-part="picture-source-name"]').text()).toBe('Uploaded picture')
@@ -245,7 +242,7 @@ describe('ArtistPictureDialog', () => {
             'artist-uploaded',
             'artist-online',
         ])
-        expect(wrapper.emitted('changed')).toEqual([[{ ...albumsOnly, name: 'uploaded' }]])
+        expect(wrapper.emitted('changed')).toEqual([[{ ...withoutPicture, name: 'uploaded' }]])
         // The answer shows no uploaded picture: it went into the folder of the artist.
         expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toBe(
             'The picture was written into the folder of the artist.',
@@ -257,8 +254,8 @@ describe('ArtistPictureDialog', () => {
 
     it('says when the uploaded picture stays in the data folder', async () => {
         api.uploadArtistPicture.mockResolvedValue({
-            ...albumsOnly,
-            picture: { ...albumsOnly.picture, kind: 'Uploaded', hasUploadedPicture: true },
+            ...withoutPicture,
+            picture: { ...withoutPicture.picture, kind: 'Uploaded', hasUploadedPicture: true },
         })
         const wrapper = await mountDialog()
 
@@ -326,7 +323,7 @@ describe('ArtistPictureDialog', () => {
 
     it('removes the uploaded picture', async () => {
         const wrapper = await mountDialog({
-            ...albumsOnly,
+            ...withoutPicture,
             picture: fixture({ kind: 'Uploaded', version: 'u-1', hasUploadedPicture: true }),
         })
 
@@ -428,7 +425,7 @@ describe('ArtistPictureDialog', () => {
         await flushPromises()
 
         expect(api.takeOverPicture).toHaveBeenCalledWith('alpha', 'c1', { x: 0.25, y: 0, size: 1 })
-        expect(wrapper.emitted('changed')).toEqual([[{ ...albumsOnly, name: 'taken' }]])
+        expect(wrapper.emitted('changed')).toEqual([[{ ...withoutPicture, name: 'taken' }]])
         expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toBe(
             'The online picture was taken over.',
         )
@@ -438,9 +435,9 @@ describe('ArtistPictureDialog', () => {
 
     it('uses the artist chosen last time and can choose another one', async () => {
         const wrapper = await mountDialog({
-            ...albumsOnly,
+            ...withoutPicture,
             picture: {
-                ...albumsOnly.picture,
+                ...withoutPicture.picture,
                 kind: 'Online',
                 version: 'o-1',
                 hasOnlinePicture: true,

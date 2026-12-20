@@ -201,7 +201,6 @@ import { useFormat } from '@/composables/useFormat'
 import { setLocale } from '@/i18n'
 import { languageName, supportedLocales } from '@/i18n/locales'
 import type { ArtistEntry } from '@/library/artists'
-import { coverPriorityKey, coverRuleOptions, coverRuleToken } from '@/library/coverRules'
 import { groupTracksByListGroup } from '@/library/grouping'
 import { sortItemId, sortLabelKey, sortOptions } from '@/library/sorting'
 import { libraryTree, mainNavigation, type NavigationTreeNode } from '@/navigation/libraryTree'
@@ -497,14 +496,33 @@ const onlineChosen = computed(() =>
 )
 const onlineUseCover = ref(true)
 const fileSearch = ref('')
-const sampleCoverRule = ref('Inherit')
-const sampleCoverRuleOptions = computed(() =>
-    coverRuleOptions.map((option) => ({
-        value: option,
-        item: coverRuleToken(option),
-        label: option === 'Inherit' ? t('coverRule.inherit') : t(coverPriorityKey(option)),
-    })),
-)
+/** Releases of the picture search of a song: the chosen one, one more and one without a cover. */
+const sampleReleasePictures = computed(() => [
+    {
+        id: 'release-1',
+        title: t('placeholders.album', { number: 1 }),
+        artist: t('placeholders.artist', { number: 1 }),
+        detail: [format.year(2006), 'GB', 'CD'].join(' · '),
+        state: 'selected',
+        missing: false,
+    },
+    {
+        id: 'release-2',
+        title: t('placeholders.album', { number: 1 }),
+        artist: t('placeholders.artist', { number: 1 }),
+        detail: [format.year(2007), 'XW', 'Digital Media'].join(' · '),
+        state: undefined,
+        missing: false,
+    },
+    {
+        id: 'release-3',
+        title: t('placeholders.album', { number: 2 }),
+        artist: t('placeholders.artist', { number: 1 }),
+        detail: format.year(2010),
+        state: 'missing',
+        missing: true,
+    },
+])
 /** The song segments of a song with a music video: an audio file and a video with an intro. */
 const sampleSongSegments = computed(
     () =>
@@ -1926,22 +1944,93 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     <TrackFileList :files="files" :label="t('files.label')" />
                     <TrackFileList :files="files" :label="t('files.label')" deletable />
                 </section>
-                <section data-part="section" data-item="cover-rule">
-                    <h3 data-part="section-title">{{ t('coverRule.title') }}</h3>
-                    <figure data-part="cover-preview" data-state="ready">
-                        <BaseCover :src="sampleCover" />
-                        <figcaption data-part="label">{{ t('coverRule.preview') }}</figcaption>
-                    </figure>
-                    <BaseSegmentedField
-                        v-model="sampleCoverRule"
-                        data-field="cover-rule"
-                        item="cover-rule"
-                        :label="t('coverRule.label')"
-                        :options="sampleCoverRuleOptions"
-                        :hint="
-                            t('coverRule.trackHint', { rule: t(coverPriorityKey('TrackFirst')) })
-                        "
-                    />
+                <section data-part="section" data-item="cover-source" data-owner="track">
+                    <h3 data-part="section-title">{{ t('coverSource.title') }}</h3>
+                    <p data-part="form-note" data-item="cover-source-hint">
+                        {{ t('coverSource.hintTrack') }}
+                    </p>
+                    <div data-part="cover-current-list">
+                        <figure data-part="cover-current" data-shown="album" data-own="embedded">
+                            <BaseCover :src="sampleCover" />
+                            <figcaption data-part="label">
+                                {{ t('coverSource.shown.album') }}
+                            </figcaption>
+                        </figure>
+                        <figure data-part="cover-own">
+                            <BaseCover :src="sampleCover" />
+                            <figcaption data-part="label">
+                                {{ t('coverSource.own.embedded') }}
+                            </figcaption>
+                        </figure>
+                    </div>
+                    <div data-part="image-source" data-state="idle" role="group">
+                        <figure data-part="cover-source" data-state="chosen-release">
+                            <figcaption data-part="label">
+                                {{ t('coverSource.chosen.release') }}
+                            </figcaption>
+                        </figure>
+                        <div data-part="view-actions">
+                            <BaseButton
+                                data-item="keep-embedded"
+                                icon="change-cover"
+                                :label="t('coverSource.keepEmbedded')"
+                            />
+                            <BaseButton
+                                data-item="save-cover"
+                                icon="change-cover"
+                                :label="t('coverSource.save')"
+                            />
+                        </div>
+                    </div>
+                    <div
+                        data-part="picture-search"
+                        data-owner="track"
+                        data-state="ready"
+                        role="group"
+                        aria-labelledby="dev-picture-search"
+                    >
+                        <h4 id="dev-picture-search" data-part="online-section-title">
+                            {{ t('pictureSearch.title') }}
+                        </h4>
+                        <div data-part="view-actions">
+                            <BaseButton
+                                data-item="search-pictures"
+                                icon="search-online"
+                                :label="t('pictureSearch.again')"
+                            />
+                        </div>
+                        <div
+                            data-part="picture-candidate-list"
+                            role="radiogroup"
+                            aria-labelledby="dev-picture-search"
+                        >
+                            <span data-part="indicator" aria-hidden="true"></span>
+                            <button
+                                v-for="(release, index) in sampleReleasePictures"
+                                :key="release.id"
+                                type="button"
+                                data-part="picture-candidate"
+                                role="radio"
+                                data-provider="cover-art-archive"
+                                :data-state="release.state"
+                                :aria-checked="index === 0 ? 'true' : 'false'"
+                                :aria-disabled="release.missing ? 'true' : undefined"
+                                :tabindex="index === 0 ? 0 : -1"
+                            >
+                                <BaseCover :src="release.missing ? null : sampleCover" />
+                                <span data-part="picture-candidate-title">{{ release.title }}</span>
+                                <span data-part="picture-candidate-artist">{{
+                                    release.artist
+                                }}</span>
+                                <span data-part="picture-candidate-detail">{{
+                                    release.detail
+                                }}</span>
+                                <span v-if="release.missing" data-part="picture-candidate-note">
+                                    {{ t('pictureSearch.noCover') }}
+                                </span>
+                            </button>
+                        </div>
+                    </div>
                 </section>
                 <section data-part="section" data-item="song-segments">
                     <h3 data-part="section-title">{{ t('trackSongSegments.title') }}</h3>
@@ -2033,21 +2122,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     :back="{ name: 'library-section', params: { section: 'artists' } }"
                 >
                     <template #media>
-                        <span
-                            data-part="artist-collage"
-                            data-count="3"
-                            aria-hidden="true"
-                            :style="{ '--wmp-item-count': 3 }"
-                        >
-                            <span
-                                v-for="tile in 3"
-                                :key="tile"
-                                data-part="artist-collage-tile"
-                                :data-index="tile - 1"
-                            >
-                                <BaseCover :src="sampleCover" />
-                            </span>
-                        </span>
+                        <BaseCover data-kind="artist" :src="sampleCover" />
                     </template>
                     <MetaItem field="albums" :label="t('list.albums')">{{
                         format.number(3)
@@ -3095,9 +3170,7 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                                         ? t('artistPictures.sources.shown')
                                         : source === 'local'
                                           ? t('artistPictures.sources.missing.local')
-                                          : source === 'online'
-                                            ? t('artistPictures.sources.hiddenBy.uploaded')
-                                            : t('artistPictures.sources.fallback')
+                                          : t('artistPictures.sources.hiddenBy.uploaded')
                                 }}
                             </span>
                         </li>

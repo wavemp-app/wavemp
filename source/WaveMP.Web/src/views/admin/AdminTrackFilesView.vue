@@ -32,7 +32,7 @@ import { getTrack, listTrackFiles } from '@/library/api'
 import { useSessionStore } from '@/stores/session'
 
 /**
- * Admin page of one song: per category (audio, video, cover) every file the song can use with its
+ * Admin page of one song: per category (audio, video) every file the song can use with its
  * format and quality, and the automatic choice by quality. Clicking a file selects it for playback
  * and display; a selected file that is gone is shown until it is back or the selection changes.
  * Where the admin may delete songs, all files of the song follow with a delete button each, and
@@ -48,7 +48,6 @@ const session = useSessionStore()
 const titleIds: Record<FileCategory, string> = {
     audio: useId(),
     video: useId(),
-    cover: useId(),
 }
 const allFilesTitleId = useId()
 

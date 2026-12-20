@@ -48,10 +48,12 @@ import LibraryCover from './LibraryCover.vue'
 import PictureCandidateList from './PictureCandidateList.vue'
 
 /**
- * Changes the picture of an artist (admins). The sources of the picture are listed in the order
- * in which they win (picture-sources): the picture in the artist folder, the uploaded picture, the
- * online picture and the album covers, each with its state, so the admin sees which one viewers
- * get and why a stored picture does not show. Upload: a JPEG, PNG or WebP picture is cropped to a
+ * Changes the one picture of an artist (admins). The sources of the picture are listed in the
+ * order in which they win (picture-sources): the picture artist.jpg in the artist folder, and only
+ * where the media folder cannot be written the uploaded and the online picture in the data folder,
+ * each with its state, so the admin sees which one viewers get. Covers of albums never stand in
+ * for it; without a picture the placeholder shows. A new picture replaces the one before, which
+ * goes to the trash. Upload: a JPEG, PNG or WebP picture is cropped to a
  * square like an avatar and uploaded. Online: only on request, the artist is looked up in
  * MusicBrainz (or the one chosen last time is used), then its pictures on Wikimedia Commons and,
  * with a key, fanart.tv are shown with previews; the chosen picture can be cropped and is taken
@@ -155,10 +157,6 @@ function stateText(row: PictureSourceRow): string {
 
     if (row.state === 'missing') {
         return t(`artistPictures.sources.missing.${row.source}`)
-    }
-
-    if (row.source === 'albums') {
-        return t('artistPictures.sources.fallback')
     }
 
     return row.hiddenBy

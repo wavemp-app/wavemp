@@ -3,7 +3,7 @@
 // sync. Changing or removing an existing part increases the version, adding a new part does not.
 
 /** Version of the theme API (data-theme-api on <html>). */
-export const themeApiVersion = 17
+export const themeApiVersion = 18
 
 export const parts = [
     // App
@@ -97,7 +97,6 @@ export const parts = [
     'diagnostics-time',
     'cover',
     'cover-image',
-    'cover-preview',
     'song-segments',
     'song-segment',
     'song-segment-header',
@@ -163,8 +162,6 @@ export const parts = [
     'group-tile-count',
 
     // Artist pictures
-    'artist-collage',
-    'artist-collage-tile',
     'artist-credit',
     'artist-credit-author',
     'artist-credit-license',
@@ -600,6 +597,10 @@ export const parts = [
     'picture-candidate-author',
     'picture-candidate-license',
     'picture-candidate-size',
+    'picture-candidate-title',
+    'picture-candidate-artist',
+    'picture-candidate-detail',
+    'picture-candidate-note',
 
     // Dialog of the aliases of an artist
     'artist-alias-editor',
@@ -720,6 +721,10 @@ export const parts = [
     'image-source',
     'image-url',
     'cover-source',
+    'cover-current-list',
+    'cover-current',
+    'cover-own',
+    'picture-search',
     'picture-versions',
     'picture-versions-title',
     'picture-version-list',

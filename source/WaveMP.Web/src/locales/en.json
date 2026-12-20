@@ -1527,15 +1527,7 @@
     "audioExtensions": "Audio file extensions",
     "videoExtensions": "Video file extensions",
     "imageExtensions": "Picture file extensions",
-    "albumCoverNames": "Names of album covers",
     "listHint": "Separate the entries with commas. Applies with the next scan.",
-    "coverNamesHint": "File names without extension, the most important first. Applies with the next scan.",
-    "artistPictureNames": "Names of artist pictures",
-    "artistPictureNamesHint": "File names without extension, the most important first, for pictures directly in the folder named like the artist. Applies with the next scan.",
-    "coverPriority": "Covers of songs",
-    "coverPriorityHint": "Own first: the picture with the name of the song, else the album cover. Album first: the album cover, else the picture of the song. Own only: never the album cover. Songs never show the picture of an artist. Each album and song can have its own exception in its editor.",
-    "albumCoverFallback": "Covers of albums without a cover of their own",
-    "albumCoverFallbackHint": "An album shows its own cover: a picture in its folder, a picture embedded in its songs or a cover from the online search. Without one it shows the picture of its artist or no cover, never the cover of another album. The collage of album covers does not count as picture of an artist.",
     "save": "Save",
     "saved": "The settings are saved.",
     "saveError": "The settings could not be saved.",
@@ -1544,8 +1536,7 @@
       "interval": "Choose an interval between {min} and {max} minutes.",
       "extensionFormat": "Use 1 to 10 letters or digits per extension.",
       "extensionDuplicate": "An extension may only be in one list, and lrc is reserved for lyrics files.",
-      "extensionsRequired": "Enter audio or video extensions.",
-      "coverNames": "Use names without slashes, without a leading dot and with at most 50 characters."
+      "extensionsRequired": "Enter audio or video extensions."
     },
     "downloadLyrics": "Download lyrics from LRCLIB",
     "downloadLyricsHint": "Looks up the lyrics of new songs without lyrics on lrclib.net after each scan and saves them next to the song as .lrc file (or in the database if the folder is not writable). Songs that LRCLIB has no lyrics for yet are looked up again later. Titles, artists and albums of your library are sent to the service.",
@@ -1622,7 +1613,6 @@
       "choices": "Several files",
       "severalAudio": "Several audio files",
       "severalVideo": "Several videos",
-      "severalCovers": "Several covers",
       "selected": "Selected",
       "missing": "Selected file missing"
     },
@@ -1640,26 +1630,21 @@
       "audioSelected": "Audio selected",
       "audioMissing": "Selected audio missing",
       "videoSelected": "Video selected",
-      "videoMissing": "Selected video missing",
-      "coverSelected": "Cover selected",
-      "coverMissing": "Selected cover missing"
+      "videoMissing": "Selected video missing"
     },
     "categories": {
       "audio": "Audio",
-      "video": "Video",
-      "cover": "Cover"
+      "video": "Video"
     },
     "none": {
       "audio": "This song has no audio file.",
-      "video": "This song has no video.",
-      "cover": "This song has no cover of its own. It shows the album cover, if there is one."
+      "video": "This song has no video."
     },
     "automatic": "Automatic",
     "automaticFile": "Best quality: {path}",
     "noFile": "No file",
     "missingFile": "File missing",
     "missingAlert": "The selected file {path} is gone. The song uses the automatic choice until the file is back or another file is selected.",
-    "embedded": "Embedded picture",
     "inUse": "In use",
     "best": "Best quality",
     "song": "Song",
@@ -2927,20 +2912,61 @@
     "saveError": "Start and end of the song could not be saved."
   },
   "coverSource": {
-    "title": "New cover",
-    "hint": "WaveMP writes the cover as JPEG next to the music files. A picture there that it replaces is first copied to the data folder, so you can restore it.",
+    "title": "Picture",
+    "hintAlbum": "An album has one picture: cover.jpg in its folder (Title.album.jpg where several albums share a folder). Without it, the album shows the placeholder. A new picture replaces it; the one before goes to the trash and is kept here, so you can restore it.",
+    "hintTrack": "A song shows the picture of its album. Only without one it shows its own picture: Song.jpg next to its files, else the cover embedded in its file. A new picture is written as Song.jpg; the one before goes to the trash and is kept here, so you can restore it.",
+    "current": "Current picture",
+    "shown": {
+      "album": "Shows the picture of its album",
+      "own": "Shows its own picture",
+      "none": "No picture: shows the placeholder"
+    },
+    "own": {
+      "file": "Own picture: picture file next to the song",
+      "dataFolder": "Own picture: kept by WaveMP in its data folder",
+      "embedded": "Own picture: embedded in the file of the song",
+      "none": "No own picture"
+    },
+    "chosen": {
+      "file": "New picture from a file or an address",
+      "release": "New picture: the front cover of the chosen release",
+      "embedded": "New picture: the embedded cover, saved as Song.jpg"
+    },
+    "keepEmbedded": "Save embedded cover as picture file",
     "discard": "Discard picture",
-    "save": "Set cover",
-    "saved": "The cover was saved next to the music files.",
-    "savedInData": "The music folder cannot be written here, so WaveMP keeps the cover in its data folder. It shows the same.",
+    "save": "Set picture",
+    "saved": "The picture was saved next to the music files.",
+    "savedInData": "The music folder cannot be written here, so WaveMP keeps the picture in its data folder. It shows the same.",
     "errors": {
       "type": "Please choose a JPEG, PNG or WebP picture.",
       "size": "The picture is too large (at most 10 MB).",
       "unreadable": "The picture is damaged and cannot be read.",
+      "noEmbedded": "This song has no embedded cover any more.",
       "notFound": "This album or song is no longer in the library.",
-      "backupFailed": "The cover was not changed: the picture it replaces could not be copied to the data folder. Check the free space and the permissions of the data folder.",
-      "failed": "The cover could not be saved."
+      "releaseWithoutCover": "This release has no cover in the Cover Art Archive. Nothing was changed.",
+      "coverArtUnavailable": "The Cover Art Archive cannot be reached. Nothing was changed; try again later.",
+      "coverArtRateLimited": "The Cover Art Archive is limiting requests right now. Nothing was changed; try again in a few minutes.",
+      "coverArtRateLimitedWait": "The Cover Art Archive is limiting requests right now. Nothing was changed; try again in {wait}.",
+      "backupFailed": "The picture was not changed: the picture it replaces could not be copied to the data folder. Check the free space and the permissions of the data folder.",
+      "failed": "The picture could not be saved."
     }
+  },
+  "pictureSearch": {
+    "title": "Search online",
+    "privacy": "Only when you search, WaveMP sends the title, album and artist to MusicBrainz and loads the covers from the Cover Art Archive.",
+    "search": "Search pictures online",
+    "again": "Search again",
+    "loading": "Searching for pictures…",
+    "empty": "No release with this album or song was found.",
+    "disabled": "The online search is off. Switch it on in the library settings.",
+    "unavailable": "MusicBrainz cannot be reached. Check the internet connection of the server and try again.",
+    "rateLimited": "MusicBrainz is limiting requests right now. Try again in a few minutes.",
+    "rateLimitedWait": "MusicBrainz is limiting requests right now. Try again in {wait}.",
+    "notFound": "This album or song is no longer in the library.",
+    "failed": "The search failed. Try again.",
+    "toSettings": "To the library settings",
+    "untitled": "Release without title",
+    "noCover": "No cover"
   },
   "pictureVersions": {
     "title": "Replaced pictures",
@@ -2979,29 +3005,6 @@
       "trackNotFound": "The song no longer exists.",
       "failed": "The lyrics could not be restored."
     }
-  },
-  "coverRule": {
-    "title": "Cover",
-    "label": "Cover of this song",
-    "inherit": "Default",
-    "priorities": {
-      "trackFirst": "Own first",
-      "albumFirst": "Album first",
-      "trackOnly": "Own only"
-    },
-    "fallbacks": {
-      "artistPicture": "Artist picture",
-      "none": "No cover"
-    },
-    "albumLabel": "Without a cover of its own",
-    "albumHint": "What the album shows when it has no cover of its own. Default: {rule}, from the library settings.",
-    "songsLabel": "Covers of its songs",
-    "songsHint": "Applies to the songs of this album without a rule of their own. Default: {rule}, from the library settings.",
-    "trackHint": "Default: {rule}, from the album or the library settings. A cover chosen in the files of the song always comes first.",
-    "preview": "Preview",
-    "previewNone": "No cover",
-    "loadError": "The cover rule could not be loaded.",
-    "saveError": "The cover rule could not be saved."
   },
   "albumMetadata": {
     "edit": "Edit album",
@@ -3134,22 +3137,19 @@
       "names": {
         "local": "Picture in the artist folder",
         "uploaded": "Uploaded picture",
-        "online": "Online picture",
-        "albums": "Album covers"
+        "online": "Online picture"
       },
       "shown": "Shown",
       "stored": "Stored",
-      "fallback": "Used when there is no other picture",
       "hiddenBy": {
         "local": "Stored, hidden by the picture in the artist folder",
         "uploaded": "Stored, hidden by the uploaded picture",
         "online": "Stored, hidden by the online picture"
       },
       "missing": {
-        "local": "No picture named like the artist picture names in the artist folder",
+        "local": "No picture artist.jpg in the artist folder",
         "uploaded": "None uploaded",
-        "online": "None taken over",
-        "albums": "No album has a cover"
+        "online": "None taken over"
       }
     },
     "upload": {

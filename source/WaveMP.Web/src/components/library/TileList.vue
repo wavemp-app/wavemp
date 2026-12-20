@@ -35,8 +35,8 @@ export interface Tile {
         readonly cover: PlaylistCoverModel | null | undefined
     }
     /**
-     * Picture of an artist: its own picture, the collage of its album covers or the icon. Artist
-     * tiles without it show the icon in the shape of artist pictures.
+     * Picture of an artist: its one picture or the icon. Artist tiles without it show the icon in
+     * the shape of artist pictures.
      */
     readonly artistPicture?: {
         readonly id: string
