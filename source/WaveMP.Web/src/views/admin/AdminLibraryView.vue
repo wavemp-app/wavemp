@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import ArtistPictureSettingsForm from '@/components/admin/ArtistPictureSettingsForm.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
+import LibraryCleanupDialog from '@/components/admin/LibraryCleanupDialog.vue'
 import LibrarySettingsForm from '@/components/admin/LibrarySettingsForm.vue'
 import LyricsLookupPanel from '@/components/admin/LyricsLookupPanel.vue'
 import MediaSourcesPanel from '@/components/admin/MediaSourcesPanel.vue'
@@ -20,7 +21,7 @@ import { useScansStore } from '@/stores/scans'
 /**
  * Admin page of the library: the media folders, start a scan, follow it, see its result, the
  * history, settings, the layout template of the files, the results of the lyrics lookup, the online search for album
- * info and the online lookup of artist pictures.
+ * info, the online lookup of artist pictures and the clean-up of unused files.
  */
 const { t } = useI18n()
 const scans = useScansStore()
@@ -37,6 +38,8 @@ const artistPicturesTitleId = useId()
 const lyricsLookupsTitleId = useId()
 const servicesTitleId = useId()
 const trashTitleId = useId()
+const cleanupTitleId = useId()
+const cleanupOpen = ref(false)
 const importFolderTitleId = useId()
 
 const polling = usePolling(refresh, 1000)
@@ -191,6 +194,18 @@ onMounted(async () => {
                 {{ t('artistPictureSettings.title') }}
             </h2>
             <ArtistPictureSettingsForm />
+        </section>
+        <section data-part="section" data-item="cleanup" :aria-labelledby="cleanupTitleId">
+            <h2 :id="cleanupTitleId" data-part="section-title">{{ t('libraryCleanup.title') }}</h2>
+            <p data-part="form-note">{{ t('libraryCleanup.libraryHint') }}</p>
+            <div data-part="view-actions">
+                <BaseButton
+                    data-item="open-cleanup"
+                    :label="t('libraryCleanup.open')"
+                    @click="cleanupOpen = true"
+                />
+            </div>
+            <LibraryCleanupDialog v-model:open="cleanupOpen" />
         </section>
         <section data-part="section" data-item="trash" :aria-labelledby="trashTitleId">
             <h2 :id="trashTitleId" data-part="section-title">{{ t('adminTrash.title') }}</h2>

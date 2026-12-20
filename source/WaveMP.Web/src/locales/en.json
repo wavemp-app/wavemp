@@ -2595,6 +2595,84 @@
       "retention": "Choose a number between {min} and {max}."
     }
   },
+  "libraryCleanup": {
+    "title": "Clean up unused files",
+    "resultTitle": "Clean-up done",
+    "libraryHint": "Finds files that no longer belong to the library, such as pictures and lyrics files no song uses, copies of replaced files, empty folders and the cache, and removes the ones you select. Files of the media folders go into the trash.",
+    "open": "Clean up unused files",
+    "loading": "Looking at the media folders and the data folder…",
+    "loadError": "The files could not be looked at.",
+    "intro": "Select what to remove. Expand a category to see its files. Unknown files are never selected at first.",
+    "found": "Found: {amount}, checked at {date}",
+    "amount": "Files: {count}, {size}",
+    "categoriesLabel": "Categories",
+    "showFiles": "Show files of {name}",
+    "hideFiles": "Hide files of {name}",
+    "filesLoading": "Loading files…",
+    "filesError": "The files could not be loaded.",
+    "noFiles": "No files left in this category.",
+    "moreFiles": "Show more ({shown} of {total})",
+    "source": "Media folder: {name}",
+    "continue": "Continue",
+    "back": "Back",
+    "confirmText": "These categories will be removed. WaveMP looks at the folders once more right before and only removes what is still unused.",
+    "selectedLabel": "Selected categories",
+    "trashHint": "Files of the media folders go into the trash, where they can be restored until it is emptied. Files of the data folder are deleted, the cache is cleared.",
+    "remove": "Remove files",
+    "busy": "A scan or a move of files is running. Try again when it has finished.",
+    "removeError": "The files could not be removed.",
+    "resultText": "Removed: {amount}",
+    "resultsLabel": "Results per category",
+    "failed": "Not removed: {count}",
+    "removals": {
+      "trash": "Into the trash",
+      "delete": "Deleted",
+      "clear": "Cache cleared",
+      "other": "Removed"
+    },
+    "categories": {
+      "unusedPictures": {
+        "label": "Unused pictures",
+        "hint": "Covers and artist pictures in the media folders that no album, song or artist shows."
+      },
+      "unusedLyrics": {
+        "label": "Unused lyrics files",
+        "hint": "Lyrics files in the media folders that belong to no song."
+      },
+      "replacedPictureCopies": {
+        "label": "Copies of replaced pictures",
+        "hint": "Copies WaveMP kept in the data folder when a cover or an artist picture was replaced."
+      },
+      "replacedLyricsCopies": {
+        "label": "Copies of replaced lyrics",
+        "hint": "Copies WaveMP kept in the data folder when a lyrics file was replaced."
+      },
+      "onlineCoversWithoutOwner": {
+        "label": "Online covers without an album",
+        "hint": "Covers found online whose album or song is no longer in the library."
+      },
+      "emptyFolders": {
+        "label": "Empty folders",
+        "hint": "Folders in the media folders without any files."
+      },
+      "leftovers": {
+        "label": "Leftovers of aborted operations",
+        "hint": "Unfinished files of WaveMP older than one hour, for example from a write or a move that was cut off."
+      },
+      "cache": {
+        "label": "Cache",
+        "hint": "Prepared pictures and transcoded files. WaveMP creates them again when they are needed."
+      },
+      "unknownFiles": {
+        "label": "Unknown files",
+        "hint": "Files in the media folders that WaveMP does not use, such as PDF booklets or text files. Check them before you remove them."
+      },
+      "other": {
+        "label": "Other files",
+        "hint": "Files of a kind this version of the app does not know yet."
+      }
+    }
+  },
   "adminImportFolder": {
     "title": "Import folder",
     "libraryHint": "WaveMP imports new music and video files that are dropped into the import folder, for example a share of your NAS.",

@@ -131,6 +131,7 @@ describe('AdminLibraryView', () => {
                 'Services and keys',
                 'Online search for album info',
                 'Artist pictures online',
+                'Clean up unused files',
                 'Trash',
                 'Import folder',
             ],

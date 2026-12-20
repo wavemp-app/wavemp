@@ -256,7 +256,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the earlier pictures of an artist, for admins only: the pictures named `artist` (any picture extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if the artist has no single folder of its own. The pictures come from GetPictureVersionPicture. */
+        /** Lists the earlier pictures of an artist, for admins only: the pictures named `artist` (any picture extension) in the folder of the artist that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; only the clean-up of the library (RemoveLibraryCleanupFiles) removes these copies. Empty if the artist has no single folder of its own. The pictures come from GetPictureVersionPicture. */
         get: operations["ListArtistPictureVersions"];
         put?: never;
         post?: never;
@@ -905,6 +905,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library-cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Looks at the media folders, the data folder and the cache and counts the files of every category with their total size. Changes nothing. The files of a category come page by page from ListLibraryCleanupFiles. */
+        get: operations["GetLibraryCleanup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-cleanup/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the files of a category as GetLibraryCleanup found them last, sorted by media folder and path (empty folders the deepest first). If that was more than ten minutes ago, the folders are looked at again. Changes nothing. */
+        get: operations["ListLibraryCleanupFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library-cleanup/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Removes the files of the categories, after the admin confirmed them. The folders are looked at again first, so exactly the files the categories have now go: files of the media folders into the trash (reason CleanedUp), files of the data folder and empty folders for good, the cache is cleared. Files that cannot be removed stay and are counted. Waits a few seconds for a running scan or organize run. */
+        post: operations["RemoveLibraryCleanupFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracks/{id}/cover/state": {
         parameters: {
             query?: never;
@@ -981,7 +1032,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the earlier covers of an album: the pictures in the place of its cover (the names `cover` and `Title.album` in its folder, any picture extension) that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; WaveMP never removes these copies. Empty if the album has no unambiguous place for a cover in the media folder. */
+        /** Lists the earlier covers of an album: the pictures in the place of its cover (the names `cover` and `Title.album` in its folder, any picture extension) that an admin replaced, the latest first. Each was copied into the data folder of WaveMP and checked byte by byte before it was replaced; only the clean-up of the library (RemoveLibraryCleanupFiles) removes these copies. Empty if the album has no unambiguous place for a cover in the media folder. */
         get: operations["ListAlbumCoverVersions"];
         put?: never;
         post?: never;
@@ -5403,6 +5454,142 @@ export interface components {
             /** @description Extension of the file without dot, e.g. `flac`; letters and digits only, otherwise ignored. */
             extension?: null | string;
         };
+        /** @description What the clean-up of the library found: every category with the number and size of its files. */
+        LibraryCleanup: {
+            /** @description All categories, also those without files, in the order the clean-up lists them. */
+            categories: components["schemas"]["LibraryCleanupCategorySummary"][];
+            /**
+             * Format: int32
+             * @description Number of the files of all categories.
+             */
+            fileCount: number;
+            /**
+             * Format: int64
+             * @description Size of the files of all categories together in bytes.
+             */
+            totalSizeBytes: number;
+            /**
+             * Format: date-time
+             * @description When the folders were looked at.
+             */
+            checkedAt: string;
+        };
+        /**
+         * @description A kind of file without a link to the library that the clean-up offers.
+         * @enum {string}
+         */
+        LibraryCleanupCategory: "UnusedPictures" | "UnusedLyrics" | "ReplacedPictureCopies" | "ReplacedLyricsCopies" | "OnlineCoversWithoutOwner" | "EmptyFolders" | "Leftovers" | "Cache" | "UnknownFiles";
+        /** @description What a removal of the clean-up did in one category. */
+        LibraryCleanupCategoryResult: {
+            category: components["schemas"]["LibraryCleanupCategory"];
+            /**
+             * Format: int32
+             * @description Files (or empty folders) removed.
+             */
+            removedCount: number;
+            /**
+             * Format: int64
+             * @description Size of the removed files together in bytes.
+             */
+            removedSizeBytes: number;
+            /**
+             * Format: int32
+             * @description Files that stayed, e.g. because they cannot be written or a folder is no longer empty.
+             */
+            failedCount: number;
+        };
+        /** @description One category of the clean-up of the library. */
+        LibraryCleanupCategorySummary: {
+            category: components["schemas"]["LibraryCleanupCategory"];
+            /**
+             * Format: int32
+             * @description Number of the files (or empty folders) of the category.
+             */
+            fileCount: number;
+            /**
+             * Format: int64
+             * @description Size of the files of the category together in bytes.
+             */
+            totalSizeBytes: number;
+            /** @description Whether clients select the category by default; never for UnknownFiles. */
+            isPreselected: boolean;
+            /** @description How the files of the category go. */
+            removals: components["schemas"]["LibraryCleanupRemoval"][];
+        };
+        /** @description A file or an empty folder that the clean-up of the library would remove. */
+        LibraryCleanupFile: {
+            /** @description Path relative to its media folder, or for files of the data folder and the cache relative to the data folder (e.g. `lyrics/replaced/…/Song.lrc`), with `/` as separator. */
+            path: string;
+            /**
+             * Format: uuid
+             * @description The media source of a file of a media folder; null for the data folder and the cache.
+             */
+            sourceId: null | string;
+            /** @description Name of the media source; null for the data folder and the cache. */
+            sourceName: null | string;
+            /**
+             * Format: int64
+             * @description Size in bytes; 0 for a folder.
+             */
+            sizeBytes: number;
+            /**
+             * Format: date-time
+             * @description Time of the last change, or of the last use of a file of the cache.
+             */
+            modifiedAt: null | string;
+            /** @description How the file goes. */
+            removal: components["schemas"]["LibraryCleanupRemoval"];
+        };
+        /** @description One page of a collection. */
+        LibraryCleanupFilePage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["LibraryCleanupFile"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
+        /**
+         * @description How the clean-up removes a file.
+         * @enum {string}
+         */
+        LibraryCleanupRemoval: "Trash" | "Delete" | "Clear";
+        /** @description The categories whose files the clean-up removes. */
+        LibraryCleanupRemovalRequest: {
+            /** @description The categories; duplicates count once. At least one. */
+            categories: components["schemas"]["LibraryCleanupCategory"][];
+        };
+        /** @description What a removal of the clean-up of the library did. */
+        LibraryCleanupResult: {
+            /** @description The selected categories in the order the clean-up lists them. */
+            categories: components["schemas"]["LibraryCleanupCategoryResult"][];
+            /**
+             * Format: int32
+             * @description Files (and empty folders) removed in all categories.
+             */
+            removedCount: number;
+            /**
+             * Format: int64
+             * @description Size of the removed files together in bytes.
+             */
+            removedSizeBytes: number;
+            /**
+             * Format: int32
+             * @description Files that stayed in all categories.
+             */
+            failedCount: number;
+        };
         /** @description The result of setting the cover of an album or a song. */
         LibraryCover: {
             /** @description Where the new cover is kept. */
@@ -7048,7 +7235,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -10455,6 +10642,15 @@ export type LayoutTemplateErrorCode = components['schemas']['LayoutTemplateError
 export type LayoutTemplatePath = components['schemas']['LayoutTemplatePath'];
 export type LayoutTemplatePreview = components['schemas']['LayoutTemplatePreview'];
 export type LayoutTemplateSample = components['schemas']['LayoutTemplateSample'];
+export type LibraryCleanup = components['schemas']['LibraryCleanup'];
+export type LibraryCleanupCategory = components['schemas']['LibraryCleanupCategory'];
+export type LibraryCleanupCategoryResult = components['schemas']['LibraryCleanupCategoryResult'];
+export type LibraryCleanupCategorySummary = components['schemas']['LibraryCleanupCategorySummary'];
+export type LibraryCleanupFile = components['schemas']['LibraryCleanupFile'];
+export type LibraryCleanupFilePage = components['schemas']['LibraryCleanupFilePage'];
+export type LibraryCleanupRemoval = components['schemas']['LibraryCleanupRemoval'];
+export type LibraryCleanupRemovalRequest = components['schemas']['LibraryCleanupRemovalRequest'];
+export type LibraryCleanupResult = components['schemas']['LibraryCleanupResult'];
 export type LibraryCover = components['schemas']['LibraryCover'];
 export type LibraryImageStorage = components['schemas']['LibraryImageStorage'];
 export type LibraryIssue = components['schemas']['LibraryIssue'];
@@ -14577,6 +14773,160 @@ export interface operations {
             };
             /** @description No such job or run (code `job.not_found` or `job.run_not_found`). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetLibraryCleanup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every category with the number and size of its files. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCleanup"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListLibraryCleanupFiles: {
+        parameters: {
+            query: {
+                /** @description The category. */
+                category: components["schemas"]["LibraryCleanupCategory"];
+                /** @description Number of files to skip. */
+                offset?: number;
+                /** @description Maximum number of files of the page. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of files. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCleanupFilePage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveLibraryCleanupFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The categories. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryCleanupRemovalRequest"];
+                "application/*+json": components["schemas"]["LibraryCleanupRemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description What was removed per category. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCleanupResult"];
+                };
+            };
+            /** @description No category, more than 32 or an unknown one (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A scan or an organize run works on the media folders (code `cleanup.busy`); nothing was removed. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28373,6 +28723,8 @@ export const jobRunStatusValues: ReadonlyArray<FlattenedDeepRequired<components>
 export const jobStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobState"]> = ["Idle", "Queued", "Running"];
 export const jobTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobTrigger"]> = ["Schedule", "Manual", "FileWatcher", "LibraryScan", "CoverRule", "Settings"];
 export const layoutTemplateErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LayoutTemplateErrorCode"]> = ["required", "max_length", "unknown_placeholder", "unbalanced_brace", "unbalanced_section", "nested_section", "invalid_number_format", "missing_title", "rooted", "empty_folder", "parent_folder", "folder_in_section"];
+export const libraryCleanupCategoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryCleanupCategory"]> = ["UnusedPictures", "UnusedLyrics", "ReplacedPictureCopies", "ReplacedLyricsCopies", "OnlineCoversWithoutOwner", "EmptyFolders", "Leftovers", "Cache", "UnknownFiles"];
+export const libraryCleanupRemovalValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryCleanupRemoval"]> = ["Trash", "Delete", "Clear"];
 export const libraryImageStorageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryImageStorage"]> = ["MediaFolder", "DataFolder"];
 export const libraryIssueFixValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueFix"]> = ["EditMetadata", "SearchOnline", "SplitArtists", "ShowFiles"];
 export const libraryIssueSeverityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueSeverity"]> = ["Problem", "Hint"];
@@ -28414,7 +28766,7 @@ export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];

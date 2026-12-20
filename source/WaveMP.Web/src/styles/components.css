@@ -3026,6 +3026,116 @@
         font-size: var(--wmp-font-size-s);
     }
 
+    /* --- Clean-up of unused files --------------------------------------------------------- */
+
+    [data-part='dialog'][data-item='library-cleanup'] {
+        inline-size: min(44rem, calc(100vw - 2rem));
+    }
+
+    [data-part='cleanup-categories'],
+    [data-part='cleanup-file-list'],
+    [data-part='cleanup-summary'],
+    [data-part='cleanup-results'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='cleanup-category'],
+    [data-part='cleanup-summary-item'],
+    [data-part='cleanup-result'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    /* The button of the files moves below the numbers when both do not fit side by side. */
+    [data-part='cleanup-category-header'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-m);
+    }
+
+    [data-part='cleanup-category-header'] > [data-part='field'] {
+        flex: 1 0 100%;
+    }
+
+    [data-part='cleanup-category-header'] > [data-part='cleanup-category-meta'] {
+        flex: 1 1 12rem;
+    }
+
+    [data-part='cleanup-category-header'] > [data-part='button'] {
+        flex: 0 1 auto;
+        margin-inline-start: auto;
+    }
+
+    [data-part='cleanup-category-meta'],
+    [data-part='cleanup-summary-item'],
+    [data-part='cleanup-result'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    [data-part='cleanup-category-meta'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+        font-variant-numeric: tabular-nums;
+    }
+
+    [data-part='cleanup-summary-item'] > [data-item='category'],
+    [data-part='cleanup-result'] > [data-item='category'] {
+        flex: 1 1 12rem;
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='cleanup-files'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    [data-part='cleanup-file-list'] {
+        max-block-size: 20rem;
+        overflow-y: auto;
+    }
+
+    [data-part='cleanup-file'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+        padding: var(--wmp-space-xs) var(--wmp-space-s);
+        border-block-end: 1px solid var(--wmp-color-border);
+    }
+
+    [data-part='cleanup-file'] > [data-part='file-path'] {
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='cleanup-total'] {
+        font-weight: var(--wmp-font-weight-bold);
+    }
+
+    [data-part='cleanup-category'][data-empty='true'] > [data-part='cleanup-category-header'],
+    [data-part='cleanup-status'],
+    [data-part='cleanup-hint'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='cleanup-result'][data-state~='partial'] > [data-item='failed'] {
+        color: var(--wmp-color-danger);
+    }
+
     /* --- Merging and splitting songs ---------------------------------------------------- */
 
     [data-part='dialog']:is([data-item='merge-tracks'], [data-item='split-track']) {

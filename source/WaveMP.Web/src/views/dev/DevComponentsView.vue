@@ -29,6 +29,9 @@ import type {
     TranscodingStatus,
     TrashedFile,
     TrackDeletion,
+    LibraryCleanup,
+    LibraryCleanupFile,
+    LibraryCleanupResult,
     TrackDistinction,
     TrackDuplicate,
     TrackMerge,
@@ -67,6 +70,10 @@ import type { ThemePackageError } from '@/admin/themeErrors'
 import BackupStatusPanel from '@/components/admin/BackupStatus.vue'
 import CacheUsagePanel from '@/components/admin/CacheUsage.vue'
 import LyricsLookupResults from '@/components/admin/LyricsLookupResults.vue'
+import LibraryCleanupCategories from '@/components/admin/LibraryCleanupCategories.vue'
+import LibraryCleanupFileList from '@/components/admin/LibraryCleanupFileList.vue'
+import LibraryCleanupResults from '@/components/admin/LibraryCleanupResults.vue'
+import LibraryCleanupSummary from '@/components/admin/LibraryCleanupSummary.vue'
 import FileChoiceGroup from '@/components/admin/FileChoiceGroup.vue'
 import FileSelectionFilters from '@/components/admin/FileSelectionFilters.vue'
 import FileSelectionList from '@/components/admin/FileSelectionList.vue'
@@ -1498,6 +1505,53 @@ const sampleTrackDeletion: TrackDeletion = {
     playlistEntryCount: 3,
     favoriteCount: 1,
 }
+const sampleLibraryCleanup: LibraryCleanup = {
+    categories: [
+        {
+            category: 'UnusedPictures',
+            fileCount: 2,
+            totalSizeBytes: 364_000,
+            isPreselected: true,
+            removals: ['Trash'],
+        },
+        {
+            category: 'EmptyFolders',
+            fileCount: 0,
+            totalSizeBytes: 0,
+            isPreselected: true,
+            removals: ['Delete'],
+        },
+        {
+            category: 'UnknownFiles',
+            fileCount: 1,
+            totalSizeBytes: 2_100_000,
+            isPreselected: false,
+            removals: ['Trash'],
+        },
+    ],
+    fileCount: 3,
+    totalSizeBytes: 2_464_000,
+    checkedAt: sampleTime,
+}
+const sampleCleanupFiles: LibraryCleanupFile[] = [
+    {
+        path: 'Band/Album/folder.jpg',
+        sourceId: 'source',
+        sourceName: 'Music',
+        sizeBytes: 182_000,
+        modifiedAt: sampleTime,
+        removal: 'Trash',
+    },
+]
+const sampleCleanupResult: LibraryCleanupResult = {
+    categories: [
+        { category: 'UnusedPictures', removedCount: 1, removedSizeBytes: 182_000, failedCount: 1 },
+        { category: 'Cache', removedCount: 40, removedSizeBytes: 9_000_000, failedCount: 0 },
+    ],
+    removedCount: 41,
+    removedSizeBytes: 9_182_000,
+    failedCount: 1,
+}
 const sampleMergeFile = (
     id: string,
     trackId: string,
@@ -2644,6 +2698,26 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         :deletion="sampleTrackDeletion"
                         :title="t('placeholders.track', { number: 1 })"
                     />
+                </section>
+                <section data-part="section" data-item="library-cleanup">
+                    <h2 data-part="section-title">{{ t('libraryCleanup.title') }}</h2>
+                    <p data-part="cleanup-status">{{ t('libraryCleanup.loading') }}</p>
+                    <LibraryCleanupCategories
+                        :overview="sampleLibraryCleanup"
+                        :selected="['UnusedPictures']"
+                        :expanded="['UnusedPictures']"
+                    >
+                        <template #files="{ id }">
+                            <LibraryCleanupFileList
+                                :id="id"
+                                :files="sampleCleanupFiles"
+                                :total="2"
+                                status="ready"
+                            />
+                        </template>
+                    </LibraryCleanupCategories>
+                    <LibraryCleanupSummary :categories="sampleLibraryCleanup.categories" />
+                    <LibraryCleanupResults :result="sampleCleanupResult" />
                 </section>
                 <section data-part="section" data-item="merge-tracks">
                     <h2 data-part="section-title">{{ t('trackMerge.title') }}</h2>

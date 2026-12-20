@@ -2595,6 +2595,84 @@
       "retention": "Wähle eine Zahl zwischen {min} und {max}."
     }
   },
+  "libraryCleanup": {
+    "title": "Nicht verwendete Dateien aufräumen",
+    "resultTitle": "Aufräumen abgeschlossen",
+    "libraryHint": "Findet Dateien, die nicht mehr zur Bibliothek gehören, etwa Bilder und Songtextdateien, die kein Song nutzt, Kopien ersetzter Dateien, leere Ordner und den Cache, und entfernt die ausgewählten. Dateien der Medienordner kommen in den Papierkorb.",
+    "open": "Nicht verwendete Dateien aufräumen",
+    "loading": "Medienordner und Datenordner werden durchsucht…",
+    "loadError": "Die Dateien konnten nicht durchsucht werden.",
+    "intro": "Wähle aus, was entfernt werden soll. Klappe eine Kategorie auf, um ihre Dateien zu sehen. Unbekannte Dateien sind nie vorausgewählt.",
+    "found": "Gefunden: {amount}, geprüft um {date}",
+    "amount": "Dateien: {count}, {size}",
+    "categoriesLabel": "Kategorien",
+    "showFiles": "Dateien von {name} anzeigen",
+    "hideFiles": "Dateien von {name} ausblenden",
+    "filesLoading": "Dateien werden geladen…",
+    "filesError": "Die Dateien konnten nicht geladen werden.",
+    "noFiles": "In dieser Kategorie sind keine Dateien mehr.",
+    "moreFiles": "Mehr anzeigen ({shown} von {total})",
+    "source": "Medienordner: {name}",
+    "continue": "Weiter",
+    "back": "Zurück",
+    "confirmText": "Diese Kategorien werden entfernt. WaveMP prüft die Ordner direkt davor noch einmal und entfernt nur, was dann noch nicht verwendet wird.",
+    "selectedLabel": "Ausgewählte Kategorien",
+    "trashHint": "Dateien der Medienordner kommen in den Papierkorb und lassen sich dort wiederherstellen, bis er geleert wird. Dateien des Datenordners werden gelöscht, der Cache wird geleert.",
+    "remove": "Dateien entfernen",
+    "busy": "Gerade läuft ein Scan oder ein Verschieben von Dateien. Versuche es erneut, wenn es abgeschlossen ist.",
+    "removeError": "Die Dateien konnten nicht entfernt werden.",
+    "resultText": "Entfernt: {amount}",
+    "resultsLabel": "Ergebnis pro Kategorie",
+    "failed": "Nicht entfernt: {count}",
+    "removals": {
+      "trash": "In den Papierkorb",
+      "delete": "Gelöscht",
+      "clear": "Cache geleert",
+      "other": "Entfernt"
+    },
+    "categories": {
+      "unusedPictures": {
+        "label": "Nicht verwendete Bilder",
+        "hint": "Cover und Interpretenbilder in den Medienordnern, die kein Album, Song oder Interpret zeigt."
+      },
+      "unusedLyrics": {
+        "label": "Nicht verwendete Songtextdateien",
+        "hint": "Songtextdateien in den Medienordnern, die zu keinem Song gehören."
+      },
+      "replacedPictureCopies": {
+        "label": "Kopien ersetzter Bilder",
+        "hint": "Kopien, die WaveMP im Datenordner aufbewahrt hat, als ein Cover oder Interpretenbild ersetzt wurde."
+      },
+      "replacedLyricsCopies": {
+        "label": "Kopien ersetzter Songtexte",
+        "hint": "Kopien, die WaveMP im Datenordner aufbewahrt hat, als eine Songtextdatei ersetzt wurde."
+      },
+      "onlineCoversWithoutOwner": {
+        "label": "Online-Cover ohne Album",
+        "hint": "Online gefundene Cover, deren Album oder Song nicht mehr in der Bibliothek ist."
+      },
+      "emptyFolders": {
+        "label": "Leere Ordner",
+        "hint": "Ordner in den Medienordnern ohne Dateien."
+      },
+      "leftovers": {
+        "label": "Reste abgebrochener Vorgänge",
+        "hint": "Unfertige Dateien von WaveMP, die älter als eine Stunde sind, etwa von einem abgebrochenen Schreiben oder Verschieben."
+      },
+      "cache": {
+        "label": "Cache",
+        "hint": "Vorbereitete Bilder und transcodierte Dateien. WaveMP erzeugt sie bei Bedarf neu."
+      },
+      "unknownFiles": {
+        "label": "Unbekannte Dateien",
+        "hint": "Dateien in den Medienordnern, die WaveMP nicht nutzt, etwa PDF-Booklets oder Textdateien. Prüfe sie, bevor du sie entfernst."
+      },
+      "other": {
+        "label": "Andere Dateien",
+        "hint": "Dateien einer Art, die diese Version der App noch nicht kennt."
+      }
+    }
+  },
   "adminImportFolder": {
     "title": "Import-Ordner",
     "libraryHint": "WaveMP importiert neue Musik- und Videodateien, die in den Import-Ordner gelegt werden, zum Beispiel in eine Freigabe deines NAS.",
