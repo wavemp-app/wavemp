@@ -178,6 +178,7 @@ const issues: Record<string, Labeled> = {
     'file.tags_unreadable': { labelKey: 'adminLibrary.issues.tagsUnreadable' },
     'file.probe_failed': { labelKey: 'adminLibrary.issues.probeFailed' },
     'file.path_too_long': { labelKey: 'adminLibrary.issues.pathTooLong' },
+    'file.protected': { labelKey: 'adminLibrary.issues.fileProtected' },
     'source.not_found': { labelKey: 'adminLibrary.issues.sourceNotFound' },
     'source.unreadable': { labelKey: 'adminLibrary.issues.sourceUnreadable' },
     'source.empty': { labelKey: 'adminLibrary.issues.sourceEmpty' },

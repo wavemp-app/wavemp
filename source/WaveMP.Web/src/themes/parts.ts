@@ -642,6 +642,13 @@ export const parts = [
     'review-batch-changes',
     'review-batch-change',
     'review-batch-actions',
+    'protected-file-list',
+    'protected-file',
+    'protected-file-info',
+    'protected-file-name',
+    'protected-file-path',
+    'protected-file-meta',
+    'protected-file-actions',
 
     // Streaming services: the settings of the profile, the page of a service and the transport bar
     // while a service plays

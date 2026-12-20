@@ -28,6 +28,7 @@ import type {
     TranscodeJob,
     TranscodingStatus,
     TrashedFile,
+    ProtectedFile,
     TrackDeletion,
     LibraryCleanup,
     LibraryCleanupFile,
@@ -186,6 +187,7 @@ import StatisticsTable from '@/components/recaps/StatisticsTable.vue'
 import type { RecapSlide } from '@/recaps/slides'
 import ReviewActions from '@/components/review/ReviewActions.vue'
 import ReviewBatchEditor from '@/components/review/ReviewBatchEditor.vue'
+import ProtectedFileList from '@/components/review/ProtectedFileList.vue'
 import ReviewBulkBar from '@/components/review/ReviewBulkBar.vue'
 import ReviewFilters from '@/components/review/ReviewFilters.vue'
 import ReviewInboxButton from '@/components/review/ReviewInboxButton.vue'
@@ -1490,6 +1492,38 @@ const sampleTrashedFiles: TrashedFile[] = [
     sampleTrashedFile('replaced', 'Band/Album/cover.png', 'Replaced'),
     sampleTrashedFile('deleted', 'Band/Album/01 Song.mp3', 'Deleted'),
     sampleTrashedFile('unknown', 'Loose.flac', 'Unknown'),
+]
+const sampleProtectedFiles: ProtectedFile[] = [
+    {
+        id: 'protected-audio',
+        sourceId: 'media',
+        sourceName: 'Media',
+        relativePath: 'Band/Album/01 Song.m4p',
+        directoryPath: 'Band/Album',
+        fileName: '01 Song.m4p',
+        kind: 'Audio',
+        sizeBytes: 4_200_000,
+        firstSeenAt: sampleTime,
+        title: 'Song',
+        artist: 'Band',
+        trackId: null,
+        trackTitle: null,
+    },
+    {
+        id: 'protected-video',
+        sourceId: 'media',
+        sourceName: 'Media',
+        relativePath: 'Clip.m4v',
+        directoryPath: '',
+        fileName: 'Clip.m4v',
+        kind: 'Video',
+        sizeBytes: 48_000_000,
+        firstSeenAt: sampleTime,
+        title: null,
+        artist: null,
+        trackId: 'clip',
+        trackTitle: 'Clip',
+    },
 ]
 const sampleTrackDeletion: TrackDeletion = {
     trackId: 'song',
@@ -3080,6 +3114,16 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 </section>
             </div>
             <div data-part="view" data-view="admin-review">
+                <section data-part="section" data-item="protected-files">
+                    <h2 data-part="section-title">{{ t('reviewInbox.protected.title') }}</h2>
+                    <p data-part="form-note" data-item="protected-files">
+                        {{ t('reviewInbox.protected.hint') }}
+                    </p>
+                    <ProtectedFileList
+                        :files="sampleProtectedFiles"
+                        :label="t('reviewInbox.protected.listLabel')"
+                    />
+                </section>
                 <section data-part="section" data-item="review">
                     <h2 data-part="section-title">{{ t('reviewInbox.listTitle') }}</h2>
                     <ReviewFilters

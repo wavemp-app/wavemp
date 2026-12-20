@@ -91,6 +91,7 @@ describe('presentation of the administration', () => {
         expect(errorLabelKey('something.new')).toBe('jobRuns.errors.jobFailed')
         expect(errorLabelKey(null)).toBeNull()
         expect(issueLabelKey('file.path_too_long')).toBe('adminLibrary.issues.pathTooLong')
+        expect(issueLabelKey('file.protected')).toBe('adminLibrary.issues.fileProtected')
         expect(phaseLabelKey('CleaningUp')).toBe('adminLibrary.phases.cleaningUp')
         expect(jobNameKey('library-scan')).toBe('adminJobs.names.libraryScan')
         expect(jobNameKey('unknown')).toBeNull()

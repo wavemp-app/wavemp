@@ -291,6 +291,10 @@
         --_icon: var(--wmp-icon-possible-match);
     }
 
+    [data-icon='protected-file'] {
+        --_icon: var(--wmp-icon-protected-file);
+    }
+
     [data-icon='album'] {
         --_icon: var(--wmp-icon-album);
     }

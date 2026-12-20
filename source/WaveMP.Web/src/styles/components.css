@@ -1696,6 +1696,7 @@
     [data-part='transcode-list'],
     [data-part='backup-list'],
     [data-part='trash-list'],
+    [data-part='protected-file-list'],
     [data-part='media-import-list'],
     [data-part='theme-list'],
     [data-part='theme-errors'],
@@ -1721,6 +1722,7 @@
     [data-part='transcode-meta'],
     [data-part='backup-meta'],
     [data-part='trash-meta'],
+    [data-part='protected-file-meta'],
     [data-part='media-import-meta'],
     [data-part='theme-meta'],
     [data-part='scrobble-meta'],
@@ -1738,6 +1740,7 @@
     [data-part='transcode-item'],
     [data-part='backup-item'],
     [data-part='trash-item'],
+    [data-part='protected-file'],
     [data-part='media-import-item'],
     [data-part='theme-item'],
     [data-part='scrobble-item'] {
@@ -1755,6 +1758,7 @@
     [data-part='transcode-info'],
     [data-part='backup-info'],
     [data-part='trash-info'],
+    [data-part='protected-file-info'],
     [data-part='media-import-info'],
     [data-part='theme-info'],
     [data-part='scrobble-info'],
@@ -1794,6 +1798,7 @@
     [data-part='transcode-title'],
     [data-part='backup-name'],
     [data-part='trash-name'],
+    [data-part='protected-file-name'],
     [data-part='media-import-name'],
     [data-part='theme-name'],
     [data-part='scrobble-name'],
@@ -1804,6 +1809,7 @@
 
     /* The folder of a file in the trash: a long path breaks anywhere. */
     [data-part='trash-path'],
+    [data-part='protected-file-path'],
     [data-part='media-import-path'] {
         color: var(--wmp-color-text-muted);
         font-size: var(--wmp-font-size-s);
@@ -1814,6 +1820,7 @@
     [data-part='transcode-actions'],
     [data-part='backup-actions'],
     [data-part='trash-actions'],
+    [data-part='protected-file-actions'],
     [data-part='media-import-actions'],
     [data-part='theme-actions'],
     [data-part='scrobble-actions'] {
@@ -1830,6 +1837,7 @@
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
             [data-part='trash-meta'],
+            [data-part='protected-file-meta'],
             [data-part='media-import-meta'],
             [data-part='scrobble-meta'],
             [data-part='service-meta'],
@@ -1862,6 +1870,7 @@
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
             [data-part='trash-meta'],
+            [data-part='protected-file-meta'],
             [data-part='media-import-meta'],
             [data-part='theme-meta'],
             [data-part='service-meta'],
@@ -1936,6 +1945,17 @@
 
     [data-part='media-import-meta'] > [data-part='badge'][data-state~='duplicate'] {
         --_badge-color: var(--wmp-color-warning);
+    }
+
+    /* A copy-protected file cannot be played; its badge shows a lock before the text. */
+    [data-part='protected-file-meta'] > [data-part='badge'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+    }
+
+    [data-part='protected-file-meta'] > [data-part='badge'][data-state~='protected'] {
+        --_badge-color: var(--wmp-color-danger);
     }
 
     /* The import folder takes files, is switched off, or is not mounted or cannot be written. */

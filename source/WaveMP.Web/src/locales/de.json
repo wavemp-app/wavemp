@@ -1498,7 +1498,8 @@
       "pathTooLong": "Pfad zu lang, übersprungen",
       "sourceNotFound": "Ordner fehlt, übersprungen",
       "sourceUnreadable": "Ordner nicht lesbar, übersprungen",
-      "sourceEmpty": "Ordner ist leer, übersprungen und nichts entfernt"
+      "sourceEmpty": "Ordner ist leer, übersprungen und nichts entfernt",
+      "fileProtected": "Kopiergeschützt, nicht abspielbar"
     },
     "historyTitle": "Verlauf",
     "history": "Scans",
@@ -2132,7 +2133,16 @@
     "editSelected": "Auswahl bearbeiten",
     "edited": "Bearbeitet",
     "deleteSong": "Titel löschen",
-    "filesTitle": "Dateien"
+    "filesTitle": "Dateien",
+    "protected": {
+      "title": "Geschützte Dateien",
+      "hint": "Diese Dateien sind kopiergeschützt (DRM), zum Beispiel in alten Online-Shops gekaufte Titel. WaveMP kann sie nicht abspielen und entfernt den Schutz nicht. Ersetze sie durch Kopien ohne Schutz; bis dahin spielt kein Titel sie ab.",
+      "listLabel": "Geschützte Dateien",
+      "badge": "Geschützt, nicht abspielbar",
+      "source": "Medienordner: {name}",
+      "songFiles": "Dateien von {title}",
+      "loadError": "Die geschützten Dateien konnten nicht geladen werden."
+    }
   },
   "reviewBatch": {
     "title": "Ausgewählte Songs bearbeiten",

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
-import type { Track, TrackMetadata, TrackReview } from '@/api/generated/schema'
+import type { ProtectedFile, Track, TrackMetadata, TrackReview } from '@/api/generated/schema'
 import { fixture } from '@/api/__tests__/fixtures'
 
 const review = vi.hoisted(() => ({
@@ -11,6 +11,7 @@ const review = vi.hoisted(() => ({
     getTrackReview: vi.fn(),
     setTrackReview: vi.fn(),
     setTrackReviews: vi.fn(),
+    listProtectedFiles: vi.fn(),
 }))
 const library = vi.hoisted(() => ({
     getTrack: vi.fn(),
@@ -45,6 +46,25 @@ const { useReviewStore } = await import('@/stores/review')
 
 function item(trackId: string, missingTags: TrackReview['missingTags'] = []): TrackReview {
     return fixture({ trackId, title: `Song ${trackId}`, status: 'Unreviewed', missingTags })
+}
+
+function protectedFile(id: string, relativePath: string, trackId: string | null): ProtectedFile {
+    const slash = relativePath.lastIndexOf('/')
+    return fixture({
+        id,
+        sourceId: 'media',
+        sourceName: 'Media',
+        relativePath,
+        directoryPath: slash < 0 ? '' : relativePath.slice(0, slash),
+        fileName: relativePath.slice(slash + 1),
+        kind: relativePath.endsWith('.m4v') ? 'Video' : 'Audio',
+        sizeBytes: 4_200_000,
+        firstSeenAt: '2026-12-01T10:00:00Z',
+        title: trackId ? null : 'Song',
+        artist: trackId ? null : 'Band',
+        trackId,
+        trackTitle: trackId ? 'Clip' : null,
+    })
 }
 
 function track(id: string): Track {
@@ -87,6 +107,7 @@ describe('review inbox pages', () => {
             mock.mockReset()
         }
         review.getTrackReviewSummary.mockResolvedValue({ unreviewedCount: 3, reviewedCount: 0 })
+        review.listProtectedFiles.mockResolvedValue({ items: [], total: 0 })
         review.getTrackReview.mockImplementation(async (id: string) => ({
             trackId: id,
             status: 'Unreviewed',
@@ -132,6 +153,64 @@ describe('review inbox pages', () => {
             })
             expect(wrapper.findAll('[data-part="review-item"]')).toHaveLength(2)
             expect(useReviewStore().queueIds).toEqual(['a', 'b'])
+            wrapper.unmount()
+        })
+
+        it('lists no protected files while there are none', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
+
+            const { wrapper } = await mountList()
+
+            expect(review.listProtectedFiles).toHaveBeenCalledWith(0, 100)
+            expect(wrapper.find('[data-item="protected-files"]').exists()).toBe(false)
+            wrapper.unmount()
+        })
+
+        it('lists the protected files above the inbox as not playable', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
+            review.listProtectedFiles.mockResolvedValue({
+                items: [
+                    protectedFile('alone', 'Band/Album/01 Song.m4p', null),
+                    protectedFile('with-song', 'Clip.m4v', 'clip'),
+                ],
+                total: 2,
+            })
+
+            const { wrapper } = await mountList()
+
+            const section = wrapper.get('[data-part="section"][data-item="protected-files"]')
+            expect(section.get('[data-part="section-title"]').text()).toBe('Protected files')
+            expect(section.get('[data-part="form-note"]').text()).toContain('copy-protected (DRM)')
+            const files = section.findAll('[data-part="protected-file"]')
+            expect(files.map((file) => file.attributes('data-kind'))).toEqual(['audio', 'video'])
+            expect(files[0]!.get('[data-part="protected-file-name"]').text()).toBe('01 Song.m4p')
+            expect(files[0]!.get('[data-part="protected-file-path"]').text()).toBe('Band/Album')
+            expect(files[0]!.get('[data-part="badge"][data-state="protected"]').text()).toBe(
+                'Protected, not playable',
+            )
+            expect(files[0]!.get('[data-item="tags"]').text()).toBe('Band · Song')
+            expect(files[0]!.find('[data-part="protected-file-actions"]').exists()).toBe(false)
+            expect(files[1]!.get('[data-part="protected-file-path"]').text()).toBe('/')
+            const link = files[1]!.get('[data-item="open-song-files"]')
+            expect(link.attributes('href')).toBe('/admin/files/clip')
+            expect(link.text()).toBe('Files of Clip')
+            const sections = wrapper.findAll('[data-part="section"]')
+            expect(sections.map((item) => item.attributes('data-item'))).toEqual([
+                'protected-files',
+                'review',
+            ])
+            wrapper.unmount()
+        })
+
+        it('says when the protected files cannot be loaded', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [], total: 0 })
+            review.listProtectedFiles.mockRejectedValue(new Error('offline'))
+
+            const { wrapper } = await mountList()
+
+            expect(wrapper.get('[data-item="protected-files"] [data-part="alert"]').text()).toBe(
+                'The protected files could not be loaded.',
+            )
             wrapper.unmount()
         })
 

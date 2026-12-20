@@ -4,6 +4,7 @@
 import { apiClient, type QueryOf } from '@/api/client'
 import type {
     PreviewTrackMetadataBatch,
+    ProtectedFilePage,
     TrackMetadataBatchPreview,
     TrackMetadataBatchResult,
     TrackReviewPage,
@@ -73,4 +74,14 @@ export async function updateTrackMetadataBatch(
     request: UpdateTrackMetadataBatch,
 ): Promise<TrackMetadataBatchResult | undefined> {
     return (await apiClient.POST('/api/v1/track-metadata/batch', { body: request })).data
+}
+
+/** The copy-protected audio and video files of the media folders, which no song plays. */
+export async function listProtectedFiles(
+    offset: number,
+    limit: number,
+): Promise<ProtectedFilePage | undefined> {
+    return (
+        await apiClient.GET('/api/v1/protected-files', { params: { query: { offset, limit } } })
+    ).data
 }

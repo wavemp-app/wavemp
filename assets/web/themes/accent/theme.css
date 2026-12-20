@@ -1705,6 +1705,7 @@ a[data-part='breadcrumb-link']:hover {
     [data-part='transcode-item'],
     [data-part='backup-item'],
     [data-part='trash-item'],
+    [data-part='protected-file'],
     [data-part='media-import-item'],
     [data-part='scrobble-item'],
     [data-part='service-item'],
@@ -1826,6 +1827,7 @@ a[data-part='breadcrumb-link']:hover {
 [data-part='issue-source'],
 [data-part='backup-name'],
 [data-part='trash-name'],
+[data-part='protected-file-name'],
 [data-part='media-import-name'] {
     overflow-wrap: anywhere;
 }

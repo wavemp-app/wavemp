@@ -175,6 +175,7 @@
         --wmp-icon-wanted-song: url('/icons/phosphor/regular/file-dashed.svg');
         --wmp-icon-wanted-declined: url('/icons/phosphor/regular/warning-circle.svg');
         --wmp-icon-possible-match: url('/icons/phosphor/regular/arrows-left-right.svg');
+        --wmp-icon-protected-file: url('/icons/phosphor/regular/lock.svg');
         --wmp-icon-album: url('/icons/phosphor/fill/vinyl-record-fill.svg');
         --wmp-icon-artist: url('/icons/phosphor/fill/microphone-stage-fill.svg');
         --wmp-icon-genre: url('/icons/phosphor/fill/guitar-fill.svg');

@@ -91,6 +91,7 @@ export const iconSlots = {
     'wanted-song': { file: regular('file-dashed'), area: 'content' },
     'wanted-declined': { file: regular('warning-circle'), area: 'content' },
     'possible-match': { file: regular('arrows-left-right'), area: 'content' },
+    'protected-file': { file: regular('lock'), area: 'content' },
     album: { file: fill('vinyl-record'), area: 'content' },
     artist: { file: fill('microphone-stage'), area: 'content' },
     genre: { file: fill('guitar'), area: 'content' },

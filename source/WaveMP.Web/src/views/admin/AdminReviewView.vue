@@ -18,10 +18,11 @@ import ReviewBatchEditor from '@/components/review/ReviewBatchEditor.vue'
 import ReviewBulkBar from '@/components/review/ReviewBulkBar.vue'
 import ReviewFilters from '@/components/review/ReviewFilters.vue'
 import ReviewList from '@/components/review/ReviewList.vue'
+import ProtectedFileList from '@/components/review/ProtectedFileList.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { searchDelay } from '@/composables/useSearchField'
 import { normalizeQuery } from '@/library/search'
-import { listTrackReviews, type TrackReviewQuery } from '@/review/api'
+import { listProtectedFiles, listTrackReviews, type TrackReviewQuery } from '@/review/api'
 import {
     chooseAllInOrder,
     chooseInOrder,
@@ -41,10 +42,14 @@ import { useReviewStore } from '@/stores/review'
  * more) or, on phones, in the selection mode; the selected songs are marked as reviewed at once or
  * edited together in the editor of several songs (ReviewBatchEditor), which follows the selection
  * in the order it was made. Songs written by it are marked as edited until the list loads again.
+ * Copy-protected files, which no song plays, are listed above the inbox while there are any.
  */
 const { t } = useI18n()
 const titleId = useId()
+const protectedTitleId = useId()
 const review = useReviewStore()
+const protectedFiles = usePagedList(listProtectedFiles)
+void protectedFiles.reload()
 
 const filter = ref<ReviewFilter>('all')
 const sort = ref<TrackReviewSort>('FirstSeenAt')
@@ -198,6 +203,36 @@ async function markSelected(): Promise<void> {
 <template>
     <div data-part="view" data-view="admin-review">
         <AdminNav />
+        <section
+            v-if="protectedFiles.items.value.length > 0 || protectedFiles.status.value === 'error'"
+            data-part="section"
+            data-item="protected-files"
+            :aria-labelledby="protectedTitleId"
+        >
+            <h2 :id="protectedTitleId" data-part="section-title">
+                {{ t('reviewInbox.protected.title') }}
+            </h2>
+            <BaseAlert
+                v-if="protectedFiles.status.value === 'error'"
+                tone="error"
+                :message="t('reviewInbox.protected.loadError')"
+            />
+            <template v-else>
+                <p data-part="form-note" data-item="protected-files">
+                    {{ t('reviewInbox.protected.hint') }}
+                </p>
+                <ProtectedFileList
+                    :files="protectedFiles.items.value"
+                    :label="t('reviewInbox.protected.listLabel')"
+                    :loading="protectedFiles.status.value === 'loading'"
+                />
+                <LoadMore
+                    v-if="protectedFiles.hasMore.value"
+                    :loading="protectedFiles.loadingMore.value"
+                    @load="protectedFiles.loadMore()"
+                />
+            </template>
+        </section>
         <section data-part="section" data-item="review" :aria-labelledby="titleId">
             <h2 :id="titleId" data-part="section-title">{{ t('reviewInbox.listTitle') }}</h2>
             <p data-part="form-note" data-item="wanted-songs">

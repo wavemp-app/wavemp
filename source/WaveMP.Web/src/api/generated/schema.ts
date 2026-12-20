@@ -2092,6 +2092,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/protected-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the copy-protected audio and video files, sorted by media source and path. */
+        get: operations["ListProtectedFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/radio/next": {
         parameters: {
             query?: never;
@@ -7288,6 +7305,69 @@ export interface components {
             id: string;
             name: string;
         };
+        /** @description A copy-protected audio or video file of a media folder (DRM, e.g. a song bought in an old music store), found by the scan. It cannot be played: no song plays it, and a file without another audio or video file of its base name forms no song. WaveMP never removes or gets around the protection. */
+        ProtectedFile: {
+            /**
+             * Format: uuid
+             * @description Id of the file.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The media source the file lies in.
+             */
+            sourceId: string;
+            /** @description Name of the media source. */
+            sourceName: string;
+            /** @description Path relative to the folder of the source with / as separator. */
+            relativePath: string;
+            /** @description Folder of the file relative to the folder of the source; empty for the folder of the source itself. */
+            directoryPath: string;
+            fileName: string;
+            /** @description Audio or Video. */
+            kind: components["schemas"]["MediaFileKind"];
+            /**
+             * Format: int64
+             * @description Size in bytes.
+             */
+            sizeBytes: number;
+            /**
+             * Format: date-time
+             * @description When the scan found the file for the first time.
+             */
+            firstSeenAt: string;
+            /** @description The title tag of the file; null without one. */
+            title?: null | string;
+            /** @description The artist tag of the file; null without one. */
+            artist?: null | string;
+            /**
+             * Format: uuid
+             * @description The song the file belongs to, which plays another audio or video file of the same base name; null if the file belongs to no song.
+             */
+            trackId?: null | string;
+            /** @description Title of that song; null without a song. */
+            trackTitle?: null | string;
+        };
+        /** @description One page of a collection. */
+        ProtectedFilePage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["ProtectedFile"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
         /** @description Asks for the next songs of a radio. */
         RadioRequest: {
             /** @description The radio. */
@@ -7593,7 +7673,7 @@ export interface components {
             sourceName?: null | string;
         };
         /** @enum {string} */
-        ScanIssueCode: "file.unreadable" | "file.tags_unreadable" | "file.probe_failed" | "file.path_too_long" | "source.not_found" | "source.unreadable" | "source.empty";
+        ScanIssueCode: "file.unreadable" | "file.tags_unreadable" | "file.probe_failed" | "file.path_too_long" | "source.not_found" | "source.unreadable" | "source.empty" | "file.protected";
         /** @description One page of a collection. */
         ScanPage: {
             /** @description Items of the page, at most limit. */
@@ -10776,6 +10856,8 @@ export type ProblemDetails = components['schemas']['ProblemDetails'];
 export type Profile = components['schemas']['Profile'];
 export type ProfilePage = components['schemas']['ProfilePage'];
 export type ProfileReference = components['schemas']['ProfileReference'];
+export type ProtectedFile = components['schemas']['ProtectedFile'];
+export type ProtectedFilePage = components['schemas']['ProtectedFilePage'];
 export type RadioRequest = components['schemas']['RadioRequest'];
 export type RadioResult = components['schemas']['RadioResult'];
 export type RadioSettings = components['schemas']['RadioSettings'];
@@ -20615,6 +20697,58 @@ export interface operations {
             };
         };
     };
+    ListProtectedFiles: {
+        parameters: {
+            query?: {
+                /** @description Number of files to skip. */
+                offset?: number;
+                /** @description Maximum number of files of the page. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of files. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtectedFilePage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     SelectMyRadioTracks: {
         parameters: {
             query?: never;
@@ -28774,7 +28908,7 @@ export const remuxAudioValues: ReadonlyArray<FlattenedDeepRequired<components>["
 export const repeatModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RepeatMode"]> = ["Off", "All", "One"];
 export const replayGainModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ReplayGainMode"]> = ["Off", "Track", "Album"];
 export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["Admin", "User"];
-export const scanIssueCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScanIssueCode"]> = ["file.unreadable", "file.tags_unreadable", "file.probe_failed", "file.path_too_long", "source.not_found", "source.unreadable", "source.empty"];
+export const scanIssueCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScanIssueCode"]> = ["file.unreadable", "file.tags_unreadable", "file.probe_failed", "file.path_too_long", "source.not_found", "source.unreadable", "source.empty", "file.protected"];
 export const scanPhaseValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScanPhase"]> = ["Discovering", "Processing", "CleaningUp"];
 export const scrobbleConnectionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScrobbleConnectionStatus"]> = ["NotConnected", "Connected", "AuthorizationFailed"];
 export const scrobbleServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScrobbleService"]> = ["LastFm", "ListenBrainz"];
