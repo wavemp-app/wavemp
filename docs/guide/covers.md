@@ -83,5 +83,5 @@ The first start after the update to these rules gives every album and artist its
   is already the picture of the artist and stays as it is.
 
 WaveMP only adds files under a free name and never replaces one. The earlier files stay where they are; the
-clean-up of the library will list them as unused pictures. The cover rules of the library settings, of single albums
+[clean-up of unused files](library-cleanup.md) lists them as unused pictures. The cover rules of the library settings, of single albums
 and songs, and covers chosen per song under **Administration > Files** are gone.

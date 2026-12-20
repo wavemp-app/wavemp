@@ -2,7 +2,8 @@
 
 WaveMP never deletes a file of your media folders directly. Whenever WaveMP itself removes or replaces a file there,
 for example the old cover when you set a new one, the old `.lrc` file when you save other lyrics or the files of a song
-you [delete](delete-songs.md) or that a [merge](merge-songs.md) does not keep, it moves the file into the trash first.
+you [delete](delete-songs.md), that a [merge](merge-songs.md) does not keep or that the
+[clean-up of unused files](library-cleanup.md) removes, it moves the file into the trash first.
 You can put it back or delete it for good until its time in the trash is up.
 
 ## Where the files go

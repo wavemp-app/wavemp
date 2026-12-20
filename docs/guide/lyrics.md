@@ -51,7 +51,8 @@ they are synchronized and their first lines. The copy with the lyrics the song h
 still cannot be written. A restore is itself a replacement: the current lyrics are copied the same way first and
 appear in the list, so a restore can be undone.
 
-WaveMP never deletes these copies. They stay until you remove them from `/data/lyrics/replaced` yourself.
+WaveMP never deletes these copies on its own. They stay until you remove them with **Copies of replaced lyrics** in
+[Clean up unused files](library-cleanup.md) or delete them from `/data/lyrics/replaced` yourself.
 
 The copies belong to the place of the song. When **Administration > Organize** moves or renames the song, they go
 along to its new folder and name, and an undo of that run takes them back. The same happens when you move or rename
