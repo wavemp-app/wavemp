@@ -126,6 +126,16 @@ test('chooses the front cover of a release from the picture search and sets it',
     await expect(items.nth(1).locator("[data-part='picture-candidate-note']")).toHaveText(
         'No cover',
     )
+    // It does not light up under the pointer either, as a release that can be chosen does.
+    const border = (item: Locator) =>
+        item.evaluate((element) => getComputedStyle(element).borderColor)
+    const resting = await border(items.nth(0))
+    await items.nth(0).hover()
+    await expect.poll(() => border(items.nth(0))).not.toBe(resting)
+    // Once the first one rests again, the pointer is on the second one.
+    await items.nth(1).hover()
+    await expect.poll(() => border(items.nth(0))).toBe(resting)
+    expect(await border(items.nth(1))).toBe(resting)
 
     await items.nth(0).click()
     await expect(items.nth(0)).toHaveAttribute('aria-checked', 'true')
