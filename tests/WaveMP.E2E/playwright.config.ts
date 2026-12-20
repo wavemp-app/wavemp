@@ -76,6 +76,39 @@ if (groupName !== undefined && !isGroup(groupName)) {
 }
 const group: Group | undefined = groupName
 
+/**
+ * The projects chosen with `--project` on the command line (`--project a b`, `--project=a`); none
+ * runs all of them.
+ */
+function chosenProjects(args: readonly string[]): string[] {
+    const names: string[] = []
+    for (let index = 0; index < args.length; index++) {
+        const arg = args[index]!
+        if (arg.startsWith('--project=')) {
+            names.push(arg.slice('--project='.length))
+        } else if (arg === '--project') {
+            while (index + 1 < args.length && !args[index + 1]!.startsWith('-')) {
+                names.push(args[++index]!)
+            }
+        }
+    }
+
+    return names
+}
+
+/**
+ * Whether the run ignores the dependencies of several projects (`--no-deps`), for example to run
+ * the visualization, organize and the theme regression again after a failed project of the app
+ * skipped them. Only the dependencies keep these projects apart from each other and from the
+ * projects of the app: without them, Playwright runs every chosen project at the same time, so the
+ * visualization draws next to the theme regression and organize moves the files of the songs the
+ * visualization plays. Such a run therefore uses one worker, which runs the projects one after
+ * another in the order of this file; `--workers` still chooses more. A single project keeps its
+ * workers.
+ */
+const severalWithoutDependencies =
+    process.argv.includes('--no-deps') && new Set(chosenProjects(process.argv)).size !== 1
+
 interface Project {
     readonly name: string
     readonly dependencies?: readonly string[]
@@ -157,6 +190,8 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
+    // One after another without the dependencies that keep the projects apart (see above).
+    workers: severalWithoutDependencies ? 1 : undefined,
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
     // Time limits measured on a busy machine (tests/helpers/limits.ts).
     timeout: testTimeout,
