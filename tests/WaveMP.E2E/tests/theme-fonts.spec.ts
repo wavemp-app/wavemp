@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './helpers/test'
 import { sessionHeaders, send } from '../screenshots/helpers'
 import { createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
@@ -9,6 +10,19 @@ import { emptyStorageState } from './helpers/storage'
 // draws the app with it, not with a font of the device.
 
 test.use({ storageState: emptyStorageState })
+
+/**
+ * Waits until the stylesheet of the theme is loaded. The app sets data-theme on <html> at once and
+ * points the theme link at the stylesheet, which arrives later; its @font-face rules, and with them
+ * the faces of the theme in document.fonts, exist only from then on. Checked before, document.fonts
+ * knows no face of the theme and loads none.
+ */
+async function waitForThemeStylesheet(page: Page, id: string): Promise<void> {
+    await page.waitForFunction((stylesheet) => {
+        const link = document.querySelector<HTMLLinkElement>('link#wavemp-theme')
+        return link?.getAttribute('href') === stylesheet && link.sheet?.href === link.href
+    }, `/themes/${id}/theme.css`)
+}
 
 let user: TestUser | undefined
 
@@ -37,6 +51,7 @@ test('draws the theme Midnight with its own font Selawik', async ({ page, reques
     await profileTile(page, user.name).click()
     await expect(page).toHaveURL(homeUrl)
     await expect(page.locator(':root')).toHaveAttribute('data-theme', 'midnight')
+    await waitForThemeStylesheet(page, 'midnight')
 
     const fonts = await page.evaluate(async () => {
         const weights = ['400', '600', '700']
@@ -78,6 +93,7 @@ test('draws the theme Classic 9x with its own font W95FA', async ({ page, reques
     await profileTile(page, user.name).click()
     await expect(page).toHaveURL(homeUrl)
     await expect(page.locator(':root')).toHaveAttribute('data-theme', 'classic-9x')
+    await waitForThemeStylesheet(page, 'classic-9x')
 
     const fonts = await page.evaluate(async () => {
         await document.fonts.load('400 12.5px W95FA')
@@ -127,6 +143,7 @@ test('draws the display of the theme Skinned with its own font Silkscreen', asyn
     await profileTile(page, user.name).click()
     await expect(page).toHaveURL(homeUrl)
     await expect(page.locator(':root')).toHaveAttribute('data-theme', 'skinned')
+    await waitForThemeStylesheet(page, 'skinned')
     const title = page.locator("[data-part='transport'] [data-part='now-playing-title']").first()
     await expect(title).toBeAttached()
 
