@@ -1,13 +1,13 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { adminHeaders } from './helpers/api'
 
-// Pictures of artists: the collage of album covers of an artist without a picture of its own, the
-// upload of a cropped picture by an admin, the online lookup while it is switched off (the server
+// Pictures of artists: the placeholder of an artist without a picture of its own (never the covers
+// of its albums), the upload of a cropped picture by an admin, the online lookup while it is switched off (the server
 // contacts no service and says so) and the online lookup with answers of the API simulated in the
 // browser (page.route), so no test ever reaches MusicBrainz, Wikidata, Wikimedia Commons or
-// fanart.tv. The test media have no picture in an artist folder: E2E Artist shows the collage of
-// its album, Loose Artist (no album with a cover) the icon of artists. The picture in the artist
-// folder is covered by the integration tests of the API, which create it with ffmpeg.
+// fanart.tv. The test media have no picture in an artist folder: E2E Artist and Loose Artist show
+// the icon of artists, even though the album of E2E Artist has a cover. The picture in the artist
+// folder (artist.jpg) is covered by the integration tests of the API, which create it with ffmpeg.
 test.use({ locale: 'en-US' })
 
 interface ArtistItem {
@@ -15,7 +15,6 @@ interface ArtistItem {
     readonly name: string
     readonly picture?: {
         readonly kind: string
-        readonly albumIds?: string[]
         readonly hasUploadedPicture?: boolean
     }
 }
@@ -57,9 +56,7 @@ function artistTile(page: Page, name: string): Locator {
 }
 
 function detailMedia(page: Page): Locator {
-    return page.locator(
-        "[data-part='detail-header'] > :is([data-part='cover'], [data-part='artist-collage'])",
-    )
+    return page.locator("[data-part='detail-header'] > [data-part='cover']")
 }
 
 function pictureDialog(page: Page): Locator {
@@ -99,33 +96,25 @@ async function landscapePng(page: Page): Promise<Buffer> {
     return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64')
 }
 
-test('shows the collage of album covers in the list and on the page of an artist', async ({
+test('shows the icon of artists for an artist without picture file, not its album covers', async ({
     page,
     request,
 }) => {
     const artist = await findArtist(request, 'E2E Artist')
-    expect(artist.picture?.kind).toBe('Albums')
-    const count = artist.picture?.albumIds?.length ?? 0
-    expect(count).toBeGreaterThan(0)
+    expect(artist.picture?.kind).toBe('None')
 
     await page.goto('/library/artists')
-    const collage = artistTile(page, 'E2E Artist').locator("[data-part='artist-collage']")
-    await expect(collage).toHaveAttribute('data-count', String(count))
-    await expect(collage).toHaveAttribute('aria-hidden', 'true')
-    const tiles = collage.locator("[data-part='artist-collage-tile']")
-    await expect(tiles).toHaveCount(count)
-    await expect(tiles.first()).toHaveAttribute('data-index', '0')
-    await expect(tiles.first().locator("[data-part='cover-image']")).toBeVisible()
+    const tile = artistTile(page, 'E2E Artist')
+    await expect(tile.locator("[data-part='cover'][data-kind='artist']")).toBeVisible()
+    await expect(tile.locator("[data-part='icon'][data-icon='artist']")).toBeVisible()
+    await expect(tile.locator("[data-part='cover-image']")).toHaveCount(0)
 
-    // The collage is round by default like the pictures of artists.
-    const radius = await collage.evaluate((element) => getComputedStyle(element).borderRadius)
-    expect(radius).not.toBe('0px')
-
-    await artistTile(page, 'E2E Artist').click()
+    await tile.click()
     await expect(page.locator("[data-part='detail-title']")).toHaveText('E2E Artist')
     const header = detailMedia(page)
-    await expect(header).toHaveAttribute('data-part', 'artist-collage')
-    await expect(header.locator("[data-part='cover-image']").first()).toBeVisible()
+    await expect(header).toHaveAttribute('data-kind', 'artist')
+    await expect(header.locator("[data-part='icon'][data-icon='artist']")).toBeVisible()
+    await expect(header.locator("[data-part='cover-image']")).toHaveCount(0)
     await expect(page.locator("[data-part='artist-credit']")).toHaveCount(0)
 })
 
@@ -135,7 +124,7 @@ test.describe('Loose Artist', () => {
     test.describe.configure({ mode: 'serial' })
     test.skip(({ isMobile }) => isMobile, 'Changes the library: desktop only.')
 
-    test('shows the icon of artists without picture and album covers', async ({
+    test('shows the icon of artists without picture', async ({
         page,
         request,
     }) => {
@@ -166,7 +155,7 @@ test.describe('Loose Artist', () => {
         })
         const dialog = await openPictureDialog(page, artist.id)
         const sources = dialog.locator("[data-part='picture-source']")
-        await expect(sources).toHaveCount(4)
+        await expect(sources).toHaveCount(3)
         await expect(sources.nth(1)).toHaveAttribute('data-source', 'uploaded')
         await expect(sources.nth(1)).toHaveAttribute('data-state', 'missing')
 
@@ -366,7 +355,6 @@ test.describe('online lookup', () => {
                     picture: {
                         kind: 'Online',
                         version: 'o-e2e',
-                        albumIds: [],
                         hasLocalPicture: false,
                         hasUploadedPicture: false,
                         hasOnlinePicture: true,
@@ -434,7 +422,7 @@ test.describe('online lookup', () => {
             requests.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:')),
         ).toEqual([])
         // The server stored nothing.
-        expect((await findArtist(request, 'E2E Artist')).picture?.kind).toBe('Albums')
+        expect((await findArtist(request, 'E2E Artist')).picture?.kind).toBe('None')
     })
 
     test('tells that the service of a picture limits the requests and loads the preview again', async ({

@@ -83,7 +83,7 @@ test.describe('covers of albums and songs', () => {
         })
         await expect(section.locator("[data-part='cover-source']")).toHaveAttribute(
             'data-state',
-            'chosen',
+            'chosen-file',
         )
         await section.locator("[data-item='save-cover']").click()
 
