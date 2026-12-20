@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './helpers/test'
 import { withoutSavedPlayback } from './helpers/player'
+import { themeApiVersion } from './helpers/themeApi'
 
 // Desktop layout of the theme Midnight (from 64rem on). The tests address the DOM only through
 // the data-part attributes of the theme API.
@@ -135,7 +136,7 @@ test('loads the theme Midnight with its graphics and icons', async ({ page }) =>
     await page.goto('/library/songs')
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight')
-    await expect(page.locator('html')).toHaveAttribute('data-theme-api', '17')
+    await expect(page.locator('html')).toHaveAttribute('data-theme-api', themeApiVersion())
     await expect(page.locator('link#wavemp-theme')).toHaveAttribute(
         'href',
         '/themes/midnight/theme.css',
