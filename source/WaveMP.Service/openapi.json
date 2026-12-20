@@ -14294,6 +14294,88 @@
         }
       }
     },
+    "/api/v1/protected-files": {
+      "get": {
+        "tags": [
+          "ProtectedFiles"
+        ],
+        "summary": "Lists the copy-protected audio and video files, sorted by media source and path.",
+        "operationId": "ListProtectedFiles",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of files to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of files of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtectedFilePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/radio/next": {
       "post": {
         "tags": [
@@ -34125,6 +34207,125 @@
         },
         "description": "A profile referred to by another resource, for example the profile that reviewed a track."
       },
+      "ProtectedFile": {
+        "required": [
+          "id",
+          "sourceId",
+          "sourceName",
+          "relativePath",
+          "directoryPath",
+          "fileName",
+          "kind",
+          "sizeBytes",
+          "firstSeenAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the file.",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "The media source the file lies in.",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": "string",
+            "description": "Name of the media source."
+          },
+          "relativePath": {
+            "type": "string",
+            "description": "Path relative to the folder of the source with / as separator."
+          },
+          "directoryPath": {
+            "type": "string",
+            "description": "Folder of the file relative to the folder of the source; empty for the folder of the source itself."
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "Audio or Video.",
+            "$ref": "#/components/schemas/MediaFileKind"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Size in bytes.",
+            "format": "int64"
+          },
+          "firstSeenAt": {
+            "type": "string",
+            "description": "When the scan found the file for the first time.",
+            "format": "date-time"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title tag of the file; null without one."
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The artist tag of the file; null without one."
+          },
+          "trackId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The song the file belongs to, which plays another audio or video file of the same base name; null if the file belongs to no song.",
+            "format": "uuid"
+          },
+          "trackTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Title of that song; null without a song."
+          }
+        },
+        "description": "A copy-protected audio or video file of a media folder (DRM, e.g. a song bought in an old music store), found by the scan. It cannot be played: no song plays it, and a file without another audio or video file of its base name forms no song. WaveMP never removes or gets around the protection."
+      },
+      "ProtectedFilePage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProtectedFile"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
       "RadioRequest": {
         "required": [
           "station",
@@ -34913,7 +35114,8 @@
           "file.path_too_long",
           "source.not_found",
           "source.unreadable",
-          "source.empty"
+          "source.empty",
+          "file.protected"
         ],
         "type": "string"
       },
@@ -41985,6 +42187,9 @@
     },
     {
       "name": "Profiles"
+    },
+    {
+      "name": "ProtectedFiles"
     },
     {
       "name": "Radio"

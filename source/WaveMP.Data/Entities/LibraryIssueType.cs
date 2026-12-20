@@ -28,8 +28,8 @@ public enum LibraryIssueType
     PossibleDuplicate,
 
     /// <summary>
-    /// A file cannot be read completely: it is damaged, ffprobe cannot read it or its tags cannot be read (see
-    /// <see cref="LibraryIssue.FileIssue"/>).
+    /// A file cannot be read completely: it is damaged, ffprobe cannot read it, not a single frame of it can be
+    /// decoded, its tags cannot be read or it is copy-protected (see <see cref="LibraryIssue.FileIssue"/>).
     /// </summary>
     UnreadableFile,
 

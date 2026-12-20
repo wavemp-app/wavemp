@@ -57,11 +57,15 @@ public sealed record MediaFileMetadata
     /// </summary>
     public bool IsWritable { get; init; }
 
+    /// <summary>
+    /// A problem found while reading the file; <see cref="MediaFileIssue.Protected"/> for a file whose audio or video
+    /// is protected by a copy protection, also when its tags could not be read.
+    /// </summary>
     public MediaFileIssue? Issue { get; init; }
 
     /// <summary>
     /// Whether the audio or video of the file is protected by a copy protection (DRM), so it cannot be played (see
     /// <see cref="Codecs.ProtectedCodecTags"/>).
     /// </summary>
-    public bool IsProtected { get; init; }
+    public bool IsProtected => Issue == MediaFileIssue.Protected;
 }

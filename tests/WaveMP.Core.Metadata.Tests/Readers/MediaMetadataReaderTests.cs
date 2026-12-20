@@ -259,7 +259,27 @@ public class MediaMetadataReaderTests
         MediaFileMetadata metadata = await _reader.ReadAsync(Path, MediaFileKind.Audio);
 
         metadata.IsProtected.Should().BeTrue();
+        metadata.Issue.Should().Be(MediaFileIssue.Protected);
         metadata.Codec.Should().Be("aac");
+    }
+
+    [Test]
+    public async Task ReadAsync_ProtectedVideoWithUnreadableTags_IsProtected()
+    {
+        _tags.Read(Path).Returns(TagReadResult.Failed(TagReadStatus.Unreadable));
+        _prober.ProbeAsync(Path, Arg.Any<CancellationToken>()).Returns(new MediaProbeResult(
+            "mov,mp4,m4a,3gp,3g2,mj2",
+            TimeSpan.FromSeconds(3),
+            900000,
+            new Dictionary<string, string>(),
+            null,
+            new VideoStreamInfo("h264", 640, 360, 900000, "yuv420p", "drmi"),
+            null));
+
+        MediaFileMetadata metadata = await _reader.ReadAsync(Path, MediaFileKind.Video);
+
+        metadata.Issue.Should().Be(MediaFileIssue.Protected);
+        metadata.IsProtected.Should().BeTrue();
     }
 
     [Test]
@@ -278,5 +298,6 @@ public class MediaMetadataReaderTests
         MediaFileMetadata metadata = await _reader.ReadAsync(Path, MediaFileKind.Audio);
 
         metadata.IsProtected.Should().BeFalse();
+        metadata.Issue.Should().BeNull();
     }
 }

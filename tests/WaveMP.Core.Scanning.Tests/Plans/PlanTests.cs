@@ -132,8 +132,8 @@ public class PlanTests
         plan.FilesUnchanged.Should().Be(1);
     }
 
-    [TestCase(MediaFileKind.Audio, 5)]
-    [TestCase(MediaFileKind.Video, 2)]
+    [TestCase(MediaFileKind.Audio, 6)]
+    [TestCase(MediaFileKind.Video, 3)]
     [TestCase(MediaFileKind.Image, 1)]
     public void MetadataOf_Kind_ReturnsTheVersionOfTheKind(MediaFileKind kind, int expected)
     {

@@ -13,15 +13,17 @@ public static class ScannerVersions
     /// compilations. Version 3 adds the MusicBrainz artists of the artist and album artist tags, by which the scan
     /// finds artists before their names. Version 4 adds the artists and album artists as separate values (several
     /// values of the main field and the fields ARTISTS and ALBUMARTISTS), keeps an ID3v2.3 artist such as "AC/DC" as
-    /// one text, and adds all MusicBrainz artists of a song with several artists. Version 5 adds the mood.
+    /// one text, and adds all MusicBrainz artists of a song with several artists. Version 5 adds the mood. Version 6
+    /// marks copy-protected files, which no song plays, and files of which not a single frame can be decoded.
     /// </summary>
-    public const int AudioMetadata = 5;
+    public const int AudioMetadata = 6;
 
     /// <summary>
     /// Version of the metadata of videos. Version 2 adds the codec of the audio stream and the pixel format, which the
-    /// decision between direct play and transcoding needs.
+    /// decision between direct play and transcoding needs. Version 3 marks copy-protected videos, which no song plays,
+    /// and videos of which not a single frame can be decoded.
     /// </summary>
-    public const int VideoMetadata = 2;
+    public const int VideoMetadata = 3;
 
     /// <summary>
     /// Version of the metadata of pictures.

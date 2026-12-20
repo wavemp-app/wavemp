@@ -36,8 +36,10 @@ internal sealed class MediaMetadataReader(ITagReader tagReader, IMediaProber pro
             && writeAccess.IsWritable(path);
         MediaProbeResult? probe = await prober.ProbeAsync(path, cancellationToken);
 
+        // A protected file cannot be played whatever else is wrong with it.
         MediaFileIssue? issue = (kind, probe, tags.Status) switch
         {
+            (not MediaFileKind.Image, { IsProtected: true }, _) => MediaFileIssue.Protected,
             (MediaFileKind.Image, null, _) => MediaFileIssue.Unreadable,
             (_, null, TagReadStatus.Unreadable) => MediaFileIssue.Unreadable,
             (_, null, _) => MediaFileIssue.ProbeFailed,
@@ -58,7 +60,6 @@ internal sealed class MediaMetadataReader(ITagReader tagReader, IMediaProber pro
             EmbeddedPictureWidth = attached?.Width,
             EmbeddedPictureHeight = attached?.Height,
             EmbeddedPictureMimeType = tags.Picture?.MimeType ?? MimeTypeOfCodec(attached?.Codec),
-            IsProtected = kind != MediaFileKind.Image && probe?.IsProtected == true,
         };
 
         if (probe is null)

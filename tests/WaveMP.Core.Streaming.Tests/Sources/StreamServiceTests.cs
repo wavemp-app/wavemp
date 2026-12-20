@@ -538,7 +538,7 @@ public class StreamServiceTests
         file.AudioCodec = audioCodec;
         file.PixelFormat = "yuv420p";
         file.IsWritable = false;
-        file.MetadataVersion = 2;
+        file.MetadataVersion = VideoFormats.MetadataVersion;
         return file;
     }
 

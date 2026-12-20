@@ -18,7 +18,7 @@ public class ImportPipelineCheckTests
     [Test]
     public void Check_ProtectedFile_RejectsItAsProtected()
     {
-        MediaFileMetadata metadata = new() { Codec = "aac", IsProtected = true };
+        MediaFileMetadata metadata = new() { Codec = "aac", Issue = MediaFileIssue.Protected };
 
         ImportPipeline.Check(metadata, MediaFileKind.Audio).Should().Be(ImportErrorCode.Protected);
     }

@@ -33,6 +33,52 @@ public class FolderProcessorTests
     }
 
     [Test]
+    public void Process_ProtectedFileNextToAPlayableOne_IsNeverPlayed()
+    {
+        // The protected file is lossless, so the quality rule alone would choose it.
+        MediaFile protectedAudio = Audio("Band/Song.m4p", lossless: true, Protect);
+        MediaFile mp3 = Audio("Band/Song.mp3", lossless: false);
+        MediaFile protectedVideo = TestFiles.Create("Band/Song.mp4", configure: Protect);
+
+        ProcessedFolder folder = FolderProcessor.Process(
+            "Band",
+            [protectedAudio, mp3, protectedVideo],
+            new Dictionary<string, FileChoices> { ["SONG"] = new(protectedAudio.Id, protectedVideo.Id) });
+
+        ProcessedTrack track = folder.Tracks.Should().ContainSingle().Subject;
+        track.PrimaryAudio.Should().BeSameAs(mp3);
+        track.PrimaryVideo.Should().BeNull();
+        track.Group.Files.Should().HaveCount(3);
+        folder.PictureGroups.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Process_OnlyProtectedFiles_FormNoTrack()
+    {
+        MediaFile protectedAudio = Audio("Band/Song.m4p", lossless: false, Protect);
+        MediaFile picture = TestFiles.Create("Band/Song.jpg");
+        MediaFile other = Audio("Band/Other.mp3", lossless: false);
+
+        ProcessedFolder folder = FolderProcessor.Process("Band", [protectedAudio, picture, other]);
+
+        folder.Tracks.Should().ContainSingle().Which.PrimaryAudio.Should().BeSameAs(other);
+        folder.PictureGroups.Should().ContainSingle().Which.Files.Should().BeEquivalentTo([protectedAudio, picture]);
+    }
+
+    [Test]
+    public void FileGroup_ProtectedFiles_AreNoneOfThePlayableFiles()
+    {
+        MediaFile protectedAudio = Audio("Song.m4p", lossless: false, Protect);
+        MediaFile unreadable = Audio("Song.flac", lossless: true, file => file.Issue = MediaFileIssue.Unreadable);
+
+        FileGroup group = new("SONG", "Song", [protectedAudio, unreadable]);
+
+        group.Audio.Should().Equal(unreadable);
+        group.IsTrack.Should().BeTrue();
+        new FileGroup("SONG", "Song", [protectedAudio]).IsTrack.Should().BeFalse();
+    }
+
+    [Test]
     public void Process_TagsOfThePrimaryFile_DecideTheMetadata()
     {
         MediaFile tagged = Audio("Wrong/Folder/x.flac", lossless: true, file => file.Tags = new MediaFileTags
@@ -282,6 +328,11 @@ public class FolderProcessorTests
     public void ParentOfDiscFolder_Folder_IsTheFolderAboveDiscFolders(string directory, string? expected)
     {
         AlbumCoverCandidates.ParentOfDiscFolder(directory).Should().Be(expected);
+    }
+
+    private static void Protect(MediaFile file)
+    {
+        file.Issue = MediaFileIssue.Protected;
     }
 
     private static MediaFile Audio(string path, bool lossless, Action<MediaFile>? configure = null)

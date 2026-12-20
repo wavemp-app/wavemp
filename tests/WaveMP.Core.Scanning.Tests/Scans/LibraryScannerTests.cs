@@ -2505,6 +2505,102 @@ public class LibraryScannerTests
     }
 
     [Test]
+    public async Task Scan_FlacOfWhichNothingCanBeDecoded_IsReportedAsUnreadable()
+    {
+        // ffprobe reads the header of this file and reports a FLAC stream; only decoding shows it holds no audio.
+        TestMediaGenerator.CreateFlacWithoutAudio(_media.Combine("Broken.flac"));
+        await AudioAsync("Fine.flac", AudioFormat.Flac);
+
+        ScanResult result = await ScanAsync();
+
+        result.Issues.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Path = "Broken.flac",
+            Code = ScanIssueCode.FileUnreadable,
+        });
+        result.Statistics.FilesFailed.Should().Be(1);
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        (await db.MediaFiles.SingleAsync(file => file.FileName == "Broken.flac")).Issue
+            .Should().Be(MediaFileIssue.Unreadable);
+        (await db.MediaFiles.SingleAsync(file => file.FileName == "Fine.flac")).Issue.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Scan_ProtectedFileAlone_FormsNoSongAndIsReported()
+    {
+        await TestMediaGenerator.CreateProtectedAudioAsync(
+            _media.Combine("Band/Bought.m4p"),
+            new TestTags { Title = "Bought", Artist = "Band" });
+        await AudioAsync("Band/Fine.mp3");
+
+        ScanResult result = await ScanAsync();
+
+        result.Issues.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Path = "Band/Bought.m4p",
+            Code = ScanIssueCode.FileProtected,
+        });
+        result.Statistics.TracksTotal.Should().Be(1);
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        MediaFile file = await db.MediaFiles.SingleAsync(file => file.FileName == "Bought.m4p");
+        (file.Kind, file.Issue, file.TrackId, file.IsPrimary)
+            .Should().Be((MediaFileKind.Audio, MediaFileIssue.Protected, (Guid?)null, false));
+        file.Tags.Title.Should().Be("Bought");
+        (await db.Tracks.AnyAsync(track => track.NormalizedBaseName == "BOUGHT")).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Scan_ProtectedFileNextToAPlayableOne_BelongsToTheSongWithoutPlaying()
+    {
+        await TestMediaGenerator.CreateProtectedAudioAsync(_media.Combine("Song.m4p"));
+        await AudioAsync("Song.mp3", AudioFormat.Mp3, bitrate: 64);
+
+        await ScanAsync();
+
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        Track song = await LoadTrackAsync(db, "SONG");
+        song.HasAudio.Should().BeTrue();
+        song.Files.Should().HaveCount(2);
+        song.Files.Where(file => file.IsPrimary).Select(file => file.FileName).Should().Equal("Song.mp3");
+        song.Files.Single(file => file.FileName == "Song.m4p").Issue.Should().Be(MediaFileIssue.Protected);
+    }
+
+    [Test]
+    public async Task Scan_KnownSongReadByAnOlderVersion_IsCheckedAgainAndLeavesTheLibraryWhenProtected()
+    {
+        string path = _media.Combine("Bought.m4p");
+        await TestMediaGenerator.CreateAudioAsync(path, AudioFormat.M4a);
+        await ScanAsync();
+
+        // The file gets the marker of a protection with the same size and time: a scan does not read it again.
+        DateTime modified = File.GetLastWriteTimeUtc(path);
+        byte[] bytes = await File.ReadAllBytesAsync(path);
+        "drms"u8.CopyTo(bytes.AsSpan(bytes.AsSpan().IndexOf("mp4a"u8)));
+        await File.WriteAllBytesAsync(path, bytes);
+        File.SetLastWriteTimeUtc(path, modified);
+        ScanResult unchanged = await ScanAsync();
+        unchanged.Issues.Should().BeEmpty();
+        unchanged.Statistics.TracksTotal.Should().Be(1);
+
+        // Read by an older version of the scan, as after an update: the next scan reads it again.
+        await using (WaveMpDbContext db = _database.CreateDbContext())
+        {
+            await db.MediaFiles.ExecuteUpdateAsync(setters => setters
+                .SetProperty(file => file.MetadataVersion, ScannerVersions.AudioMetadata - 1));
+        }
+
+        ScanResult result = await ScanAsync();
+
+        result.Issues.Should().ContainSingle().Which.Code.Should().Be(ScanIssueCode.FileProtected);
+        result.Statistics.TracksRemoved.Should().Be(1);
+        await using WaveMpDbContext check = _database.CreateDbContext();
+        MediaFile file = await check.MediaFiles.SingleAsync();
+        (file.Issue, file.MetadataVersion, file.TrackId)
+            .Should().Be((MediaFileIssue.Protected, ScannerVersions.AudioMetadata, (Guid?)null));
+        (await check.Tracks.CountAsync()).Should().Be(0);
+    }
+
+    [Test]
     public async Task RefreshFolderAsync_ChangedFile_UpdatesTheTrack()
     {
         await AudioAsync("Band/Album/01 - One.mp3", tags: new TestTags { Title = "Before", Genre = "Rock" });

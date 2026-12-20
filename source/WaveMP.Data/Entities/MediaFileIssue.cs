@@ -16,7 +16,13 @@ public enum MediaFileIssue
     ProbeFailed,
 
     /// <summary>
-    /// The file cannot be read at all.
+    /// The file cannot be read at all, or not a single frame of its sound or picture can be decoded.
     /// </summary>
     Unreadable,
+
+    /// <summary>
+    /// The sound or picture of the file is protected by a copy protection (DRM), so it cannot be played. A song never
+    /// plays such a file, and a file without another audio or video file of its base name forms no song.
+    /// </summary>
+    Protected,
 }

@@ -10,7 +10,7 @@ namespace WaveMP.Service.Dtos;
 public enum ScanIssueCodeDto
 {
     /// <summary>
-    /// The file cannot be read at all.
+    /// The file cannot be read at all, or not a single frame of its sound or picture can be decoded.
     /// </summary>
     [JsonStringEnumMemberName("file.unreadable")]
     FileUnreadable,
@@ -51,4 +51,10 @@ public enum ScanIssueCodeDto
     /// </summary>
     [JsonStringEnumMemberName("source.empty")]
     SourceEmpty,
+
+    /// <summary>
+    /// The sound or picture of the file is copy-protected (DRM); it cannot be played and no song plays it.
+    /// </summary>
+    [JsonStringEnumMemberName("file.protected")]
+    FileProtected,
 }

@@ -78,6 +78,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRadioRepository, RadioRepository>();
         services.AddScoped<ILyricsRepository, LyricsRepository>();
         services.AddScoped<ITrackReviewRepository, TrackReviewRepository>();
+        services.AddScoped<IProtectedFileRepository, ProtectedFileRepository>();
         services.AddScoped<ILibraryIssueRepository, LibraryIssueRepository>();
         services.AddScoped<IScrobbleRepository, ScrobbleRepository>();
         services.AddScoped<ISubsonicRepository, SubsonicRepository>();

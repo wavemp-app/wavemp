@@ -93,6 +93,7 @@ public static class ScanMappingExtensions
             ScanIssueCode.SourceNotFound => ScanIssueCodeDto.SourceNotFound,
             ScanIssueCode.SourceUnreadable => ScanIssueCodeDto.SourceUnreadable,
             ScanIssueCode.SourceEmpty => ScanIssueCodeDto.SourceEmpty,
+            ScanIssueCode.FileProtected => ScanIssueCodeDto.FileProtected,
             _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Unknown issue code."),
         };
     }

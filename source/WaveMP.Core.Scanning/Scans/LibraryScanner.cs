@@ -608,8 +608,9 @@ internal sealed class LibraryScanner(
     }
 
     /// <summary>
-    /// Reads the files of a source in parallel. Problems of files are collected; <paramref name="progressTracker"/>
-    /// (the progress of a scan run) learns about every file read.
+    /// Reads the files of a source in parallel, and decodes the start of every audio and video file ffprobe could read
+    /// (see <see cref="CheckDecodedAsync"/>). Problems of files are collected; <paramref name="progressTracker"/> (the
+    /// progress of a scan run) learns about every file read.
     /// </summary>
     /// <exception cref="ProbeUnavailableException">ffprobe cannot be started.</exception>
     private async Task<IReadOnlyDictionary<string, MediaFileMetadata>> ReadAsync(
@@ -630,15 +631,14 @@ internal sealed class LibraryScanner(
         await Parallel.ForEachAsync(files, parallelOptions, async (file, token) =>
         {
             string path = Path.Combine(source.RootPath, MediaFolderWalker.ToSystemPath(file.RelativePath));
-            MediaFileMetadata metadata = await reader.ReadAsync(path, file.Kind, token);
+            MediaFileMetadata metadata = await CheckDecodedAsync(
+                path,
+                file.Kind,
+                await reader.ReadAsync(path, file.Kind, token),
+                token);
             if (metadata.Issue is { } issue)
             {
-                issues.Add(source, file.RelativePath, issue switch
-                {
-                    MediaFileIssue.TagsUnreadable => ScanIssueCode.TagsUnreadable,
-                    MediaFileIssue.ProbeFailed => ScanIssueCode.ProbeFailed,
-                    _ => ScanIssueCode.FileUnreadable,
-                });
+                issues.Add(source, file.RelativePath, IssueOf(issue));
             }
 
             read[file.RelativePath] = metadata;
@@ -646,6 +646,44 @@ internal sealed class LibraryScanner(
         });
 
         return read;
+    }
+
+    /// <summary>
+    /// Decodes the start of an audio or video file that ffprobe could read and that is not protected, with the rule of
+    /// the import (see <see cref="DecodedFrames.IsDecoded"/>): ffprobe alone reports a stream for some damaged files,
+    /// e.g. random bytes named <c>.flac</c>, of which not a single frame can be decoded. Such a file is unreadable. A
+    /// second, short run of ffprobe per file the scan reads (new, changed or read by an older version); files the
+    /// scan does not read again are not decoded again.
+    /// </summary>
+    /// <exception cref="ProbeUnavailableException">ffprobe cannot be started.</exception>
+    private async Task<MediaFileMetadata> CheckDecodedAsync(
+        string path,
+        MediaFileKind kind,
+        MediaFileMetadata metadata,
+        CancellationToken cancellationToken)
+    {
+        if (kind is not (MediaFileKind.Audio or MediaFileKind.Video)
+            || metadata.Issue is not (null or MediaFileIssue.TagsUnreadable))
+        {
+            return metadata;
+        }
+
+        DecodedFrames? frames = await prober.DecodeStartAsync(path, cancellationToken);
+        return DecodedFrames.IsDecoded(frames, kind) ? metadata : metadata with { Issue = MediaFileIssue.Unreadable };
+    }
+
+    /// <summary>
+    /// The code of the scan for a problem of a file.
+    /// </summary>
+    internal static ScanIssueCode IssueOf(MediaFileIssue issue)
+    {
+        return issue switch
+        {
+            MediaFileIssue.TagsUnreadable => ScanIssueCode.TagsUnreadable,
+            MediaFileIssue.ProbeFailed => ScanIssueCode.ProbeFailed,
+            MediaFileIssue.Protected => ScanIssueCode.FileProtected,
+            _ => ScanIssueCode.FileUnreadable,
+        };
     }
 
     /// <summary>

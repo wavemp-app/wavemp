@@ -7,10 +7,11 @@ namespace WaveMP.Core.Streaming.Formats;
 public static class VideoFormats
 {
     /// <summary>
-    /// The version of the metadata of videos from which the scan stores the codec of the sound and the pixel format
-    /// (the version of videos of the scan). Videos read by an older version are transcoded until they are read again.
+    /// The version of videos of the scan, which stores the codec of the sound and the pixel format from version 2 on.
+    /// Videos read by an older version are transcoded until they are read again; version 3 (copy-protected and
+    /// undecodable videos) changes nothing for direct play, but the scan after the update reads every video again.
     /// </summary>
-    public const int MetadataVersion = 2;
+    public const int MetadataVersion = 3;
 
     private static readonly HashSet<string> _eightBit420 = new(["yuv420p", "yuvj420p"], StringComparer.Ordinal);
 

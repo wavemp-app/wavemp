@@ -159,6 +159,7 @@ public static class LibraryMappingExtensions
             MediaFileIssue.TagsUnreadable => ScanIssueCodeDto.FileTagsUnreadable,
             MediaFileIssue.ProbeFailed => ScanIssueCodeDto.FileProbeFailed,
             MediaFileIssue.Unreadable => ScanIssueCodeDto.FileUnreadable,
+            MediaFileIssue.Protected => ScanIssueCodeDto.FileProtected,
             _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, "Unknown issue."),
         };
     }

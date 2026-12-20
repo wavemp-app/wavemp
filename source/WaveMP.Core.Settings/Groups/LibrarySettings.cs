@@ -31,10 +31,15 @@ public sealed class LibrarySettings
     /// </summary>
     public bool FileWatcherEnabled { get; init; } = true;
 
+    /// <summary>
+    /// Extensions of audio files. <c>m4p</c> (copy-protected purchases of old music stores) is part of the list, so
+    /// the scan and the import find such files and mark them as protected instead of ignoring them.
+    /// </summary>
     public IReadOnlyList<string> AudioExtensions { get; init; } =
     [
         "mp3", "flac", "m4a", "aac", "ogg", "oga", "opus", "wav",
         "wma", "aif", "aiff", "ape", "wv", "mka", "mpc", "dsf",
+        "m4p",
     ];
 
     public IReadOnlyList<string> VideoExtensions { get; init; } =

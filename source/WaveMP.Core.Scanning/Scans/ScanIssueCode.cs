@@ -6,7 +6,7 @@ namespace WaveMP.Core.Scanning.Scans;
 public enum ScanIssueCode
 {
     /// <summary>
-    /// The file cannot be read at all.
+    /// The file cannot be read at all, or not a single frame of its sound or picture can be decoded.
     /// </summary>
     FileUnreadable,
 
@@ -40,4 +40,9 @@ public enum ScanIssueCode
     /// mounted; the source was skipped and nothing of it was removed.
     /// </summary>
     SourceEmpty,
+
+    /// <summary>
+    /// The sound or picture of the file is copy-protected (DRM); it cannot be played and no song plays it.
+    /// </summary>
+    FileProtected,
 }

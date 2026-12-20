@@ -255,16 +255,13 @@ internal sealed class ImportPipeline(
     }
 
     /// <summary>
-    /// Whether the start of a file that passed <see cref="Check"/> can be decoded: an audio file needs decoded sound,
-    /// a video file decoded pictures or sound. ffprobe reports a stream for some damaged files, such as random bytes
-    /// named <c>.flac</c>, of which not a single frame can be decoded; they are unreadable like the files ffprobe
-    /// cannot read at all. <c>null</c> if the file is fine.
+    /// Whether the start of a file that passed <see cref="Check"/> can be decoded, by the rule the scan uses as well
+    /// (see <see cref="DecodedFrames.IsDecoded"/>); a file of which nothing can be decoded is unreadable. <c>null</c>
+    /// if the file is fine.
     /// </summary>
     internal static ImportErrorCode? CheckDecoded(DecodedFrames? frames, MediaFileKind kind)
     {
-        bool decoded = frames is not null
-            && (kind == MediaFileKind.Audio ? frames.Audio > 0 : frames.Audio > 0 || frames.Video > 0);
-        return decoded ? null : ImportErrorCode.Unreadable;
+        return DecodedFrames.IsDecoded(frames, kind) ? null : ImportErrorCode.Unreadable;
     }
 
     /// <summary>

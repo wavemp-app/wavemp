@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IListGroupService, ListGroupService>();
         services.AddScoped<ICoverService, CoverService>();
         services.AddScoped<ITrackReviewService, TrackReviewService>();
+        services.AddScoped<IProtectedFileService, ProtectedFileService>();
         services.AddScoped<ILibraryIssueService, LibraryIssueService>();
         services.AddScoped<ILibraryCheckRunner, LibraryCheckRunner>();
         services.AddSingleton<IOnlineCoverFiles, OnlineCoverFiles>();
