@@ -136,6 +136,23 @@ async function checkByRightClick(
     await closeMenu(page);
 }
 
+/**
+ * Clicks the button "More options" of an element on the desktop, where it shows only while the
+ * pointer is on the element: the pointer goes onto the element first, and the click starts once
+ * the button shows. Clicked while it is still hidden (the hover of a right click comes back only
+ * after its menu has closed), the click would try again, and Playwright scrolls the element to
+ * the end, the center or the start of the view before each new try: away from the pointer, so
+ * the button stays hidden until the test runs out of time.
+ */
+async function clickMenuButton(
+    element: Locator,
+    button: Locator = element.locator("[data-part='btn-item-menu']"),
+): Promise<void> {
+    await element.hover();
+    await expect(button).toBeVisible();
+    await button.click();
+}
+
 async function selectProfile(page: Page, user: TestUser): Promise<void> {
     await page.goto("/profiles");
     await profileTile(page, user.name).click();
@@ -314,7 +331,7 @@ test.describe("in the places of a profile", () => {
         );
         await checkByRightClick(page, rows.first(), { place: "statistics" });
 
-        await rows.first().locator("[data-part='btn-item-menu']").click();
+        await clickMenuButton(rows.first());
         await expectSongMenu(page, { place: "statistics" });
         await closeMenu(page);
     });
@@ -460,12 +477,12 @@ test.describe("around the player", () => {
                 play: false,
             },
         );
-        await player.hover();
-        await player
-            .locator(
+        await clickMenuButton(
+            player,
+            player.locator(
                 "[data-part='compact-player-panel'] > [data-part='btn-item-menu']",
-            )
-            .click();
+            ),
+        );
         await expectSongMenu(page, { place: "compact-player", play: false });
         await openMenu(page).locator("[data-item='details']").click();
 
@@ -538,8 +555,7 @@ test.describe("in the lists of the administration", () => {
             place: "review",
             admin: true,
         });
-        await items.first().hover();
-        await items.first().locator("[data-part='btn-item-menu']").click();
+        await clickMenuButton(items.first());
         await expectSongMenu(page, { place: "review", admin: true });
         await closeMenu(page);
     });
