@@ -14,12 +14,24 @@ export interface HlsAttachment {
 
 /** What is needed to attach a stream; tests replace it. */
 export interface HlsSupport {
-    /** Attaches the stream; fails with an error if the browser cannot play HLS at all. */
+    /**
+     * Attaches the stream; fails with an error if the browser cannot play HLS at all. Once signal is
+     * aborted, the stream no longer belongs to the element: the attachment then fails with an
+     * AbortError and leaves the element alone (no src, no attachMedia, no load).
+     */
     attach(
         media: HTMLMediaElement,
         url: string,
         onFatalError: (error: unknown) => void,
+        signal?: AbortSignal,
     ): Promise<HlsAttachment>
+}
+
+/** Fails with an AbortError once the attachment of a stream was given up. */
+function throwIfAborted(signal: AbortSignal | undefined): void {
+    if (signal?.aborted) {
+        throw new DOMException('The attachment of the stream was aborted.', 'AbortError')
+    }
 }
 
 /**
@@ -36,8 +48,11 @@ const segmentLoadPolicy = {
 }
 
 export const browserHlsSupport: HlsSupport = {
-    async attach(media, url, onFatalError) {
+    async attach(media, url, onFatalError, signal) {
         const { default: Hls } = await import('hls.js')
+        // The import takes a while on first use. A source set on the element meanwhile owns it, and
+        // the stale stream must not take it over: its src would abort the play of the newer source.
+        throwIfAborted(signal)
         if (Hls.isSupported()) {
             const hls = new Hls({
                 fragLoadPolicy: segmentLoadPolicy,
@@ -73,8 +88,9 @@ export const browserHlsSupport: HlsSupport = {
 
 /**
  * The source of one media element: a file set as its src, or an HLS stream attached through the
- * HLS support. A new source detaches the previous stream; an attachment that completes after a
- * newer source was set is destroyed at once, and its errors are no longer reported.
+ * HLS support. A new source detaches the previous stream and aborts its attachment if it still runs,
+ * so a stale stream never touches the element; an attachment that completes after a newer source
+ * was set anyway is destroyed at once, and its errors are no longer reported.
  *
  * A stream attaches asynchronously (hls.js loads on first use and sets the src of the element only
  * then): until it is attached, the element has no source, so neither a play nor the events of the
@@ -83,6 +99,8 @@ export const browserHlsSupport: HlsSupport = {
  */
 export class MediaSourceSlot {
     private attachment: HlsAttachment | null = null
+    /** Aborts the attachment of the current stream while it runs. */
+    private abort: AbortController | null = null
     private loads = 0
     /** The attachment of the current stream while it runs: true once attached, false on failure. */
     private attaching: Promise<boolean> | null = null
@@ -140,7 +158,9 @@ export class MediaSourceSlot {
                 onError(error)
             }
         }
-        const attaching = this.support.attach(this.media, url, failed).then(
+        const abort = new AbortController()
+        this.abort = abort
+        const attaching = this.support.attach(this.media, url, failed, abort.signal).then(
             (attachment) => {
                 if (this.loads !== load) {
                     attachment.destroy()
@@ -149,11 +169,13 @@ export class MediaSourceSlot {
 
                 this.attachment = attachment
                 this.attaching = null
+                this.abort = null
                 return true
             },
             (error: unknown) => {
                 if (this.loads === load) {
                     this.attaching = null
+                    this.abort = null
                 }
 
                 failed(error)
@@ -177,6 +199,9 @@ export class MediaSourceSlot {
         this.loads++
         this.attaching = null
         this.failed = false
+        const abort = this.abort
+        this.abort = null
+        abort?.abort()
         const attachment = this.attachment
         this.attachment = null
         attachment?.destroy()
