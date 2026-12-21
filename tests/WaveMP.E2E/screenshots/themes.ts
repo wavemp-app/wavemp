@@ -328,14 +328,17 @@ async function openNowPlaying(page: Page, request: APIRequestContext): Promise<v
 }
 
 /**
- * Opens the organize page with the own albums and the log of the fixture (organizeMock.ts): the
- * availability, the own albums in their three states and the log with a run, a stopped run of the
- * library, an undo and an undone run.
+ * Opens the organize page with the own albums, the queue and the log of the fixture
+ * (organizeMock.ts): the availability, the own albums in their three states, automatic organizing
+ * switched on with three waiting songs and the log with a run, a stopped run of the library, an
+ * undo and an undone run.
  */
 async function openOrganize(page: Page): Promise<void> {
     await mockOrganize(page)
     await page.goto('/admin/organize')
     await expect(page.locator("[data-part='own-album-item']")).toHaveCount(3)
+    await expect(page.locator("[data-part='auto-organize']")).toHaveAttribute('data-state', 'on')
+    await expect(page.locator("[data-part='auto-organize-entry']")).toHaveCount(3)
     await expect(page.locator("[data-part='organize-entry']")).toHaveCount(4)
     await expect(page.locator("[data-part='organize-availability']")).toHaveAttribute(
         'data-state',
@@ -362,8 +365,9 @@ async function openOrganizePreview(page: Page): Promise<void> {
 
 /**
  * Opens the editor of the layout template on the library page of the administration, scrolled to
- * it, with the live preview of the fixture. The media folders and the scans above it come from the
- * fixture as well, so the editor lies at the same place in every run.
+ * it, with the live preview of the fixture and automatic organizing switched on. The media folders
+ * and the scans above it come from the fixture as well, so the editor lies at the same place in
+ * every run.
  *
  * The page scrolls only once every section has loaded: a section above the editor that grows after
  * the scroll (the list of media folders) makes the browser keep the editor in place (scroll
@@ -379,6 +383,9 @@ async function openOrganizeTemplate(page: Page): Promise<void> {
         'data-state',
         'folders',
     )
+    await expect(
+        section.locator("[data-field='automatic-organizing'] input[type='checkbox']"),
+    ).toBeChecked()
     await expectLibraryPageLoaded(page)
     await scrollToStart(section)
 }

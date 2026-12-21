@@ -1,10 +1,11 @@
 import type { Page, Route } from '@playwright/test'
 
 // A fixed organization of the media files for the screenshots of the organize pages (theme
-// regression): own albums, a log and the preview of an own album, answered with page.route instead
-// of the server. Own albums and the log are shared by all admins, so the real ones would differ
-// between runs and between the themes checked at the same time; the fixture keeps every view the
-// same and moves no file. The names are invented.
+// regression): own albums, the queue of automatic organizing, a log and the preview of an own
+// album, answered with page.route instead of the server. Own albums, the queue and the log are
+// shared by all admins, so the real ones would differ between runs and between the themes checked
+// at the same time; the fixture keeps every view the same and moves no file. The names are
+// invented.
 
 const sourceId = '019a0000-0000-7000-8000-0000000000f1'
 
@@ -337,6 +338,68 @@ const templatePreview = {
     })),
 }
 
+/** A song of the queue of automatic organizing of the fixture. */
+function queueEntry(
+    number: number,
+    title: string,
+    artist: string,
+    directoryPath: string,
+    trigger: 'MetadataEdit' | 'Cover' | 'Review',
+    wait: 'Ready' | 'Playing' | 'MediaReadOnly',
+    changedAt: string,
+) {
+    return {
+        trackId: `019a0000-0000-7000-8000-0000000d000${number}`,
+        title,
+        artist: { id: `019a0000-0000-7000-8000-0000000e000${number}`, name: artist },
+        sourceId,
+        sourceName: 'Media',
+        directoryPath,
+        baseName: title,
+        trigger,
+        wait,
+        queuedAt: changedAt,
+        changedAt,
+        dueAt: changedAt,
+        checkedAt: null,
+    }
+}
+
+/**
+ * The queue of automatic organizing: a song about to move, one that waits while it plays and one
+ * whose media folder cannot be written. The page asks for it again every few seconds and always
+ * gets the same answer, so the view stays the same.
+ */
+const queue = [
+    queueEntry(
+        1,
+        'Open Highway',
+        'Harbor Lights',
+        'Inbox',
+        'MetadataEdit',
+        'Ready',
+        '2026-11-22T19:10:00+00:00',
+    ),
+    queueEntry(
+        2,
+        'Northern Pier',
+        'Harbor Lights',
+        'Inbox',
+        'Cover',
+        'Playing',
+        '2026-11-22T19:12:00+00:00',
+    ),
+    queueEntry(
+        3,
+        'Paper Planes Tonight',
+        'The Velvet Hours',
+        'Downloads',
+        'Review',
+        'MediaReadOnly',
+        '2026-11-22T19:14:00+00:00',
+    ),
+]
+
 function json(route: Route, body: unknown, status = 200): Promise<void> {
     return route.fulfill({ status, contentType: 'application/json', json: body })
 }
@@ -349,9 +412,10 @@ function paged<T>(url: URL, list: readonly T[]) {
 
 /**
  * Answers the requests of the organize pages from the fixture: the availability (the media folder
- * can be written), the layout template and its live preview, the own albums with the songs of
- * "Summer Roadtrip", the log and the preview of "Summer Roadtrip" with a warning and a conflict.
- * Changes (saving, applying, discarding) are answered without effect.
+ * can be written), the layout template with automatic organizing switched on and its live preview,
+ * the own albums with the songs of "Summer Roadtrip", the queue of automatic organizing, the log
+ * and the preview of "Summer Roadtrip" with a warning and a conflict. Changes (saving, applying,
+ * discarding, clearing the queue) are answered without effect.
  */
 export async function mockOrganize(page: Page): Promise<void> {
     await page.route(
@@ -360,6 +424,7 @@ export async function mockOrganize(page: Page): Promise<void> {
             json(route, {
                 layoutTemplate: '{AlbumArtist}/{Album}/{TrackNumber:00} {Title}',
                 isFolderBased: true,
+                automaticOrganizing: true,
             }),
     )
     await page.route(
@@ -383,6 +448,11 @@ export async function mockOrganize(page: Page): Promise<void> {
             }
             if (path === 'operations') {
                 return json(route, paged(url, operations))
+            }
+            if (path === 'queued-songs') {
+                return request.method() === 'DELETE'
+                    ? route.fulfill({ status: 204 })
+                    : json(route, paged(url, queue))
             }
             if (path === `operations/${previewId}`) {
                 return request.method() === 'DELETE'
