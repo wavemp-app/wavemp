@@ -11,6 +11,7 @@ internal sealed class TranscodeTrackUsageSource(ITranscodeManager manager) : ITr
 
     public Task<IReadOnlyCollection<Guid>> ListTracksInUseAsync(CancellationToken cancellationToken = default)
     {
-        return Task.FromResult<IReadOnlyCollection<Guid>>([.. manager.ListJobs().Select(job => job.TrackId).Distinct()]);
+        IReadOnlyCollection<Guid> trackIds = [.. manager.ListJobs().Select(job => job.TrackId).Distinct()];
+        return Task.FromResult(trackIds);
     }
 }

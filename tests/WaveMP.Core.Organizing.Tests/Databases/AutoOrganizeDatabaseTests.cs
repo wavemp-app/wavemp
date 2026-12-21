@@ -329,7 +329,9 @@ public sealed class AutoOrganizeDatabaseTests : OrganizingDatabaseTestBase
         Guid album = await InScopeAsync(async services =>
         {
             IOwnAlbumService ownAlbums = services.GetRequiredService<IOwnAlbumService>();
-            OwnAlbumResult created = await ownAlbums.CreateAsync(new OwnAlbumValues("Mix", "Various", null, null), null);
+            OwnAlbumResult created = await ownAlbums.CreateAsync(
+                new OwnAlbumValues("Mix", "Various", null, null),
+                null);
             (await ownAlbums.ReplaceTracksAsync(created.Item!.Album.Id, [trackId])).IsOk.Should().BeTrue();
             return created.Item.Album.Id;
         });

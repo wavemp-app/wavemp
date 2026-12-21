@@ -4,11 +4,11 @@ using WaveMP.Data.Queries;
 namespace WaveMP.Core.Organizing.Automatic;
 
 /// <summary>
-/// The queue of automatic organizing: while the setting <see cref="Settings.Groups.OrganizingSettings.AutomaticOrganizing"/>
-/// is on, changes made in WaveMP queue the songs they touch, and the worker moves their files to the place of the
-/// layout template once the delay after the last change is over and nothing plays, streams or transcodes them. While
-/// the setting is off, nothing is queued and nothing moves; songs queued before stay until it is on again or an admin
-/// clears the queue.
+/// The queue of automatic organizing: while the setting
+/// <see cref="Settings.Groups.OrganizingSettings.AutomaticOrganizing"/> is on, changes made in WaveMP queue the songs
+/// they touch, and the worker moves their files to the place of the layout template once the delay after the last
+/// change is over and nothing plays, streams or transcodes them. While the setting is off, nothing is queued and
+/// nothing moves; songs queued before stay until it is on again or an admin clears the queue.
 /// </summary>
 public interface IAutoOrganizeService
 {
