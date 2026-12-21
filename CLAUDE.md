@@ -165,7 +165,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 ## Git
 
 - Es gibt keine Feature-Branches. Gearbeitet, committet und gepusht wird direkt auf `main`.
-- Commit-Nachrichten auf Englisch im Format `WMP-{N}: M{Meilenstein} {Nachricht}`, z. B. `WMP-17: M2 add spectrum visualizer`. N ist die WMP-Nummer des Issues, an dem gerade gearbeitet wird; M ist dessen Meilenstein. Der letzte Commit eines Issues enthält im Body `Closes #<Issue-Nummer>`. Bis WMP-14 galt das Format `WMP-{N}: {Nachricht}`.
+- Commit-Nachrichten auf Englisch im Format `WMP-{N}: M{Meilenstein} {Nachricht}`, z. B. `WMP-17: M2 add spectrum visualizer`. N ist die WMP-Nummer des Issues, an dem gerade gearbeitet wird; M ist dessen Meilenstein. Der letzte Commit eines Issues enthält im Body `Refs #<Issue-Nummer>` (nicht `Closes #<Issue-Nummer>`), damit GitHub das Issue nicht beim Push schließt. Bis WMP-14 galt das Format `WMP-{N}: {Nachricht}`.
 - Gepusht wird einmal pro abgeschlossenem Issue, und nur wenn Build und alle Tests lokal grün sind. Schlagen Tests fehl, wird nicht gepusht und das Issue gilt als nicht abgeschlossen.
 - Ausnahme: Blockiert ein anderes Issue den Push (z. B. ein instabiler Test, der übernommen und zuerst behoben wird), bleiben die fertigen Commits lokal liegen. Die Commits des blockierenden Issues kommen darauf, danach wird alles zusammen gepusht, sobald Build und alle Tests grün sind. Bereits committete Arbeit wird dafür nicht zurückgesetzt. Die Abweichung steht in der Abschlussmeldung.
 - Nach dem Push auf das Ergebnis der CI warten (`gh run watch`). Schlägt die CI fehl, den Fehler beheben, als neuen Commit pushen und erst danach mit dem nächsten Issue weitermachen.
@@ -196,7 +196,7 @@ Neue Projekte und Ordner fügen sich in diese Struktur ein. Abweichungen nur, we
 - **Status im Projekt:**
   - Beim Start eines Issues: In Progress.
   - Nach dem Push: In Review, bis die CI durchgelaufen ist.
-  - Nach grüner CI: Done, nie vorher; das Issue wird per `gh issue close` geschlossen. `Closes #` im Commit-Body bleibt Pflicht, schließt in diesem Repository aber keine Issues automatisch; das ist bekannt und wird nicht als Auffälligkeit gemeldet.
+  - Nach grüner CI: Done, nie vorher; das Issue wird ausschließlich per `gh issue close` nach grüner CI geschlossen. Commits verweisen nur mit `Refs #` auf das Issue, nie mit `Closes`, `Fixes` oder `Resolves`.
   - Kann ein Issue nicht abgeschlossen werden, bleibt es In Progress und bekommt einen Kommentar mit dem Stand.
 - **Abschlusskommentar:** Jedes Issue bekommt zum Schluss einen kurzen englischen Kommentar mit den Änderungen und den getroffenen Annahmen ("Assumptions").
 - **Neue Funde:** Fehler oder Folgearbeiten, die nicht zum aktuellen Issue gehören, werden als neues Issue mit dem Label `triage` angelegt und nicht umgesetzt.
