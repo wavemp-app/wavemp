@@ -344,7 +344,8 @@ public sealed class SettingsController(
     }
 
     /// <summary>
-    /// Returns the settings of the organization of the media files: the layout template.
+    /// Returns the settings of the organization of the media files: the layout template and whether automatic
+    /// organizing is on.
     /// </summary>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The settings of the organization.</response>
@@ -359,8 +360,9 @@ public sealed class SettingsController(
 
     /// <summary>
     /// Changes the settings of the organization of the media files. Missing or null values stay unchanged. Saving a
-    /// template moves no file. A switch between a folder-based and a file-based template starts a library scan, which
-    /// cleans the titles again from the stored tags.
+    /// template moves no file, also while automatic organizing is on. A switch between a folder-based and a file-based
+    /// template starts a library scan, which cleans the titles again from the stored tags. Switching automatic
+    /// organizing off stops new moves; songs already queued stay until it is on again or the queue is cleared.
     /// </summary>
     /// <param name="request">The changes.</param>
     /// <param name="cancellationToken">Aborts the request.</param>

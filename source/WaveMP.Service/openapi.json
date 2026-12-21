@@ -11808,6 +11808,125 @@
         ]
       }
     },
+    "/api/v1/organize/queued-songs": {
+      "get": {
+        "tags": [
+          "Organize"
+        ],
+        "summary": "Lists the songs waiting in the queue of automatic organizing, the next due first, each with why it waits: the short delay after its last change, playing, streamed or transcoded on a device, another operation or a scan running, a media folder that cannot be written, or automatic organizing switched off. Songs leave the queue once they moved (an operation of the kind Automatic in the log), were in place already, or their move had a conflict (then the library check lists them as OrganizeConflict).",
+        "operationId": "ListAutoOrganizeQueue",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of songs to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of songs of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoOrganizeQueueEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Organize"
+        ],
+        "summary": "Clears the queue of automatic organizing: every waiting song stays where it is. A song moves again automatically only after its next change.",
+        "operationId": "ClearAutoOrganizeQueue",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The queue is empty."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/own-albums": {
       "get": {
         "tags": [
@@ -16973,7 +17092,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Returns the settings of the organization of the media files: the layout template.",
+        "summary": "Returns the settings of the organization of the media files: the layout template and whether automatic organizing is on.",
         "operationId": "GetOrganizingSettings",
         "responses": {
           "401": {
@@ -17017,7 +17136,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Changes the settings of the organization of the media files. Missing or null values stay unchanged. Saving a template moves no file. A switch between a folder-based and a file-based template starts a library scan, which cleans the titles again from the stored tags.",
+        "summary": "Changes the settings of the organization of the media files. Missing or null values stay unchanged. Saving a template moves no file, also while automatic organizing is on. A switch between a folder-based and a file-based template starts a library scan, which cleans the titles again from the stored tags. Switching automatic organizing off stops new moves; songs already queued stay until it is on again or the queue is cleared.",
         "operationId": "UpdateOrganizingSettings",
         "requestBody": {
           "description": "The changes.",
@@ -22125,7 +22244,7 @@
         "tags": [
           "TrackReviews"
         ],
-        "summary": "Sets the review status of several tracks at once, for example marks the selected tracks of the inbox as reviewed by the current profile. Tracks that have the status already keep it unchanged (a reviewed track keeps its time and profile); unknown tracks and duplicates are skipped.",
+        "summary": "Sets the review status of several tracks at once, for example marks the selected tracks of the inbox as reviewed by the current profile. Tracks that have the status already keep it unchanged (a reviewed track keeps its time and profile); unknown tracks and duplicates are skipped. While automatic organizing is on, the tracks marked as reviewed are queued to follow the layout template (ListAutoOrganizeQueue).",
         "operationId": "UpdateTrackReviews",
         "requestBody": {
           "description": "The tracks and their new status.",
@@ -22263,7 +22382,7 @@
         "tags": [
           "TrackReviews"
         ],
-        "summary": "Sets the review status of a track: Reviewed marks it as reviewed by the current profile now, Unreviewed puts it back into the review inbox. A track that has the status already keeps it unchanged (a reviewed track keeps its time and profile).",
+        "summary": "Sets the review status of a track: Reviewed marks it as reviewed by the current profile now, Unreviewed puts it back into the review inbox. A track that has the status already keeps it unchanged (a reviewed track keeps its time and profile). While automatic organizing is on, a track marked as reviewed is queued to follow the layout template (ListAutoOrganizeQueue).",
         "operationId": "SetTrackReview",
         "parameters": [
           {
@@ -27182,6 +27301,150 @@
         ],
         "type": "string"
       },
+      "AutoOrganizeQueueEntry": {
+        "required": [
+          "trackId",
+          "title",
+          "sourceId",
+          "sourceName",
+          "directoryPath",
+          "baseName",
+          "trigger",
+          "wait",
+          "queuedAt",
+          "changedAt",
+          "dueAt"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The main artist of the song, if it has one.",
+                "$ref": "#/components/schemas/ArtistReference"
+              }
+            ]
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "directoryPath": {
+            "type": "string",
+            "description": "Folder of the files of the song, relative to the media folder; empty for the media folder itself."
+          },
+          "baseName": {
+            "type": "string",
+            "description": "Base name of the files of the song."
+          },
+          "trigger": {
+            "description": "The last change that queued the song.",
+            "$ref": "#/components/schemas/AutoOrganizeTrigger"
+          },
+          "wait": {
+            "description": "Why the song waits right now.",
+            "$ref": "#/components/schemas/AutoOrganizeWait"
+          },
+          "queuedAt": {
+            "type": "string",
+            "description": "When the song was queued first.",
+            "format": "date-time"
+          },
+          "changedAt": {
+            "type": "string",
+            "description": "When the song was queued last.",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "When the delay after its last change is over; the song is not moved before.",
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the song was last tried; null before the first attempt.",
+            "format": "date-time"
+          }
+        },
+        "description": "A song waiting in the queue of automatic organizing, with where it lies now and why it waits."
+      },
+      "AutoOrganizeQueueEntryPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutoOrganizeQueueEntry"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "AutoOrganizeTrigger": {
+        "enum": [
+          "MetadataEdit",
+          "Cover",
+          "OwnAlbum",
+          "OnlineMetadata",
+          "Review"
+        ],
+        "type": "string",
+        "description": "The change made in WaveMP that queued a song for automatic organizing. Clients translate it."
+      },
+      "AutoOrganizeWait": {
+        "enum": [
+          "Disabled",
+          "Delay",
+          "Ready",
+          "Playing",
+          "Streaming",
+          "Transcoding",
+          "Busy",
+          "MediaReadOnly",
+          "MediaUnavailable",
+          "TemplateInvalid"
+        ],
+        "type": "string",
+        "description": "Why a song of the queue of automatic organizing waits. Clients translate it."
+      },
       "AutoplayRequest": {
         "required": [
           "trackIds",
@@ -30175,6 +30438,17 @@
               }
             ]
           },
+          "organizeConflict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why automatic organizing could not move the files of the track, for OrganizeConflict only.",
+                "$ref": "#/components/schemas/OrganizeConflict"
+              }
+            ]
+          },
           "missingTags": {
             "type": "array",
             "items": {
@@ -30271,7 +30545,8 @@
           "EditMetadata",
           "SearchOnline",
           "SplitArtists",
-          "ShowFiles"
+          "ShowFiles",
+          "OpenOrganize"
         ],
         "type": "string",
         "description": "A way to fix a problem of the library that clients offer next to it; the server decides which apply."
@@ -30457,6 +30732,7 @@
       "LibraryIssueType": {
         "enum": [
           "UnreadableFile",
+          "OrganizeConflict",
           "MissingTags",
           "UnknownAlbum",
           "MissingCover",
@@ -32616,7 +32892,8 @@
         "enum": [
           "OwnAlbum",
           "Library",
-          "Undo"
+          "Undo",
+          "Automatic"
         ],
         "type": "string",
         "description": "What an organize operation does."
@@ -32768,7 +33045,8 @@
       "OrganizingSettings": {
         "required": [
           "layoutTemplate",
-          "isFolderBased"
+          "isFolderBased",
+          "automaticOrganizing"
         ],
         "type": "object",
         "properties": {
@@ -32779,9 +33057,13 @@
           "isFolderBased": {
             "type": "boolean",
             "description": "Whether the template lays the songs out in folders (it contains `/`). With a file-based template the scan removes a leading artist name followed by `\" - \"` from title tags without regard to case; with a folder-based one only if it equals the artist tag exactly."
+          },
+          "automaticOrganizing": {
+            "type": "boolean",
+            "description": "Whether the files of a song follow the layout template on their own after changes made in WaveMP: the metadata editor, cover uploads, own albums, the online search, and new songs once their tags were confirmed in the review inbox. Such songs wait in a queue (ListAutoOrganizeQueue) for a short delay and while they play, are streamed or transcoded; moves with a conflict are left to the admin (library check). Off by default: then files only move on the organize page after a preview. A change of the layout template never moves anything on its own."
           }
         },
-        "description": "Settings of the organization of the media files."
+        "description": "Settings of the organization of the media files: the layout template and automatic organizing."
       },
       "OwnAlbum": {
         "required": [
@@ -40378,6 +40660,13 @@
               "string"
             ],
             "description": "The layout template (see string OrganizingSettingsDto.LayoutTemplate), at most 512 characters; surrounding white space is removed. PreviewLayoutTemplate returns the detailed problems of an invalid template."
+          },
+          "automaticOrganizing": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Switches automatic organizing on or off (see bool OrganizingSettingsDto.AutomaticOrganizing). Off stops new moves; songs already queued stay until it is on again or the queue is cleared."
           }
         },
         "description": "Changes the settings of the organization of the media files. Missing or null values stay unchanged."

@@ -94,7 +94,10 @@ public class LibraryIssuesApiTests
         summary.CheckedAt.Should().NotBeNull();
         summary.TrackCount.Should().Be(6);
         summary.Counts.Select(count => count.Type).Should().Equal(Enum.GetValues<LibraryIssueTypeDto>());
-        summary.Counts.Should().AllSatisfy(count => count.Count.Should().BePositive(count.Type.ToString()));
+        summary.Counts.Where(count => count.Type != LibraryIssueTypeDto.OrganizeConflict)
+            .Should().AllSatisfy(count => count.Count.Should().BePositive(count.Type.ToString()));
+        summary.Counts.Single(count => count.Type == LibraryIssueTypeDto.OrganizeConflict).Count
+            .Should().Be(0, "only automatic organizing records conflicts, the check does not look for them");
         summary.ProblemCount.Should().Be(summary.Counts
             .Where(count => count.Severity == LibraryIssueSeverityDto.Problem)
             .Sum(count => count.Count));

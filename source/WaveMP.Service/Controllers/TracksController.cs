@@ -13,6 +13,7 @@ using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.Queries;
 using WaveMP.Service.Signatures;
@@ -360,6 +361,7 @@ public sealed class TracksController(
     /// <response code="404">The track does not exist (code <c>track.not_found</c>).</response>
     /// <response code="409">The track has no audio file (code <c>track.no_audio</c>) or its audio file cannot be
     /// written (code <c>track.not_writable</c>).</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.MetadataEdit)]
     [HttpPatch("{id:guid}/metadata", Name = "UpdateTrackMetadata")]
     [Authorize(Policy = AuthorizationPolicies.Admin)]
     [Consumes("application/json")]

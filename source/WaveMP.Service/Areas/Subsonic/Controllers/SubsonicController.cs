@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
+using WaveMP.Core.Streaming.Usages;
 using WaveMP.Core.Subsonic.Annotations;
 using WaveMP.Core.Subsonic.Authentication;
 using WaveMP.Core.Subsonic.Browsing;
@@ -14,6 +15,7 @@ using WaveMP.Core.Subsonic.Radio;
 using WaveMP.Core.Subsonic.Requests;
 using WaveMP.Core.Subsonic.Responses;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 
 namespace WaveMP.Service.Areas.Subsonic.Controllers;
 
@@ -148,14 +150,20 @@ public sealed class SubsonicController(
 
         if (!result.Plan.Transcode)
         {
-            return PhysicalFile(
-                result.Source.FullPath,
-                result.Source.ContentType,
-                result.Source.LastModified,
-                new EntityTagHeaderValue($"\"{result.Source.ETag}\""),
-                enableRangeProcessing: true);
+            return new TrackStreamResult(
+                PhysicalFile(
+                    result.Source.FullPath,
+                    result.Source.ContentType,
+                    result.Source.LastModified,
+                    new EntityTagHeaderValue($"\"{result.Source.ETag}\""),
+                    enableRangeProcessing: true),
+                result.Source.TrackId);
         }
 
+        // Its files do not move while the song is streamed.
+        using IDisposable stream = HttpContext.RequestServices
+            .GetRequiredService<TrackStreamRegistry>()
+            .Begin(result.Source.TrackId);
         using ISubsonicTranscode? transcode = transcoder.Start(result.Source.FullPath, result.Plan);
         if (transcode is null)
         {
@@ -200,7 +208,7 @@ public sealed class SubsonicController(
             result.Source.LastModified,
             new EntityTagHeaderValue($"\"{result.Source.ETag}\""),
             enableRangeProcessing: true);
-        return file;
+        return new TrackStreamResult(file, result.Source.TrackId);
     }
 
     private IActionResult Cover(SubsonicCoverResult result, SubsonicParameters parameters)

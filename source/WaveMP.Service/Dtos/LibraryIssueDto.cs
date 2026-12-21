@@ -36,6 +36,11 @@ public sealed class LibraryIssueDto
     public ScanIssueCodeDto? FileIssue { get; init; }
 
     /// <summary>
+    /// Why automatic organizing could not move the files of the track, for OrganizeConflict only.
+    /// </summary>
+    public OrganizeConflictDto? OrganizeConflict { get; init; }
+
+    /// <summary>
     /// The tags the file of the track lacks (Title, Artist, Album), for MissingTags only; empty otherwise.
     /// </summary>
     public required IReadOnlyList<MetadataTagDto> MissingTags { get; init; }

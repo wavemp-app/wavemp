@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WaveMP.Core.Organizing.Automatic;
 using WaveMP.Core.Organizing.Operations;
 using WaveMP.Core.Organizing.Previews;
 using WaveMP.Data.Entities;
@@ -16,8 +17,9 @@ namespace WaveMP.Service.Controllers;
 
 /// <summary>
 /// Organization of the media files by the layout template, for admins only: previews of own albums, of the library and
-/// of undos, their confirmation and cancellation, and the log of the organize operations. A preview never touches a
-/// file; only a confirmed operation moves files, by the job library-organize.
+/// of undos, their confirmation and cancellation, the log of the organize operations and the queue of automatic
+/// organizing. A preview never touches a file; only a confirmed operation moves files, by the job library-organize, or
+/// automatic organizing while it is on (operations of the kind Automatic).
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.Admin)]
@@ -27,7 +29,8 @@ namespace WaveMP.Service.Controllers;
 public sealed class OrganizeController(
     ITemplatePreviewService templatePreview,
     IOrganizePreviewService previews,
-    IOrganizeService organize) : ControllerBase
+    IOrganizeService organize,
+    IAutoOrganizeService autoOrganize) : ControllerBase
 {
     private const string OperationRoute = "GetOrganizeOperation";
 
@@ -327,6 +330,44 @@ public sealed class OrganizeController(
                 StatusCodes.Status409Conflict),
             _ => OperationNotFound(),
         };
+    }
+
+    /// <summary>
+    /// Lists the songs waiting in the queue of automatic organizing, the next due first, each with why it waits: the
+    /// short delay after its last change, playing, streamed or transcoded on a device, another operation or a scan
+    /// running, a media folder that cannot be written, or automatic organizing switched off. Songs leave the queue
+    /// once they moved (an operation of the kind Automatic in the log), were in place already, or their move had a
+    /// conflict (then the library check lists them as OrganizeConflict).
+    /// </summary>
+    /// <param name="offset">Number of songs to skip.</param>
+    /// <param name="limit">Maximum number of songs of the page.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">One page of the queue.</response>
+    /// <response code="400">Invalid query parameters (code <c>request.invalid</c>).</response>
+    [HttpGet("queued-songs", Name = "ListAutoOrganizeQueue")]
+    [ProducesResponseType<PageDto<AutoOrganizeQueueEntryDto>>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<PageDto<AutoOrganizeQueueEntryDto>>> ListAutoOrganizeQueueAsync(
+        [FromQuery, Range(0, int.MaxValue)] int offset = 0,
+        [FromQuery, Range(1, PageLimits.MaxLimit)] int limit = PageLimits.DefaultLimit,
+        CancellationToken cancellationToken = default)
+    {
+        Page<AutoOrganizeQueueItem> page = await autoOrganize.ListAsync(offset, limit, cancellationToken);
+        return Ok(page.ToDto(item => item.ToDto()));
+    }
+
+    /// <summary>
+    /// Clears the queue of automatic organizing: every waiting song stays where it is. A song moves again
+    /// automatically only after its next change.
+    /// </summary>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="204">The queue is empty.</response>
+    [HttpDelete("queued-songs", Name = "ClearAutoOrganizeQueue")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ClearAutoOrganizeQueueAsync(CancellationToken cancellationToken)
+    {
+        await autoOrganize.ClearAsync(cancellationToken);
+        return NoContent();
     }
 
     private ObjectResult OperationNotFound()

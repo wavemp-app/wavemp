@@ -337,7 +337,7 @@ public class ApiIntegrationTests
     [TestCase("Scans", 4)]
     [TestCase("Jobs", 5)]
     [TestCase("Settings", 18)]
-    [TestCase("Organize", 10)]
+    [TestCase("Organize", 12)]
     [TestCase("OwnAlbums", 12)]
     [TestCase("Cache", 2)]
     [TestCase("Transcoding", 3)]

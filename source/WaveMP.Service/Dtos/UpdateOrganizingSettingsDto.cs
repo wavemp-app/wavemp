@@ -11,4 +11,10 @@ public sealed class UpdateOrganizingSettingsDto
     /// template.
     /// </summary>
     public string? LayoutTemplate { get; init; }
+
+    /// <summary>
+    /// Switches automatic organizing on or off (see <see cref="OrganizingSettingsDto.AutomaticOrganizing"/>). Off
+    /// stops new moves; songs already queued stay until it is on again or the queue is cleared.
+    /// </summary>
+    public bool? AutomaticOrganizing { get; init; }
 }

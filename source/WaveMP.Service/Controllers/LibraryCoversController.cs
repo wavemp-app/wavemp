@@ -7,8 +7,10 @@ using WaveMP.Core.Images.Covers;
 using WaveMP.Core.Images.Options;
 using WaveMP.Core.Images.Versions;
 using WaveMP.Core.Library.Covers;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Queries;
@@ -103,6 +105,7 @@ public sealed class LibraryCoversController(
     /// <response code="422">The embedded picture cannot be read or decoded (code <c>cover.unreadable</c>).</response>
     /// <response code="503">Pictures cannot be processed or stored (code <c>service.unavailable</c>), or a picture to
     /// replace could not be copied into the data folder and checked (code <c>picture.backup_failed</c>).</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover)]
     [HttpPost("api/v1/tracks/{id:guid}/cover/embedded", Name = "KeepTrackEmbeddedCover")]
     [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -139,6 +142,7 @@ public sealed class LibraryCoversController(
     /// <response code="503">Pictures cannot be processed or stored (code <c>service.unavailable</c>), or a picture to
     /// replace could not be copied into the data folder and checked (code <c>picture.backup_failed</c>); nothing
     /// was changed.</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover, album: true)]
     [HttpPut("api/v1/albums/{id:guid}/cover", Name = "SetAlbumCover")]
     [BinaryRequestBody(ImageFormats.Jpeg, ImageFormats.Png, ImageFormats.WebP)]
     [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
@@ -172,6 +176,7 @@ public sealed class LibraryCoversController(
     /// <response code="503">Pictures cannot be processed or stored (code <c>service.unavailable</c>), or a picture to
     /// replace could not be copied into the data folder and checked (code <c>picture.backup_failed</c>); nothing
     /// was changed.</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover)]
     [HttpPut("api/v1/tracks/{id:guid}/cover", Name = "SetTrackCover")]
     [BinaryRequestBody(ImageFormats.Jpeg, ImageFormats.Png, ImageFormats.WebP)]
     [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
@@ -270,6 +275,7 @@ public sealed class LibraryCoversController(
     /// <response code="503">The cover cannot be stored (code <c>service.unavailable</c>), or a picture to replace
     /// could not be copied into the data folder and checked (code <c>picture.backup_failed</c>); nothing was
     /// changed.</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover, album: true)]
     [HttpPost(
         "api/v1/albums/{id:guid}/cover/versions/{versionId:guid}/restorations",
         Name = "RestoreAlbumCoverVersion")]
@@ -304,6 +310,7 @@ public sealed class LibraryCoversController(
     /// <response code="503">The cover cannot be stored (code <c>service.unavailable</c>), or a picture to replace
     /// could not be copied into the data folder and checked (code <c>picture.backup_failed</c>); nothing was
     /// changed.</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover)]
     [HttpPost(
         "api/v1/tracks/{id:guid}/cover/versions/{versionId:guid}/restorations",
         Name = "RestoreTrackCoverVersion")]

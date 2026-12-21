@@ -10,6 +10,7 @@ using WaveMP.Core.Transcoding.Remuxes;
 using WaveMP.Core.Transcoding.Services;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
@@ -139,6 +140,7 @@ public sealed class TrackVideosController(
     /// <response code="500">ffmpeg could not remux the file (code <c>transcode.failed</c>); the next decision
     /// transcodes it.</response>
     /// <response code="503">ffmpeg or the cache is unavailable (code <c>transcode.unavailable</c>).</response>
+    [TrackStreamUsage]
     [HttpGet("remux", Name = MediaUrlFactory.StreamTrackVideoRemuxRoute)]
     [Authorize(Policy = AuthorizationPolicies.Media)]
     [SignedMedia(MediaResource.TrackVideo)]
@@ -199,6 +201,7 @@ public sealed class TrackVideosController(
     /// <c>track.no_video</c>) or its video is gone since the last scan (code <c>stream.file_missing</c>).</response>
     /// <response code="416">The requested range is outside the file; as usual for range requests, without body and
     /// with Content-Range: bytes */length.</response>
+    [TrackStreamUsage]
     [HttpGet(Name = MediaUrlFactory.StreamTrackVideoRoute)]
     [Authorize(Policy = AuthorizationPolicies.Media)]
     [SignedMedia(MediaResource.TrackVideo)]

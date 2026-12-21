@@ -14,4 +14,10 @@ public enum OrganizeOperationKindDto
     Library,
 
     Undo,
+
+    /// <summary>
+    /// Moved songs of the queue of automatic organizing by the layout template after changes made in WaveMP, without a
+    /// preview; writes no tags. Can be undone like the other kinds.
+    /// </summary>
+    Automatic,
 }

@@ -7,8 +7,10 @@ using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Core.OnlineMetadata.Pictures;
 using WaveMP.Core.OnlineMetadata.Searches;
 using WaveMP.Core.OnlineMetadata.Updates;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Tokens;
@@ -179,6 +181,7 @@ public sealed class OnlineMetadataController(
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
     /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>, with
     /// Retry-After if the wait is known).</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.OnlineMetadata)]
     [HttpPost("api/v1/tracks/{id:guid}/online-metadata", Name = "ApplyTrackOnlineMetadata")]
     [Consumes("application/json")]
     [ProducesResponseType<OnlineTrackApplyResultDto>(StatusCodes.Status200OK, "application/json")]
@@ -219,6 +222,7 @@ public sealed class OnlineMetadataController(
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code
     /// <c>lookup.unavailable</c>) or limits the requests for a while (code <c>lookup.rate_limited</c>, with
     /// Retry-After if the wait is known).</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.OnlineMetadata, album: true)]
     [HttpPost("api/v1/albums/{id:guid}/online-metadata", Name = "ApplyAlbumOnlineMetadata")]
     [Consumes("application/json")]
     [ProducesResponseType<OnlineAlbumApplyResultDto>(StatusCodes.Status200OK, "application/json")]
@@ -322,6 +326,7 @@ public sealed class OnlineMetadataController(
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code <c>lookup.unavailable</c>), limits
     /// the requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known), or the
     /// picture cannot be stored (code <c>service.unavailable</c> or <c>picture.backup_failed</c>).</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover)]
     [HttpPut("api/v1/tracks/{id:guid}/cover/release", Name = "SetTrackCoverFromRelease")]
     [Consumes("application/json")]
     [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]
@@ -359,6 +364,7 @@ public sealed class OnlineMetadataController(
     /// <response code="503">The Cover Art Archive cannot be reached or failed (code <c>lookup.unavailable</c>), limits
     /// the requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known), or the
     /// picture cannot be stored (code <c>service.unavailable</c> or <c>picture.backup_failed</c>).</response>
+    [QueueAutoOrganize(AutoOrganizeTrigger.Cover, album: true)]
     [HttpPut("api/v1/albums/{id:guid}/cover/release", Name = "SetAlbumCoverFromRelease")]
     [Consumes("application/json")]
     [ProducesResponseType<LibraryCoverDto>(StatusCodes.Status200OK, "application/json")]

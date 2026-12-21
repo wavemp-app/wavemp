@@ -9,6 +9,7 @@ using WaveMP.Core.Transcoding.Services;
 using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
@@ -127,6 +128,7 @@ public sealed class TrackStreamsController(
     /// <c>stream.transcoding_required</c>).</response>
     /// <response code="416">The requested range is outside the file; as usual for range requests, without body and
     /// with Content-Range: bytes */length.</response>
+    [TrackStreamUsage]
     [HttpGet("stream", Name = MediaUrlFactory.StreamTrackRoute)]
     [Authorize(Policy = AuthorizationPolicies.Media)]
     [SignedMedia(MediaResource.TrackAudio)]

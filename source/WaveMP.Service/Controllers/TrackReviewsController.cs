@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Analysis.Services;
 using WaveMP.Core.Library.Reviews;
+using WaveMP.Core.Organizing.Automatic;
 using WaveMP.Core.Playlists.WantedTracks;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
 using WaveMP.Service.Dtos;
@@ -16,7 +18,8 @@ namespace WaveMP.Service.Controllers;
 
 /// <summary>
 /// The review inbox, for admins only: whether an admin checked the metadata of a track. Every track starts
-/// unreviewed, also the tracks found by later scans; scans and the metadata editor never change the status.
+/// unreviewed, also the tracks found by later scans; scans and the metadata editor never change the status. While
+/// automatic organizing is on, marking tracks as reviewed queues them to follow the layout template.
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.Admin)]
@@ -26,7 +29,8 @@ namespace WaveMP.Service.Controllers;
 public sealed class TrackReviewsController(
     ITrackReviewService reviews,
     ISongSegmentService segments,
-    IWantedTrackService wantedTracks) : ControllerBase
+    IWantedTrackService wantedTracks,
+    IAutoOrganizeService autoOrganize) : ControllerBase
 {
     /// <summary>
     /// Lists the tracks of a review status (unreviewed by default) with the fields their tags lack, sorted, filtered
@@ -107,7 +111,8 @@ public sealed class TrackReviewsController(
     /// <summary>
     /// Sets the review status of several tracks at once, for example marks the selected tracks of the inbox as
     /// reviewed by the current profile. Tracks that have the status already keep it unchanged (a reviewed track keeps
-    /// its time and profile); unknown tracks and duplicates are skipped.
+    /// its time and profile); unknown tracks and duplicates are skipped. While automatic organizing is on, the tracks
+    /// marked as reviewed are queued to follow the layout template (ListAutoOrganizeQueue).
     /// </summary>
     /// <param name="request">The tracks and their new status.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
@@ -127,6 +132,12 @@ public sealed class TrackReviewsController(
             request.Status!.Value.ToEntity(),
             User.GetUserId(),
             cancellationToken);
+        if (request.Status == TrackReviewStatusDto.Reviewed)
+        {
+            // The status is changed; the tracks are queued even if the client is gone by now.
+            await autoOrganize.EnqueueAsync(request.TrackIds, AutoOrganizeTrigger.Review, CancellationToken.None);
+        }
+
         return Ok(new UpdatedTrackReviewsDto { ChangedCount = changed });
     }
 
@@ -153,7 +164,8 @@ public sealed class TrackReviewsController(
     /// <summary>
     /// Sets the review status of a track: Reviewed marks it as reviewed by the current profile now, Unreviewed puts it
     /// back into the review inbox. A track that has the status already keeps it unchanged (a reviewed track keeps its
-    /// time and profile).
+    /// time and profile). While automatic organizing is on, a track marked as reviewed is queued to follow the layout
+    /// template (ListAutoOrganizeQueue).
     /// </summary>
     /// <param name="id">Id of the track.</param>
     /// <param name="request">The new status.</param>
@@ -176,8 +188,16 @@ public sealed class TrackReviewsController(
             request.Status!.Value.ToEntity(),
             User.GetUserId(),
             cancellationToken);
-        return state is null
-            ? this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound)
-            : Ok(state.ToDto());
+        if (state is null)
+        {
+            return this.Problem(ProblemCodeDto.TrackNotFound, StatusCodes.Status404NotFound);
+        }
+
+        if (request.Status == TrackReviewStatusDto.Reviewed)
+        {
+            await autoOrganize.EnqueueAsync([id], AutoOrganizeTrigger.Review, CancellationToken.None);
+        }
+
+        return Ok(state.ToDto());
     }
 }

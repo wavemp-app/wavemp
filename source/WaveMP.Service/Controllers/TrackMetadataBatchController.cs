@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using WaveMP.Core.Images.Covers;
 using WaveMP.Core.Images.Options;
+using WaveMP.Core.Organizing.Automatic;
 using WaveMP.Core.Scanning.Edits;
+using WaveMP.Data.Entities;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Filters;
@@ -26,7 +28,8 @@ namespace WaveMP.Service.Controllers;
 public sealed class TrackMetadataBatchController(
     ITrackMetadataBatchEditor editor,
     ILibraryCoverService covers,
-    IOptions<LibraryImageOptions> imageOptions) : ControllerBase
+    IOptions<LibraryImageOptions> imageOptions,
+    IAutoOrganizeService autoOrganize) : ControllerBase
 {
     /// <summary>
     /// Returns the values a selection of tracks shares (state Same with the value) or that differ (state Different),
@@ -112,6 +115,16 @@ public sealed class TrackMetadataBatchController(
                     releaseId: null,
                     CancellationToken.None);
             }
+        }
+
+        // The tags (or covers) of these tracks changed; while automatic organizing is on they follow the template.
+        Guid[] changed = [.. result.Items
+            .Where(item => item.Outcome == TrackMetadataBatchOutcome.Written
+                || coverResults.ContainsKey(item.TrackId))
+            .Select(item => item.TrackId)];
+        if (changed.Length > 0)
+        {
+            await autoOrganize.EnqueueAsync(changed, AutoOrganizeTrigger.MetadataEdit, CancellationToken.None);
         }
 
         return Ok(result.ToDto(coverResults));

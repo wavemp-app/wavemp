@@ -8,6 +8,7 @@ using WaveMP.Core.Transcoding.Services;
 using WaveMP.Core.Transcoding.Transcodes;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
+using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Signatures;
@@ -173,6 +174,7 @@ public sealed class TrackHlsController(ITranscodingService transcoding, MediaUrl
     /// <response code="503">Nothing can be transcoded (code <c>transcode.unavailable</c>), all transcode slots are in
     /// use (code <c>transcode.busy</c>) or the segment was not ready in time (code <c>transcode.timeout</c>); the
     /// last two with Retry-After.</response>
+    [TrackStreamUsage]
     [HttpGet("{media}/{variant}/segments/{index:int:min(0)}", Name = "GetTrackHlsSegment")]
     [SignedMedia(MediaResource.TrackHls)]
     [RetryAfterHeader(

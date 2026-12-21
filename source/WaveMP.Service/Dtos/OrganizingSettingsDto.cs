@@ -1,7 +1,7 @@
 namespace WaveMP.Service.Dtos;
 
 /// <summary>
-/// Settings of the organization of the media files.
+/// Settings of the organization of the media files: the layout template and automatic organizing.
 /// </summary>
 public sealed class OrganizingSettingsDto
 {
@@ -22,4 +22,14 @@ public sealed class OrganizingSettingsDto
     /// folder-based one only if it equals the artist tag exactly.
     /// </summary>
     public required bool IsFolderBased { get; init; }
+
+    /// <summary>
+    /// Whether the files of a song follow the layout template on their own after changes made in WaveMP: the
+    /// metadata editor, cover uploads, own albums, the online search, and new songs once their tags were confirmed in
+    /// the review inbox. Such songs wait in a queue (ListAutoOrganizeQueue) for a short delay and while they play, are
+    /// streamed or transcoded; moves with a conflict are left to the admin (library check). Off by default: then files
+    /// only move on the organize page after a preview. A change of the layout template never moves anything on its
+    /// own.
+    /// </summary>
+    public required bool AutomaticOrganizing { get; init; }
 }

@@ -81,6 +81,7 @@ public class OrganizingApiTests
         {
             LayoutTemplate = DefaultTemplate,
             IsFolderBased = true,
+            AutomaticOrganizing = false,
         });
     }
 
@@ -93,7 +94,12 @@ public class OrganizingApiTests
             """{ "layoutTemplate": "  {Artist} - {Title} " }""");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        OrganizingSettingsDto expected = new() { LayoutTemplate = "{Artist} - {Title}", IsFolderBased = false };
+        OrganizingSettingsDto expected = new()
+        {
+            LayoutTemplate = "{Artist} - {Title}",
+            IsFolderBased = false,
+            AutomaticOrganizing = false,
+        };
         (await response.Content.ReadFromJsonAsync<OrganizingSettingsDto>(HttpClientExtensions.JsonOptions))
             .Should().BeEquivalentTo(expected);
         (await _admin.GetJsonAsync<OrganizingSettingsDto>(SettingsPath)).Should().BeEquivalentTo(expected);

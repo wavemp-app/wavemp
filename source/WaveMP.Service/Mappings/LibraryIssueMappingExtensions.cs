@@ -33,6 +33,9 @@ public static class LibraryIssueMappingExtensions
                 }
                 : null,
             FileIssue = row.FileIssue?.ToDto(),
+            OrganizeConflict = row.OrganizeConflict is { } conflict
+                ? OrganizeOperationMappingExtensions.MapEnum<OrganizeConflict, OrganizeConflictDto>(conflict)
+                : null,
             MissingTags = [.. row.MissingTags.Select(tag => tag.ToDto())],
             RelatedTrack = row.RelatedTrack?.ToDto(),
             SuggestedArtists = suggestion is null
@@ -56,6 +59,7 @@ public static class LibraryIssueMappingExtensions
             LibraryIssueFix.SearchOnline => LibraryIssueFixDto.SearchOnline,
             LibraryIssueFix.SplitArtists => LibraryIssueFixDto.SplitArtists,
             LibraryIssueFix.ShowFiles => LibraryIssueFixDto.ShowFiles,
+            LibraryIssueFix.OpenOrganize => LibraryIssueFixDto.OpenOrganize,
             _ => throw new ArgumentOutOfRangeException(nameof(fix), fix, "Unknown fix."),
         };
     }
@@ -124,6 +128,7 @@ public static class LibraryIssueMappingExtensions
             LibraryIssueType.VideoWithoutAudio => LibraryIssueTypeDto.VideoWithoutAudio,
             LibraryIssueType.AudioWithoutVideo => LibraryIssueTypeDto.AudioWithoutVideo,
             LibraryIssueType.PossibleMultipleArtists => LibraryIssueTypeDto.PossibleMultipleArtists,
+            LibraryIssueType.OrganizeConflict => LibraryIssueTypeDto.OrganizeConflict,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown type."),
         };
     }
@@ -140,6 +145,7 @@ public static class LibraryIssueMappingExtensions
             LibraryIssueTypeDto.VideoWithoutAudio => LibraryIssueType.VideoWithoutAudio,
             LibraryIssueTypeDto.AudioWithoutVideo => LibraryIssueType.AudioWithoutVideo,
             LibraryIssueTypeDto.PossibleMultipleArtists => LibraryIssueType.PossibleMultipleArtists,
+            LibraryIssueTypeDto.OrganizeConflict => LibraryIssueType.OrganizeConflict,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown type."),
         };
     }

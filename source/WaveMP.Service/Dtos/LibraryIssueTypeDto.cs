@@ -16,6 +16,14 @@ public enum LibraryIssueTypeDto
     UnreadableFile,
 
     /// <summary>
+    /// Automatic organizing could not move the files of the track to the place of the layout template (see
+    /// organizeConflict), e.g. because another file has the new name already; the track stays where it is until the
+    /// admin moves it on the organize page. Not found by the check but recorded when the move was tried; gone once
+    /// the files of the track moved.
+    /// </summary>
+    OrganizeConflict,
+
+    /// <summary>
     /// The tags of the file of the track lack the title, the artist or the album (see missingTags).
     /// </summary>
     MissingTags,

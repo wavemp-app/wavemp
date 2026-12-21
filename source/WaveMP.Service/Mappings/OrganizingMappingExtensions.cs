@@ -15,12 +15,13 @@ public static class OrganizingMappingExtensions
         {
             LayoutTemplate = settings.LayoutTemplate,
             IsFolderBased = LayoutTemplateSyntax.IsFolderBased(settings.LayoutTemplate) == true,
+            AutomaticOrganizing = settings.AutomaticOrganizing,
         };
     }
 
     public static UpdateOrganizingSettingsCommand ToCommand(this UpdateOrganizingSettingsDto request)
     {
-        return new UpdateOrganizingSettingsCommand(request.LayoutTemplate);
+        return new UpdateOrganizingSettingsCommand(request.LayoutTemplate, request.AutomaticOrganizing);
     }
 
     /// <summary>
