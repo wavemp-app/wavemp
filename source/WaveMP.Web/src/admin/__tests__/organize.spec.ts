@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { OrganizeAvailability, OrganizeItem } from '@/api/generated/schema'
+import type {
+    AutoOrganizeQueueEntry,
+    OrganizeAvailability,
+    OrganizeItem,
+} from '@/api/generated/schema'
 import {
     blockedReason,
     conflictKey,
@@ -13,6 +17,10 @@ import {
     operationStatusKey,
     organizeProblemKey,
     presetOf,
+    queueEntryPath,
+    queueToken,
+    queueTriggerKey,
+    queueWaitKey,
     routeSegments,
     splitPath,
     templateErrorKey,
@@ -250,5 +258,27 @@ describe('availability', () => {
         expect(blockedReason(state, ['a'])).toBe('readOnly')
         expect(blockedReason(state, ['b'])).toBeNull()
         expect(blockedReason(state, ['other'])).toBeNull()
+    })
+})
+
+describe('queue of automatic organizing', () => {
+    it('names why a song waits and what queued it', () => {
+        expect(queueToken('MediaReadOnly')).toBe('media-read-only')
+        expect(queueToken('OnlineMetadata')).toBe('online-metadata')
+        expect(queueToken(undefined)).toBe('unknown')
+        expect(queueWaitKey('Playing')).toBe('organize.queue.waits.playing')
+        expect(queueWaitKey('TemplateInvalid')).toBe('organize.queue.waits.templateInvalid')
+        expect(queueWaitKey(null)).toBe('organize.queue.waits.unknown')
+        expect(queueTriggerKey('MetadataEdit')).toBe('organize.queue.triggers.metadataEdit')
+        expect(queueTriggerKey('Review')).toBe('organize.queue.triggers.review')
+    })
+
+    it('tells where the files of a song lie now', () => {
+        const entry = fixture<AutoOrganizeQueueEntry>({
+            directoryPath: 'Band/Album',
+            baseName: '01 Song',
+        })
+        expect(queueEntryPath(entry)).toBe('Band/Album/01 Song')
+        expect(queueEntryPath({ ...entry, directoryPath: '' })).toBe('01 Song')
     })
 })

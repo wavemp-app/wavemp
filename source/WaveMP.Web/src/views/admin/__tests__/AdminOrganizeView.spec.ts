@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
     listOrganizeItems: vi.fn(),
     cancelOrganizeOperation: vi.fn(),
     listOwnAlbums: vi.fn(),
+    listAutoOrganizeQueue: vi.fn(),
+    clearAutoOrganizeQueue: vi.fn(),
 }))
 
 vi.mock('@/admin/organizeApi', () => ({
@@ -64,6 +66,7 @@ describe('AdminOrganizeView', () => {
         api.listOrganizeOperations.mockResolvedValue({ items: [], total: 0 })
         api.listOwnAlbums.mockResolvedValue({ items: [], total: 0 })
         api.getOrganizingSettings.mockResolvedValue({ layoutTemplate: '{Artist}/{Title}' })
+        api.listAutoOrganizeQueue.mockResolvedValue({ items: [], total: 0 })
         const dialogPrototype = HTMLDialogElement.prototype as Partial<HTMLDialogElement>
         dialogPrototype.showModal = function (this: HTMLDialogElement) {
             this.setAttribute('open', '')
@@ -91,7 +94,7 @@ describe('AdminOrganizeView', () => {
             wrapper.find('[data-part="organize-availability"] [data-part="alert"]').exists(),
         ).toBe(false)
         expect(wrapper.findAll('[data-part="section-title"]').map((title) => title.text())).toEqual(
-            ['Own albums', 'Reorganize the library', 'Log'],
+            ['Own albums', 'Reorganize the library', 'Automatic organizing', 'Log'],
         )
         expect(wrapper.get('[data-item="layout-template"] [data-part="path-segment"]').text()).toBe(
             '{Artist}/{Title}',
@@ -213,6 +216,98 @@ describe('AdminOrganizeView', () => {
                 offset: 0,
                 limit: 100,
             })
+            wrapper.unmount()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('lists the songs waiting for automatic organizing and why they wait', async () => {
+        api.getOrganizeAvailability.mockResolvedValue(availability(['Available']))
+        api.getOrganizingSettings.mockResolvedValue({
+            layoutTemplate: '{Artist}/{Title}',
+            automaticOrganizing: true,
+        })
+        api.listAutoOrganizeQueue.mockResolvedValue({
+            items: [
+                {
+                    trackId: 't1',
+                    title: 'Song',
+                    artist: { id: 'a1', name: 'Band' },
+                    sourceId: 's0',
+                    sourceName: 'Music',
+                    directoryPath: 'Inbox',
+                    baseName: 'Song',
+                    trigger: 'MetadataEdit',
+                    wait: 'Playing',
+                    queuedAt: '2026-12-20T10:00:00Z',
+                    changedAt: '2026-12-20T10:00:00Z',
+                    dueAt: '2026-12-20T10:00:05Z',
+                },
+            ],
+            total: 1,
+        })
+        api.clearAutoOrganizeQueue.mockResolvedValue(undefined)
+        const wrapper = await mountView()
+
+        const queue = wrapper.get('[data-part="auto-organize"]')
+        expect(queue.attributes('data-state')).toBe('on')
+        expect(queue.get('[data-item="auto-organize-setting"]').text()).toContain('is on')
+        expect(api.listAutoOrganizeQueue).toHaveBeenCalledWith({ offset: 0, limit: 50 })
+        const entry = queue.get('[data-part="auto-organize-entry"]')
+        expect(entry.attributes('data-state')).toBe('playing')
+        expect(entry.attributes('data-trigger')).toBe('metadata-edit')
+        expect(entry.get('[data-part="auto-organize-entry-title"]').text()).toContain('Song')
+        expect(entry.get('[data-field="artist"]').text()).toBe('Band')
+        expect(entry.get('[data-part="badge"]').text()).toBe('Playing')
+        expect(entry.get('[data-field="trigger"]').text()).toBe('Metadata edited')
+        expect(entry.get('[data-field="path"]').text()).toBe('Inbox/Song')
+
+        await queue.get('button[data-item="clear-auto-organize-queue"]').trigger('click')
+        await flushPromises()
+
+        expect(api.clearAutoOrganizeQueue).toHaveBeenCalledTimes(1)
+        expect(wrapper.find('[data-part="auto-organize-entry"]').exists()).toBe(false)
+        expect(
+            wrapper.get('[data-item="auto-organize-queue"][data-part="empty-state"]').text(),
+        ).toBe('No song is waiting.')
+        expect(
+            wrapper.get('button[data-item="clear-auto-organize-queue"]').attributes('disabled'),
+        ).toBeDefined()
+        wrapper.unmount()
+    })
+
+    it('loads the log again when songs left the queue', async () => {
+        vi.useFakeTimers()
+        try {
+            api.getOrganizeAvailability.mockResolvedValue(availability(['Available']))
+            api.getOrganizingSettings.mockResolvedValue({
+                layoutTemplate: '{Artist}/{Title}',
+                automaticOrganizing: false,
+            })
+            api.listAutoOrganizeQueue.mockResolvedValueOnce({
+                items: [
+                    {
+                        trackId: 't1',
+                        title: 'Song',
+                        sourceName: 'Music',
+                        directoryPath: '',
+                        baseName: 'Song',
+                        trigger: 'Review',
+                        wait: 'Disabled',
+                    },
+                ],
+                total: 1,
+            })
+            const wrapper = await mountView()
+            expect(wrapper.get('[data-part="auto-organize"]').attributes('data-state')).toBe('off')
+            const before = api.listOrganizeOperations.mock.calls.length
+
+            await vi.advanceTimersByTimeAsync(5000)
+            await flushPromises()
+
+            expect(api.listAutoOrganizeQueue).toHaveBeenCalledTimes(2)
+            expect(api.listOrganizeOperations.mock.calls.length).toBe(before + 1)
             wrapper.unmount()
         } finally {
             vi.useRealTimers()

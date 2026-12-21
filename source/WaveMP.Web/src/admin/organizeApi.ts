@@ -1,11 +1,13 @@
 // Requests of the organization of the media files (admins only): the layout template and its
 // preview, whether the media folders can be written, the previews of own albums, of the library
-// and of undos, applying them, the log and the items of an operation. The only place of the web
+// and of undos, applying them, the log and the items of an operation, and the queue of automatic
+// organizing. The only place of the web
 // app that calls these endpoints, so components and tests can replace it as a whole
 // (vi.mock('@/admin/organizeApi')).
 
 import { apiClient, type QueryOf } from '@/api/client'
 import type {
+    AutoOrganizeQueueEntryPage,
     CreateOrganizePreview,
     LayoutTemplatePreview,
     OrganizeAvailability,
@@ -19,13 +21,17 @@ import type {
 
 export type OrganizeOperationQuery = QueryOf<'ListOrganizeOperations'>
 export type OrganizeItemQuery = QueryOf<'ListOrganizeItems'>
+export type AutoOrganizeQueueQuery = QueryOf<'ListAutoOrganizeQueue'>
 
 /** The layout template of the files and whether it lays them out in folders. */
 export async function getOrganizingSettings(): Promise<OrganizingSettings | undefined> {
     return (await apiClient.GET('/api/v1/settings/organizing')).data
 }
 
-/** Saves the layout template; nothing moves until an organization is applied. */
+/**
+ * Saves the layout template or switches automatic organizing; saving a template moves nothing
+ * until an organization is applied.
+ */
 export async function updateOrganizingSettings(
     changes: UpdateOrganizingSettings,
 ): Promise<OrganizingSettings | undefined> {
@@ -104,4 +110,16 @@ export async function cancelOrganizeOperation(id: string): Promise<OrganizeOpera
 /** Throws a preview away that will not be applied. */
 export async function discardOrganizeOperation(id: string): Promise<void> {
     await apiClient.DELETE('/api/v1/organize/operations/{id}', { params: { path: { id } } })
+}
+
+/** The songs waiting for automatic organizing, the next due first, each with why it waits. */
+export async function listAutoOrganizeQueue(
+    query: AutoOrganizeQueueQuery,
+): Promise<AutoOrganizeQueueEntryPage | undefined> {
+    return (await apiClient.GET('/api/v1/organize/queued-songs', { params: { query } })).data
+}
+
+/** Clears the queue of automatic organizing; the waiting songs stay where they are. */
+export async function clearAutoOrganizeQueue(): Promise<void> {
+    await apiClient.DELETE('/api/v1/organize/queued-songs')
 }

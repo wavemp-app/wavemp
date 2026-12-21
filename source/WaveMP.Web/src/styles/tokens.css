@@ -314,6 +314,7 @@
         --wmp-icon-organize-preview: url('/icons/phosphor/regular/eye.svg');
         --wmp-icon-organize-apply: url('/icons/phosphor/regular/folders.svg');
         --wmp-icon-organize-undo: url('/icons/phosphor/regular/arrow-u-up-left.svg');
+        --wmp-icon-organize-automatic: url('/icons/phosphor/regular/magic-wand.svg');
         --wmp-icon-restore-picture: url('/icons/phosphor/regular/clock-counter-clockwise.svg');
         --wmp-icon-restore-file: url('/icons/phosphor/regular/arrow-u-up-left.svg');
         --wmp-icon-import-files: url('/icons/phosphor/regular/upload-simple.svg');

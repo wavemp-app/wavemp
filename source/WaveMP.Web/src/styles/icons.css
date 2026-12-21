@@ -847,6 +847,10 @@
         --_icon: var(--wmp-icon-organize-undo);
     }
 
+    [data-icon='organize-automatic'] {
+        --_icon: var(--wmp-icon-organize-automatic);
+    }
+
     [data-icon='restore-picture'] {
         --_icon: var(--wmp-icon-restore-picture);
     }

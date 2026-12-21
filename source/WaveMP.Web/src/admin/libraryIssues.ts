@@ -12,6 +12,7 @@ import {
     type UpdateTrackMetadata,
 } from '@/api/generated/schema'
 import type { RouteLocationRaw } from 'vue-router'
+import { conflictKey } from '@/admin/organize'
 import { issueLabelKey } from '@/admin/presentation'
 import { artistsOf, artistText, plainArtistSeparators, type ArtistEntry } from '@/library/artists'
 import { missingTagHints } from '@/review/inbox'
@@ -33,6 +34,11 @@ const types: Readonly<Record<LibraryIssueType, LibraryIssueTypePresentation>> = 
         token: 'unreadable-file',
         labelKey: 'adminChecks.types.unreadableFile',
         filterKey: 'adminChecks.filters.unreadableFile',
+    },
+    OrganizeConflict: {
+        token: 'organize-conflict',
+        labelKey: 'adminChecks.types.organizeConflict',
+        filterKey: 'adminChecks.filters.organizeConflict',
     },
     MissingTags: {
         token: 'missing-tags',
@@ -185,7 +191,8 @@ export interface LibraryIssueDetail {
 
 /**
  * What is wrong, as a message key: the missing tags (their message keys in tagKeys), the reason
- * a file is unreadable, or the description of the kind of problem.
+ * a file is unreadable, why automatic organizing could not move the files, or the description of
+ * the kind of problem.
  */
 export function issueDetail(issue: LibraryIssue): LibraryIssueDetail {
     switch (issue.type) {
@@ -196,6 +203,8 @@ export function issueDetail(issue: LibraryIssue): LibraryIssueDetail {
             }
         case 'UnreadableFile':
             return { key: issueLabelKey(issue.fileIssue), tagKeys: [] }
+        case 'OrganizeConflict':
+            return { key: conflictKey(issue.organizeConflict), tagKeys: [] }
         case 'UnknownAlbum':
             return { key: 'adminChecks.details.unknownAlbum', tagKeys: [] }
         case 'MissingCover':
@@ -215,14 +224,15 @@ export function issueDetail(issue: LibraryIssue): LibraryIssueDetail {
 
 export interface LibraryIssueAction {
     /** data-item of the link. */
-    readonly item: 'edit-metadata' | 'search-online' | 'show-files'
+    readonly item: 'open-organize' | 'edit-metadata' | 'search-online' | 'show-files'
     readonly labelKey: string
     readonly to: RouteLocationRaw
 }
 
 /**
  * Where the admin fixes the problem, in the order of the fixes the server offers for it: the
- * metadata editor and the online search on the page of the song, and the files of the song. The
+ * organize page, the metadata editor and the online search on the page of the song, and the files
+ * of the song. The
  * server decides which fixes apply (e.g. only songs with an audio file can take new tags).
  */
 export function issueActions(issue: LibraryIssue): LibraryIssueAction[] {
@@ -233,6 +243,14 @@ export function issueActions(issue: LibraryIssue): LibraryIssueAction[] {
 
     return (issue.fixes ?? []).flatMap((fix): LibraryIssueAction[] => {
         switch (fix) {
+            case 'OpenOrganize':
+                return [
+                    {
+                        item: 'open-organize',
+                        labelKey: 'adminChecks.actions.openOrganize',
+                        to: { name: 'admin-organize' },
+                    },
+                ]
             case 'EditMetadata':
                 return [
                     {

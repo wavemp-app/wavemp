@@ -11,6 +11,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import AutoOrganizeQueue from '@/components/organize/AutoOrganizeQueue.vue'
 import OrganizeLog from '@/components/organize/OrganizeLog.vue'
 import OrganizePreviewDialog from '@/components/organize/OrganizePreviewDialog.vue'
 import OrganizeProgress from '@/components/organize/OrganizeProgress.vue'
@@ -20,8 +21,9 @@ import { useOrganizeStore } from '@/stores/organize'
 /**
  * Admin page of the organization of the media files: whether the media folders can be written
  * (otherwise every action is disabled with the reason), the own albums, reorganizing the library
- * by the layout template (a preview first, then its progress with Stop), and the log of all
- * previews, runs and undos with "Show changes" and "Undo".
+ * by the layout template (a preview first, then its progress with Stop), the queue of automatic
+ * organizing, and the log of all previews, runs, automatic moves and undos with "Show changes" and
+ * "Undo".
  */
 const { t } = useI18n()
 const router = useRouter()
@@ -29,9 +31,12 @@ const organize = useOrganizeStore()
 
 const albumsTitleId = useId()
 const libraryTitleId = useId()
+const queueTitleId = useId()
 const logTitleId = useId()
 
 const template = ref<string | null>(null)
+/** Whether automatic organizing is on; null until the settings are loaded. */
+const automatic = ref<boolean | null>(null)
 const sourceId = ref('')
 const previewing = ref(false)
 const message = ref<string | null>(null)
@@ -81,6 +86,7 @@ async function load(): Promise<void> {
         getOrganizingSettings()
             .then((settings) => {
                 template.value = settings?.layoutTemplate ?? null
+                automatic.value = settings?.automaticOrganizing ?? null
             })
             .catch(() => {}),
     ])
@@ -260,6 +266,16 @@ onMounted(load)
                     @click="previewLibrary"
                 />
             </div>
+        </section>
+
+        <section
+            data-part="section"
+            data-item="auto-organize-queue"
+            :aria-labelledby="queueTitleId"
+        >
+            <h2 :id="queueTitleId" data-part="section-title">{{ t('organize.queue.title') }}</h2>
+            <p data-part="form-note">{{ t('organize.queue.hint') }}</p>
+            <AutoOrganizeQueue :enabled="automatic" @changed="organize.loadOperations()" />
         </section>
 
         <section data-part="section" data-item="organize-log" :aria-labelledby="logTitleId">

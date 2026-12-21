@@ -2167,6 +2167,7 @@ a[data-part='breadcrumb-link']:hover {
 :is(
     [data-part='own-album-item'],
     [data-part='organize-entry'],
+    [data-part='auto-organize-entry'],
     [data-part='organize-progress'],
     [data-part='organize-item']
 ) {
@@ -2176,7 +2177,7 @@ a[data-part='breadcrumb-link']:hover {
     box-shadow: inset 1px 1px #33363e;
 }
 
-:is([data-part='own-album-item'], [data-part='organize-entry']):hover {
+:is([data-part='own-album-item'], [data-part='organize-entry'], [data-part='auto-organize-entry']):hover {
     background: #202227;
 }
 
@@ -2197,6 +2198,7 @@ a[data-part='breadcrumb-link']:hover {
 
 [data-part='badge']:is(
         [data-part='organize-entry-meta'] > *,
+        [data-part='auto-organize-entry-meta'] > *,
         [data-part='own-album-meta'] > *,
         [data-part='organize-item-header'] > *
     ) {
@@ -2208,13 +2210,13 @@ a[data-part='breadcrumb-link']:hover {
     color: #d8dde3;
 }
 
-:is([data-part='organize-entry-meta'], [data-part='organize-item-header'])
+:is([data-part='organize-entry-meta'], [data-part='auto-organize-entry-meta'], [data-part='organize-item-header'])
     > [data-part='badge']:is([data-state~='completed'], [data-state~='done']) {
     background: #0a1a0f;
     color: #4cf07a;
 }
 
-:is([data-part='organize-entry-meta'], [data-part='organize-item-header'])
+:is([data-part='organize-entry-meta'], [data-part='auto-organize-entry-meta'], [data-part='organize-item-header'])
     > [data-part='badge']:is([data-state~='failed'], [data-state~='stopped'], [data-state~='interrupted']) {
     color: #ff7b6e;
 }
@@ -2223,7 +2225,12 @@ a[data-part='breadcrumb-link']:hover {
     color: #ffcf5c;
 }
 
-:is([data-part='organize-entry-title'], [data-part='organize-item-title'], [data-part='own-album-title']) {
+:is(
+        [data-part='organize-entry-title'],
+        [data-part='auto-organize-entry-title'],
+        [data-part='organize-item-title'],
+        [data-part='own-album-title']
+    ) {
     color: #e6ebf0;
 }
 
@@ -2231,6 +2238,7 @@ a[data-part='breadcrumb-link']:hover {
     color: #ffcf5c;
 }
 
+[data-part='auto-organize-entry'] > [data-part='icon'],
 [data-part='organize-entry'] > [data-part='icon'] {
     --wmp-icon-fill: #4cf07a;
 }

@@ -3,6 +3,7 @@
 // Covers are marked as missing, so the overview never calls the API.
 
 import {
+    type AutoOrganizeQueueEntry,
     type ImportedPlaylist,
     type LayoutTemplatePath,
     type LibraryIssue,
@@ -807,6 +808,35 @@ export function sampleOrganizeOperations(t: Translate): OrganizeOperation[] {
             warningItems: 1,
             createdAt,
         },
+    ])
+}
+
+/** Songs waiting for automatic organizing: one about to move, one playing, one still being edited. */
+export function sampleAutoOrganizeQueue(t: Translate): AutoOrganizeQueueEntry[] {
+    const at = (minute: number) => new Date(Date.UTC(2026, 10, 19, 8, minute)).toISOString()
+    const entry = (
+        number: number,
+        trigger: AutoOrganizeQueueEntry['trigger'],
+        wait: AutoOrganizeQueueEntry['wait'],
+        minute: number,
+    ) => ({
+        trackId: `sample-auto-organize-${number}`,
+        title: t('placeholders.track', { number }),
+        artist: { id: `sample-artist-${number}`, name: t('placeholders.artist', { number }) },
+        sourceId: 'sample-source',
+        sourceName: 'Music',
+        directoryPath: 'Inbox',
+        baseName: `${number.toString().padStart(2, '0')} Track`,
+        trigger,
+        wait,
+        queuedAt: at(minute),
+        changedAt: at(minute),
+        dueAt: at(minute + 1),
+    })
+    return sample<AutoOrganizeQueueEntry[]>([
+        entry(1, 'MetadataEdit', 'Ready', 10),
+        entry(2, 'Cover', 'Playing', 12),
+        entry(3, 'Review', 'Delay', 14),
     ])
 }
 

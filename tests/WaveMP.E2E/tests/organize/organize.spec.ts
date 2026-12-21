@@ -222,7 +222,17 @@ test.beforeAll(async ({ request }) => {
     playlistId = (await playlist.json()).id
 })
 
+/** Switches automatic organizing on or off through the API. */
+async function setAutomatic(request: APIRequestContext, enabled: boolean): Promise<void> {
+    const response = await request.patch('/api/v1/settings/organizing', {
+        data: { automaticOrganizing: enabled },
+        headers: await admin(request),
+    })
+    expect(response.status(), await response.text()).toBe(200)
+}
+
 test.afterAll(async ({ request }) => {
+    await setAutomatic(request, false)
     await restoreMedia(request)
     if (listener) {
         await deleteUser(request, listener.id)
@@ -463,4 +473,43 @@ test('deletes the own album without touching the files', async ({ page, request 
     for (const title of songs) {
         expect(await filesOf(request, trackIds[title]!)).toEqual(originalFiles[title])
     }
+})
+
+test('switches automatic organizing on and off and shows its queue', async ({ page, request }) => {
+    await setAutomatic(request, false)
+    const queued = await request.delete('/api/v1/organize/queued-songs', {
+        headers: await admin(request),
+    })
+    expect(queued.status()).toBe(204)
+
+    await page.goto('/admin/library')
+    const form = app(page, 'form').and(page.locator("[data-item='organizing-settings']"))
+    const checkbox = form.locator("[data-field='automatic-organizing'] input[type='checkbox']")
+    await expect(checkbox).not.toBeChecked()
+    await checkbox.check()
+    await form.locator("button[type='submit']").click()
+    await expect(form.locator("[data-part='alert']")).toBeVisible()
+    const settings = await getJson<{ automaticOrganizing: boolean; layoutTemplate: string }>(
+        request,
+        '/api/v1/settings/organizing',
+        await admin(request),
+    )
+    expect(settings).toMatchObject({ automaticOrganizing: true, layoutTemplate: defaultTemplate })
+
+    await page.goto('/admin/organize')
+    const queue = app(page, 'auto-organize')
+    await expect(queue).toHaveAttribute('data-state', 'on')
+    await expect(queue.locator("[data-part='empty-state']")).toBeVisible()
+    await expect(queue.locator("button[data-item='clear-auto-organize-queue']")).toBeDisabled()
+
+    await page.goto('/admin/library')
+    await checkbox.uncheck()
+    await form.locator("button[type='submit']").click()
+    await expect(form.locator("[data-part='alert']")).toBeVisible()
+    const after = await getJson<{ automaticOrganizing: boolean }>(
+        request,
+        '/api/v1/settings/organizing',
+        await admin(request),
+    )
+    expect(after.automaticOrganizing).toBe(false)
 })

@@ -1,8 +1,10 @@
 // Pure helpers of the organization of the media files: the placeholders and presets of the layout
 // template, inserting a placeholder at the cursor, the routes of a preview (old and new path as
-// segments with what changes), and the message keys of the codes the API sends.
+// segments with what changes), the queue of automatic organizing, and the message keys of the
+// codes the API sends.
 
 import {
+    type AutoOrganizeQueueEntry,
     type LayoutTemplateSample,
     type OrganizeAvailability,
     type OrganizeItem,
@@ -378,6 +380,29 @@ const organizeProblems: Readonly<Record<string, string>> = {
 export function organizeProblemKey(code: string | null | undefined, fallback: string): string {
     const name = organizeProblems[code ?? '']
     return name ? `organize.problems.${name}` : fallback
+}
+
+/**
+ * Token of why a song of the queue of automatic organizing waits (data-state, e.g.
+ * media-read-only) or of the change that queued it (data-trigger, e.g. metadata-edit).
+ */
+export function queueToken(value: string | null | undefined): string {
+    return kebab(value ?? 'unknown')
+}
+
+/** Message key of why a song of the queue waits, e.g. organize.queue.waits.mediaReadOnly. */
+export function queueWaitKey(wait: string | null | undefined): string {
+    return `organize.queue.waits.${camel(kebab(wait ?? 'unknown'))}`
+}
+
+/** Message key of the change that queued a song, e.g. organize.queue.triggers.metadataEdit. */
+export function queueTriggerKey(trigger: string | null | undefined): string {
+    return `organize.queue.triggers.${camel(kebab(trigger ?? 'unknown'))}`
+}
+
+/** Where the files of a queued song lie now in their media folder: folder and base name. */
+export function queueEntryPath(entry: AutoOrganizeQueueEntry): string {
+    return [entry.directoryPath, entry.baseName].filter((part) => !!part).join('/')
 }
 
 /** "track_not_found" or "TrackNotFound" to "trackNotFound". */

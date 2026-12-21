@@ -119,6 +119,7 @@ describe('AdminChecksView', () => {
         expect(segments.map((segment) => segment.text())).toEqual([
             'All4',
             'Unreadable0',
+            'Not moved0',
             'Missing tags1',
             'No album0',
             'No cover0',
@@ -130,7 +131,7 @@ describe('AdminChecksView', () => {
         expect(segments[1]!.get('[data-part="badge"]').attributes('data-state')).toBe(
             'count problem empty',
         )
-        expect(segments[7]!.get('[data-part="badge"]').attributes('data-state')).toBe('count hint')
+        expect(segments[8]!.get('[data-part="badge"]').attributes('data-state')).toBe('count hint')
     })
 
     it('lists the problems with what is wrong and where to fix it', async () => {

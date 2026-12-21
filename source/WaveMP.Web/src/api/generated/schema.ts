@@ -1837,6 +1837,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organize/queued-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the songs waiting in the queue of automatic organizing, the next due first, each with why it waits: the short delay after its last change, playing, streamed or transcoded on a device, another operation or a scan running, a media folder that cannot be written, or automatic organizing switched off. Songs leave the queue once they moved (an operation of the kind Automatic in the log), were in place already, or their move had a conflict (then the library check lists them as OrganizeConflict). */
+        get: operations["ListAutoOrganizeQueue"];
+        put?: never;
+        post?: never;
+        /** Clears the queue of automatic organizing: every waiting song stays where it is. A song moves again automatically only after its next change. */
+        delete: operations["ClearAutoOrganizeQueue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/own-albums": {
         parameters: {
             query?: never;
@@ -2587,14 +2605,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Returns the settings of the organization of the media files: the layout template. */
+        /** Returns the settings of the organization of the media files: the layout template and whether automatic organizing is on. */
         get: operations["GetOrganizingSettings"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the settings of the organization of the media files. Missing or null values stay unchanged. Saving a template moves no file. A switch between a folder-based and a file-based template starts a library scan, which cleans the titles again from the stored tags. */
+        /** Changes the settings of the organization of the media files. Missing or null values stay unchanged. Saving a template moves no file, also while automatic organizing is on. A switch between a folder-based and a file-based template starts a library scan, which cleans the titles again from the stored tags. Switching automatic organizing off stops new moves; songs already queued stay until it is on again or the queue is cleared. */
         patch: operations["UpdateOrganizingSettings"];
         trace?: never;
     };
@@ -3421,7 +3439,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sets the review status of several tracks at once, for example marks the selected tracks of the inbox as reviewed by the current profile. Tracks that have the status already keep it unchanged (a reviewed track keeps its time and profile); unknown tracks and duplicates are skipped. */
+        /** Sets the review status of several tracks at once, for example marks the selected tracks of the inbox as reviewed by the current profile. Tracks that have the status already keep it unchanged (a reviewed track keeps its time and profile); unknown tracks and duplicates are skipped. While automatic organizing is on, the tracks marked as reviewed are queued to follow the layout template (ListAutoOrganizeQueue). */
         post: operations["UpdateTrackReviews"];
         delete?: never;
         options?: never;
@@ -3438,7 +3456,7 @@ export interface paths {
         };
         /** Returns the review status of a track. */
         get: operations["GetTrackReview"];
-        /** Sets the review status of a track: Reviewed marks it as reviewed by the current profile now, Unreviewed puts it back into the review inbox. A track that has the status already keeps it unchanged (a reviewed track keeps its time and profile). */
+        /** Sets the review status of a track: Reviewed marks it as reviewed by the current profile now, Unreviewed puts it back into the review inbox. A track that has the status already keeps it unchanged (a reviewed track keeps its time and profile). While automatic organizing is on, a track marked as reviewed is queued to follow the layout template (ListAutoOrganizeQueue). */
         put: operations["SetTrackReview"];
         post?: never;
         delete?: never;
@@ -4362,6 +4380,74 @@ export interface components {
         AudioCodec: "Aac" | "Mp3" | "Opus" | "Vorbis" | "Flac" | "Ac3" | "Eac3";
         /** @enum {string} */
         AudioFormat: "Mp3" | "Flac" | "OggFlac" | "AdtsAac" | "Mp4Aac" | "Mp4Alac" | "OggOpus" | "OggVorbis" | "WebmOpus" | "WebmVorbis" | "WavPcm" | "AiffPcm";
+        /** @description A song waiting in the queue of automatic organizing, with where it lies now and why it waits. */
+        AutoOrganizeQueueEntry: {
+            /** Format: uuid */
+            trackId: string;
+            title: string;
+            artist?: null | components["schemas"]["ArtistReference"];
+            /** Format: uuid */
+            sourceId: string;
+            sourceName: string;
+            /** @description Folder of the files of the song, relative to the media folder; empty for the media folder itself. */
+            directoryPath: string;
+            /** @description Base name of the files of the song. */
+            baseName: string;
+            /** @description The last change that queued the song. */
+            trigger: components["schemas"]["AutoOrganizeTrigger"];
+            /** @description Why the song waits right now. */
+            wait: components["schemas"]["AutoOrganizeWait"];
+            /**
+             * Format: date-time
+             * @description When the song was queued first.
+             */
+            queuedAt: string;
+            /**
+             * Format: date-time
+             * @description When the song was queued last.
+             */
+            changedAt: string;
+            /**
+             * Format: date-time
+             * @description When the delay after its last change is over; the song is not moved before.
+             */
+            dueAt: string;
+            /**
+             * Format: date-time
+             * @description When the song was last tried; null before the first attempt.
+             */
+            checkedAt?: null | string;
+        };
+        /** @description One page of a collection. */
+        AutoOrganizeQueueEntryPage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["AutoOrganizeQueueEntry"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
+        /**
+         * @description The change made in WaveMP that queued a song for automatic organizing. Clients translate it.
+         * @enum {string}
+         */
+        AutoOrganizeTrigger: "MetadataEdit" | "Cover" | "OwnAlbum" | "OnlineMetadata" | "Review";
+        /**
+         * @description Why a song of the queue of automatic organizing waits. Clients translate it.
+         * @enum {string}
+         */
+        AutoOrganizeWait: "Disabled" | "Delay" | "Ready" | "Playing" | "Streaming" | "Transcoding" | "Busy" | "MediaReadOnly" | "MediaUnavailable" | "TemplateInvalid";
         /** @description Asks for the songs autoplay plays after a list. */
         AutoplayRequest: {
             /** @description The tracks of the list that ended or is about to end (album, playlist or queue), in their order, 1 to 500; for a longer list its last tracks. The choice follows their artists, genres and years; they are never chosen themselves. Unknown ids are skipped. */
@@ -5634,6 +5720,7 @@ export interface components {
             track?: null | components["schemas"]["LibraryIssueTrack"];
             file?: null | components["schemas"]["LibraryIssueFile"];
             fileIssue?: null | components["schemas"]["ScanIssueCode"];
+            organizeConflict?: null | components["schemas"]["OrganizeConflict"];
             /** @description The tags the file of the track lacks (Title, Artist, Album), for MissingTags only; empty otherwise. */
             missingTags: components["schemas"]["MetadataTag"][];
             relatedTrack?: null | components["schemas"]["LibraryIssueTrack"];
@@ -5667,7 +5754,7 @@ export interface components {
          * @description A way to fix a problem of the library that clients offer next to it; the server decides which apply.
          * @enum {string}
          */
-        LibraryIssueFix: "EditMetadata" | "SearchOnline" | "SplitArtists" | "ShowFiles";
+        LibraryIssueFix: "EditMetadata" | "SearchOnline" | "SplitArtists" | "ShowFiles" | "OpenOrganize";
         /** @description One page of a collection. */
         LibraryIssuePage: {
             /** @description Items of the page, at most limit. */
@@ -5751,7 +5838,7 @@ export interface components {
          * @description Kind of a problem of the library found by the library check. Clients translate it.
          * @enum {string}
          */
-        LibraryIssueType: "UnreadableFile" | "MissingTags" | "UnknownAlbum" | "MissingCover" | "PossibleDuplicate" | "VideoWithoutAudio" | "AudioWithoutVideo" | "PossibleMultipleArtists";
+        LibraryIssueType: "UnreadableFile" | "OrganizeConflict" | "MissingTags" | "UnknownAlbum" | "MissingCover" | "PossibleDuplicate" | "VideoWithoutAudio" | "AudioWithoutVideo" | "PossibleMultipleArtists";
         /** @description Settings of the media library. */
         LibrarySettings: {
             /**
@@ -6684,7 +6771,7 @@ export interface components {
          * @description What an organize operation does.
          * @enum {string}
          */
-        OrganizeOperationKind: "OwnAlbum" | "Library" | "Undo";
+        OrganizeOperationKind: "OwnAlbum" | "Library" | "Undo" | "Automatic";
         /** @description One page of a collection. */
         OrganizeOperationPage: {
             /** @description Items of the page, at most limit. */
@@ -6737,12 +6824,14 @@ export interface components {
          * @enum {string}
          */
         OrganizeWarning: "metadata_changes" | "album_merges" | "cover_not_written" | "other_cover_exists" | "tags_changed_since";
-        /** @description Settings of the organization of the media files. */
+        /** @description Settings of the organization of the media files: the layout template and automatic organizing. */
         OrganizingSettings: {
             /** @description The layout template that names the folders and files of a song, e.g. `{AlbumArtist}/{Album}/{TrackNumber:00} {Title}` (the default) or `{Artist} - {Title}`. `/` separates folders; placeholders are `{Artist}`, `{AlbumArtist}`, `{Album}`, `{Year}`, `{TrackNumber}`, `{DiscNumber}`, `{Title}` and `{Genre}` (numbers take a format of 1 to 4 zeros, e.g. `{TrackNumber:00}`); `[...]` is a section that vanishes when one of its placeholders has no value; doubled brackets and braces stand for the character itself. The file name must contain `{Title}`. */
             layoutTemplate: string;
             /** @description Whether the template lays the songs out in folders (it contains `/`). With a file-based template the scan removes a leading artist name followed by `" - "` from title tags without regard to case; with a folder-based one only if it equals the artist tag exactly. */
             isFolderBased: boolean;
+            /** @description Whether the files of a song follow the layout template on their own after changes made in WaveMP: the metadata editor, cover uploads, own albums, the online search, and new songs once their tags were confirmed in the review inbox. Such songs wait in a queue (ListAutoOrganizeQueue) for a short delay and while they play, are streamed or transcoded; moves with a conflict are left to the admin (library check). Off by default: then files only move on the organize page after a preview. A change of the layout template never moves anything on its own. */
+            automaticOrganizing: boolean;
         };
         /** @description An own album: an album the admin puts together from songs of the library. Applying it (an organize preview of kind OwnAlbum, then apply) writes its values into the tags of the audio files and moves the files by the layout template. */
         OwnAlbum: {
@@ -9978,6 +10067,8 @@ export interface components {
         UpdateOrganizingSettings: {
             /** @description The layout template (see string OrganizingSettingsDto.LayoutTemplate), at most 512 characters; surrounding white space is removed. PreviewLayoutTemplate returns the detailed problems of an invalid template. */
             layoutTemplate?: null | string;
+            /** @description Switches automatic organizing on or off (see bool OrganizingSettingsDto.AutomaticOrganizing). Off stops new moves; songs already queued stay until it is on again or the queue is cleared. */
+            automaticOrganizing?: null | boolean;
         };
         /** @description Changes an own album. Missing or null values stay unchanged; texts are trimmed. Changing an album moves no file. */
         UpdateOwnAlbum: {
@@ -10622,6 +10713,10 @@ export type ArtistSort = components['schemas']['ArtistSort'];
 export type AttachWantedTrack = components['schemas']['AttachWantedTrack'];
 export type AudioCodec = components['schemas']['AudioCodec'];
 export type AudioFormat = components['schemas']['AudioFormat'];
+export type AutoOrganizeQueueEntry = components['schemas']['AutoOrganizeQueueEntry'];
+export type AutoOrganizeQueueEntryPage = components['schemas']['AutoOrganizeQueueEntryPage'];
+export type AutoOrganizeTrigger = components['schemas']['AutoOrganizeTrigger'];
+export type AutoOrganizeWait = components['schemas']['AutoOrganizeWait'];
 export type AutoplayRequest = components['schemas']['AutoplayRequest'];
 export type AutoplayResult = components['schemas']['AutoplayResult'];
 export type AutoplaySettings = components['schemas']['AutoplaySettings'];
@@ -18975,6 +19070,94 @@ export interface operations {
             };
             /** @description The operation does not exist (code `organize.operation_not_found`). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListAutoOrganizeQueue: {
+        parameters: {
+            query?: {
+                /** @description Number of songs to skip. */
+                offset?: number;
+                /** @description Maximum number of songs of the page. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of the queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoOrganizeQueueEntryPage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ClearAutoOrganizeQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The queue is empty. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28825,6 +29008,8 @@ export const artistRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["
 export const artistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ArtistSort"]> = ["Name", "FirstSeenAt", "Relevance"];
 export const audioCodecValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AudioCodec"]> = ["Aac", "Mp3", "Opus", "Vorbis", "Flac", "Ac3", "Eac3"];
 export const audioFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AudioFormat"]> = ["Mp3", "Flac", "OggFlac", "AdtsAac", "Mp4Aac", "Mp4Alac", "OggOpus", "OggVorbis", "WebmOpus", "WebmVorbis", "WavPcm", "AiffPcm"];
+export const autoOrganizeTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AutoOrganizeTrigger"]> = ["MetadataEdit", "Cover", "OwnAlbum", "OnlineMetadata", "Review"];
+export const autoOrganizeWaitValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AutoOrganizeWait"]> = ["Disabled", "Delay", "Ready", "Playing", "Streaming", "Transcoding", "Busy", "MediaReadOnly", "MediaUnavailable", "TemplateInvalid"];
 export const backupTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BackupTrigger"]> = ["Schedule", "Manual", "Migration"];
 export const deviceThemeScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceThemeScope"]> = ["Profile", "Device"];
 export const deviceTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceType"]> = ["Desktop", "Phone", "Tablet", "Tv", "Watch", "Other"];
@@ -28860,10 +29045,10 @@ export const layoutTemplateErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<
 export const libraryCleanupCategoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryCleanupCategory"]> = ["UnusedPictures", "UnusedLyrics", "ReplacedPictureCopies", "ReplacedLyricsCopies", "OnlineCoversWithoutOwner", "EmptyFolders", "Leftovers", "Cache", "UnknownFiles"];
 export const libraryCleanupRemovalValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryCleanupRemoval"]> = ["Trash", "Delete", "Clear"];
 export const libraryImageStorageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryImageStorage"]> = ["MediaFolder", "DataFolder"];
-export const libraryIssueFixValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueFix"]> = ["EditMetadata", "SearchOnline", "SplitArtists", "ShowFiles"];
+export const libraryIssueFixValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueFix"]> = ["EditMetadata", "SearchOnline", "SplitArtists", "ShowFiles", "OpenOrganize"];
 export const libraryIssueSeverityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueSeverity"]> = ["Problem", "Hint"];
 export const libraryIssueSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueSort"]> = ["Path", "Artist", "Title", "DetectedAt"];
-export const libraryIssueTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueType"]> = ["UnreadableFile", "MissingTags", "UnknownAlbum", "MissingCover", "PossibleDuplicate", "VideoWithoutAudio", "AudioWithoutVideo", "PossibleMultipleArtists"];
+export const libraryIssueTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LibraryIssueType"]> = ["UnreadableFile", "OrganizeConflict", "MissingTags", "UnknownAlbum", "MissingCover", "PossibleDuplicate", "VideoWithoutAudio", "AudioWithoutVideo", "PossibleMultipleArtists"];
 export const listGroupKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ListGroupKind"]> = ["Album", "Artist", "Letter", "Year", "Unknown", "Genre"];
 export const lyricsLookupStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LyricsLookupStatus"]> = ["SavedToFile", "SavedToDatabase", "NotFound", "Instrumental", "NotNeeded", "Uploaded"];
 export const lyricsPublicationValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LyricsPublication"]> = ["NotRequested", "Published", "Disabled", "MissingMetadata", "Rejected", "RateLimited", "Unavailable"];
@@ -28884,7 +29069,7 @@ export const organizeItemFilterValues: ReadonlyArray<FlattenedDeepRequired<compo
 export const organizeItemKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeItemKind"]> = ["Track", "AlbumCover", "FolderFiles"];
 export const organizeItemStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeItemStatus"]> = ["Pending", "Conflict", "Running", "Done", "Skipped", "Failed", "RolledBack"];
 export const organizeMoveStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeMoveStatus"]> = ["Pending", "Moved", "RolledBack"];
-export const organizeOperationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeOperationKind"]> = ["OwnAlbum", "Library", "Undo"];
+export const organizeOperationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeOperationKind"]> = ["OwnAlbum", "Library", "Undo", "Automatic"];
 export const organizeOperationStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeOperationStatus"]> = ["Planning", "Previewed", "Queued", "Running", "Completed", "Stopped", "Canceled", "Failed", "Interrupted", "Expired"];
 export const organizePreviewKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizePreviewKind"]> = ["OwnAlbum", "Library"];
 export const organizeTagFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OrganizeTagField"]> = ["Album", "AlbumArtist", "TrackNumber", "TrackCount", "DiscNumber", "Year", "Genre"];

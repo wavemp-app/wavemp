@@ -14,6 +14,7 @@ import {
 } from '@/admin/organizeApi'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import { useSettingsLock } from '@/composables/useSettingsLock'
 import TemplateField from './TemplateField.vue'
@@ -22,8 +23,9 @@ import TemplatePreviewList from './TemplatePreviewList.vue'
 /**
  * Settings of the file layout: the layout template with its live preview. The preview follows
  * the typed text 300 ms after the last change and shows where songs of the library would go, or
- * translated example songs while the library has none. Saving the template moves no file; the
- * page Organize applies it.
+ * translated example songs while the library has none, and the switch of automatic organizing.
+ * Saving the template moves no file; the page Organize applies it. While automatic organizing is
+ * on, changes made in WaveMP move the files of the changed songs after a short delay.
  */
 const { t } = useI18n()
 
@@ -33,6 +35,7 @@ const previewDelayMs = 300
 const status = ref<'loading' | 'error' | 'ready'>('loading')
 const loaded = ref<OrganizingSettings | null>(null)
 const template = ref('')
+const automatic = ref(false)
 const saving = ref(false)
 const saved = ref(false)
 const failed = ref(false)
@@ -51,11 +54,18 @@ let request = 0
 /** The text of the last preview asked for. */
 let requested: string | null = null
 
-const changed = computed(() => template.value.trim() !== (loaded.value?.layoutTemplate ?? ''))
+const templateChanged = computed(
+    () => template.value.trim() !== (loaded.value?.layoutTemplate ?? ''),
+)
+const automaticChanged = computed(
+    () => automatic.value !== (loaded.value?.automaticOrganizing ?? false),
+)
+const changed = computed(() => templateChanged.value || automaticChanged.value)
 
 function show(settings: OrganizingSettings | undefined): void {
     loaded.value = settings ?? null
     template.value = settings?.layoutTemplate ?? ''
+    automatic.value = settings?.automaticOrganizing ?? false
     folderBased.value = settings?.isFolderBased ?? true
 }
 
@@ -108,6 +118,10 @@ async function preview(): Promise<void> {
     }
 }
 
+watch(automatic, () => {
+    saved.value = false
+})
+
 watch(template, () => {
     saved.value = false
     clearTimeout(timer)
@@ -119,7 +133,7 @@ watch(template, () => {
 })
 
 async function save(): Promise<void> {
-    if (saving.value || !previewValid.value) {
+    if (saving.value || (templateChanged.value && !previewValid.value)) {
         return
     }
 
@@ -127,7 +141,12 @@ async function save(): Promise<void> {
     failed.value = false
     saving.value = true
     try {
-        show(await updateOrganizingSettings({ layoutTemplate: template.value.trim() }))
+        show(
+            await updateOrganizingSettings({
+                ...(templateChanged.value ? { layoutTemplate: template.value.trim() } : {}),
+                ...(automaticChanged.value ? { automaticOrganizing: automatic.value } : {}),
+            }),
+        )
         saved.value = true
     } catch {
         failed.value = true
@@ -185,6 +204,13 @@ onBeforeUnmount(() => clearTimeout(timer))
                 t('organize.settings.toOrganize')
             }}</BaseLink>
         </p>
+        <BaseCheckbox
+            v-model="automatic"
+            data-field="automatic-organizing"
+            :label="t('organize.settings.automatic')"
+            :hint="t('organize.settings.automaticHint')"
+            :disabled="locked"
+        />
         <BaseAlert v-if="saved" tone="success" :message="t('organize.settings.saved')" />
         <BaseAlert v-if="failed" tone="error" :message="t('organize.settings.saveError')" />
         <div data-part="view-actions">
@@ -192,7 +218,7 @@ onBeforeUnmount(() => clearTimeout(timer))
                 type="submit"
                 variant="primary"
                 :label="t('organize.settings.save')"
-                :disabled="locked || !changed || !previewValid"
+                :disabled="locked || !changed || (templateChanged && !previewValid)"
             />
         </div>
     </form>

@@ -89,6 +89,7 @@ import ScanPanel from '@/components/admin/ScanPanel.vue'
 import ScanSummary from '@/components/admin/ScanSummary.vue'
 import TranscodeJobList from '@/components/admin/TranscodeJobList.vue'
 import TranscodingStatusPanel from '@/components/admin/TranscodingStatus.vue'
+import AutoOrganizeQueueList from '@/components/organize/AutoOrganizeQueueList.vue'
 import OrganizeLog from '@/components/organize/OrganizeLog.vue'
 import OrganizePreviewPanel from '@/components/organize/OrganizePreviewPanel.vue'
 import OrganizeProgress from '@/components/organize/OrganizeProgress.vue'
@@ -246,6 +247,7 @@ import {
     sampleOnlineCurrent,
     sampleOnlineMatches,
     sampleOrganizeItems,
+    sampleAutoOrganizeQueue,
     sampleOrganizeOperations,
     sampleOwnAlbums,
     sampleRunningOperation,
@@ -473,6 +475,7 @@ const libraryIssues = computed(() => sampleLibraryIssues(t))
 const libraryIssueSummary = sampleLibraryIssueSummary()
 const ownAlbums = computed(() => sampleOwnAlbums(t))
 const organizeOperations = computed(() => sampleOrganizeOperations(t))
+const autoOrganizeQueue = computed(() => sampleAutoOrganizeQueue(t))
 const organizeItems = computed(() => sampleOrganizeItems(t))
 const organizePreview = computed(() => organizeOperations.value[3] ?? sampleRunningOperation())
 const runningOperation = sampleRunningOperation()
@@ -2947,6 +2950,15 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     <h2 data-part="section-title">{{ t('ownAlbums.title') }}</h2>
                     <OwnAlbumList :albums="ownAlbums" />
                     <OwnAlbumChoiceList :albums="ownAlbums" />
+                </section>
+                <section data-part="section" data-item="auto-organize-queue">
+                    <h2 data-part="section-title">{{ t('organize.queue.title') }}</h2>
+                    <div data-part="auto-organize" data-state="on">
+                        <p data-part="form-note" data-item="auto-organize-setting" data-state="on">
+                            <span data-part="label">{{ t('organize.queue.settingOn') }}</span>
+                        </p>
+                        <AutoOrganizeQueueList :entries="autoOrganizeQueue" />
+                    </div>
                 </section>
                 <section data-part="section" data-item="organize-log">
                     <h2 data-part="section-title">{{ t('organize.log.title') }}</h2>

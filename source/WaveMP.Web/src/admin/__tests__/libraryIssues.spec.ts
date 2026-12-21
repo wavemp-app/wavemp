@@ -44,6 +44,7 @@ describe('kinds of problem', () => {
     it('have a token and a message key each, unknown kinds a fallback', () => {
         expect(libraryIssueTypes.map(issueTypeToken)).toEqual([
             'unreadable-file',
+            'organize-conflict',
             'missing-tags',
             'unknown-album',
             'missing-cover',
@@ -71,6 +72,7 @@ describe('kinds of problem', () => {
         expect(options.map((option) => [option.item, option.count, option.severity])).toEqual([
             ['all', 7, 'all'],
             ['unreadable-file', 0, 'problem'],
+            ['organize-conflict', 0, 'problem'],
             ['missing-tags', 5, 'problem'],
             ['unknown-album', 0, 'problem'],
             ['missing-cover', 0, 'problem'],
@@ -203,6 +205,33 @@ describe('a problem', () => {
                 labelKey: 'adminChecks.actions.showFiles',
                 to: { name: 'admin-track-files', params: { id: 'track-1' } },
             },
+        ])
+    })
+
+    it('tells why automatic organizing could not move a song and leads to the organize page', () => {
+        const conflict = issue({
+            type: 'OrganizeConflict',
+            organizeConflict: 'target_exists',
+            fixes: ['OpenOrganize', 'EditMetadata', 'ShowFiles'],
+        })
+
+        expect(issueTypeToken('OrganizeConflict')).toBe('organize-conflict')
+        expect(issueDetail(conflict)).toEqual({
+            key: 'organize.conflicts.targetExists',
+            tagKeys: [],
+        })
+        expect(issueDetail(issue({ type: 'OrganizeConflict' })).key).toBe(
+            'organize.conflicts.unknown',
+        )
+        expect(issueActions(conflict)[0]).toEqual({
+            item: 'open-organize',
+            labelKey: 'adminChecks.actions.openOrganize',
+            to: { name: 'admin-organize' },
+        })
+        expect(issueActions(conflict).map((action) => action.item)).toEqual([
+            'open-organize',
+            'edit-metadata',
+            'show-files',
         ])
     })
 

@@ -2033,6 +2033,7 @@ a[data-part='breadcrumb-link']:hover {
 :is(
     [data-part='own-album-item'],
     [data-part='organize-entry'],
+    [data-part='auto-organize-entry'],
     [data-part='organize-progress'],
     [data-part='organize-item']
 ) {
@@ -2042,7 +2043,7 @@ a[data-part='breadcrumb-link']:hover {
     box-shadow: 0 1px 2px rgb(16 40 110 / 10%);
 }
 
-:is([data-part='own-album-item'], [data-part='organize-entry']):hover {
+:is([data-part='own-album-item'], [data-part='organize-entry'], [data-part='auto-organize-entry']):hover {
     border-color: #7d9fdf;
 }
 
@@ -2059,10 +2060,16 @@ a[data-part='breadcrumb-link']:hover {
     background: linear-gradient(#ffffff, #fff1f1);
 }
 
-:is([data-part='organize-entry-title'], [data-part='organize-item-title'], [data-part='own-album-title']) {
+:is(
+        [data-part='organize-entry-title'],
+        [data-part='auto-organize-entry-title'],
+        [data-part='organize-item-title'],
+        [data-part='own-album-title']
+    ) {
     color: #0b2f86;
 }
 
+[data-part='auto-organize-entry'] > [data-part='icon'],
 [data-part='organize-entry'] > [data-part='icon'] {
     --wmp-icon-fill: #1a5edf;
 }

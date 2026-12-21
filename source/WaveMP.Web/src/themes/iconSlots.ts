@@ -234,6 +234,7 @@ export const iconSlots = {
     'organize-preview': { file: regular('eye'), area: 'general' },
     'organize-apply': { file: regular('folders'), area: 'general' },
     'organize-undo': { file: regular('arrow-u-up-left'), area: 'general' },
+    'organize-automatic': { file: regular('magic-wand'), area: 'general' },
     'restore-picture': { file: regular('clock-counter-clockwise'), area: 'general' },
     'restore-file': { file: regular('arrow-u-up-left'), area: 'general' },
     'import-files': { file: regular('upload-simple'), area: 'general' },

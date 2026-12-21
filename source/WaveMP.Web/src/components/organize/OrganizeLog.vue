@@ -9,7 +9,7 @@ import { useFormat } from '@/composables/useFormat'
 import type { IconSlotName } from '@/themes/iconSlots'
 
 /**
- * The log of the organization: every preview, run and undo, newest first (organize-entry with the
+ * The log of the organization: every preview, run, automatic move and undo, newest first (organize-entry with the
  * status in data-state and the kind in data-kind). Each entry names what it organized, when, its
  * status as badge and its numbers; "Show changes" lists its items, "Open preview" opens a preview
  * that can still be applied, and "Undo" computes the preview that puts everything back.
@@ -35,6 +35,7 @@ const kindIcons: Readonly<Record<string, IconSlotName>> = {
     OwnAlbum: 'own-album',
     Library: 'admin-organize',
     Undo: 'organize-undo',
+    Automatic: 'organize-automatic',
 }
 
 function title(operation: OrganizeOperation): string {
@@ -44,8 +45,14 @@ function title(operation: OrganizeOperation): string {
     return operation.displayTitle || t(`organize.log.kinds.${kindKey(operation.kind)}`)
 }
 
+const kindKeys: Readonly<Record<string, string>> = {
+    OwnAlbum: 'ownAlbum',
+    Undo: 'undo',
+    Automatic: 'automatic',
+}
+
 function kindKey(kind: string | null | undefined): string {
-    return kind === 'OwnAlbum' ? 'ownAlbum' : kind === 'Undo' ? 'undo' : 'library'
+    return kindKeys[kind ?? ''] ?? 'library'
 }
 
 function isOpenPreview(operation: OrganizeOperation): boolean {

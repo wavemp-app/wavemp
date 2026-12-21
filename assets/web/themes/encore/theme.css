@@ -1589,6 +1589,7 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='known-device'],
         [data-part='own-album-item'],
         [data-part='organize-entry'],
+        [data-part='auto-organize-entry'],
         [data-part='organize-progress'],
         [data-part='organize-item'],
         [data-part='template-preview-list'],
@@ -1621,7 +1622,8 @@ a[data-part='breadcrumb-link']:hover {
         [data-part='file-selection-item'],
         [data-part='library-issue-item'],
         [data-part='own-album-item'],
-        [data-part='organize-entry']
+        [data-part='organize-entry'],
+        [data-part='auto-organize-entry']
     ):hover {
     background: var(--enc-card-hover);
 }
@@ -1885,7 +1887,12 @@ a[data-part='breadcrumb-link']:hover {
     box-shadow: inset 4px 0 0 var(--wmp-color-danger);
 }
 
-:is([data-part='organize-entry-title'], [data-part='organize-item-title'], [data-part='own-album-title']) {
+:is(
+        [data-part='organize-entry-title'],
+        [data-part='auto-organize-entry-title'],
+        [data-part='organize-item-title'],
+        [data-part='own-album-title']
+    ) {
     font-weight: 700;
 }
 

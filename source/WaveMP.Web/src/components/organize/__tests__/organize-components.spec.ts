@@ -208,6 +208,38 @@ describe('OrganizingSettingsForm', () => {
         expect(wrapper.find('[data-part="template-preview"]').exists()).toBe(false)
         wrapper.unmount()
     })
+
+    it('switches automatic organizing on without sending the template', async () => {
+        api.getOrganizingSettings.mockResolvedValue({
+            layoutTemplate: templatePresets.folders,
+            automaticOrganizing: false,
+        })
+        api.previewLayoutTemplate.mockResolvedValue({
+            isValid: true,
+            errors: [],
+            paths: [{ trackId: 't', baseName: 'x' }],
+        })
+        api.updateOrganizingSettings.mockResolvedValue({
+            layoutTemplate: templatePresets.folders,
+            automaticOrganizing: true,
+        })
+        const wrapper = await mountWith(OrganizingSettingsForm)
+        await flushPromises()
+
+        const checkbox = wrapper.get('[data-field="automatic-organizing"] input[type="checkbox"]')
+        expect((checkbox.element as HTMLInputElement).checked).toBe(false)
+        expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+
+        await checkbox.setValue(true)
+        expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+        await wrapper.get('form').trigger('submit')
+        await flushPromises()
+
+        expect(api.updateOrganizingSettings).toHaveBeenCalledWith({ automaticOrganizing: true })
+        expect(wrapper.get('[data-part="alert"]').text()).toContain('saved')
+        expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+        wrapper.unmount()
+    })
 })
 
 describe('OrganizePreviewDialog', () => {

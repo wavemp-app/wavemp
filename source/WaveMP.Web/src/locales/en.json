@@ -1821,6 +1821,8 @@
       "previewError": "The preview could not be loaded.",
       "moveHint": "Saving moves no file.",
       "toOrganize": "Organize files",
+      "automatic": "Organize automatically",
+      "automaticHint": "When you change a song in WaveMP (tags, cover, own album, online search, or confirming a new song in the review inbox), its files move to the place of the layout template after a short delay. Changing the layout template itself moves nothing.",
       "saved": "The file layout was saved.",
       "saveError": "The file layout could not be saved.",
       "save": "Save"
@@ -1871,6 +1873,40 @@
       "stopping": "Stopping after the current song",
       "stop": "Stop"
     },
+    "queue": {
+      "title": "Automatic organizing",
+      "hint": "Songs changed in WaveMP wait here until their files can follow the layout template. A song that is playing, streamed or transcoded waits until it is free.",
+      "label": "Songs waiting for automatic organizing",
+      "empty": "No song is waiting.",
+      "loadError": "The waiting songs could not be loaded.",
+      "settingOn": "Automatic organizing is on.",
+      "settingOff": "Automatic organizing is off. Waiting songs stay until it is on again or the queue is cleared.",
+      "changeSetting": "Change setting",
+      "more": "Show more",
+      "clear": "Clear queue",
+      "clearError": "The queue could not be cleared.",
+      "waits": {
+        "disabled": "Switched off",
+        "delay": "Waiting for more changes",
+        "ready": "Moves next",
+        "playing": "Playing",
+        "streaming": "Being streamed",
+        "transcoding": "Being transcoded",
+        "busy": "Another task is running",
+        "mediaReadOnly": "Media folder cannot be written",
+        "mediaUnavailable": "Media folder unavailable",
+        "templateInvalid": "Layout template cannot be used",
+        "unknown": "Waiting"
+      },
+      "triggers": {
+        "metadataEdit": "Metadata edited",
+        "cover": "Cover changed",
+        "ownAlbum": "Own album",
+        "onlineMetadata": "Online search",
+        "review": "Reviewed",
+        "unknown": "Changed"
+      }
+    },
     "log": {
       "title": "Log",
       "label": "Log of the organization",
@@ -1880,7 +1916,8 @@
       "kinds": {
         "ownAlbum": "Own album",
         "library": "Library",
-        "undo": "Undo"
+        "undo": "Undo",
+        "automatic": "Automatic"
       },
       "undone": "Undone",
       "songs": "Songs: {count}",
@@ -2012,6 +2049,7 @@
     "filters": {
       "all": "All",
       "unreadableFile": "Unreadable",
+      "organizeConflict": "Not moved",
       "missingTags": "Missing tags",
       "unknownAlbum": "No album",
       "missingCover": "No cover",
@@ -2022,6 +2060,7 @@
     },
     "types": {
       "unreadableFile": "Unreadable file",
+      "organizeConflict": "Could not be moved",
       "missingTags": "Missing tags",
       "unknownAlbum": "Unknown album",
       "missingCover": "No cover",
@@ -2048,6 +2087,7 @@
       "detectedAt": "Newest"
     },
     "actions": {
+      "openOrganize": "Organize files",
       "editMetadata": "Edit metadata",
       "searchOnline": "Search online",
       "showFiles": "Show files"

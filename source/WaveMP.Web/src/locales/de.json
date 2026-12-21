@@ -1821,6 +1821,8 @@
       "previewError": "Die Vorschau konnte nicht geladen werden.",
       "moveHint": "Beim Speichern wird keine Datei verschoben.",
       "toOrganize": "Dateien organisieren",
+      "automatic": "Automatisch organisieren",
+      "automaticHint": "Wenn du einen Song in WaveMP änderst (Tags, Cover, eigenes Album, Online-Suche oder das Bestätigen eines neuen Songs im Prüf-Eingang), wandern seine Dateien nach kurzer Wartezeit an den Ort der Vorlage. Eine Änderung der Vorlage selbst verschiebt nichts.",
       "saved": "Der Aufbau der Dateien wurde gespeichert.",
       "saveError": "Der Aufbau der Dateien konnte nicht gespeichert werden.",
       "save": "Speichern"
@@ -1871,6 +1873,40 @@
       "stopping": "Hält nach dem aktuellen Titel an",
       "stop": "Anhalten"
     },
+    "queue": {
+      "title": "Automatisch organisieren",
+      "hint": "In WaveMP geänderte Songs warten hier, bis ihre Dateien der Vorlage folgen können. Ein Song, der gerade abgespielt, gestreamt oder umgewandelt wird, wartet, bis er frei ist.",
+      "label": "Songs, die auf das automatische Organisieren warten",
+      "empty": "Kein Song wartet.",
+      "loadError": "Die wartenden Songs konnten nicht geladen werden.",
+      "settingOn": "Automatisches Organisieren ist an.",
+      "settingOff": "Automatisches Organisieren ist aus. Wartende Songs bleiben, bis es wieder an ist oder die Warteschlange geleert wird.",
+      "changeSetting": "Einstellung ändern",
+      "more": "Mehr anzeigen",
+      "clear": "Warteschlange leeren",
+      "clearError": "Die Warteschlange konnte nicht geleert werden.",
+      "waits": {
+        "disabled": "Ausgeschaltet",
+        "delay": "Wartet auf weitere Änderungen",
+        "ready": "Wird als Nächstes verschoben",
+        "playing": "Wird abgespielt",
+        "streaming": "Wird gestreamt",
+        "transcoding": "Wird umgewandelt",
+        "busy": "Eine andere Aufgabe läuft",
+        "mediaReadOnly": "Medienordner nicht beschreibbar",
+        "mediaUnavailable": "Medienordner nicht verfügbar",
+        "templateInvalid": "Vorlage nicht verwendbar",
+        "unknown": "Wartet"
+      },
+      "triggers": {
+        "metadataEdit": "Metadaten bearbeitet",
+        "cover": "Cover geändert",
+        "ownAlbum": "Eigenes Album",
+        "onlineMetadata": "Online-Suche",
+        "review": "Geprüft",
+        "unknown": "Geändert"
+      }
+    },
     "log": {
       "title": "Protokoll",
       "label": "Protokoll der Organisation",
@@ -1880,7 +1916,8 @@
       "kinds": {
         "ownAlbum": "Eigenes Album",
         "library": "Bibliothek",
-        "undo": "Rückgängig"
+        "undo": "Rückgängig",
+        "automatic": "Automatisch"
       },
       "undone": "Rückgängig gemacht",
       "songs": "Titel: {count}",
@@ -2012,6 +2049,7 @@
     "filters": {
       "all": "Alle",
       "unreadableFile": "Unlesbar",
+      "organizeConflict": "Nicht verschoben",
       "missingTags": "Fehlende Tags",
       "unknownAlbum": "Ohne Album",
       "missingCover": "Ohne Cover",
@@ -2022,6 +2060,7 @@
     },
     "types": {
       "unreadableFile": "Unlesbare Datei",
+      "organizeConflict": "Konnte nicht verschoben werden",
       "missingTags": "Fehlende Tags",
       "unknownAlbum": "Unbekanntes Album",
       "missingCover": "Kein Cover",
@@ -2048,6 +2087,7 @@
       "detectedAt": "Neueste"
     },
     "actions": {
+      "openOrganize": "Dateien organisieren",
       "editMetadata": "Metadaten bearbeiten",
       "searchOnline": "Online suchen",
       "showFiles": "Dateien anzeigen"
