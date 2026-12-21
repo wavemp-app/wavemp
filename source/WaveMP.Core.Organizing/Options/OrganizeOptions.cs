@@ -46,4 +46,30 @@ public sealed class OrganizeOptions
     /// Largest number of songs of an own album.
     /// </summary>
     public int MaxAlbumTracks { get; set; } = 1000;
+
+    /// <summary>
+    /// How long automatic organizing waits after the last change of a song before it moves its files, so several edits
+    /// in a row lead to one move.
+    /// </summary>
+    public TimeSpan AutomaticDelay { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// How often automatic organizing tries again to move songs that wait, e.g. because they play.
+    /// </summary>
+    public TimeSpan AutomaticRetryInterval { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Longest wait of automatic organizing between two looks at its queue without a new change.
+    /// </summary>
+    public TimeSpan AutomaticIdleInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Time from the start of the service to the first round of automatic organizing (songs left from the last run).
+    /// </summary>
+    public TimeSpan AutomaticStartupDelay { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// How many songs of the queue automatic organizing moves in one operation at most.
+    /// </summary>
+    public int AutomaticBatchSize { get; set; } = 100;
 }

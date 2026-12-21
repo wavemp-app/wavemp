@@ -13,7 +13,11 @@ public static class OrganizingSettingsValidator
     /// </summary>
     public static OrganizingSettings Normalize(OrganizingSettings settings)
     {
-        return new OrganizingSettings { LayoutTemplate = LayoutTemplateSyntax.Normalize(settings.LayoutTemplate) };
+        return new OrganizingSettings
+        {
+            LayoutTemplate = LayoutTemplateSyntax.Normalize(settings.LayoutTemplate),
+            AutomaticOrganizing = settings.AutomaticOrganizing,
+        };
     }
 
     /// <summary>

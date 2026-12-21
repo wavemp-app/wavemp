@@ -14,6 +14,8 @@ namespace WaveMP.Data.Projections;
 /// <param name="MissingTags">The tags the file of the track lacks; empty for other problems.</param>
 /// <param name="RelatedTrack">Another track of the group of possible duplicates; <c>null</c> for other problems.
 /// </param>
+/// <param name="OrganizeConflict">Why automatic organizing could not move the files of the track; <c>null</c> for
+/// other problems.</param>
 public sealed record LibraryIssueRow(
     Guid Id,
     LibraryIssueType Type,
@@ -22,4 +24,5 @@ public sealed record LibraryIssueRow(
     LibraryIssueFileRow? File,
     MediaFileIssue? FileIssue,
     IReadOnlyList<MetadataTag> MissingTags,
-    LibraryIssueTrackRow? RelatedTrack);
+    LibraryIssueTrackRow? RelatedTrack,
+    OrganizeConflict? OrganizeConflict = null);

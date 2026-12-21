@@ -31,6 +31,9 @@ internal sealed class LibraryIssueConfiguration : IEntityTypeConfiguration<Libra
         builder.Property(issue => issue.FileIssue)
             .HasConversion<string>()
             .HasMaxLength(LibraryColumns.EnumMaxLength);
+        builder.Property(issue => issue.OrganizeConflict)
+            .HasConversion<string>()
+            .HasMaxLength(LibraryColumns.EnumMaxLength);
 
         // Only read and written as a whole; the database never looks into it.
         builder.Property(issue => issue.MissingTags)

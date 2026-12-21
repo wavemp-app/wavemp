@@ -83,6 +83,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScrobbleRepository, ScrobbleRepository>();
         services.AddScoped<ISubsonicRepository, SubsonicRepository>();
         services.AddScoped<IOrganizeRepository, OrganizeRepository>();
+        services.AddScoped<IAutoOrganizeRepository, AutoOrganizeRepository>();
         services.AddScoped<IOwnAlbumRepository, OwnAlbumRepository>();
         services.AddScoped<INameKeyUpgradeRepository, NameKeyUpgradeRepository>();
         services.AddScoped<ISearchKeyUpgradeRepository, SearchKeyUpgradeRepository>();

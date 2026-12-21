@@ -516,6 +516,35 @@ internal sealed class DeviceCoordinator(
             cancellationToken);
     }
 
+    /// <summary>
+    /// The songs that play or load on the active device of a profile right now.
+    /// </summary>
+    public async Task<IReadOnlyCollection<Guid>> ListPlayingTrackIdsAsync(CancellationToken cancellationToken = default)
+    {
+        HashSet<Guid> trackIds = [];
+        foreach (Guid userId in _sessions.Keys)
+        {
+            await WithExistingSessionAsync(
+                userId,
+                session =>
+                {
+                    LivePlayback playback = session.Playback;
+                    if (playback.Status is LivePlaybackStatus.Playing or LivePlaybackStatus.Loading
+                        && playback.CurrentIndex >= 0
+                        && playback.CurrentIndex < playback.Items.Count)
+                    {
+                        trackIds.Add(playback.Items[playback.CurrentIndex].TrackId);
+                    }
+
+                    return Task.FromResult(true);
+                },
+                false,
+                cancellationToken);
+        }
+
+        return trackIds;
+    }
+
     public async Task<IReadOnlyCollection<Guid>> GetConnectedSessionIdsAsync(
         CancellationToken cancellationToken = default)
     {

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using WaveMP.Core.Settings.Groups;
 using WaveMP.Core.Settings.Handlers;
+using WaveMP.Core.Streaming.Usages;
 using WaveMP.Core.Transcoding.Accelerators;
 using WaveMP.Core.Transcoding.Options;
 using WaveMP.Core.Transcoding.Processes;
@@ -15,9 +16,10 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the transcoding to HLS with ffmpeg: the ffmpeg processes with their limit, the segments in the cache,
-    /// the detection of Intel Quick Sync in the background after the start, the clean-up of idle transcodes and the
-    /// remux of videos into MP4, with technical settings from the section <c>Transcoding</c>. Needs
-    /// <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpCaching</c> and <c>AddWaveMpStreaming</c>.
+    /// the detection of Intel Quick Sync in the background after the start, the clean-up of idle transcodes (whose
+    /// songs count as in use while they run) and the remux of videos into MP4, with technical settings from the
+    /// section <c>Transcoding</c>. Needs <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpCaching</c> and
+    /// <c>AddWaveMpStreaming</c>.
     /// </summary>
     public static IServiceCollection AddWaveMpTranscoding(this IServiceCollection services)
     {
@@ -33,6 +35,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<ITranscodeManager, TranscodeManager>();
         services.AddHostedService<TranscodeJanitor>();
+        services.AddSingleton<ITrackUsageSource, TranscodeTrackUsageSource>();
         services.AddScoped<ITranscodingService, TranscodingService>();
 
         services.AddSingleton<VideoRemuxer>();

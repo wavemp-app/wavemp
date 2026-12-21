@@ -135,9 +135,12 @@ public class LibraryCheckDatabaseTests
             .GetRequiredService<ILibraryIssueService>();
         LibraryIssueSummary summary = await service.GetSummaryAsync();
         summary.TrackCount.Should().Be(9);
-        summary.Counts.Should().AllSatisfy(count => count.Count.Should().BePositive(
-            "every kind of problem has a file ({0})",
-            count.Type));
+        // Only automatic organizing records conflicts; the check never finds them.
+        summary.Counts.Where(count => count.Type != LibraryIssueType.OrganizeConflict)
+            .Should().AllSatisfy(count => count.Count.Should().BePositive(
+                "every kind of problem has a file ({0})",
+                count.Type));
+        summary.Counts.Single(count => count.Type == LibraryIssueType.OrganizeConflict).Count.Should().Be(0);
     }
 
     [Test]

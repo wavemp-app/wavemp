@@ -13,6 +13,7 @@ public static class LibraryIssueTypes
     public static IReadOnlyList<LibraryIssueType> All { get; } =
     [
         LibraryIssueType.UnreadableFile,
+        LibraryIssueType.OrganizeConflict,
         LibraryIssueType.MissingTags,
         LibraryIssueType.UnknownAlbum,
         LibraryIssueType.MissingCover,
@@ -41,6 +42,7 @@ public static class LibraryIssueTypes
     /// and covers; a name of several artists can be split or kept while a split is suggested. All of these write tags
     /// and need an audio file, the only files whose tags are written. The files of every track can be chosen; a
     /// problem without track (an unreadable file of no track) has no fix.
+    /// A conflict of automatic organizing is solved on the organize page.
     /// </summary>
     /// <param name="type">The kind of problem.</param>
     /// <param name="hasTrack">Whether the problem belongs to a track.</param>
@@ -58,6 +60,11 @@ public static class LibraryIssueTypes
         }
 
         List<LibraryIssueFix> fixes = [];
+        if (type == LibraryIssueType.OrganizeConflict)
+        {
+            fixes.Add(LibraryIssueFix.OpenOrganize);
+        }
+
         if (hasAudio && type is LibraryIssueType.MissingTags
             or LibraryIssueType.UnknownAlbum
             or LibraryIssueType.MissingCover

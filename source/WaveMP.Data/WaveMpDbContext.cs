@@ -124,6 +124,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<TrackDistinction> TrackDistinctions => Set<TrackDistinction>();
 
+    public DbSet<AutoOrganizeEntry> AutoOrganizeQueue => Set<AutoOrganizeEntry>();
+
     /// <summary>
     /// PostgreSQL extension of the fault-tolerant library search (trigrams). It is part of the official image and
     /// trusted since PostgreSQL 13, so the owner of the database can create it.
@@ -194,6 +196,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new WantedTrackConfiguration());
         modelBuilder.ApplyConfiguration(new WantedTrackMatchConfiguration());
         modelBuilder.ApplyConfiguration(new TrackDistinctionConfiguration());
+        modelBuilder.ApplyConfiguration(new AutoOrganizeEntryConfiguration());
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

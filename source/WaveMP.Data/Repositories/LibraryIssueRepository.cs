@@ -229,7 +229,8 @@ internal sealed class LibraryIssueRepository(WaveMpDbContext dbContext) : ILibra
                         issue.RelatedTrack.BaseName,
                         issue.RelatedTrack.Duration,
                         issue.RelatedTrack.HasAudio,
-                        issue.RelatedTrack.HasVideo)))
+                        issue.RelatedTrack.HasVideo),
+                issue.OrganizeConflict))
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
 
         return new Page<LibraryIssueRow>(
@@ -241,7 +242,8 @@ internal sealed class LibraryIssueRepository(WaveMpDbContext dbContext) : ILibra
                 item.File,
                 item.FileIssue,
                 item.MissingTags,
-                item.RelatedTrack))],
+                item.RelatedTrack,
+                item.OrganizeConflict))],
             page.Offset,
             page.Limit,
             page.Total);
@@ -297,8 +299,11 @@ internal sealed class LibraryIssueRepository(WaveMpDbContext dbContext) : ILibra
         DateTimeOffset checkedAt,
         CancellationToken cancellationToken)
     {
-        // Not tracked: most problems stay as they are, and only those whose details change are attached.
-        List<LibraryIssue> stored = await dbContext.LibraryIssues.AsNoTracking().ToListAsync(cancellationToken);
+        // Not tracked: most problems stay as they are, and only those whose details change are attached. Conflicts of
+        // automatic organizing are recorded by its queue, not by the check, and stay as they are.
+        List<LibraryIssue> stored = await dbContext.LibraryIssues.AsNoTracking()
+            .Where(issue => issue.Type != LibraryIssueType.OrganizeConflict)
+            .ToListAsync(cancellationToken);
         Dictionary<IssueKey, LibraryIssue> byKey = [];
         List<Guid> removed = [];
         foreach (LibraryIssue issue in stored)
@@ -324,7 +329,8 @@ internal sealed class LibraryIssueRepository(WaveMpDbContext dbContext) : ILibra
         int kept = 0;
         foreach (DetectedLibraryIssue issue in issues)
         {
-            if ((issue.TrackId is { } trackId && !tracks.Contains(trackId))
+            if (issue.Type == LibraryIssueType.OrganizeConflict
+                || (issue.TrackId is { } trackId && !tracks.Contains(trackId))
                 || (issue.MediaFileId is { } fileId && !files.Contains(fileId)))
             {
                 continue;
@@ -503,5 +509,6 @@ internal sealed class LibraryIssueRepository(WaveMpDbContext dbContext) : ILibra
         LibraryIssueFileRow? File,
         MediaFileIssue? FileIssue,
         List<MetadataTag> MissingTags,
-        LibraryIssueTrackRow? RelatedTrack);
+        LibraryIssueTrackRow? RelatedTrack,
+        OrganizeConflict? OrganizeConflict);
 }

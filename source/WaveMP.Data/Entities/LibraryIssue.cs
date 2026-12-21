@@ -5,7 +5,9 @@ namespace WaveMP.Data.Entities;
 /// <summary>
 /// A problem of the library found by the library check: a track without cover or tags, a possible duplicate, an
 /// unreadable file and so on. Every run of the check replaces the problems; a problem that is still found keeps its
-/// id and the time it was found first. Removed with its track or file.
+/// id and the time it was found first. Removed with its track or file. Conflicts of automatic organizing
+/// (<see cref="LibraryIssueType.OrganizeConflict"/>) are recorded by the queue of automatic organizing instead; the
+/// check leaves them alone, and they are removed once the files of the track moved.
 /// </summary>
 public class LibraryIssue
 {
@@ -31,6 +33,12 @@ public class LibraryIssue
     /// What cannot be read of the file, for <see cref="LibraryIssueType.UnreadableFile"/> only. Stored as its name.
     /// </summary>
     public MediaFileIssue? FileIssue { get; set; }
+
+    /// <summary>
+    /// Why automatic organizing could not move the files of the track, for
+    /// <see cref="LibraryIssueType.OrganizeConflict"/> only. Stored as its name.
+    /// </summary>
+    public OrganizeConflict? OrganizeConflict { get; set; }
 
     /// <summary>
     /// The tags the file of the track lacks, for <see cref="LibraryIssueType.MissingTags"/> only; empty otherwise.

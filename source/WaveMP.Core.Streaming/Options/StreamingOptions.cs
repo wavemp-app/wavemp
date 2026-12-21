@@ -39,4 +39,10 @@ public sealed class StreamingOptions
     /// How old a play may be when the client reports it, e.g. after the app was offline.
     /// </summary>
     public TimeSpan HistoryMaxAge { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// How long a song counts as streamed after the last response that sent one of its files ended, since players load
+    /// a song in several requests with pauses in between. Files of a song that is streamed do not move.
+    /// </summary>
+    public TimeSpan StreamUsageWindow { get; set; } = TimeSpan.FromSeconds(30);
 }

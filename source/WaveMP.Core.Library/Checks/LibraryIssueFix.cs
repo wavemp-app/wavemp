@@ -24,4 +24,9 @@ public enum LibraryIssueFix
     /// Choose the files of the track.
     /// </summary>
     ShowFiles,
+
+    /// <summary>
+    /// Move the files of the track on the organize page, after a preview.
+    /// </summary>
+    OpenOrganize,
 }

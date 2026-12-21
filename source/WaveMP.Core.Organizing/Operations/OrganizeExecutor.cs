@@ -5,6 +5,7 @@ using WaveMP.Core.Jobs.Services;
 using WaveMP.Core.Metadata.Files;
 using WaveMP.Core.Metadata.Sources;
 using WaveMP.Core.Metadata.Tags;
+using WaveMP.Core.Organizing.Automatic;
 using WaveMP.Core.Organizing.Files;
 using WaveMP.Core.Organizing.Options;
 using WaveMP.Core.Organizing.OwnAlbums;
@@ -32,6 +33,7 @@ internal sealed class OrganizeExecutor(
     LibraryMaintenanceLock maintenanceLock,
     IJobService jobs,
     OrganizeRunRegistry registry,
+    IAutoOrganizeService autoOrganize,
     IOptions<OrganizeOptions> options,
     TimeProvider timeProvider,
     ILogger<OrganizeExecutor> logger) : IOrganizeExecutor
@@ -699,6 +701,32 @@ internal sealed class OrganizeExecutor(
         if (context.Done > 0)
         {
             await StartCoverCacheAsync();
+        }
+
+        if (operation.Kind == OrganizeOperationKind.OwnAlbum && context.Done > 0)
+        {
+            await QueueOwnAlbumSongsAsync(operation.Id);
+        }
+    }
+
+    /// <summary>
+    /// Queues the songs of an applied own album for automatic organizing (only while it is on): the apply wrote their
+    /// tags and moved them already, so the queue finds them in place and only clears a conflict recorded before.
+    /// </summary>
+    private async Task QueueOwnAlbumSongsAsync(Guid operationId)
+    {
+        try
+        {
+            IReadOnlyList<OrganizeItem> done = await repository.ListItemsByStatusAsync(
+                operationId,
+                OrganizeItemStatus.Done,
+                CancellationToken.None);
+            Guid[] trackIds = [.. done.Select(item => item.TrackId).OfType<Guid>()];
+            await autoOrganize.EnqueueAsync(trackIds, AutoOrganizeTrigger.OwnAlbum, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Cannot queue the songs of the own album for automatic organizing");
         }
     }
 

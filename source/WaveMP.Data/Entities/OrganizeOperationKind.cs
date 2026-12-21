@@ -19,4 +19,10 @@ public enum OrganizeOperationKind
     /// Undoes an earlier operation.
     /// </summary>
     Undo,
+
+    /// <summary>
+    /// Moves songs of the queue of automatic organizing by the layout template, without a preview, after a change made
+    /// in WaveMP; writes no tags. Can be undone like the other operations.
+    /// </summary>
+    Automatic,
 }

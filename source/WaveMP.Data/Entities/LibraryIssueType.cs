@@ -50,4 +50,11 @@ public enum LibraryIssueType
     /// keeps the name, both by writing the artists as separate values.
     /// </summary>
     PossibleMultipleArtists,
+
+    /// <summary>
+    /// Automatic organizing could not move the files of the track to the place of the layout template (see
+    /// <see cref="LibraryIssue.OrganizeConflict"/>), e.g. because another file has the new name already; the track
+    /// stays where it is. Recorded by the queue of automatic organizing, not by the check.
+    /// </summary>
+    OrganizeConflict,
 }

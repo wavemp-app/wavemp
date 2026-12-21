@@ -125,9 +125,12 @@ public abstract class OrganizingDatabaseTestBase
         Services = CreateServices();
         await using (AsyncServiceScope scope = Services.CreateAsyncScope())
         {
-            // The settings are stored in the database: every test starts with the default layout template.
+            // The settings are stored in the database: every test starts with the default layout template and
+            // without automatic organizing.
             await scope.ServiceProvider.GetRequiredService<IOrganizingSettingsService>().UpdateAsync(
-                new UpdateOrganizingSettingsCommand(OrganizingSettings.DefaultLayoutTemplate));
+                new UpdateOrganizingSettingsCommand(
+                    OrganizingSettings.DefaultLayoutTemplate,
+                    AutomaticOrganizing: false));
         }
 
         await Services.InitializeWaveMpOrganizingAsync();
@@ -139,6 +142,17 @@ public abstract class OrganizingDatabaseTestBase
         await Services.DisposeAsync();
         Media.Dispose();
         Data.Dispose();
+    }
+
+    /// <summary>
+    /// Builds the services anew and initializes them, like a restart of the service: what is stored in the database
+    /// stays, what was kept in memory is gone.
+    /// </summary>
+    protected async Task RestartAsync()
+    {
+        await Services.DisposeAsync();
+        Services = CreateServices();
+        await Services.InitializeWaveMpOrganizingAsync();
     }
 
     protected WaveMpDbContext CreateDbContext()

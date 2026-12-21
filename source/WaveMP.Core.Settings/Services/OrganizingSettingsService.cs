@@ -38,6 +38,7 @@ internal sealed class OrganizingSettingsService(
             OrganizingSettings changed = OrganizingSettingsValidator.Normalize(new OrganizingSettings
             {
                 LayoutTemplate = command.LayoutTemplate ?? current.LayoutTemplate,
+                AutomaticOrganizing = command.AutomaticOrganizing ?? current.AutomaticOrganizing,
             });
 
             IReadOnlyList<OrganizingSettingsValidationError> errors = OrganizingSettingsValidator.Validate(changed);
@@ -52,6 +53,13 @@ internal sealed class OrganizingSettingsService(
             if (!string.Equals(current.LayoutTemplate, changed.LayoutTemplate, StringComparison.Ordinal))
             {
                 logger.LogInformation("Layout template changed to {LayoutTemplate}", changed.LayoutTemplate);
+            }
+
+            if (current.AutomaticOrganizing != changed.AutomaticOrganizing)
+            {
+                logger.LogInformation(
+                    "Automatic organizing switched {State}",
+                    changed.AutomaticOrganizing ? "on" : "off");
             }
 
             foreach (ISettingsChangeHandler<OrganizingSettings> handler in handlers)

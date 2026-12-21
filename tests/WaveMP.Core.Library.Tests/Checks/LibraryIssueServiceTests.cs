@@ -74,6 +74,7 @@ public class LibraryIssueServiceTests
             Arg.Is<LibraryIssueListQuery>(query => query.Types!.SequenceEqual(new[]
             {
                 LibraryIssueType.UnreadableFile,
+                LibraryIssueType.OrganizeConflict,
                 LibraryIssueType.MissingTags,
                 LibraryIssueType.UnknownAlbum,
                 LibraryIssueType.MissingCover,
@@ -113,6 +114,7 @@ public class LibraryIssueServiceTests
         summary.TrackCount.Should().Be(12);
         summary.Counts.Should().Equal(
             new LibraryIssueCount(LibraryIssueType.UnreadableFile, LibraryIssueSeverity.Problem, 0),
+            new LibraryIssueCount(LibraryIssueType.OrganizeConflict, LibraryIssueSeverity.Problem, 0),
             new LibraryIssueCount(LibraryIssueType.MissingTags, LibraryIssueSeverity.Problem, 0),
             new LibraryIssueCount(LibraryIssueType.UnknownAlbum, LibraryIssueSeverity.Problem, 0),
             new LibraryIssueCount(LibraryIssueType.MissingCover, LibraryIssueSeverity.Problem, 3),

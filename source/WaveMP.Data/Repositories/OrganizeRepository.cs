@@ -756,6 +756,11 @@ internal sealed class OrganizeRepository(WaveMpDbContext dbContext) : IOrganizeR
                         .SetProperty(track => track.BaseName, relocation.BaseName)
                         .SetProperty(track => track.NormalizedBaseName, normalizedBaseName),
                     cancellationToken);
+
+            // The files moved, so a conflict automatic organizing recorded for the song is solved.
+            await dbContext.LibraryIssues
+                .Where(issue => issue.TrackId == trackId && issue.Type == LibraryIssueType.OrganizeConflict)
+                .ExecuteDeleteAsync(cancellationToken);
         }
 
         if (relocation.ReplacedFiles is { } replacedFiles)
