@@ -11,6 +11,7 @@ import {
     updateLibrarySettings,
     updateTrackMetadata,
 } from "./helpers/api";
+import { expectLoadedView, watchViewLoads } from "./helpers/loadedView";
 
 // The review inbox of the admins with the synthetic test media of scripts/generate-media.sh. Sorted
 // by title, the inbox starts with First Song, Loose Song and Second Song (all with an audio file),
@@ -312,6 +313,7 @@ test("lists copy-protected files above the inbox and leads to the files of their
         }),
     );
 
+    await watchViewLoads(page);
     await page.goto("/admin/review");
 
     const section = page.locator(
@@ -339,6 +341,16 @@ test("lists copy-protected files above the inbox and leads to the files of their
             .first(),
     ).toHaveAttribute("data-item", "protected-files");
     await expectNoHorizontalScroll(page);
+    // The screenshot is kept for checking by eye: it shows the review page once it has loaded.
+    await expectLoadedView(
+        page,
+        {
+            content: [
+                { name: "the protected files", locator: rows, minimum: 2 },
+            ],
+        },
+        "review inbox with protected files",
+    );
     await page.screenshot({
         path: testInfo.outputPath("protected-files.png"),
         fullPage: true,

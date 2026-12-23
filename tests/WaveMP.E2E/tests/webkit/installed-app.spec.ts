@@ -7,7 +7,19 @@ import {
     type TestInfo,
 } from '../helpers/test'
 import { shippedThemeTargets, type ThemeTarget } from '../../screenshots/themes'
-import { createUser, deleteUser, findTrackId, uniqueSuffix } from '../helpers/api'
+import {
+    adminHeaders,
+    createUser,
+    deleteUser,
+    findTrackId,
+    uniqueSuffix,
+} from '../helpers/api'
+import {
+    expectLoadedView,
+    watchViewLoads,
+    type LoadedView,
+    type ViewContent,
+} from '../helpers/loadedView'
 import { profileTile } from '../helpers/navigation'
 import { savePausedQueue } from '../helpers/player'
 import { emptyStorageState } from '../helpers/storage'
@@ -43,7 +55,7 @@ import { emptyStorageState } from '../helpers/storage'
 // area at the top until the app is dragged. The service worker is blocked, so every stylesheet
 // comes through the route. The screenshots of every screen, theme and variant are kept in the
 // folder of the test under test-results and attached to the report, to compare them by eye with
-// native apps.
+// native apps; each is taken once its view has fully loaded (keepScreenshot).
 
 interface Insets {
     readonly top: number
@@ -558,20 +570,100 @@ async function overlayBox(page: Page, selector: string): Promise<Box | null> {
     }, selector)
 }
 
-async function screenshot(
+/**
+ * How long a measurement of a screen may take until the page shows what it measures, and how long
+ * its view may take to load before its screenshot.
+ */
+const measurementTimeout = 30_000
+
+/**
+ * Keeps a screenshot of the open page in the folder of the test and attaches it to the report,
+ * once the view has fully loaded: its data, its pictures, nothing loading, indicators and
+ * transitions settled (expectLoadedView). The page records its requests (watchViewLoads) from
+ * before it opened the view.
+ */
+async function keepScreenshot(
     page: Page,
     testInfo: TestInfo,
-    screen: Screen,
-    target: ThemeTarget,
+    name: string,
+    view: LoadedView,
+    context: string,
 ): Promise<void> {
-    const name =
-        `${testInfo.project.name}-${screen.name}-${target.theme}-${target.variant}`.replace(
-            /\s+/g,
-            '-',
-        ) + '.png'
-    const path = testInfo.outputPath(name)
+    await expectLoadedView(page, { timeout: measurementTimeout, ...view }, context)
+    const file = `${testInfo.project.name}-${name}`.replace(/\s+/g, '-') + '.png'
+    const path = testInfo.outputPath(file)
     await page.screenshot({ path, animations: 'disabled' })
-    await testInfo.attach(name, { path, contentType: 'image/png' })
+    await testInfo.attach(file, { path, contentType: 'image/png' })
+}
+
+/** The page shows the theme and variant (the app may apply the theme of the profile again). */
+function themeShown(page: Page, target: ThemeTarget): ViewContent {
+    return {
+        name: `the theme ${target.theme} ${target.variant}`,
+        locator: page.locator(
+            `:root[data-theme='${target.theme}'][data-theme-variant='${target.variant}']`,
+        ),
+    }
+}
+
+/** Ids of the albums of the library that have a cover. */
+async function albumsWithCover(request: APIRequestContext): Promise<string[]> {
+    const headers = await adminHeaders(request)
+    const ids: string[] = []
+    for (let offset = 0; ; offset += 100) {
+        const response = await request.get(`/api/v1/albums?offset=${offset}&limit=100`, {
+            headers,
+        })
+        expect(response.status()).toBe(200)
+        const albums = (await response.json()) as {
+            items: { id: string; hasCover: boolean }[]
+            total: number
+        }
+        ids.push(...albums.items.filter((album) => album.hasCover).map((album) => album.id))
+        if (albums.items.length === 0 || offset + albums.items.length >= albums.total) {
+            return ids
+        }
+    }
+}
+
+/**
+ * The songs of the library in the theme: the rows of the list, and the cover of every album with a
+ * cover whose group the screen shows.
+ */
+function songsView(page: Page, target: ThemeTarget, albums: readonly string[]): LoadedView {
+    return {
+        content: [
+            themeShown(page, target),
+            {
+                name: 'the songs of the library',
+                locator: page.locator(
+                    "[data-part='view'][data-view='library'] [data-part='list-row']",
+                ),
+            },
+        ],
+        pictures: albums.map((id) => ({
+            name: `the cover of the album ${id}`,
+            selector:
+                "[data-part='list-group-info']" +
+                `:has([data-field='album'] a[href='/library/albums/${id}']) > [data-part='cover']`,
+        })),
+    }
+}
+
+/** Names of the profiles of the profile selection. */
+async function profileNames(request: APIRequestContext): Promise<string[]> {
+    const response = await request.get('/api/v1/profiles?limit=100')
+    expect(response.status()).toBe(200)
+    return ((await response.json()).items as { name: string }[]).map((profile) => profile.name)
+}
+
+/** Whether the library has a cover for the track. */
+async function trackHasCover(request: APIRequestContext, id: string): Promise<boolean> {
+    const response = await request.get(`/api/v1/tracks/${id}`, {
+        headers: await adminHeaders(request),
+    })
+    expect(response.status()).toBe(200)
+    return ((await response.json()) as { hasCover: boolean }).hasCover
 }
 
 interface Strip {
@@ -662,14 +754,21 @@ const themeTestTimeout = 180_000
  */
 async function ownsTheSafeAreas(
     page: Page,
+    request: APIRequestContext,
     testInfo: TestInfo,
     name: string,
     target: ThemeTarget,
 ): Promise<void> {
     const screen = screensOf(testInfo).find((item) => item.name === name)!
     const top = shellTop(screen, true)
+    const songs: LoadedView = {
+        ...songsView(page, target, await albumsWithCover(request)),
+        // The app may apply the theme of the profile again while the view loads.
+        prepare: () => showTheme(page, target),
+    }
     await page.setViewportSize(screen.viewport)
     await emulate(page, { insets: screen.insets, standalone: true })
+    await watchViewLoads(page)
     await openSongs(page)
 
     const context = `${screen.name}, ${target.theme} ${target.variant}`
@@ -685,8 +784,14 @@ async function ownsTheSafeAreas(
             stylesheet: `/themes/${target.theme}/theme.css`,
         })
         expectFilledScreen(layout, screen, true, context)
-    }).toPass({ timeout: 30_000 })
-    await screenshot(page, testInfo, screen, target)
+    }).toPass({ timeout: measurementTimeout })
+    await keepScreenshot(
+        page,
+        testInfo,
+        `${screen.name}-${target.theme}-${target.variant}`,
+        songs,
+        context,
+    )
 
     if (!screen.mobile) {
         return
@@ -707,8 +812,36 @@ async function ownsTheSafeAreas(
                 expect(overlay!.top, `${overlays}: ${selector}`).toBe(top)
                 expect(overlay!.bottom, `${overlays}: ${selector}`).toBe(screen.viewport.height)
             }
-        }).toPass({ timeout: 30_000 })
-        await screenshot(page, testInfo, { ...screen, name: `${screen.name} player` }, target)
+        }).toPass({ timeout: measurementTimeout })
+        const view: LoadedView = {
+            ...songs,
+            content: [
+                ...songs.content,
+                {
+                    name: 'the open drawer',
+                    locator: page.locator(
+                        "[data-part='app'] > [data-part='sidebar'][data-state~='open']",
+                    ),
+                },
+                {
+                    name: 'the full-screen player',
+                    locator: page.locator(
+                        "[data-part='app'] > [data-part='transport'][data-state~='expanded']",
+                    ),
+                },
+            ],
+            prepare: async () => {
+                await showTheme(page, target)
+                await reopen()
+            },
+        }
+        await keepScreenshot(
+            page,
+            testInfo,
+            `${screen.name}-player-${target.theme}-${target.variant}`,
+            view,
+            overlays,
+        )
     })
 }
 
@@ -868,9 +1001,12 @@ test.describe('installed app on the home screen', () => {
             test.describe.configure({ mode: 'default' })
 
             for (const target of shippedThemeTargets()) {
-                test(`in ${target.name} ${target.variant}`, async ({ page }, testInfo) => {
+                test(`in ${target.name} ${target.variant}`, async ({
+                    page,
+                    request,
+                }, testInfo) => {
                     test.setTimeout(themeTestTimeout)
-                    await ownsTheSafeAreas(page, testInfo, name, target)
+                    await ownsTheSafeAreas(page, request, testInfo, name, target)
                 })
             }
         })
@@ -1051,7 +1187,7 @@ test.describe('installed app on the home screen', () => {
                     expect(seam.bandDifference, `${described}, last 0.5rem`).toBeLessThanOrEqual(
                         edgeTolerance,
                     )
-                }).toPass({ timeout: 30_000 })
+                }).toPass({ timeout: measurementTimeout })
             })
         }
     })
@@ -1295,6 +1431,7 @@ async function areOneSurface(
 
     await page.setViewportSize(screen.viewport)
     await emulate(page, { insets: screen.insets, standalone: true })
+    await watchViewLoads(page)
     await page.goto('/profiles?redirect=/settings')
     await profileTile(page, user.name).click()
     await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
@@ -1312,11 +1449,42 @@ async function areOneSurface(
             ),
         ).toBe(`/themes/${target.theme}/theme.css`)
         expectSeamless(await seamOf(page), context)
-    }).toPass({ timeout: 30_000 })
-    const shot = `${testInfo.project.name}-${screen.name}-seam-${target.theme}-${target.variant}`
-    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
-    await page.screenshot({ path, animations: 'disabled' })
-    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+    }).toPass({ timeout: measurementTimeout })
+    const shippedThemes = [...new Set(shippedThemeTargets().map((item) => item.theme))]
+    const shippedOptions = shippedThemes
+        .map((theme) => `[data-part='theme-option'][data-item='${theme}']`)
+        .join(', ')
+    await keepScreenshot(
+        page,
+        testInfo,
+        `${screen.name}-seam-${target.theme}-${target.variant}`,
+        {
+            content: [
+                themeShown(page, target),
+                {
+                    name: 'the shipped themes',
+                    locator: page.locator(shippedOptions),
+                    minimum: shippedThemes.length,
+                },
+                {
+                    name: `the theme ${target.theme} chosen`,
+                    locator: page.locator(
+                        `[data-part='theme-option'][data-item='${target.theme}']` +
+                            "[aria-checked='true']",
+                    ),
+                },
+            ],
+            absent: [
+                {
+                    name: 'previews of shipped themes that could not be loaded',
+                    locator: page
+                        .locator(shippedOptions)
+                        .locator("[data-part='theme-preview'][data-state='missing']"),
+                },
+            ],
+        },
+        context,
+    )
 }
 
 test.describe('status bar and header of the installed app', () => {
@@ -1406,9 +1574,8 @@ async function continuesThePlayer(
     const user = await createUser(request, `Player Status Bar ${uniqueSuffix()}`)
     cleanup(() => deleteUser(request, user.id))
     // First Song has the cover of its album; the player waits paused at it.
-    await savePausedQueue(page, request, user.id, {
-        trackIds: [await findTrackId(request, 'First Song')],
-    })
+    const trackId = await findTrackId(request, 'First Song')
+    await savePausedQueue(page, request, user.id, { trackIds: [trackId] })
     const token = (
         await (await request.post('/api/v1/sessions', { data: { profileId: user.id } })).json()
     ).token as string
@@ -1421,6 +1588,7 @@ async function continuesThePlayer(
 
     await page.setViewportSize(screen.viewport)
     await emulate(page, { insets: screen.insets, standalone: true })
+    await watchViewLoads(page)
     await page.goto('/profiles')
     await profileTile(page, user.name).click()
     const root = page.locator(':root')
@@ -1456,11 +1624,38 @@ async function continuesThePlayer(
             channelDifference(await computedColor(page, meta!), await stripColor(page)),
             `${context}: <meta name="theme-color"> ${meta}`,
         ).toBeLessThanOrEqual(1)
-    }).toPass({ timeout: 30_000 })
-    const shot = `${testInfo.project.name}-${screen.name}-player-${target.theme}-${target.variant}`
-    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
-    await page.screenshot({ path, animations: 'disabled' })
-    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+    }).toPass({ timeout: measurementTimeout })
+    const player = "[data-part='app'] > [data-part='transport']"
+    await keepScreenshot(
+        page,
+        testInfo,
+        `${screen.name}-player-${target.theme}-${target.variant}`,
+        {
+            content: [
+                themeShown(page, target),
+                {
+                    name: 'the full-screen player with First Song',
+                    locator: page.locator(
+                        `${player}[data-state~='expanded'] [data-part='now-playing-title']`,
+                    ),
+                    texts: ['First Song'],
+                },
+            ],
+            pictures: (await trackHasCover(request, trackId))
+                ? [
+                      {
+                          name: 'the cover of First Song',
+                          selector: `${player} [data-part='player-media'] > [data-part='cover']`,
+                      },
+                      {
+                          name: 'the cover of First Song behind the player',
+                          selector: `${player} > [data-part='artwork-backdrop']`,
+                      },
+                  ]
+                : [],
+        },
+        context,
+    )
 
     // Closed, the status bar continues the header again.
     await transport.locator("[data-part='btn-collapse']").click()
@@ -1510,6 +1705,7 @@ test.describe('status bar and full-screen player of the installed app', () => {
 /** The status bar and the top of the profile selection are one surface in a shipped theme. */
 async function startsTheProfileSelection(
     page: Page,
+    request: APIRequestContext,
     testInfo: TestInfo,
     name: string,
     target: ThemeTarget,
@@ -1517,6 +1713,8 @@ async function startsTheProfileSelection(
     const screen = screensOf(testInfo).find((item) => item.name === name)!
     await page.setViewportSize(screen.viewport)
     await emulate(page, { insets: screen.insets, standalone: true })
+    const before = await profileNames(request)
+    await watchViewLoads(page)
     await page.goto('/profiles')
     await expect(page.locator("main[data-part='profile-select']")).toHaveAttribute(
         'data-state',
@@ -1542,11 +1740,29 @@ async function startsTheProfileSelection(
             channelDifference(await computedColor(page, themeColor), await stripColor(page)),
             `${context}: strip and theme color ${themeColor}`,
         ).toBeLessThanOrEqual(1)
-    }).toPass({ timeout: 30_000 })
-    const shot = `${testInfo.project.name}-${screen.name}-profiles-${target.theme}-${target.variant}`
-    const path = testInfo.outputPath(`${shot.replace(/\s+/g, '-')}.png`)
-    await page.screenshot({ path, animations: 'disabled' })
-    await testInfo.attach(`${shot}.png`, { path, contentType: 'image/png' })
+    }).toPass({ timeout: measurementTimeout })
+    await keepScreenshot(
+        page,
+        testInfo,
+        `${screen.name}-profiles-${target.theme}-${target.variant}`,
+        {
+            content: [
+                themeShown(page, target),
+                {
+                    // Other tests create and delete profiles meanwhile: the page shows every
+                    // profile that the server had before it opened and still has.
+                    name: 'the profiles of the server',
+                    locator: page.locator("[data-part='profile-tile'] > [data-part='label']"),
+                    texts: async () => {
+                        const now = await profileNames(request)
+                        return before.filter((profile) => now.includes(profile))
+                    },
+                },
+            ],
+            prepare: () => showTheme(page, target),
+        },
+        context,
+    )
 }
 
 test.describe('status bar and profile selection of the installed app', () => {
@@ -1563,9 +1779,12 @@ test.describe('status bar and profile selection of the installed app', () => {
             test.describe.configure({ mode: 'default' })
 
             for (const target of shippedThemeTargets()) {
-                test(`in ${target.name} ${target.variant}`, async ({ page }, testInfo) => {
+                test(`in ${target.name} ${target.variant}`, async ({
+                    page,
+                    request,
+                }, testInfo) => {
                     test.setTimeout(themeTestTimeout)
-                    await startsTheProfileSelection(page, testInfo, name, target)
+                    await startsTheProfileSelection(page, request, testInfo, name, target)
                 })
             }
         })
