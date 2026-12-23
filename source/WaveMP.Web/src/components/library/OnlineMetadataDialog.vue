@@ -13,8 +13,10 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
+import BaseTextField from '@/components/base/BaseTextField.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useRetryMessage } from '@/composables/useRetryMessage'
+import { metadataLimits } from '@/library/metadata'
 import {
     albumValues,
     compareRows,
@@ -27,6 +29,7 @@ import {
     onlineAlbumFields,
     onlineTrackFields,
     searchAlbumOnline,
+    searchTermsOf,
     searchTrackOnline,
     tagsOf,
     trackValues,
@@ -34,6 +37,7 @@ import {
     type OnlineField,
     type OnlineMatch,
     type OnlineOwner,
+    type OnlineSearchTerms,
     type OnlineValues,
 } from '@/library/onlineMetadata'
 import { useCoversStore } from '@/stores/covers'
@@ -46,12 +50,19 @@ import OnlineMatchList from './OnlineMatchList.vue'
  * fields and the cover of the release (preview from the Cover Art Archive) to apply. Fields the
  * song or album is missing are chosen at first, nothing else. Nothing is written before Apply;
  * the tags go through the metadata editor, so only audio files are written, after a backup.
+ * With adjustable (songs only, e.g. in the review inbox, where the tags are often wrong) the
+ * search terms show above the matches: the title, artist and album the server searched by, which
+ * the admin changes to search again (online-search-form).
  */
 const props = defineProps<{
     owner: OnlineOwner
     id: string
     /** Whether the song or album has a cover now, for the comparison. */
     hasCover: boolean
+    /** Shows the search terms of a song to change them and search again. */
+    adjustable?: boolean
+    /** The editor around has unsaved changes, which Apply replaces with the values written. */
+    unsaved?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -88,6 +99,9 @@ const trackStatus = ref<TrackMetadataStatus | null>(null)
 const trackCount = ref(0)
 const editableTrackCount = ref(0)
 const selectedKey = ref<string | null>(null)
+const terms = ref<OnlineSearchTerms>({ title: '', artist: '', album: '' })
+// Whether the form holds what the server searched by; until then a search goes by the tags.
+const termsLoaded = ref(false)
 const chosen = ref<Set<OnlineField>>(new Set())
 const useCover = ref(false)
 const coverUrl = ref<string | null>(null)
@@ -102,6 +116,15 @@ const selected = computed(
     () => matches.value.find((match) => match.key === selectedKey.value) ?? null,
 )
 const busy = computed(() => state.value === 'applying')
+const showTerms = computed(
+    () =>
+        props.adjustable &&
+        props.owner === 'track' &&
+        termsLoaded.value &&
+        state.value !== 'disabled' &&
+        state.value !== 'notFound' &&
+        state.value !== 'applied',
+)
 const tagsWritable = computed(() =>
     props.owner === 'album' ? editableTrackCount.value > 0 : trackStatus.value === 'Editable',
 )
@@ -201,7 +224,11 @@ watch(selected, (match) => {
     void loadCover(match?.release?.id)
 })
 
-async function search(): Promise<void> {
+/**
+ * Searches by the tags, or by the search terms of the form (adjusted); the form then shows what
+ * the server searched by.
+ */
+async function search(adjusted = false): Promise<void> {
     const currentSearch = ++generation
     state.value = 'loading'
     applyError.value = null
@@ -219,10 +246,15 @@ async function search(): Promise<void> {
             editableTrackCount.value = found?.editableTrackCount ?? 0
             matches.value = (found?.matches ?? []).map(fromAlbumMatch)
         } else {
-            const found = await searchTrackOnline(props.id)
+            // Without terms the server searches by the tags.
+            const found = adjusted
+                ? await searchTrackOnline(props.id, { ...terms.value })
+                : await searchTrackOnline(props.id)
             if (currentSearch !== generation) {
                 return
             }
+            terms.value = searchTermsOf(found)
+            termsLoaded.value = true
             current.value = trackValues(found?.current)
             trackStatus.value = found?.current?.status ?? null
             matches.value = (found?.matches ?? []).map(fromTrackMatch)
@@ -357,6 +389,8 @@ watch(
     [open, () => props.id, () => props.owner],
     ([isOpen]) => {
         if (isOpen) {
+            terms.value = { title: '', artist: '', album: '' }
+            termsLoaded.value = false
             void search()
         } else {
             generation++
@@ -378,6 +412,48 @@ onBeforeUnmount(freeCover)
             :data-state="state"
             :aria-busy="state === 'loading' || state === 'applying' ? 'true' : undefined"
         >
+            <form
+                v-if="showTerms"
+                data-part="online-search-form"
+                :aria-label="t('onlineMetadata.terms.formLabel')"
+                novalidate
+                @submit.prevent="search(true)"
+            >
+                <BaseTextField
+                    v-model="terms.title"
+                    data-field="title"
+                    :label="t('onlineMetadata.terms.title')"
+                    :maxlength="metadataLimits.text"
+                    :disabled="state === 'loading' || busy"
+                    autocomplete="off"
+                />
+                <BaseTextField
+                    v-model="terms.artist"
+                    data-field="artist"
+                    :label="t('onlineMetadata.terms.artist')"
+                    :maxlength="metadataLimits.text"
+                    :disabled="state === 'loading' || busy"
+                    autocomplete="off"
+                />
+                <BaseTextField
+                    v-model="terms.album"
+                    data-field="album"
+                    :label="t('onlineMetadata.terms.album')"
+                    :maxlength="metadataLimits.text"
+                    :disabled="state === 'loading' || busy"
+                    autocomplete="off"
+                />
+                <BaseButton
+                    type="submit"
+                    data-item="search"
+                    icon="search-online"
+                    :label="t('onlineMetadata.terms.search')"
+                    :disabled="state === 'loading' || busy"
+                />
+                <p data-part="form-note" data-item="terms-hint">
+                    {{ t('onlineMetadata.terms.hint') }}
+                </p>
+            </form>
             <BaseProgress v-if="state === 'loading'" :label="t('onlineMetadata.searching')" />
             <template v-else-if="state === 'disabled'">
                 <BaseAlert tone="info" :message="t('onlineMetadata.disabled')" />
@@ -402,7 +478,7 @@ onBeforeUnmount(freeCover)
                     <BaseButton
                         data-item="search-again"
                         :label="t('onlineMetadata.searchAgain')"
-                        @click="search"
+                        @click="search(termsLoaded)"
                     />
                 </div>
             </template>
@@ -428,7 +504,11 @@ onBeforeUnmount(freeCover)
                 <BaseAlert
                     v-if="matches.length === 0"
                     tone="info"
-                    :message="t('onlineMetadata.noMatches')"
+                    :message="
+                        showTerms
+                            ? t('onlineMetadata.noMatchesTerms')
+                            : t('onlineMetadata.noMatches')
+                    "
                 />
                 <template v-else>
                     <section data-part="online-section" data-item="matches">
@@ -453,6 +533,12 @@ onBeforeUnmount(freeCover)
                             {{ t('onlineMetadata.compare') }}
                         </h3>
                         <BaseAlert v-if="writeHint" tone="info" :message="writeHint" />
+                        <BaseAlert
+                            v-if="unsaved"
+                            data-item="unsaved"
+                            tone="info"
+                            :message="t('onlineMetadata.unsaved')"
+                        />
                         <OnlineCompareTable
                             v-model:use-cover="useCover"
                             :owner="owner"

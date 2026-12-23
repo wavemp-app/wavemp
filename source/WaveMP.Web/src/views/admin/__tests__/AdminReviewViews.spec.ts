@@ -26,7 +26,11 @@ const library = vi.hoisted(() => ({
     setCoverFromRelease: vi.fn(),
     setLibraryCover: vi.fn(),
 }))
-const online = vi.hoisted(() => ({ fetchReleaseCover: vi.fn() }))
+const online = vi.hoisted(() => ({
+    fetchReleaseCover: vi.fn(),
+    searchTrackOnline: vi.fn(),
+    applyTrackOnline: vi.fn(),
+}))
 const versions = vi.hoisted(() => ({
     listPictureVersions: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
     fetchPictureVersion: vi.fn(),
@@ -36,7 +40,10 @@ const versions = vi.hoisted(() => ({
 
 vi.mock('@/review/api', () => review)
 vi.mock('@/library/api', () => library)
-vi.mock('@/library/onlineMetadata', () => online)
+vi.mock('@/library/onlineMetadata', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/library/onlineMetadata')>()),
+    ...online,
+}))
 vi.mock('@/library/pictureVersionApi', () => versions)
 
 const { default: AdminReviewView } = await import('../AdminReviewView.vue')
@@ -124,6 +131,8 @@ describe('review inbox pages', () => {
             albumHasPicture: false,
         })
         online.fetchReleaseCover.mockReset().mockResolvedValue(new Uint8Array([1]).buffer)
+        online.searchTrackOnline.mockReset()
+        online.applyTrackOnline.mockReset()
     })
 
     describe('AdminReviewView', () => {
@@ -395,6 +404,143 @@ describe('review inbox pages', () => {
             expect(wrapper.get('[data-item="cover-source"] [data-part="alert"]').text()).toContain(
                 'could not be copied to the data folder',
             )
+            wrapper.unmount()
+        })
+
+        it('saves with Save and stays on the song without marking it', async () => {
+            library.updateTrackMetadata.mockImplementation(async (id: string) => ({
+                ...metadata(id),
+                title: 'Song a (Live)',
+            }))
+            const { wrapper, router } = await mountTrackView('a')
+            const actions = wrapper.get('[data-part="review-actions"]')
+            expect(actions.get('[data-item="save-and-review"]').attributes('data-variant')).toBe(
+                'primary',
+            )
+            expect(actions.get('[data-item="save"]').attributes('data-variant')).not.toBe('primary')
+            library.getTrack.mockImplementation(async (id: string) => ({
+                ...track(id),
+                title: 'Song a (Live)',
+            }))
+
+            await wrapper.get('[data-field="title"] input').setValue('Song a (Live)')
+            await actions.get('[data-item="save"]').trigger('click')
+            await flushPromises()
+
+            expect(library.updateTrackMetadata).toHaveBeenCalledWith('a', {
+                title: 'Song a (Live)',
+            })
+            expect(review.setTrackReview).not.toHaveBeenCalled()
+            expect(router.currentRoute.value.fullPath).toBe('/admin/review/a')
+            expect(wrapper.get('[data-item="save-result"]').text()).toBe('The changes are saved.')
+            expect(wrapper.get('[data-part="detail-title"]').text()).toBe('Song a (Live)')
+            expect(wrapper.get('[data-field="review-status"]').text()).toContain('Not reviewed yet')
+            wrapper.unmount()
+        })
+
+        it('writes a chosen picture with Save as well and says when nothing changed', async () => {
+            library.getTrackCoverState.mockResolvedValue({
+                shown: 'Own',
+                own: 'Embedded',
+                albumHasPicture: false,
+            })
+            library.keepTrackEmbeddedCover.mockResolvedValue({ storage: 'MediaFolder' })
+            const { wrapper, router } = await mountTrackView('a')
+
+            await wrapper.get('[data-item="keep-embedded"]').trigger('click')
+            await wrapper.get('[data-item="save"]').trigger('click')
+            await flushPromises()
+
+            expect(library.updateTrackMetadata).not.toHaveBeenCalled()
+            expect(library.keepTrackEmbeddedCover).toHaveBeenCalledWith('a')
+            expect(wrapper.get('[data-item="save-result"]').text()).toBe('The changes are saved.')
+
+            await wrapper.get('[data-item="save"]').trigger('click')
+            await flushPromises()
+
+            const result = wrapper.get('[data-item="save-result"]')
+            expect(result.text()).toBe('Nothing has changed.')
+            expect(result.attributes('data-state')).toBe('info')
+            expect(review.setTrackReview).not.toHaveBeenCalled()
+            expect(router.currentRoute.value.fullPath).toBe('/admin/review/a')
+            wrapper.unmount()
+        })
+
+        it('searches the song online by changed terms and applies the match in place', async () => {
+            const current = metadata('a')
+            online.searchTrackOnline.mockImplementation(async (_id: string, terms?: object) => ({
+                current,
+                terms: terms
+                    ? { title: 'Real Title', artist: 'Real Band', album: null }
+                    : { title: 'Song a', artist: 'Band', album: null },
+                matches: terms
+                    ? [
+                          {
+                              recordingId: 'rec-1',
+                              release: { id: 'rel-1', date: '2001', trackCount: 10 },
+                              agreement: 95,
+                              title: 'Real Title',
+                              artist: 'Real Band',
+                              album: 'Real Album',
+                              albumArtist: 'Real Band',
+                              year: 2001,
+                              trackNumber: 4,
+                              discNumber: null,
+                              genre: null,
+                          },
+                      ]
+                    : [],
+            }))
+            online.applyTrackOnline.mockResolvedValue({ cover: 'MediaFolder' })
+            const { wrapper, router } = await mountTrackView('a')
+
+            await wrapper
+                .get('[data-part="section"][data-item="metadata"] [data-item="search-online"]')
+                .trigger('click')
+            await flushPromises()
+            const dialog = wrapper.get('[data-part="dialog"][data-item="online-search"]')
+            expect(online.searchTrackOnline).toHaveBeenCalledWith('a')
+            const form = dialog.get('[data-part="online-search-form"]')
+            await form.get('[data-field="title"] input').setValue('Real Title')
+            await form.get('[data-field="artist"] input').setValue('Real Band')
+            await form.trigger('submit')
+            await flushPromises()
+
+            expect(online.searchTrackOnline).toHaveBeenLastCalledWith('a', {
+                title: 'Real Title',
+                artist: 'Real Band',
+                album: '',
+            })
+            for (const field of ['title', 'artist', 'album']) {
+                const box = dialog.get(
+                    `[data-part="online-compare-row"][data-field="${field}"] input[type="checkbox"]`,
+                )
+                await box.setValue(true)
+            }
+            library.getTrackMetadata.mockImplementation(async (id: string) => ({
+                ...metadata(id),
+                title: 'Real Title',
+            }))
+            await dialog.get('[data-item="apply"]').trigger('click')
+            await flushPromises()
+
+            expect(online.applyTrackOnline).toHaveBeenCalledWith(
+                'a',
+                expect.objectContaining({
+                    title: 'Real Title',
+                    artist: 'Real Band',
+                    album: 'Real Album',
+                }),
+                'rel-1',
+            )
+            expect(
+                wrapper.get(
+                    '[data-part="section"][data-item="metadata"] [data-field="title"] input',
+                ).element,
+            ).toHaveProperty('value', 'Real Title')
+            expect(library.getTrackCoverState).toHaveBeenCalledTimes(2)
+            expect(review.setTrackReview).not.toHaveBeenCalled()
+            expect(router.currentRoute.value.fullPath).toBe('/admin/review/a')
             wrapper.unmount()
         })
 

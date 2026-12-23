@@ -254,7 +254,16 @@ function onRestored(): void {
     emit('saved')
 }
 
-defineExpose({ pending, busy, save })
+/**
+ * The picture changed elsewhere (e.g. the online search of the review inbox applied a cover):
+ * the section loads what the song shows and its replaced pictures again.
+ */
+function refresh(): void {
+    versionsKey.value++
+    void loadState()
+}
+
+defineExpose({ pending, busy, save, refresh })
 </script>
 
 <template>

@@ -106,9 +106,35 @@ export async function updateOnlineMetadataSettings(
     return (await apiClient.PATCH('/api/v1/settings/online-metadata', { body: changes })).data
 }
 
-export async function searchTrackOnline(id: string): Promise<OnlineTrackMatches | undefined> {
-    return (await apiClient.GET('/api/v1/tracks/{id}/online-matches', { params: { path: { id } } }))
-        .data
+/**
+ * What the admin searches a song by instead of its tags. The server takes a missing term from the
+ * tags; an empty title as well, an empty artist or album leaves it out of the search.
+ */
+export interface OnlineSearchTerms {
+    title: string
+    artist: string
+    album: string
+}
+
+/** The matches of a song, searched by its tags or, where given, by the terms of the admin. */
+export async function searchTrackOnline(
+    id: string,
+    terms?: OnlineSearchTerms,
+): Promise<OnlineTrackMatches | undefined> {
+    return (
+        await apiClient.GET('/api/v1/tracks/{id}/online-matches', {
+            params: { path: { id }, query: terms },
+        })
+    ).data
+}
+
+/** The terms the server searched by, as values of the search form. */
+export function searchTermsOf(matches: OnlineTrackMatches | null | undefined): OnlineSearchTerms {
+    return {
+        title: matches?.terms?.title ?? '',
+        artist: matches?.terms?.artist ?? '',
+        album: matches?.terms?.album ?? '',
+    }
 }
 
 export async function searchAlbumOnline(id: string): Promise<OnlineAlbumMatches | undefined> {

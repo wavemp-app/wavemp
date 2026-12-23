@@ -34,6 +34,7 @@ const trackMatches: OnlineTrackMatches = {
         discNumber: null,
         genre: null,
     }),
+    terms: { title: 'Song', artist: 'Band', album: null },
     matches: [
         {
             recordingId: 'rec-1',
@@ -78,12 +79,21 @@ function problem(code: string, retryAfter?: string): Error {
     )
 }
 
-async function mountDialog(props: { owner?: 'track' | 'album'; hasCover?: boolean } = {}) {
+async function mountDialog(
+    props: {
+        owner?: 'track' | 'album'
+        hasCover?: boolean
+        adjustable?: boolean
+        unsaved?: boolean
+    } = {},
+) {
     const wrapper = mount(OnlineMetadataDialog, {
         props: {
             owner: props.owner ?? 'track',
             id: 'song',
             hasCover: props.hasCover ?? false,
+            adjustable: props.adjustable,
+            unsaved: props.unsaved,
             open: false,
         },
         global: {
@@ -137,6 +147,7 @@ describe('OnlineMetadataDialog', () => {
         const wrapper = await mountDialog()
 
         expect(api.searchTrackOnline).toHaveBeenCalledWith('song')
+        expect(wrapper.find('[data-part="online-search-form"]').exists()).toBe(false)
         expect(search(wrapper).attributes('data-state')).toBe('ready')
         const matches = wrapper.findAll('[data-part="online-match"]')
         expect(matches).toHaveLength(2)
@@ -386,6 +397,99 @@ describe('OnlineMetadataDialog', () => {
                 '45 seconds.',
         )
         wrapper.unmount()
+    })
+
+    describe('search terms', () => {
+        function terms(wrapper: Wrapper) {
+            return wrapper.get('[data-part="online-search-form"]')
+        }
+
+        function term(wrapper: Wrapper, field: string) {
+            return terms(wrapper).get(`[data-field="${field}"] input`)
+        }
+
+        it('shows what the server searched by, first by the tags', async () => {
+            const wrapper = await mountDialog({ adjustable: true })
+
+            expect(api.searchTrackOnline).toHaveBeenCalledWith('song')
+            expect(terms(wrapper).attributes('aria-label')).toBe('Search terms')
+            expect(
+                ['title', 'artist', 'album'].map(
+                    (field) => (term(wrapper, field).element as HTMLInputElement).value,
+                ),
+            ).toEqual(['Song', 'Band', ''])
+            expect(terms(wrapper).get('[data-item="terms-hint"]').text()).toContain(
+                'Leave the artist or album empty to search without it.',
+            )
+            wrapper.unmount()
+        })
+
+        it('searches again by the changed terms and compares the new matches', async () => {
+            const wrapper = await mountDialog({ adjustable: true })
+            api.searchTrackOnline.mockResolvedValue({
+                ...trackMatches,
+                terms: { title: 'Other Song', artist: null, album: 'Album' },
+                matches: [{ ...trackMatches.matches[1]!, title: 'Other Song' }],
+            })
+
+            await term(wrapper, 'title').setValue('Other Song')
+            await term(wrapper, 'artist').setValue('')
+            await term(wrapper, 'album').setValue('Album')
+            await terms(wrapper).trigger('submit')
+            await flushPromises()
+
+            expect(api.searchTrackOnline).toHaveBeenLastCalledWith('song', {
+                title: 'Other Song',
+                artist: '',
+                album: 'Album',
+            })
+            expect(wrapper.findAll('[data-part="online-match"]')).toHaveLength(1)
+            expect(row(wrapper, 'title').attributes('data-state')).toBe('different')
+            expect((term(wrapper, 'artist').element as HTMLInputElement).value).toBe('')
+            expect((term(wrapper, 'album').element as HTMLInputElement).value).toBe('Album')
+            wrapper.unmount()
+        })
+
+        it('asks to change the terms when nothing matches', async () => {
+            api.searchTrackOnline.mockResolvedValue({ ...trackMatches, matches: [] })
+            const wrapper = await mountDialog({ adjustable: true })
+
+            expect(search(wrapper).get('[data-part="alert"]').text()).toBe(
+                'MusicBrainz knows no match. Change the search terms and search again.',
+            )
+            expect(wrapper.find('[data-part="online-search-form"]').exists()).toBe(true)
+            wrapper.unmount()
+        })
+
+        it('searches again by the terms after a failure', async () => {
+            const wrapper = await mountDialog({ adjustable: true })
+            api.searchTrackOnline.mockRejectedValueOnce(problem('lookup.unavailable'))
+            await term(wrapper, 'title').setValue('Typo')
+            await terms(wrapper).trigger('submit')
+            await flushPromises()
+            expect(search(wrapper).attributes('data-state')).toBe('unavailable')
+
+            await wrapper.get('[data-item="search-again"]').trigger('click')
+            await flushPromises()
+
+            expect(api.searchTrackOnline).toHaveBeenLastCalledWith('song', {
+                title: 'Typo',
+                artist: 'Band',
+                album: '',
+            })
+            expect(search(wrapper).attributes('data-state')).toBe('ready')
+            wrapper.unmount()
+        })
+
+        it('warns that applying replaces unsaved changes of the editor', async () => {
+            const wrapper = await mountDialog({ adjustable: true, unsaved: true })
+
+            expect(wrapper.get('[data-item="compare"] [data-item="unsaved"]').text()).toBe(
+                'The metadata editor has unsaved changes. Apply replaces them with the values it ' +
+                    'writes.',
+            )
+            wrapper.unmount()
+        })
     })
 
     describe('album', () => {

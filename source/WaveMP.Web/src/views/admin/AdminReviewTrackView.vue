@@ -16,6 +16,7 @@ import CoverSourceFields from '@/components/library/CoverSourceFields.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
 import MetaItem from '@/components/library/MetaItem.vue'
+import OnlineMetadataDialog from '@/components/library/OnlineMetadataDialog.vue'
 import TrackFileList from '@/components/library/TrackFileList.vue'
 import TrackMetadataForm from '@/components/library/TrackMetadataForm.vue'
 import ReviewActions from '@/components/review/ReviewActions.vue'
@@ -31,10 +32,15 @@ import { useSessionStore } from '@/stores/session'
 
 /**
  * Admin page of one song of the review inbox: its metadata in the metadata editor and the
- * actions of the review. "Save and mark as reviewed" writes the changed tags (nothing if nothing
- * changed) and marks the song as reviewed, "Mark as reviewed" marks it without changes, "Skip"
- * leaves it unreviewed. After each action the next unreviewed song of the list opens in its place
- * (the history keeps one entry, so back returns to the list at its position). Previous and next
+ * actions of the review. "Save and mark as reviewed" (the highlighted button) writes the changed
+ * tags (nothing if nothing changed) and marks the song as reviewed, "Save" writes them the same
+ * way but stays on the song without marking it and says what happened (alert save-result), "Mark
+ * as reviewed" marks it without changes, "Skip" leaves it unreviewed. After marking and skipping
+ * the next unreviewed song of the list opens in its place (the history keeps one entry, so back
+ * returns to the list at its position). "Search online" in the metadata section opens the online
+ * search of the song (OnlineMetadataDialog, the same search and apply as on the page of a song)
+ * with its search terms, which the admin changes when the tags are wrong; what it applies (tags
+ * and cover) shows in the editor and the picture section at once. Previous and next
  * go through the list without changing anything. Where the admin may delete songs, the files of
  * the song follow the editor with a delete button each (e.g. for a bad audio file), and "Delete
  * song" deletes the whole song; both ask first. A deleted song gives way to the next one.
@@ -74,7 +80,12 @@ const canMerge = computed(() => session.can('MergeSongs'))
 const deletingFileIds = ref<readonly string[]>([])
 const deleting = ref(false)
 const splitting = ref(false)
+const searchingOnline = ref(false)
+/** What the last "Save" did: wrote something or found nothing to write. */
+const saveResult = ref<'saved' | 'unchanged' | null>(null)
 let generation = 0
+// While "Save" submits the editor, its events do not lead on to the next song.
+let staying = false
 
 function loadFiles(): Promise<MediaFile[]> {
     return canDelete.value || canMerge.value
@@ -87,6 +98,7 @@ async function load(): Promise<void> {
     status.value = 'loading'
     finished.value = false
     error.value = null
+    saveResult.value = null
     try {
         const [loadedTrack, loadedState, loadedFiles] = await Promise.all([
             getTrack(props.id),
@@ -249,6 +261,7 @@ async function saveAndAdvance(): Promise<void> {
         return
     }
 
+    saveResult.value = null
     if ((await coverSource.value?.save()) === 'failed') {
         return
     }
@@ -256,8 +269,66 @@ async function saveAndAdvance(): Promise<void> {
     await markAndAdvance()
 }
 
-/** A new picture: the header shows it (the song may have had none before). */
-async function coverSaved(): Promise<void> {
+/** The editor was submitted: by "Save and mark as reviewed", unless "Save" submits it. */
+function submitted(): void {
+    if (!staying) {
+        void saveAndAdvance()
+    }
+}
+
+/** The editor wrote the tags; "Save" stays on the song, whose header shows the new tags. */
+function editorSaved(): void {
+    if (staying) {
+        void reloadTrack()
+    } else {
+        void saveAndAdvance()
+    }
+}
+
+/**
+ * "Save": writes the changed tags and a chosen picture exactly like "Save and mark as reviewed",
+ * but stays on the song and leaves it unreviewed.
+ */
+async function save(): Promise<void> {
+    if (busy.value || !editor.value) {
+        return
+    }
+
+    saveResult.value = null
+    error.value = null
+    staying = true
+    let outcome
+    try {
+        outcome = await editor.value.save()
+    } finally {
+        staying = false
+    }
+    if (outcome !== 'saved' && outcome !== 'unchanged') {
+        return
+    }
+
+    busy.value = true
+    try {
+        const picture = (await coverSource.value?.save()) ?? 'none'
+        if (picture === 'failed') {
+            return
+        }
+        saveResult.value = outcome === 'saved' || picture !== 'none' ? 'saved' : 'unchanged'
+    } finally {
+        busy.value = false
+    }
+}
+
+/** The online search applied tags or a cover: the editor and the picture section show them. */
+function onlineApplied(): void {
+    saveResult.value = null
+    void editor.value?.load()
+    coverSource.value?.refresh()
+    void reloadTrack()
+}
+
+/** New tags or a new picture: the header shows them (the song may have had no picture before). */
+async function reloadTrack(): Promise<void> {
     const current = generation
     try {
         const loaded = await getTrack(props.id)
@@ -322,19 +393,28 @@ function goPrevious(): void {
                 <h2 :id="metadataTitleId" data-part="section-title">
                     {{ t('reviewInbox.metadataTitle') }}
                 </h2>
+                <div data-part="view-actions">
+                    <BaseButton
+                        data-item="search-online"
+                        icon="search-online"
+                        :label="t('onlineMetadata.search')"
+                        :disabled="busy"
+                        @click="searchingOnline = true"
+                    />
+                </div>
                 <TrackMetadataForm
                     ref="editor"
                     :track-id="id"
                     :form-id="formId"
-                    @saved="saveAndAdvance"
-                    @unchanged="saveAndAdvance"
+                    @saved="editorSaved"
+                    @unchanged="submitted"
                 />
             </section>
             <CoverSourceFields
                 ref="coverSource"
                 owner="track"
                 :id="track.id ?? id"
-                @saved="coverSaved"
+                @saved="reloadTrack"
             />
             <section
                 v-if="canDelete || canMerge"
@@ -362,11 +442,20 @@ function goPrevious(): void {
                 />
             </section>
             <TrackDuplicatesPanel v-if="canMerge" :track-id="track.id ?? id" @merged="merged" />
+            <BaseAlert
+                v-if="saveResult"
+                data-item="save-result"
+                :tone="saveResult === 'saved' ? 'success' : 'info'"
+                :message="
+                    saveResult === 'saved' ? t('reviewInbox.saved') : t('reviewInbox.nothingToSave')
+                "
+            />
             <ReviewActions
                 :form-id="formId"
                 :can-save="canSave"
                 :busy="busy"
                 :can-delete="canDelete"
+                @save="save"
                 @mark-reviewed="markAndAdvance"
                 @skip="skip"
                 @delete="askDelete([])"
@@ -385,6 +474,15 @@ function goPrevious(): void {
                 :track-id="track.id ?? id"
                 :title="track.title"
                 @split="load"
+            />
+            <OnlineMetadataDialog
+                v-model:open="searchingOnline"
+                owner="track"
+                :id="track.id ?? id"
+                :has-cover="!!track.hasCover"
+                :unsaved="!!editor?.dirty"
+                adjustable
+                @applied="onlineApplied"
             />
             <ReviewNav
                 :index="position.index"

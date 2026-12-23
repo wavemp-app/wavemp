@@ -3,9 +3,11 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
 
 /**
- * Actions on a song of the review inbox: "Save and mark as reviewed" submits the metadata editor
- * (the form formId), "Mark as reviewed" marks it without changes and "Skip" leaves it unreviewed.
- * Where the admin may delete songs, "Delete song" asks to delete it (the page shows the dialog).
+ * Actions on a song of the review inbox: "Save and mark as reviewed" (the highlighted button)
+ * submits the metadata editor (the form formId), "Save" saves the same way but stays on the song
+ * without marking it, "Mark as reviewed" marks it without changes and "Skip" leaves it
+ * unreviewed. Where the admin may delete songs, "Delete song" asks to delete it (the page shows
+ * the dialog).
  */
 defineProps<{
     /** id of the form of the metadata editor. */
@@ -18,6 +20,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
+    save: []
     markReviewed: []
     skip: []
     delete: []
@@ -36,6 +39,13 @@ const { t } = useI18n()
             :form="formId"
             :label="t('reviewInbox.saveAndReview')"
             :disabled="!canSave || busy"
+        />
+        <BaseButton
+            data-item="save"
+            icon="review-save"
+            :label="t('reviewInbox.save')"
+            :disabled="!canSave || busy"
+            @click="emit('save')"
         />
         <BaseButton
             data-item="mark-reviewed"

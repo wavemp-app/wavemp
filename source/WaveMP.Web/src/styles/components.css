@@ -3631,6 +3631,11 @@
         min-inline-size: 0;
     }
 
+    /* The search of a song has three terms: title, artist and album. */
+    [data-part='online-search'][data-owner='track'] > [data-part='online-search-form'] {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+
     [data-part='online-search-form'] > [data-part='form-note'] {
         grid-column: 1 / -1;
         margin: 0;
@@ -3791,7 +3796,8 @@
 
     /* Narrow: the search terms one below the other. */
     @container wavemp-online-search (width < 30rem) {
-        [data-part='online-search-form'] {
+        [data-part='online-search-form'],
+        [data-part='online-search'][data-owner='track'] > [data-part='online-search-form'] {
             grid-template-columns: minmax(0, 1fr);
         }
 
