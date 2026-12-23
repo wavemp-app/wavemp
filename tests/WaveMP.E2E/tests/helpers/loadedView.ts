@@ -14,6 +14,12 @@ import { expect, type Locator, type Page, type Request } from '@playwright/test'
 // from one the server has none for: watchViewLoads records the requests of the page from its start,
 // and the view counts as loaded only while none of them is open. A picture whose request failed
 // stays a placeholder and fails the wait.
+//
+// A picture of CSS (a mask or background, e.g. every icon) counts as loaded once the page has its
+// response: the resource timing of the page has an entry for its address, or Playwright saw the
+// response of a request of the page for it in the open document. The resource timing alone is not
+// enough: once the service worker of the app controls the page (it installs and takes over during
+// the test), Chromium records no entry for some of the requests that it answers from its cache.
 
 /** What a view shows of the data of the server. */
 export interface ViewContent {
@@ -64,6 +70,11 @@ export interface LoadedView {
 interface Loads {
     readonly open: Set<Request>
     readonly failed: string[]
+    /** Addresses (without fragment) of the pictures that the open document has a response for. */
+    readonly pictures: Set<string>
+    /** The document of the page a request belongs to: the number of documents before it. */
+    readonly documents: WeakMap<Request, number>
+    document: number
 }
 
 const watched = new WeakMap<Page, Loads>()
@@ -83,6 +94,23 @@ function isViewLoad(request: Request): boolean {
     )
 }
 
+/** The address of a request without its fragment, as the pictures of CSS are compared. */
+function withoutFragment(address: string): string {
+    const url = new URL(address)
+    url.hash = ''
+    return url.href
+}
+
+/** Whether a request loads a new document into the page (not a navigation inside the app). */
+function isDocumentLoad(page: Page, request: Request): boolean {
+    try {
+        return request.isNavigationRequest() && request.frame() === page.mainFrame()
+    } catch {
+        // A request without a frame (of a service worker) loads no document.
+        return false
+    }
+}
+
 function pathOf(request: Request): string {
     const url = new URL(request.url())
     return url.pathname + url.search
@@ -97,17 +125,37 @@ export async function watchViewLoads(page: Page): Promise<void> {
         return
     }
 
-    const loads: Loads = { open: new Set(), failed: [] }
+    const loads: Loads = {
+        open: new Set(),
+        failed: [],
+        pictures: new Set(),
+        documents: new WeakMap(),
+        document: 0,
+    }
     watched.set(page, loads)
     // The resource timing tells which pictures of CSS the page has loaded (unsettledPage); it keeps
     // 250 entries unless told otherwise, fewer than the icons, pictures and requests of a view.
     await page.addInitScript(() => performance.setResourceTimingBufferSize(100_000))
     page.on('request', (request) => {
+        if (isDocumentLoad(page, request)) {
+            // The pictures of the document before are not loaded in the new one.
+            loads.document++
+            loads.pictures.clear()
+        }
+        loads.documents.set(request, loads.document)
         if (isViewLoad(request)) {
             loads.open.add(request)
         }
     })
     page.on('requestfinished', async (request) => {
+        if (request.method() === 'GET' && request.resourceType() === 'image') {
+            // A response of any status counts, as in the resource timing: the page shows what
+            // the server answered, also for a picture it has not.
+            const response = await request.response().catch(() => null)
+            if (response && loads.documents.get(request) === loads.document) {
+                loads.pictures.add(withoutFragment(request.url()))
+            }
+        }
         if (!loads.open.has(request)) {
             return
         }
@@ -171,7 +219,15 @@ async function missingContent(view: LoadedView): Promise<string[]> {
  * background or mask picture of CSS) has not loaded; an indicator does not lie on the active entry
  * of its group; a transition or animation runs; or the layout still changes from frame to frame.
  */
-function unsettledPage(required: readonly ViewPicture[]): Promise<string[]> {
+function unsettledPage({
+    required,
+    fetched,
+}: {
+    /** The pictures the view must show (LoadedView.pictures). */
+    readonly required: readonly ViewPicture[]
+    /** Addresses of the pictures Playwright saw a response for in the open document. */
+    readonly fetched: readonly string[]
+}): Promise<string[]> {
     return (async () => {
         const reasons: string[] = []
         const describe = (element: Element, pseudo = '') => {
@@ -282,15 +338,18 @@ function unsettledPage(required: readonly ViewPicture[]): Promise<string[]> {
         }
 
         // Pictures of CSS (backgrounds and masks of the element and its ::before and ::after):
-        // the page has loaded each address once the resource timing of the page has its response.
-        // Loading the address once more in an image of its own is no check: in WebKit, the masks
-        // and backgrounds that share the picture with that image were not painted any more.
-        const loaded = new Set(
-            performance
+        // the page has loaded each address once the resource timing of the page or Playwright has
+        // its response (see the top of this file). Loading the address once more in an image of
+        // its own is no check: in WebKit, the masks and backgrounds that share the picture with
+        // that image were not painted any more.
+        const withoutFragment = (url: URL) => url.href.slice(0, url.href.length - url.hash.length)
+        const loaded = new Set([
+            ...fetched,
+            ...performance
                 .getEntriesByType('resource')
                 .filter((entry) => (entry as PerformanceResourceTiming).responseEnd > 0)
-                .map((entry) => entry.name),
-        )
+                .map((entry) => withoutFragment(new URL(entry.name))),
+        ])
         const urlPattern = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)/g
         for (const element of inView) {
             for (const pseudo of ['', '::before', '::after']) {
@@ -307,7 +366,8 @@ function unsettledPage(required: readonly ViewPicture[]): Promise<string[]> {
                     for (const match of value.matchAll(urlPattern)) {
                         const address = match[1] ?? match[2] ?? match[3] ?? ''
                         const url = new URL(address, document.baseURI)
-                        if (['data:', 'blob:'].includes(url.protocol) || loaded.has(url.href)) {
+                        const inline = ['data:', 'blob:'].includes(url.protocol)
+                        if (inline || loaded.has(withoutFragment(url))) {
                             continue
                         }
                         const of = describe(element, pseudo)
@@ -429,7 +489,10 @@ export async function expectLoadedView(
                 // the theme) destroys the page the check runs in; the next check runs in the new
                 // one.
                 const unsettled = await page
-                    .evaluate(unsettledPage, view.pictures ?? [])
+                    .evaluate(unsettledPage, {
+                        required: view.pictures ?? [],
+                        fetched: [...loads.pictures],
+                    })
                     .catch((error: unknown) => [`the page could not be checked: ${String(error)}`])
                 if (unsettled.length > 0 || loads.open.size === 0) {
                     return unsettled
