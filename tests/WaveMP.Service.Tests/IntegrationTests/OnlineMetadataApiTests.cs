@@ -59,6 +59,7 @@ public class OnlineMetadataApiTests
             "Searched/01 Found.mp3",
             new TestTags { Title = "Found", Artist = "Band", Album = "Searched" });
         await AudioAsync("Singles/Picture.mp3", new TestTags { Title = "Picture", Artist = "Solo" });
+        await AudioAsync("Review/Untitled.mp3", new TestTags { Title = "Untitled" });
         await AudioAsync("Shared/01 First.mp3", new TestTags { Title = "First", Artist = "Duo", Album = "One" });
         await AudioAsync("Shared/02 Second.mp3", new TestTags { Title = "Second", Artist = "Duo", Album = "Two" });
         File.SetAttributes(_media.Combine("Locked/Locked.mp3"), FileAttributes.ReadOnly);
@@ -330,6 +331,76 @@ public class OnlineMetadataApiTests
                     Arg.Any<CancellationToken>())
                 .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.Unavailable));
         }
+    }
+
+    [Test]
+    public async Task SearchTrackOnlineMatches_TermsOfTheReview_FindTheSongAndApplyingKeepsItUnreviewed()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Untitled");
+        _musicBrainz.ClearReceivedCalls();
+
+        OnlineTrackMatchesDto result = await _admin.GetJsonAsync<OnlineTrackMatchesDto>(
+            $"/api/v1/tracks/{track.Id}/online-matches?title=Song&artist=Band&album=Album");
+
+        result.Current.Title.Should().Be("Untitled", "the current tags stay those of the song");
+        (result.Terms.Title, result.Terms.Artist, result.Terms.Album).Should().Be(("Song", "Band", "Album"));
+        await _musicBrainz.Received(1).SearchRecordingsAsync(
+            Arg.Is<string>(query => query.StartsWith("recording:\"Song\" AND artist:\"Band\"", StringComparison.Ordinal)
+                && query.Contains("release:\"Album\"", StringComparison.Ordinal)),
+            Arg.Any<CancellationToken>());
+        OnlineTrackMatchDto match = result.Matches.Should().ContainSingle().Subject;
+
+        HttpResponseMessage response = await _admin.SendJsonAsync(
+            "POST",
+            $"/api/v1/tracks/{track.Id}/online-metadata",
+            $$"""
+            { "tags": { "year": {{match.Year}}, "genre": "{{match.Genre}}" }, "coverReleaseId": "{{_releaseId}}" }
+            """);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        OnlineTrackApplyResultDto applied =
+            (await response.Content.ReadFromJsonAsync<OnlineTrackApplyResultDto>(HttpClientExtensions.JsonOptions))!;
+        (applied.Metadata.Year, applied.Metadata.Genre).Should().Be((1999, "Rock"));
+        applied.Cover.Should().Be(OnlineCoverOutcomeDto.MediaFolder);
+        File.Exists(_media.Combine("Review/Untitled.jpg")).Should().BeTrue();
+        TrackReviewStateDto review =
+            await _admin.GetJsonAsync<TrackReviewStateDto>($"/api/v1/tracks/{track.Id}/review");
+        review.Status.Should().Be(
+            TrackReviewStatusDto.Unreviewed,
+            "only saving and marking it in the review inbox marks the song as reviewed");
+    }
+
+    [Test]
+    public async Task SearchTrackOnlineMatches_EmptyArtistAndAlbum_SearchWithoutThem()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Other");
+        _musicBrainz.ClearReceivedCalls();
+
+        OnlineTrackMatchesDto result = await _admin.GetJsonAsync<OnlineTrackMatchesDto>(
+            $"/api/v1/tracks/{track.Id}/online-matches?title=&artist=&album=");
+
+        (result.Terms.Title, result.Terms.Artist, result.Terms.Album).Should().Be(("Other", null, null));
+        await _musicBrainz.Received(1).SearchRecordingsAsync(
+            Arg.Is<string>(query => query.StartsWith("recording:\"Other\"", StringComparison.Ordinal)
+                && !query.Contains("artist:", StringComparison.Ordinal)
+                && !query.Contains("release:", StringComparison.Ordinal)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task SearchTrackOnlineMatches_TermTooLong_ReturnsValidationProblem()
+    {
+        await SetEnabledAsync(true);
+        TrackDto track = await TrackAsync("Other");
+
+        HttpResponseMessage response = await _admin.GetAsync(
+            $"/api/v1/tracks/{track.Id}/online-matches?album={new string('a', 513)}");
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        ValidationErrorDto error = errors.Should().ContainSingle().Subject;
+        (error.Field, error.Code).Should().Be(("album", ValidationErrorCodeDto.MaxLength));
     }
 
     [Test]

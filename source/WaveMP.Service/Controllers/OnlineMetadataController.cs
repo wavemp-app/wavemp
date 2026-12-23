@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Images.Covers;
@@ -13,6 +14,7 @@ using WaveMP.Service.Extensions;
 using WaveMP.Service.Filters;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.OpenApiTransformers;
+using WaveMP.Service.Queries;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service.Controllers;
@@ -46,31 +48,49 @@ public sealed class OnlineMetadataController(
     /// <summary>
     /// Searches a song in MusicBrainz by its title, artist, album and duration (from its tags, otherwise from the
     /// folder and file name) and returns the matches with their degree of agreement, the best first, next to its
-    /// current tags. Requests to MusicBrainz wait in a queue that keeps the shortest time between two of them.
+    /// current tags and what was searched by. The title, artist and album of the request replace those of the tags,
+    /// e.g. for a song of the review inbox whose tags are wrong; the matches are rated against them. Requests to
+    /// MusicBrainz wait in a queue that keeps the shortest time between two of them.
     /// </summary>
     /// <param name="id">Id of the song.</param>
+    /// <param name="title">The title to search for; missing or empty for the title of the song.</param>
+    /// <param name="artist">The artist to search for; missing for the artist of the song, empty to search without
+    /// artist.</param>
+    /// <param name="album">The album to search for; missing for the album of the song, empty to search without
+    /// album.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The matches; empty if MusicBrainz knows none.</response>
+    /// <response code="400">A search term is too long (code <c>request.invalid</c>).</response>
     /// <response code="404">The song does not exist (code <c>track.not_found</c>).</response>
     /// <response code="409">The online search is switched off (code <c>lookup.disabled</c>).</response>
     /// <response code="503">MusicBrainz cannot be reached or failed (code <c>lookup.unavailable</c>) or limits the
     /// requests for a while (code <c>lookup.rate_limited</c>, with Retry-After if the wait is known).</response>
     [HttpGet("api/v1/tracks/{id:guid}/online-matches", Name = "SearchTrackOnlineMatches")]
     [ProducesResponseType<OnlineTrackMatchesDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, LookupRetryAfter)]
     public async Task<ActionResult<OnlineTrackMatchesDto>> SearchTrackOnlineMatchesAsync(
         Guid id,
+        [FromQuery, StringLength(LibraryLimits.NameMaxLength)] string? title,
+        [FromQuery, StringLength(LibraryLimits.NameMaxLength)] string? artist,
+        [FromQuery, StringLength(LibraryLimits.NameMaxLength)] string? album,
         CancellationToken cancellationToken)
     {
-        TrackSearchResult result = await search.SearchTrackAsync(id, cancellationToken);
-        if (result.Status == OnlineSearchStatus.Searched && result.Current is { } current)
+        // Model binding turns an empty value into null, but an empty artist or album means searching without it.
+        TrackSearchTerms terms = new(
+            title,
+            artist ?? (Request.Query.ContainsKey("artist") ? string.Empty : null),
+            album ?? (Request.Query.ContainsKey("album") ? string.Empty : null));
+        TrackSearchResult result = await search.SearchTrackAsync(id, terms, cancellationToken);
+        if (result is { Status: OnlineSearchStatus.Searched, Current: { } current, Lookup: { } lookup })
         {
             return Ok(new OnlineTrackMatchesDto
             {
                 Current = current.ToDto(),
+                Terms = lookup.ToDto(),
                 Matches = [.. result.Matches.Select(match => match.ToDto())],
             });
         }

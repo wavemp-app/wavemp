@@ -15,6 +15,15 @@ public interface IOnlineMetadataSearchService
     Task<TrackSearchResult> SearchTrackAsync(Guid trackId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The recordings that may be the song, the best first, searched by the terms of the admin where given and by its
+    /// tags otherwise (see <see cref="TrackSearchTerms"/>). The matches are rated against what was searched by.
+    /// </summary>
+    Task<TrackSearchResult> SearchTrackAsync(
+        Guid trackId,
+        TrackSearchTerms terms,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The releases that may be the album, the best first.
     /// </summary>
     Task<AlbumSearchResult> SearchAlbumAsync(Guid albumId, CancellationToken cancellationToken = default);

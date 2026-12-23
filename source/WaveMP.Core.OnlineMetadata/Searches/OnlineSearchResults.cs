@@ -51,6 +51,12 @@ public sealed record TrackSearchResult(
     /// </summary>
     public TimeSpan? RetryAfter { get; init; }
 
+    /// <summary>
+    /// What the song was searched by: its tags, or the terms of the admin where given; with
+    /// <see cref="OnlineSearchStatus.Searched"/> only.
+    /// </summary>
+    public TrackLookup? Lookup { get; init; }
+
     public static TrackSearchResult Failure(OnlineSearchStatus status, TimeSpan? retryAfter = null)
     {
         return new TrackSearchResult(status, null, []) { RetryAfter = retryAfter };

@@ -9939,7 +9939,7 @@
         "tags": [
           "OnlineMetadata"
         ],
-        "summary": "Searches a song in MusicBrainz by its title, artist, album and duration (from its tags, otherwise from the folder and file name) and returns the matches with their degree of agreement, the best first, next to its current tags. Requests to MusicBrainz wait in a queue that keeps the shortest time between two of them.",
+        "summary": "Searches a song in MusicBrainz by its title, artist, album and duration (from its tags, otherwise from the folder and file name) and returns the matches with their degree of agreement, the best first, next to its current tags and what was searched by. The title, artist and album of the request replace those of the tags, e.g. for a song of the review inbox whose tags are wrong; the matches are rated against them. Requests to MusicBrainz wait in a queue that keeps the shortest time between two of them.",
         "operationId": "SearchTrackOnlineMatches",
         "parameters": [
           {
@@ -9950,6 +9950,36 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "description": "The title to search for; missing or empty for the title of the song.",
+            "schema": {
+              "maxLength": 512,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "artist",
+            "in": "query",
+            "description": "The artist to search for; missing for the artist of the song, empty to search without artist.",
+            "schema": {
+              "maxLength": 512,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "album",
+            "in": "query",
+            "description": "The album to search for; missing for the album of the song, empty to search without album.",
+            "schema": {
+              "maxLength": 512,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -9980,6 +10010,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OnlineTrackMatches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A search term is too long (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             }
@@ -32426,6 +32466,7 @@
       "OnlineTrackMatches": {
         "required": [
           "current",
+          "terms",
           "matches"
         ],
         "type": "object",
@@ -32433,6 +32474,10 @@
           "current": {
             "description": "The current tags of the song and whether they can be written.",
             "$ref": "#/components/schemas/TrackMetadata"
+          },
+          "terms": {
+            "description": "What the song was searched by: the terms of the request where given, otherwise its tags.",
+            "$ref": "#/components/schemas/OnlineTrackSearchTerms"
           },
           "matches": {
             "type": "array",
@@ -32443,6 +32488,33 @@
           }
         },
         "description": "The matches of a song in MusicBrainz, the best first, next to its current tags."
+      },
+      "OnlineTrackSearchTerms": {
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The title that was searched for."
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The artist that was searched for, or `null` for a search without artist."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album that was searched for, or `null` for a search without album."
+          }
+        },
+        "description": "What a song was searched by in MusicBrainz: the terms of the request where given, otherwise its tags."
       },
       "OrganizeAvailability": {
         "required": [

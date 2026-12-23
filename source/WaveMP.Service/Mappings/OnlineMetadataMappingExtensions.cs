@@ -56,6 +56,16 @@ public static class OnlineMetadataMappingExtensions
         };
     }
 
+    public static OnlineTrackSearchTermsDto ToDto(this TrackLookup lookup)
+    {
+        return new OnlineTrackSearchTermsDto
+        {
+            Title = lookup.Title,
+            Artist = lookup.Artist,
+            Album = lookup.Album,
+        };
+    }
+
     public static OnlineTrackMatchDto ToDto(this TrackMatch match)
     {
         return new OnlineTrackMatchDto

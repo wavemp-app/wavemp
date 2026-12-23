@@ -135,6 +135,53 @@ public class OnlineMetadataSearchServiceTests
     }
 
     [Test]
+    public async Task SearchTrackAsync_Terms_ReplaceTheTagsAndRateTheMatchesAgainstThem()
+    {
+        _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Found(
+            [
+                Recording("Song", "Band", 90, 201000),
+                Recording("Other Song", "Other Band", 80, 201000),
+            ]));
+
+        TrackSearchResult result = await _service.SearchTrackAsync(
+            _trackId,
+            new TrackSearchTerms(" Other Song ", "Other Band", null));
+
+        await _musicBrainz.Received(1).SearchRecordingsAsync(
+            MusicBrainzQuery.Recording("Other Song", "Other Band", "Album", TimeSpan.FromSeconds(200)),
+            Arg.Any<CancellationToken>());
+        result.Lookup.Should().Be(new TrackLookup("Other Song", "Other Band", "Album", TimeSpan.FromSeconds(200)));
+        result.Current!.Title.Should().Be("Song", "the current tags stay those of the song");
+        result.Matches.Select(match => match.Values.Title).Should().Equal("Other Song", "Song");
+    }
+
+    [Test]
+    public async Task SearchTrackAsync_BlankTerms_KeepTheTitleAndLeaveOutArtistAndAlbum()
+    {
+        _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Found([]));
+
+        TrackSearchResult result = await _service.SearchTrackAsync(_trackId, new TrackSearchTerms("  ", "", " "));
+
+        await _musicBrainz.Received(1).SearchRecordingsAsync(
+            MusicBrainzQuery.Recording("Song", null, null, TimeSpan.FromSeconds(200)),
+            Arg.Any<CancellationToken>());
+        result.Lookup.Should().Be(new TrackLookup("Song", null, null, TimeSpan.FromSeconds(200)));
+    }
+
+    [Test]
+    public async Task SearchTrackAsync_WithoutTerms_SearchesByTheTagsAndNamesThem()
+    {
+        _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Found([]));
+
+        TrackSearchResult result = await _service.SearchTrackAsync(_trackId, TrackSearchTerms.FromTags);
+
+        result.Lookup.Should().Be(new TrackLookup("Song", "Band", "Album", TimeSpan.FromSeconds(200)));
+    }
+
+    [Test]
     public void RankTracks_ManyReleases_KeepsTheLimits()
     {
         MusicBrainzRecording recording = new()

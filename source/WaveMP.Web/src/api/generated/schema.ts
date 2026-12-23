@@ -1537,7 +1537,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Searches a song in MusicBrainz by its title, artist, album and duration (from its tags, otherwise from the folder and file name) and returns the matches with their degree of agreement, the best first, next to its current tags. Requests to MusicBrainz wait in a queue that keeps the shortest time between two of them. */
+        /** Searches a song in MusicBrainz by its title, artist, album and duration (from its tags, otherwise from the folder and file name) and returns the matches with their degree of agreement, the best first, next to its current tags and what was searched by. The title, artist and album of the request replace those of the tags, e.g. for a song of the review inbox whose tags are wrong; the matches are rated against them. Requests to MusicBrainz wait in a queue that keeps the shortest time between two of them. */
         get: operations["SearchTrackOnlineMatches"];
         put?: never;
         post?: never;
@@ -6587,8 +6587,19 @@ export interface components {
         OnlineTrackMatches: {
             /** @description The current tags of the song and whether they can be written. */
             current: components["schemas"]["TrackMetadata"];
+            /** @description What the song was searched by: the terms of the request where given, otherwise its tags. */
+            terms: components["schemas"]["OnlineTrackSearchTerms"];
             /** @description The matches, the best first (at most 10 by default); empty if MusicBrainz knows none. */
             matches: components["schemas"]["OnlineTrackMatch"][];
+        };
+        /** @description What a song was searched by in MusicBrainz: the terms of the request where given, otherwise its tags. */
+        OnlineTrackSearchTerms: {
+            /** @description The title that was searched for. */
+            title: string;
+            /** @description The artist that was searched for, or `null` for a search without artist. */
+            artist?: null | string;
+            /** @description The album that was searched for, or `null` for a search without album. */
+            album?: null | string;
         };
         /** @description Whether files can be organized: per media source, and the operation that is queued or running. */
         OrganizeAvailability: {
@@ -10886,6 +10897,7 @@ export type OnlineRelease = components['schemas']['OnlineRelease'];
 export type OnlineTrackApplyResult = components['schemas']['OnlineTrackApplyResult'];
 export type OnlineTrackMatch = components['schemas']['OnlineTrackMatch'];
 export type OnlineTrackMatches = components['schemas']['OnlineTrackMatches'];
+export type OnlineTrackSearchTerms = components['schemas']['OnlineTrackSearchTerms'];
 export type OrganizeAvailability = components['schemas']['OrganizeAvailability'];
 export type OrganizeConflict = components['schemas']['OrganizeConflict'];
 export type OrganizeErrorCode = components['schemas']['OrganizeErrorCode'];
@@ -17787,7 +17799,14 @@ export interface operations {
     };
     SearchTrackOnlineMatches: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The title to search for; missing or empty for the title of the song. */
+                title?: string;
+                /** @description The artist to search for; missing for the artist of the song, empty to search without artist. */
+                artist?: string;
+                /** @description The album to search for; missing for the album of the song, empty to search without album. */
+                album?: string;
+            };
             header?: never;
             path: {
                 /** @description Id of the song. */
@@ -17804,6 +17823,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnlineTrackMatches"];
+                };
+            };
+            /** @description A search term is too long (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
             /** @description Unauthorized */
