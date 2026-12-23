@@ -1,15 +1,11 @@
 import { expect, test, type Locator, type Page } from "./helpers/test";
-import {
-    adminHeaders,
-    findTrackId,
-    updateLibrarySettings,
-    updateTrackMetadata,
-} from "./helpers/api";
+import { findTrackId } from "./helpers/api";
 
 // The page of a song of the review inbox: the online search of the song with search terms the
-// admin changes, and "Save", which writes like "Save and mark as reviewed" but stays on the song.
-// The tests never reach MusicBrainz: the answers of the search and of Apply are simulated in the
-// browser (see online-search.spec.ts for the search itself).
+// admin changes. The test never reaches MusicBrainz: the answers of the search and of Apply are
+// simulated in the browser (see online-search.spec.ts for the search itself). "Save" of the same
+// page writes a file, so it is tested in review-inbox.spec.ts after the other writes of the inbox
+// on Second Song, one after the other.
 
 function dialog(page: Page): Locator {
     return page.locator("[data-part='dialog'][data-item='online-search']");
@@ -147,62 +143,4 @@ test("looks a song of the review inbox up online by changed terms and applies th
         .click();
     await expect(dialog(page)).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/admin/review/${id}$`));
-});
-
-test("Save writes the tags and stays on the song without marking it", async ({
-    page,
-    request,
-    cleanup,
-}, testInfo) => {
-    test.skip(
-        testInfo.project.name !== "chromium",
-        "Writes a file; runs in one project only",
-    );
-
-    test.slow();
-    const id = await findTrackId(request, "First Song");
-    // Without the file watcher, the write starts no scan that could meet the scan tests.
-    await updateLibrarySettings(request, { fileWatcherEnabled: false });
-    cleanup(() => updateLibrarySettings(request, { fileWatcherEnabled: true }));
-    cleanup(() => updateTrackMetadata(request, id, { mood: null }));
-    const reviews: string[] = [];
-    page.on("request", (sent) => {
-        if (
-            sent.method() !== "GET" &&
-            sent.url().includes(`/tracks/${id}/review`)
-        ) {
-            reviews.push(sent.url());
-        }
-    });
-
-    await openSong(page, id, "First Song");
-    const actions = page.locator("[data-part='review-actions']");
-    await expect(
-        actions.locator("[data-item='save-and-review']"),
-    ).toHaveAttribute("data-variant", "primary");
-    await expect(actions.locator("[data-item='save']")).not.toHaveAttribute(
-        "data-variant",
-        "primary",
-    );
-
-    await page
-        .locator("[data-part='field'][data-field='mood'] input")
-        .fill("E2E Review Save");
-    await actions.locator("[data-item='save']").click();
-
-    const result = page.locator("[data-part='alert'][data-item='save-result']");
-    await expect(result).toHaveText("The changes are saved.");
-    await expect(result).toHaveAttribute("data-state", "success");
-    await expect(page).toHaveURL(new RegExp(`/admin/review/${id}$`));
-    const response = await request.get(`/api/v1/tracks/${id}`, {
-        headers: await adminHeaders(request),
-    });
-    expect(response.status()).toBe(200);
-    expect((await response.json()).mood).toBe("E2E Review Save");
-
-    await actions.locator("[data-item='save']").click();
-    await expect(result).toHaveText("Nothing has changed.");
-    await expect(result).toHaveAttribute("data-state", "info");
-    await expect(page).toHaveURL(new RegExp(`/admin/review/${id}$`));
-    expect(reviews).toEqual([]);
 });

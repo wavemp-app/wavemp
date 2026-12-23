@@ -17,7 +17,8 @@ import { expectLoadedView, watchViewLoads } from "./helpers/loadedView";
 // by title, the inbox starts with First Song, Loose Song and Second Song (all with an audio file),
 // followed by Video Only. "Save and mark as reviewed" without changes writes no file.
 // The tests of this file run one after the other: they put the songs back into the inbox and
-// review them, which the others would see.
+// review them, which the others would see, and the batch editor and "Save" both write the mood of
+// Second Song and remove it again.
 test.describe.configure({ mode: "default" });
 
 function part(page: Page, name: string): Locator {
@@ -264,6 +265,67 @@ test("edits two selected songs together and writes only the changed field", asyn
     });
     expect(response.status()).toBe(200);
     expect((await response.json()).mood).toBe("E2E Batch Mood");
+});
+
+test("Save writes the tags and stays on the song without marking it", async ({
+    page,
+    request,
+    cleanup,
+}, testInfo) => {
+    test.skip(
+        testInfo.project.name !== "chromium",
+        "Writes a file; runs in one project only",
+    );
+
+    // Second Song has no mood in the test media, and no test of another file reads or writes its
+    // mood; First Song keeps E2E Mood, which the tests of the library and the editor expect.
+    test.slow();
+    const id = await findTrackId(request, "Second Song");
+    // Without the file watcher, the write starts no scan that could meet the scan tests.
+    await updateLibrarySettings(request, { fileWatcherEnabled: false });
+    cleanup(() => updateLibrarySettings(request, { fileWatcherEnabled: true }));
+    cleanup(() => updateTrackMetadata(request, id, { mood: null }));
+    const reviews: string[] = [];
+    page.on("request", (sent) => {
+        if (
+            sent.method() !== "GET" &&
+            sent.url().includes(`/tracks/${id}/review`)
+        ) {
+            reviews.push(sent.url());
+        }
+    });
+
+    await page.goto(`/admin/review/${id}`);
+    await expect(part(page, "detail-title")).toHaveText("Second Song");
+    const mood = page.locator("[data-part='field'][data-field='mood'] input");
+    await expect(mood).toHaveValue("");
+    const actions = page.locator("[data-part='review-actions']");
+    await expect(
+        actions.locator("[data-item='save-and-review']"),
+    ).toHaveAttribute("data-variant", "primary");
+    await expect(actions.locator("[data-item='save']")).not.toHaveAttribute(
+        "data-variant",
+        "primary",
+    );
+
+    await mood.fill("E2E Review Save");
+    await actions.locator("[data-item='save']").click();
+
+    const result = page.locator("[data-part='alert'][data-item='save-result']");
+    await expect(result).toHaveText("The changes are saved.");
+    await expect(result).toHaveAttribute("data-state", "success");
+    await expect(page).toHaveURL(new RegExp(`/admin/review/${id}$`));
+    const response = await request.get(`/api/v1/tracks/${id}`, {
+        headers: await adminHeaders(request),
+    });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).mood).toBe("E2E Review Save");
+
+    await actions.locator("[data-item='save']").click();
+    await expect(result).toHaveText("Nothing has changed.");
+    await expect(result).toHaveAttribute("data-state", "info");
+    await expect(page).toHaveURL(new RegExp(`/admin/review/${id}$`));
+    expect(reviews).toEqual([]);
 });
 
 test("lists copy-protected files above the inbox and leads to the files of their song", async ({
