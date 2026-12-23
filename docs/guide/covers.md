@@ -62,11 +62,11 @@ A new picture comes from:
 - **The embedded cover.** For a song with an embedded cover, **Save embedded cover as picture file** keeps that cover
   as its picture file `Song.jpg`.
 
-Nothing changes until you save: **Set picture**, the save button of the editor, or **Save and mark as reviewed** in the
-review inbox. WaveMP then writes the picture anew as JPEG under its fixed name next to the media files. The picture it
-replaces goes to the [trash](trash.md) first and is also kept as a checked copy, which **Replaced pictures** lists and
-**Restore** puts back. If the folder cannot be written, WaveMP keeps the picture in its data folder instead and says
-so; it shows the same.
+Nothing changes until you save: **Set picture**, the save button of the editor, or **Save** or **Save and mark as
+reviewed** in the review inbox (see [Reviewing a song](review-songs.md)). WaveMP then writes the picture anew as
+JPEG under its fixed name next to the media files. The picture it replaces goes to the [trash](trash.md) first and is
+also kept as a checked copy, which **Replaced pictures** lists and **Restore** puts back. If the folder cannot be
+written, WaveMP keeps the picture in its data folder instead and says so; it shows the same.
 
 A picture for a song is written even while its album has a picture. The song then keeps showing the picture of its
 album, and its own picture shows as soon as the album has none.
