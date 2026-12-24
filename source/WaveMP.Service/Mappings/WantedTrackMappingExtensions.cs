@@ -122,13 +122,9 @@ public static class WantedTrackMappingExtensions
     {
         return new PlaylistImportPreviewDto
         {
-            Format = preview.Format switch
-            {
-                PlaylistFileFormat.M3u => PlaylistFileFormatDto.M3u,
-                PlaylistFileFormat.Csv => PlaylistFileFormatDto.Csv,
-                PlaylistFileFormat.AppleMusicLibrary => PlaylistFileFormatDto.AppleMusicLibrary,
-                _ => throw new ArgumentOutOfRangeException(nameof(preview), preview.Format, "Unknown format."),
-            },
+            Format = preview.Format is { } format
+                ? format.ToDto()
+                : throw new ArgumentException("A preview without format has no DTO.", nameof(preview)),
             Playlists = [.. preview.Playlists.Select(playlist => new PreviewedPlaylistDto
             {
                 Name = playlist.Playlist.Name,

@@ -20,6 +20,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
+    public DbSet<PlaylistImportPreset> PlaylistImportPresets => Set<PlaylistImportPreset>();
+
     public DbSet<ServerSecret> ServerSecrets => Set<ServerSecret>();
 
     public DbSet<ServerSetting> ServerSettings => Set<ServerSetting>();
@@ -150,6 +152,7 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new UserSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new SessionConfiguration());
         modelBuilder.ApplyConfiguration(new ApiKeyConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaylistImportPresetConfiguration());
         modelBuilder.ApplyConfiguration(new ServerSecretConfiguration());
         modelBuilder.ApplyConfiguration(new ServerSettingConfiguration());
         modelBuilder.ApplyConfiguration(new JobRunConfiguration());

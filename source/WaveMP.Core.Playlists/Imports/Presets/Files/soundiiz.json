@@ -1,0 +1,19 @@
+{
+  "name": "Soundiiz",
+  "format": "Csv",
+  "sources": [
+    "https://soundiiz.com/tutorial/export-soundiiz-to-excel",
+    "https://soundiiz.com/data/fileExamples/playlistExport.csv",
+    "https://soundiiz.com/data/fileExamples/tracksExport.csv"
+  ],
+  "columns": [
+    { "field": "Title", "names": ["title"] },
+    { "field": "Artists", "names": ["artist"] },
+    { "field": "Album", "names": ["album"] },
+    { "field": "Isrc", "names": ["isrc"] },
+    { "field": "Ignore", "names": ["platform"] },
+    { "field": "Ignore", "names": ["trackId"] },
+    { "field": "Duration", "names": ["duration"] },
+    { "field": "Ignore", "names": ["url"] }
+  ]
+}

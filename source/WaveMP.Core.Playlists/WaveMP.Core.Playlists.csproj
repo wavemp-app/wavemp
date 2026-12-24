@@ -11,6 +11,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The shipped presets of the playlist import, one data file per preset (see ShippedPresets). -->
+    <EmbeddedResource Include="Imports\Presets\Files\*.json"
+                      LogicalName="WaveMP.Core.Playlists.Presets.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\WaveMP.Core.Caching\WaveMP.Core.Caching.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Metadata\WaveMP.Core.Metadata.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Settings\WaveMP.Core.Settings.csproj" />

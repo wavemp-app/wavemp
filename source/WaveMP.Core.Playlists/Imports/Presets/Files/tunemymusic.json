@@ -1,0 +1,16 @@
+{
+  "name": "TuneMyMusic",
+  "format": "Csv",
+  "sources": [
+    "https://crates.app/?p=1948",
+    "https://github.com/reynikman/apertonodo/blob/d8be480142f8ed9e59a3cc5f51d1af3f5da030dd/server/tests/test_import_tunemymusic.py"
+  ],
+  "columns": [
+    { "field": "Title", "names": ["Track name"] },
+    { "field": "Artists", "names": ["Artist name"] },
+    { "field": "Album", "names": ["Album"] },
+    { "field": "Playlist", "names": ["Playlist name"] },
+    { "field": "Ignore", "names": ["Type"] },
+    { "field": "Isrc", "names": ["ISRC"] }
+  ]
+}

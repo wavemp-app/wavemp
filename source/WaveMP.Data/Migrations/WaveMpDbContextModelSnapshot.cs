@@ -2383,6 +2383,53 @@ namespace WaveMP.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.PlaylistImportPreset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Columns")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("columns");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Delimiter")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("delimiter");
+
+                    b.Property<bool?>("HasHeader")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_header");
+
+                    b.Property<bool>("Json")
+                        .HasColumnType("boolean")
+                        .HasColumnName("json");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_playlist_import_presets");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_playlist_import_presets_user_id");
+
+                    b.ToTable("playlist_import_presets", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.RecapShare", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4324,6 +4371,18 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Track");
 
                     b.Navigation("WantedTrack");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.PlaylistImportPreset", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_playlist_import_presets_users_user_id");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.RecapShare", b =>

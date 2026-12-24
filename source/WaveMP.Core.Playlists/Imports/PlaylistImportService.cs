@@ -35,25 +35,22 @@ internal sealed class PlaylistImportService(
             fileName,
             limits.MaxImportPlaylists,
             limits.MaxImportSongs);
-        if (file.Status != PlaylistFileStatus.Ok || file.File is null)
-        {
-            return PlaylistImportPreview.Of(file.Status);
-        }
+        return await PreviewFileAsync(file, cancellationToken);
+    }
 
-        List<ImportedPlaylist> read = [.. file.File.Playlists.Select(ImportedPlaylistStore.Clean)];
-        IReadOnlyList<SongResolution> resolved = await _resolver.ResolveAsync(
-            [.. read.SelectMany(playlist => playlist.Songs)],
-            true,
-            cancellationToken);
-        List<PreviewedPlaylist> previewed = [];
-        int index = 0;
-        foreach (ImportedPlaylist playlist in read)
-        {
-            previewed.Add(new PreviewedPlaylist(playlist, [.. resolved.Skip(index).Take(playlist.Songs.Count)]));
-            index += playlist.Songs.Count;
-        }
-
-        return new PlaylistImportPreview(PlaylistFileStatus.Ok, file.File.Format, previewed);
+    public Task<PlaylistImportPreview> PreviewAsync(
+        PlaylistFileFormat format,
+        IReadOnlyList<ImportedPlaylist> playlists,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(playlists);
+        PlaylistOptions limits = options.Value;
+        PlaylistFileResult file = PlaylistFileReader.Limit(
+            format,
+            playlists,
+            limits.MaxImportPlaylists,
+            limits.MaxImportSongs);
+        return PreviewFileAsync(file, cancellationToken);
     }
 
     public async Task<PlaylistImportResult> ImportAsync(
@@ -122,5 +119,30 @@ internal sealed class PlaylistImportService(
 
             logger.LogInformation("Songs of an import changed while it was stored; the import is tried again");
         }
+    }
+
+    private async Task<PlaylistImportPreview> PreviewFileAsync(
+        PlaylistFileResult file,
+        CancellationToken cancellationToken)
+    {
+        if (file.Status != PlaylistFileStatus.Ok || file.File is null)
+        {
+            return PlaylistImportPreview.Of(file.Status);
+        }
+
+        List<ImportedPlaylist> read = [.. file.File.Playlists.Select(ImportedPlaylistStore.Clean)];
+        IReadOnlyList<SongResolution> resolved = await _resolver.ResolveAsync(
+            [.. read.SelectMany(playlist => playlist.Songs)],
+            true,
+            cancellationToken);
+        List<PreviewedPlaylist> previewed = [];
+        int index = 0;
+        foreach (ImportedPlaylist playlist in read)
+        {
+            previewed.Add(new PreviewedPlaylist(playlist, [.. resolved.Skip(index).Take(playlist.Songs.Count)]));
+            index += playlist.Songs.Count;
+        }
+
+        return new PlaylistImportPreview(PlaylistFileStatus.Ok, file.File.Format, previewed);
     }
 }

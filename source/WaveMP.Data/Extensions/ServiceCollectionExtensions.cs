@@ -40,6 +40,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IPlaylistImportPresetRepository, PlaylistImportPresetRepository>();
         services.AddScoped<IServerSecretRepository, ServerSecretRepository>();
         services.AddScoped<IServerSettingRepository, ServerSettingRepository>();
         services.AddScoped<IJobRunRepository, JobRunRepository>();

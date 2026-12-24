@@ -1,0 +1,23 @@
+{
+  "name": "Exportify (Spotify)",
+  "format": "Csv",
+  "sources": [
+    "https://github.com/watsonbox/exportify/blob/master/README.md#export-format",
+    "https://github.com/watsonbox/exportify/blob/master/src/components/data/TracksBaseData.ts",
+    "https://github.com/watsonbox/exportify/blob/master/src/i18n/locales/en/translation.json",
+    "https://github.com/watsonbox/exportify/blob/master/src/i18n/locales/de/translation.json"
+  ],
+  "columns": [
+    { "field": "Ignore", "names": ["Track URI", "Track-URI"] },
+    { "field": "Title", "names": ["Track Name", "Track-Name"] },
+    { "field": "Ignore", "names": ["Artist URI(s)", "Künstler-URI(s)"] },
+    { "field": "Artists", "names": ["Artist Name(s)", "Künstlername(n)"] },
+    { "field": "Ignore", "names": ["Album URI", "Album-URI"] },
+    { "field": "Album", "names": ["Album Name", "Album-Name"] },
+    { "field": "AlbumArtist", "names": ["Album Artist Name(s)", "Album-Künstlername(n)"] },
+    { "field": "Year", "names": ["Album Release Date", "Veröffentlichungsdatum des Albums"] },
+    { "field": "TrackNumber", "names": ["Track Number", "Track-Nummer"] },
+    { "field": "Duration", "names": ["Track Duration (ms)", "Track-Dauer (ms)"] },
+    { "field": "Isrc", "names": ["ISRC"] }
+  ]
+}

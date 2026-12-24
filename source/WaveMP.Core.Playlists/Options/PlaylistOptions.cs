@@ -38,6 +38,32 @@ public sealed class PlaylistOptions
     public int MaxImportSongs { get; set; } = 100_000;
 
     /// <summary>
+    /// How long an uploaded playlist file is kept for its mapping and preview after its last use (see
+    /// <see cref="Imports.Uploads.IPlaylistUploadService"/>); it is held in memory, so a restart forgets it.
+    /// </summary>
+    public TimeSpan ImportUploadLifetime { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// How many uploaded playlist files a profile keeps at once; a new one removes the oldest.
+    /// </summary>
+    public int MaxImportUploadsPerUser { get; set; } = 3;
+
+    /// <summary>
+    /// How many bytes all kept playlist files of all profiles have at most; a new one removes the oldest of them.
+    /// </summary>
+    public long MaxImportUploadBytes { get; set; } = 256 * 1024 * 1024;
+
+    /// <summary>
+    /// How many songs the live preview of a mapping shows.
+    /// </summary>
+    public int MappingPreviewSongs { get; set; } = 10;
+
+    /// <summary>
+    /// Largest number of personal presets of the playlist import per profile.
+    /// </summary>
+    public int MaxImportPresetsPerUser { get; set; } = 50;
+
+    /// <summary>
     /// Largest number of songs of a library file an import reads (see
     /// <see cref="LibraryImports.ILibraryImportService"/>); the file itself may have
     /// <see cref="MaxImportFileBytes"/> at most. Its playlists are limited like an import of playlists: playlists

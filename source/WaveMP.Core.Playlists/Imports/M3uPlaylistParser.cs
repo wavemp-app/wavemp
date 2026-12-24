@@ -64,7 +64,7 @@ internal static partial class M3uPlaylistParser
                 continue;
             }
 
-            (string? fileArtist, string? fileTitle) = FromFileName(ImportTexts.FileNameOf(line));
+            (string? fileArtist, string? fileTitle) = ImportedFileNames.FromPath(line);
             string? songArtist = info?.Artist ?? artist ?? fileArtist;
             string? title = info?.Title ?? fileTitle;
             if (title is not null)
@@ -110,46 +110,12 @@ internal static partial class M3uPlaylistParser
             && parsed > 0
                 ? TimeSpan.FromSeconds(parsed)
                 : null;
-        (string? artist, string? title) = SplitDisplay(display);
+        (string? artist, string? title) = ImportedFileNames.SplitDisplay(display);
         return (duration, artist, title);
-    }
-
-    /// <summary>
-    /// Artist and title of a file name: "Artist - Title", or the title alone; a track number at the start (e.g.
-    /// "01 - " or "01. ") is left out.
-    /// </summary>
-    private static (string? Artist, string? Title) FromFileName(string? name)
-    {
-        if (name is null)
-        {
-            return (null, null);
-        }
-
-        string withoutNumber = TrackNumberPattern().Replace(name, string.Empty);
-        return SplitDisplay(withoutNumber.Length > 0 ? withoutNumber : name);
-    }
-
-    private static (string? Artist, string? Title) SplitDisplay(string display)
-    {
-        int separator = display.IndexOf(" - ", StringComparison.Ordinal);
-        if (separator > 0)
-        {
-            string? artist = ImportTexts.Clean(display[..separator]);
-            string? title = ImportTexts.Clean(display[(separator + 3)..]);
-            if (artist is not null && title is not null)
-            {
-                return (artist, title);
-            }
-        }
-
-        return (null, ImportTexts.Clean(display));
     }
 
     [GeneratedRegex(@"^-?\d+(\.\d+)?", RegexOptions.CultureInvariant)]
     private static partial Regex SecondsPattern();
-
-    [GeneratedRegex(@"^\d{1,3}(\s*[-._)]\s*|\s+)", RegexOptions.CultureInvariant)]
-    private static partial Regex TrackNumberPattern();
 
     [GeneratedRegex(
         @"\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?|ape|wv|mp4|m4v|mkv|webm|avi|mov)$",

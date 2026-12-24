@@ -11822,6 +11822,829 @@
         ]
       }
     },
+    "/api/v1/me/playlist-import-presets": {
+      "get": {
+        "tags": [
+          "MyPlaylistImportPresets"
+        ],
+        "summary": "Lists the presets: the shipped ones by name, then the personal ones of the current profile by name.",
+        "operationId": "ListMyPlaylistImportPresets",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of presets to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of presets of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of presets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPresetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-import-presets/{id}": {
+      "get": {
+        "tags": [
+          "MyPlaylistImportPresets"
+        ],
+        "summary": "Returns a shipped preset or a personal preset of the current profile.",
+        "operationId": "GetMyPlaylistImportPreset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the preset.",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The preset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreset"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such preset (code `playlist.import_preset_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "MyPlaylistImportPresets"
+        ],
+        "summary": "Deletes a personal preset of the current profile; shipped presets cannot be deleted.",
+        "operationId": "DeleteMyPlaylistImportPreset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the personal preset.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The preset is deleted."
+          },
+          "404": {
+            "description": "The profile has no personal preset with this id (code `playlist.import_preset_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-uploads": {
+      "post": {
+        "tags": [
+          "MyPlaylistUploads"
+        ],
+        "summary": "Uploads a playlist file as raw bytes (64 MiB at most by default) and reads it. For a table the response holds the proposed mapping; a playlist of a fixed format has none.",
+        "operationId": "UploadMyPlaylistFile",
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "query",
+            "description": "Name of the file; the name of a playlist the file does not name, and a hint to the format (.tsv, .m3u, .zpl).",
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The kept file; Location points to it.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid file name (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is too large or has more playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file is none of the formats (code `playlist.import_unrecognized`) or has no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-uploads/{id}": {
+      "get": {
+        "tags": [
+          "MyPlaylistUploads"
+        ],
+        "summary": "Returns an uploaded file of the current profile with its proposed mapping, and keeps it longer.",
+        "operationId": "GetMyPlaylistUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the upload.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The kept file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistUpload"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such upload (code `playlist.upload_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "MyPlaylistUploads"
+        ],
+        "summary": "Removes an uploaded file of the current profile, e.g. when the import dialog closes.",
+        "operationId": "DeleteMyPlaylistUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the upload.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The file is removed."
+          },
+          "404": {
+            "description": "There is no such upload (code `playlist.upload_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-uploads/{id}/mapping-previews": {
+      "post": {
+        "tags": [
+          "MyPlaylistUploads"
+        ],
+        "summary": "Reads the table of an uploaded file with a mapping, for the live preview of the mapping: its columns with samples and the field each fills, the first songs and whether the mapping can be imported. Nothing is stored.",
+        "operationId": "PreviewMyPlaylistMapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the upload.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Separator, header line and mapping, or a preset; all optional.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistMappingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistMappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The table with the mapping.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistMapping"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such upload (code `playlist.upload_not_found`) or preset (code `playlist.import_preset_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The upload is a playlist of a fixed format without columns (code `playlist.upload_not_a_table`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-uploads/{id}/import-previews": {
+      "post": {
+        "tags": [
+          "MyPlaylistUploads"
+        ],
+        "summary": "Reads the playlists of an uploaded file, a table with the mapping of the request, and tells for each song whether the library has it. Nothing is stored; the client imports the playlists the user picked (ImportMyPlaylists).",
+        "operationId": "PreviewMyPlaylistUploadImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the upload.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Separator, header line and mapping, or a preset; all optional, and ignored for a playlist of a fixed format.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistMappingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistMappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playlists of the file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such upload (code `playlist.upload_not_found`) or preset (code `playlist.import_preset_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The mapping cannot be imported (code `playlist.import_mapping_invalid`), or the file has no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/playlist-uploads/{id}/presets": {
+      "post": {
+        "tags": [
+          "MyPlaylistUploads"
+        ],
+        "summary": "Saves the mapping of the table of an uploaded file as a personal preset of the current profile: the mapped columns by their names (by their numbers without header line), with separator and header line. A profile has at most 50 presets.",
+        "operationId": "SaveMyPlaylistImportPreset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the upload.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Name and mapping of the preset.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePlaylistImportPreset"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePlaylistImportPreset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The new preset; Location points to it.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`): a `name` that is empty (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`), or `columns` without a title (`required`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such upload (code `playlist.upload_not_found`) or preset (code `playlist.import_preset_not_found`), or the profile was deleted (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The upload is no table (code `playlist.upload_not_a_table`), or the profile already has 50 presets (code `playlist.import_preset_limit_reached`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/service-keys": {
       "get": {
         "tags": [
@@ -32240,6 +33063,25 @@
         },
         "description": "The track of the online lyrics service (LRCLIB) whose lyrics a track gets."
       },
+      "ColumnMapping": {
+        "required": [
+          "column",
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "column": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "description": "The key of the column (PlaylistTableColumn.key); a key the table does not have is ignored."
+          },
+          "field": {
+            "$ref": "#/components/schemas/PlaylistField"
+          }
+        },
+        "description": "The field a column of an imported table fills."
+      },
       "ConnectScrobblingService": {
         "required": [
           "token"
@@ -36184,6 +37026,117 @@
         },
         "description": "A word or syllable of a word-synchronized line. Its text keeps the spaces around it, so the words of a line put together give the text of the line."
       },
+      "MappedSong": {
+        "required": [
+          "title",
+          "artists",
+          "playlist"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The artists; the album artist if the row names none; empty if unknown."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "albumArtist": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "trackNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isrc": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Path or address of the file; null without one."
+          },
+          "position": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Position in its playlist the row names; null without one.",
+            "format": "int32"
+          },
+          "playlist": {
+            "type": "string",
+            "description": "Name of its playlist."
+          }
+        },
+        "description": "A row of an imported table with the values the mapping gives it."
+      },
+      "MappingProblem": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/MappingProblemCode"
+          },
+          "field": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The field it concerns, for DuplicateField; null otherwise.",
+                "$ref": "#/components/schemas/PlaylistField"
+              }
+            ]
+          }
+        },
+        "description": "A problem of a mapping."
+      },
+      "MappingProblemCode": {
+        "enum": [
+          "TitleRequired",
+          "DuplicateField",
+          "NoSongs"
+        ],
+        "type": "string",
+        "description": "Why a mapping of the columns of a table cannot be imported as it is."
+      },
       "MediaFile": {
         "required": [
           "id",
@@ -38604,11 +39557,38 @@
         },
         "description": "One page of a collection."
       },
+      "PlaylistField": {
+        "enum": [
+          "Ignore",
+          "Title",
+          "Artists",
+          "Album",
+          "AlbumArtist",
+          "Duration",
+          "TrackNumber",
+          "Year",
+          "Isrc",
+          "Path",
+          "Position",
+          "Playlist"
+        ],
+        "type": "string",
+        "description": "Field of WaveMP a column of an imported table fills."
+      },
       "PlaylistFileFormat": {
         "enum": [
           "M3u",
           "Csv",
-          "AppleMusicLibrary"
+          "AppleMusicLibrary",
+          "Tsv",
+          "Json",
+          "Wpl",
+          "Asx",
+          "Pls",
+          "B4s",
+          "Zpl",
+          "Xspf",
+          "Jspf"
         ],
         "type": "string",
         "description": "Kind of an imported playlist file."
@@ -38629,6 +39609,148 @@
         },
         "description": "The result of an import of playlists."
       },
+      "PlaylistImportPreset": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "tableKind",
+          "columns",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id: a name such as exportify for a shipped preset, a GUID for a personal one."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlaylistImportPresetKind"
+          },
+          "tableKind": {
+            "$ref": "#/components/schemas/PlaylistTableKind"
+          },
+          "delimiter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Separator it reads delimited tables with; null to detect it.",
+                "$ref": "#/components/schemas/TableDelimiter"
+              }
+            ]
+          },
+          "hasHeader": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the tables have a header line; null to detect it. A preset of tables without header line names its columns by their numbers and is never detected."
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistImportPresetColumn"
+            },
+            "description": "The columns it knows; a table with all of them is recognized."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where the column layout of a shipped preset was checked (documentation or an example export of the tool); empty for a personal preset."
+          }
+        },
+        "description": "A preset of the playlist import: a mapping for a known kind of table, shipped with WaveMP for the export of a tool or saved by the profile."
+      },
+      "PlaylistImportPresetColumn": {
+        "required": [
+          "field",
+          "names"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "description": "The field the column fills; Ignore for a column that only helps to recognize the export.",
+            "$ref": "#/components/schemas/PlaylistField"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its names in the header line (compared without regard to case, spaces and punctuation), or its number for a table without header line."
+          }
+        },
+        "description": "A column a preset of the playlist import knows."
+      },
+      "PlaylistImportPresetKind": {
+        "enum": [
+          "Shipped",
+          "Personal"
+        ],
+        "type": "string",
+        "description": "Where a preset of the playlist import comes from."
+      },
+      "PlaylistImportPresetPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistImportPreset"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "PlaylistImportPresetReference": {
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlaylistImportPresetKind"
+          }
+        },
+        "description": "A preset of the playlist import by id and name."
+      },
       "PlaylistImportPreview": {
         "required": [
           "format",
@@ -38647,6 +39769,136 @@
           }
         },
         "description": "The playlists of a file and what an import would do with their songs. Nothing is stored; the client sends the playlists the user picked to the import."
+      },
+      "PlaylistMapping": {
+        "required": [
+          "hasHeader",
+          "rowCount",
+          "columns",
+          "detectedPresets",
+          "songs",
+          "songCount",
+          "playlistCount",
+          "problems",
+          "canImport"
+        ],
+        "type": "object",
+        "properties": {
+          "delimiter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Separator of a delimited table as read; null for JSON.",
+                "$ref": "#/components/schemas/TableDelimiter"
+              }
+            ]
+          },
+          "hasHeader": {
+            "type": "boolean",
+            "description": "Whether the first line of a delimited table names the columns; true for JSON."
+          },
+          "rowCount": {
+            "type": "integer",
+            "description": "Number of the rows of the table (without header line).",
+            "format": "int32"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistTableColumn"
+            },
+            "description": "The columns in their order with the field each fills as applied."
+          },
+          "presetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The preset the mapping comes from: the one asked for, or without a mapping of the request the one that recognizes the table; null otherwise."
+          },
+          "detectedPresets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistImportPresetReference"
+            },
+            "description": "The presets that recognize the table by the names of its columns, the best first."
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappedSong"
+            },
+            "description": "The first songs the mapping gives, in the order of the table."
+          },
+          "songCount": {
+            "type": "integer",
+            "description": "Number of all songs the mapping gives (rows with a title).",
+            "format": "int32"
+          },
+          "playlistCount": {
+            "type": "integer",
+            "description": "Number of the playlists of the songs: one per name of the column of the playlist, else one.",
+            "format": "int32"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingProblem"
+            },
+            "description": "Why the mapping cannot be imported; empty if it can."
+          },
+          "canImport": {
+            "type": "boolean",
+            "description": "Whether the preview of the import takes the mapping: it has no problems."
+          }
+        },
+        "description": "The table of an uploaded file read with a mapping: its columns with samples and the field each fills, and the first songs the mapping gives, for a live preview."
+      },
+      "PlaylistMappingRequest": {
+        "type": "object",
+        "properties": {
+          "delimiter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Separator of a delimited table; detected without one.",
+                "$ref": "#/components/schemas/TableDelimiter"
+              }
+            ]
+          },
+          "hasHeader": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the first line of a delimited table names the columns; detected without it."
+          },
+          "presetId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A preset to apply instead of columns; its separator and header line, where it names them, replace delimiter and hasHeader."
+          },
+          "columns": {
+            "maxItems": 1000,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ColumnMapping"
+            },
+            "description": "The field of each column; columns it does not name are ignored. Without it (and without presetId) the proposed mapping applies."
+          }
+        },
+        "description": "How the table of an uploaded file is read and mapped. Everything is optional: without it the server detects the separator and the header line and proposes a mapping (the preset that recognizes the table, else the usual names of its columns)."
       },
       "PlaylistPage": {
         "required": [
@@ -38707,6 +39959,88 @@
         ],
         "type": "string",
         "description": "Sort key of the playlist list; ties are sorted by id."
+      },
+      "PlaylistTableColumn": {
+        "required": [
+          "key",
+          "samples",
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "What a mapping names the column by: its number from 1 in a delimited table, its path in a JSON file (e.g. track.artists[].name; ../name for a field of the object around the songs)."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the column in the header line, or its path in a JSON file; null without header line."
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The first values of the column."
+          },
+          "field": {
+            "description": "The field the column fills in this mapping.",
+            "$ref": "#/components/schemas/PlaylistField"
+          }
+        },
+        "description": "A column of an imported table."
+      },
+      "PlaylistTableKind": {
+        "enum": [
+          "Delimited",
+          "Json"
+        ],
+        "type": "string",
+        "description": "Kind of the tables a preset of the playlist import is for."
+      },
+      "PlaylistUpload": {
+        "required": [
+          "id",
+          "format",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the file as uploaded; null without one."
+          },
+          "format": {
+            "$ref": "#/components/schemas/PlaylistFileFormat"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the server forgets the file unless it is used before; every use keeps it longer.",
+            "format": "date-time"
+          },
+          "mapping": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The proposed mapping of a table (CSV, TSV, JSON); null for a playlist of a fixed format, which needs no mapping and goes straight to the preview.",
+                "$ref": "#/components/schemas/PlaylistMapping"
+              }
+            ]
+          }
+        },
+        "description": "An uploaded playlist file, kept for its mapping and preview for a while after its last use."
       },
       "PreviewedPlaylist": {
         "required": [
@@ -39026,6 +40360,11 @@
           "playlist.import_unrecognized",
           "playlist.import_empty",
           "playlist.import_too_large",
+          "playlist.import_mapping_invalid",
+          "playlist.upload_not_found",
+          "playlist.upload_not_a_table",
+          "playlist.import_preset_not_found",
+          "playlist.import_preset_limit_reached",
           "libraryimport.unrecognized",
           "libraryimport.empty",
           "libraryimport.too_large",
@@ -39784,6 +41123,24 @@
         ],
         "type": "string",
         "description": "Role of a profile."
+      },
+      "SavePlaylistImportPreset": {
+        "required": [
+          "name",
+          "mapping"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the preset: 1 to 100 characters after removing the spaces at its ends, without control characters."
+          },
+          "mapping": {
+            "description": "The mapping as for a mapping preview; one column must fill the title.",
+            "$ref": "#/components/schemas/PlaylistMappingRequest"
+          }
+        },
+        "description": "Saves the mapping of an uploaded table as a personal preset: the mapped columns by their names (by their numbers for a table without header line), with separator and header line."
       },
       "SaveServiceKey": {
         "type": "object",
@@ -42018,6 +43375,15 @@
           }
         },
         "description": "A new app password for Subsonic apps. It is shown this once; the server keeps it encrypted and never returns it again."
+      },
+      "TableDelimiter": {
+        "enum": [
+          "Comma",
+          "Semicolon",
+          "Tab",
+          "Pipe"
+        ],
+        "type": "string"
       },
       "TakeOverArtistPicture": {
         "required": [
@@ -47189,6 +48555,12 @@
     },
     {
       "name": "MyDevices"
+    },
+    {
+      "name": "MyPlaylistImportPresets"
+    },
+    {
+      "name": "MyPlaylistUploads"
     },
     {
       "name": "MyServiceKeys"

@@ -148,12 +148,13 @@ public class ApiIntegrationTests
             .Where(response => response.Key is "201" or "202")
             .Select(response => response.Value!)];
 
-        // Users, sessions, API keys, playlists, imported playlists, playlist entries, smart playlists, playlists
-        // converted from smart playlists, history entries, Subsonic app passwords, themes, media sources, recap shares,
-        // own albums, uploads of the import, ripped CDs, the previews of organize operations and of their undos and the
-        // songs split off another song; scans, job runs, backups, the confirmed and canceled organize operations, the
-        // song analyses of a track and of the library and the checks of the import folder.
-        responses.Should().HaveCount(28);
+        // Users, sessions, API keys, playlists, imported playlists, uploaded playlist files, personal presets of the
+        // playlist import, playlist entries, smart playlists, playlists converted from smart playlists, history
+        // entries, Subsonic app passwords, themes, media sources, recap shares, own albums, uploads of the import,
+        // ripped CDs, the previews of organize operations and of their undos and the songs split off another song;
+        // scans, job runs, backups, the confirmed and canceled organize operations, the song analyses of a track and
+        // of the library and the checks of the import folder.
+        responses.Should().HaveCount(30);
         responses.Should().AllSatisfy(response =>
         {
             JsonNode location = response["headers"]!["Location"]!;

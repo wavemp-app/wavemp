@@ -853,8 +853,9 @@ public enum ProblemCodeDto
     RadioSeedNotFound,
 
     /// <summary>
-    /// The file is no playlist an import reads (M3U, M3U8, CSV with a title column or the XML export of the Apple
-    /// music app), or it is damaged (422).
+    /// The file is no playlist an import reads (a table: CSV, TSV or JSON; a playlist: M3U, M3U8, WPL, ZPL, ASX, PLS,
+    /// B4S, XSPF, JSPF; or the XML export of the Apple music app), or it is damaged, or a table has no column the
+    /// import recognizes as the title without a mapping (422).
     /// </summary>
     [JsonStringEnumMemberName("playlist.import_unrecognized")]
     PlaylistImportUnrecognized,
@@ -870,6 +871,40 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("playlist.import_too_large")]
     PlaylistImportTooLarge,
+
+    /// <summary>
+    /// The mapping of the columns of a table cannot be imported: no column fills the title, or several columns fill a
+    /// field that takes one (422).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.import_mapping_invalid")]
+    PlaylistImportMappingInvalid,
+
+    /// <summary>
+    /// The profile has no uploaded playlist file with this id: it expired, was removed, or the server restarted;
+    /// upload the file again (404).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.upload_not_found")]
+    PlaylistUploadNotFound,
+
+    /// <summary>
+    /// The uploaded playlist file is a playlist of a fixed format, which has no columns to map; preview it without a
+    /// mapping (409).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.upload_not_a_table")]
+    PlaylistUploadNotATable,
+
+    /// <summary>
+    /// There is no shipped preset and no personal preset of the profile with this id, or it is for another kind of
+    /// table (404).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.import_preset_not_found")]
+    PlaylistImportPresetNotFound,
+
+    /// <summary>
+    /// The profile already has 50 personal presets of the playlist import; delete one first (409).
+    /// </summary>
+    [JsonStringEnumMemberName("playlist.import_preset_limit_reached")]
+    PlaylistImportPresetLimitReached,
 
     /// <summary>
     /// The file is no library file of the Apple music app or of iTunes (the XML export of the library), or it is

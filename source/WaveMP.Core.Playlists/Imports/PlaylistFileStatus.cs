@@ -18,4 +18,10 @@ public enum PlaylistFileStatus
     /// The file has more songs or playlists than an import takes.
     /// </summary>
     TooLarge,
+
+    /// <summary>
+    /// The mapping of the columns of a table cannot be imported: no column fills the title, or several fill the same
+    /// field.
+    /// </summary>
+    InvalidMapping,
 }

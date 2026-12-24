@@ -10,12 +10,21 @@ namespace WaveMP.Core.Playlists.Imports;
 public interface IPlaylistImportService
 {
     /// <summary>
-    /// Reads the playlists of a file (M3U, M3U8, CSV or the XML export of the Apple music app) and tells for each song
-    /// whether the library has it. Nothing is stored.
+    /// Reads the playlists of a file (see <see cref="PlaylistFileReader"/>; a table is mapped by its preset or the
+    /// names of its columns) and tells for each song whether the library has it. Nothing is stored.
     /// </summary>
     Task<PlaylistImportPreview> PreviewAsync(
         byte[] content,
         string? fileName,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells for each song of the playlists read from a file whether the library has it; playlists without songs are
+    /// left out, and more playlists or songs than an import takes are refused. Nothing is stored.
+    /// </summary>
+    Task<PlaylistImportPreview> PreviewAsync(
+        PlaylistFileFormat format,
+        IReadOnlyList<ImportedPlaylist> playlists,
         CancellationToken cancellationToken = default);
 
     /// <summary>

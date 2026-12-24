@@ -12,8 +12,8 @@ public enum PlaylistFileFormat
     M3u,
 
     /// <summary>
-    /// A table with a header line, e.g. the export of a playlist export tool: columns for title, artist and optionally
-    /// album, duration and playlist.
+    /// A table with any separator, with or without header line, e.g. the export of a playlist export tool; its columns
+    /// are mapped to the fields of WaveMP.
     /// </summary>
     Csv,
 
@@ -21,4 +21,49 @@ public enum PlaylistFileFormat
     /// The XML export of the library of the Apple music app (a property list with the songs and the playlists).
     /// </summary>
     AppleMusicLibrary,
+
+    /// <summary>
+    /// A table separated by tabs; mapped like <see cref="Csv"/>.
+    /// </summary>
+    Tsv,
+
+    /// <summary>
+    /// JSON with an array of songs; its values are mapped by their paths, e.g. <c>track.artists[].name</c>.
+    /// </summary>
+    Json,
+
+    /// <summary>
+    /// A playlist of Windows Media Player.
+    /// </summary>
+    Wpl,
+
+    /// <summary>
+    /// An ASX playlist of Windows Media Player.
+    /// </summary>
+    Asx,
+
+    /// <summary>
+    /// A PLS playlist of Winamp and other players.
+    /// </summary>
+    Pls,
+
+    /// <summary>
+    /// A B4S playlist of Winamp.
+    /// </summary>
+    B4s,
+
+    /// <summary>
+    /// A playlist of Zune.
+    /// </summary>
+    Zpl,
+
+    /// <summary>
+    /// An XSPF playlist (XML Shareable Playlist Format).
+    /// </summary>
+    Xspf,
+
+    /// <summary>
+    /// A JSPF playlist, the JSON form of XSPF.
+    /// </summary>
+    Jspf,
 }
