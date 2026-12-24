@@ -38,6 +38,25 @@ public sealed class PlaylistOptions
     public int MaxImportSongs { get; set; } = 100_000;
 
     /// <summary>
+    /// Largest number of songs of a library file an import reads (see
+    /// <see cref="LibraryImports.ILibraryImportService"/>); the file itself may have
+    /// <see cref="MaxImportFileBytes"/> at most. Its playlists are limited like an import of playlists: playlists
+    /// beyond <see cref="MaxImportPlaylists"/> playlists or <see cref="MaxImportSongs"/> songs are left out.
+    /// </summary>
+    public int MaxLibraryImportSongs { get; set; } = 200_000;
+
+    /// <summary>
+    /// Largest number of plays of all songs an import of a library file takes over.
+    /// </summary>
+    public int MaxLibraryImportPlays { get; set; } = 2_000_000;
+
+    /// <summary>
+    /// How many of the songs the library does not have the summary of an import of a library file names; it counts
+    /// all of them.
+    /// </summary>
+    public int MaxListedUnmatchedSongs { get; set; } = 200;
+
+    /// <summary>
     /// Largest uploaded cover in bytes.
     /// </summary>
     public long MaxCoverBytes { get; set; } = 10 * 1024 * 1024;

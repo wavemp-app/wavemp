@@ -6,13 +6,19 @@ namespace WaveMP.Core.Playlists.Imports;
 /// <summary>
 /// Reads the XML export of the library of the Apple music app (File, Library, Export Library): a property list whose
 /// dictionary "Tracks" holds the songs by their id ("Name", "Artist", "Album", "Total Time" in milliseconds,
-/// "Location") and whose array "Playlists" holds the playlists ("Name", "Playlist Items" with the "Track ID" of each
-/// song). The library itself ("Master"), the playlists of the app ("Distinguished Kind", e.g. Music or Purchased),
-/// folders and hidden playlists are left out; smart playlists come with the songs they held at the export. The file
-/// is read as it streams by, its document type is ignored and nothing outside it is loaded.
+/// "Location", "Rating" from 0 to 100, "Play Count", "Play Date UTC" and "Date Added") and whose array "Playlists"
+/// holds the playlists ("Name", "Playlist Items" with the "Track ID" of each song). The library itself ("Master"),
+/// the playlists of the app ("Distinguished Kind", e.g. Music or Purchased), folders and hidden playlists are left
+/// out; smart playlists come with the songs they held at the export. The file is read as it streams by, its document
+/// type is ignored and nothing outside it is loaded.
 /// </summary>
 internal static class AppleMusicLibraryParser
 {
+    /// <summary>
+    /// The keys that mark a song of the export as no music: podcasts, films, TV shows and lectures.
+    /// </summary>
+    private static readonly string[] _notMusicKeys = ["Podcast", "Movie", "TV Show", "iTunesU"];
+
     /// <summary>
     /// Whether the text is a property list with the songs of a library.
     /// </summary>
@@ -31,6 +37,24 @@ internal static class AppleMusicLibraryParser
     /// </summary>
     public static IReadOnlyList<ImportedPlaylist>? Parse(string text)
     {
+        if (ParseLibrary(text) is not { } library)
+        {
+            return null;
+        }
+
+        var songs = library.Tracks.ToDictionary(track => track.Id, track => track.Song);
+        return [.. library.Playlists.Select(playlist => new ImportedPlaylist(
+            playlist.Name,
+            [.. playlist.TrackIds.Select(id => songs[id])]))];
+    }
+
+    /// <summary>
+    /// The songs of the export with their ratings, plays and dates added, and its own playlists with the ids of their
+    /// songs; <c>null</c> if it is no valid property list. A song without title is left out, also from the
+    /// playlists; a playlist without songs is left out.
+    /// </summary>
+    public static AppleMusicLibrary? ParseLibrary(string text)
+    {
         try
         {
             return ParseInternal(text);
@@ -41,7 +65,7 @@ internal static class AppleMusicLibraryParser
         }
     }
 
-    private static List<ImportedPlaylist>? ParseInternal(string text)
+    private static AppleMusicLibrary? ParseInternal(string text)
     {
         XmlReaderSettings settings = new()
         {
@@ -58,7 +82,7 @@ internal static class AppleMusicLibraryParser
             return null;
         }
 
-        Dictionary<long, ImportedSong> songs = [];
+        Dictionary<long, AppleMusicTrack> tracks = [];
         List<Dictionary<string, object?>> playlists = [];
         foreach ((string key, XmlReader value) in DictionaryEntries(reader))
         {
@@ -69,9 +93,9 @@ internal static class AppleMusicLibraryParser
                     object? properties = ReadValue(track);
                     if (long.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out long trackId)
                         && properties is Dictionary<string, object?> trackProperties
-                        && SongOf(trackProperties) is { } song)
+                        && TrackOf(trackId, trackProperties) is { } song)
                     {
-                        songs[trackId] = song;
+                        tracks[trackId] = song;
                     }
                 }
             }
@@ -85,7 +109,7 @@ internal static class AppleMusicLibraryParser
             }
         }
 
-        List<ImportedPlaylist> result = [];
+        List<AppleMusicPlaylist> result = [];
         foreach (Dictionary<string, object?> playlist in playlists.Where(IsOwnPlaylist))
         {
             string? name = ImportTexts.Clean(playlist.GetValueOrDefault("Name") as string);
@@ -94,19 +118,18 @@ internal static class AppleMusicLibraryParser
                 continue;
             }
 
-            List<ImportedSong> playlistSongs = [.. entries
+            List<long> trackIds = [.. entries
                 .OfType<Dictionary<string, object?>>()
                 .Select(entry => entry.GetValueOrDefault("Track ID"))
                 .OfType<long>()
-                .Where(songs.ContainsKey)
-                .Select(id => songs[id])];
-            if (playlistSongs.Count > 0)
+                .Where(tracks.ContainsKey)];
+            if (trackIds.Count > 0)
             {
-                result.Add(new ImportedPlaylist(name, playlistSongs));
+                result.Add(new AppleMusicPlaylist(name, trackIds));
             }
         }
 
-        return result;
+        return new AppleMusicLibrary([.. tracks.Values], result);
     }
 
     private static bool IsOwnPlaylist(Dictionary<string, object?> playlist)
@@ -122,7 +145,7 @@ internal static class AppleMusicLibraryParser
         return dictionary.GetValueOrDefault(key) is true;
     }
 
-    private static ImportedSong? SongOf(Dictionary<string, object?> track)
+    private static AppleMusicTrack? TrackOf(long id, Dictionary<string, object?> track)
     {
         if (ImportTexts.Clean(track.GetValueOrDefault("Name") as string) is not { } title)
         {
@@ -133,12 +156,51 @@ internal static class AppleMusicLibraryParser
         TimeSpan? duration = track.GetValueOrDefault("Total Time") is long milliseconds && milliseconds > 0
             ? TimeSpan.FromMilliseconds(milliseconds)
             : null;
-        return new ImportedSong(
+        ImportedSong song = new(
             title,
             artist is null ? [] : [artist],
             ImportTexts.Clean(track.GetValueOrDefault("Album") as string),
             duration,
             track.GetValueOrDefault("Location") as string);
+        int plays = track.GetValueOrDefault("Play Count") is long count && count > 0
+            ? (int)Math.Min(count, int.MaxValue)
+            : 0;
+        return new AppleMusicTrack(
+            id,
+            song,
+            !_notMusicKeys.Any(key => IsTrue(track, key)),
+            RatingOf(track),
+            plays,
+            DateOf(track.GetValueOrDefault("Play Date UTC")),
+            DateOf(track.GetValueOrDefault("Date Added")));
+    }
+
+    /// <summary>
+    /// The rating in stars from 1 to 5: the app stores 0 to 100, 20 per star. A rating the app computed from the
+    /// rating of the album ("Rating Computed") is no rating of the song and is left out.
+    /// </summary>
+    private static int? RatingOf(Dictionary<string, object?> track)
+    {
+        if (IsTrue(track, "Rating Computed") || track.GetValueOrDefault("Rating") is not long rating || rating <= 0)
+        {
+            return null;
+        }
+
+        return (int)Math.Clamp((Math.Min(rating, 100) + 10) / 20, 1, 5);
+    }
+
+    /// <summary>
+    /// A date of the property list (ISO 8601 in UTC, e.g. <c>2019-03-04T18:20:00Z</c>); <c>null</c> without one.
+    /// </summary>
+    private static DateTimeOffset? DateOf(object? value)
+    {
+        return value is string text && DateTimeOffset.TryParse(
+            text,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+            out DateTimeOffset date)
+            ? date
+            : null;
     }
 
     /// <summary>

@@ -16,6 +16,12 @@ public sealed class PlayHistoryEntryDto
     public required DateTimeOffset PlayedAt { get; init; }
 
     /// <summary>
+    /// Whether the play was taken over from the library file of another player instead of being reported by a client;
+    /// all plays of a song from such a file carry the time of its last play there.
+    /// </summary>
+    public required bool Imported { get; init; }
+
+    /// <summary>
     /// The track that was played.
     /// </summary>
     public required TrackDto Track { get; init; }

@@ -8461,6 +8461,218 @@
         ]
       }
     },
+    "/api/v1/me/library-import-previews": {
+      "post": {
+        "tags": [
+          "LibraryImports"
+        ],
+        "summary": "Reads a library file as raw bytes (64 MiB at most by default) and tells what an import would take over: the songs the library has and those it does not have, the ratings, plays and dates added, and the playlists. Nothing is stored.",
+        "operationId": "PreviewMyLibraryImport",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What an import would take over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryImport"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is too large or has more songs or plays than an import takes (code `libraryimport.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file is no library file (code `libraryimport.unrecognized`) or has no song (code `libraryimport.empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/library-imports": {
+      "post": {
+        "tags": [
+          "LibraryImports"
+        ],
+        "summary": "Imports a library file as raw bytes for the current profile. The file is read again, as the library may have changed since a preview. Ratings, plays and dates added are stored together, then the playlists. Importing the same file again replaces the plays it took over and leaves out the playlists the profile has by now, so an import can be repeated. Imported plays are never scrobbled.",
+        "operationId": "ImportMyLibrary",
+        "parameters": [
+          {
+            "name": "playlists",
+            "in": "query",
+            "description": "Take over the playlists whose name the profile does not have yet.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "ratings",
+            "in": "query",
+            "description": "Take over the ratings of the songs the profile has not rated yet.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "plays",
+            "in": "query",
+            "description": "Take over the play counts; all plays of a song carry the time of its last play.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "datesAdded",
+            "in": "query",
+            "description": "Move the dates added of the songs to the earlier dates of the file; only for admins, ignored for other profiles.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What the import took over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryImport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is too large or has more songs or plays than an import takes (code `libraryimport.too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file is no library file (code `libraryimport.unrecognized`) or has no song (code `libraryimport.empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/library/issues": {
       "get": {
         "tags": [
@@ -34675,6 +34887,172 @@
         "type": "string",
         "description": "Where a picture of the library is kept."
       },
+      "LibraryImport": {
+        "required": [
+          "songCount",
+          "matchedCount",
+          "unmatchedCount",
+          "unmatchedSongs",
+          "ratingCount",
+          "newRatingCount",
+          "playedSongCount",
+          "playCount",
+          "earlierDateAddedCount",
+          "mayChangeDatesAdded",
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "songCount": {
+            "type": "integer",
+            "description": "Number of songs of the file; podcasts, films, TV shows and lectures do not count.",
+            "format": "int32"
+          },
+          "matchedCount": {
+            "type": "integer",
+            "description": "Number of them the library has, found by the path of their file or by title, artist and duration.",
+            "format": "int32"
+          },
+          "unmatchedCount": {
+            "type": "integer",
+            "description": "Number of them the library does not have.",
+            "format": "int32"
+          },
+          "unmatchedSongs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryImportSong"
+            },
+            "description": "The first of the songs the library does not have (200 by default), by artist and title."
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "Number of songs the library has that are rated in the file.",
+            "format": "int32"
+          },
+          "newRatingCount": {
+            "type": "integer",
+            "description": "Number of them the profile has not rated yet: they get (got) the rating of the file. Existing ratings stay.",
+            "format": "int32"
+          },
+          "playedSongCount": {
+            "type": "integer",
+            "description": "Number of songs the library has that were played in the other player.",
+            "format": "int32"
+          },
+          "playCount": {
+            "type": "integer",
+            "description": "Number of their plays the import takes (took) over, in place of the plays an earlier import took over.",
+            "format": "int32"
+          },
+          "earlierDateAddedCount": {
+            "type": "integer",
+            "description": "Number of songs whose date added in the file is earlier than that of the library; their date added moves (moved) to it.",
+            "format": "int32"
+          },
+          "mayChangeDatesAdded": {
+            "type": "boolean",
+            "description": "Whether the profile may change the dates added, which belong to the library: only admins."
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryImportPlaylist"
+            },
+            "description": "The playlists of the file in their order."
+          }
+        },
+        "description": "What an import of a library file takes over (preview) or took over (import), as the server counted it. The client shows the counts as they are."
+      },
+      "LibraryImportPlaylist": {
+        "required": [
+          "name",
+          "status",
+          "songCount",
+          "inLibraryCount",
+          "wantedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the playlist gets."
+          },
+          "status": {
+            "$ref": "#/components/schemas/LibraryImportPlaylistStatus"
+          },
+          "songCount": {
+            "type": "integer",
+            "description": "Number of its songs.",
+            "format": "int32"
+          },
+          "inLibraryCount": {
+            "type": "integer",
+            "description": "Number of its songs the library has.",
+            "format": "int32"
+          },
+          "wantedCount": {
+            "type": "integer",
+            "description": "Number of its songs without file, which become (became) wanted songs.",
+            "format": "int32"
+          },
+          "playlistId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The new playlist for the status Imported; otherwise null.",
+            "format": "uuid"
+          }
+        },
+        "description": "A playlist of a library file and what the import does or did with it."
+      },
+      "LibraryImportPlaylistStatus": {
+        "enum": [
+          "New",
+          "Imported",
+          "Exists",
+          "TooLarge",
+          "Skipped"
+        ],
+        "type": "string",
+        "description": "What an import of a library file does with one of its playlists."
+      },
+      "LibraryImportSong": {
+        "required": [
+          "title",
+          "artists"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The artists; empty if unknown."
+          },
+          "album": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album; null if unknown."
+          },
+          "durationMilliseconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The duration in milliseconds; null if unknown.",
+            "format": "int64"
+          }
+        },
+        "description": "A song of a library file, as the file names it."
+      },
       "LibraryIssue": {
         "required": [
           "id",
@@ -37977,6 +38355,7 @@
         "required": [
           "id",
           "playedAt",
+          "imported",
           "track"
         ],
         "type": "object",
@@ -37990,6 +38369,10 @@
             "type": "string",
             "description": "When the play started.",
             "format": "date-time"
+          },
+          "imported": {
+            "type": "boolean",
+            "description": "Whether the play was taken over from the library file of another player instead of being reported by a client; all plays of a song from such a file carry the time of its last play there."
           },
           "track": {
             "description": "The track that was played.",
@@ -38643,6 +39026,9 @@
           "playlist.import_unrecognized",
           "playlist.import_empty",
           "playlist.import_too_large",
+          "libraryimport.unrecognized",
+          "libraryimport.empty",
+          "libraryimport.too_large",
           "wanted.not_found",
           "wanted.match_not_found",
           "streaming.not_configured",
@@ -46773,6 +47159,9 @@
     },
     {
       "name": "Tracks"
+    },
+    {
+      "name": "LibraryImports"
     },
     {
       "name": "LibraryIssues"

@@ -11,6 +11,7 @@ public static class HistoryMappingExtensions
         {
             Id = item.Entry.Id,
             PlayedAt = item.Entry.PlayedAt,
+            Imported = item.Entry.Imported,
             Track = item.Track.ToDto(),
         };
     }

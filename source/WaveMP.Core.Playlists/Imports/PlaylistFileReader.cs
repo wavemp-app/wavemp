@@ -65,7 +65,7 @@ public static class PlaylistFileReader
     /// <summary>
     /// The name as a playlist may have it: cut to <see cref="PlaylistNames.MaxLength"/> characters.
     /// </summary>
-    private static string PlaylistNameOf(string name)
+    internal static string PlaylistNameOf(string name)
     {
         if (name.Length <= PlaylistNames.MaxLength)
         {

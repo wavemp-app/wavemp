@@ -22,4 +22,12 @@ public class PlayHistoryEntry
     /// When the playback of the track started.
     /// </summary>
     public required DateTimeOffset PlayedAt { get; set; }
+
+    /// <summary>
+    /// Whether the play was taken over from the library file of another player (see
+    /// <see cref="Repositories.ILibraryImportRepository"/>) instead of being reported by a client: such a file only
+    /// tells how often and when last a song was played, so all its plays carry the time of the last one. A new import
+    /// of the file replaces them; they are never scrobbled.
+    /// </summary>
+    public bool Imported { get; set; }
 }

@@ -872,6 +872,25 @@ public enum ProblemCodeDto
     PlaylistImportTooLarge,
 
     /// <summary>
+    /// The file is no library file of the Apple music app or of iTunes (the XML export of the library), or it is
+    /// damaged (422).
+    /// </summary>
+    [JsonStringEnumMemberName("libraryimport.unrecognized")]
+    LibraryImportUnrecognized,
+
+    /// <summary>
+    /// The library file has no song (422).
+    /// </summary>
+    [JsonStringEnumMemberName("libraryimport.empty")]
+    LibraryImportEmpty,
+
+    /// <summary>
+    /// The library file is larger, or has more songs or plays, than an import takes (413).
+    /// </summary>
+    [JsonStringEnumMemberName("libraryimport.too_large")]
+    LibraryImportTooLarge,
+
+    /// <summary>
     /// The wanted song does not exist (any more), e.g. because its file was found in the meantime (404).
     /// </summary>
     [JsonStringEnumMemberName("wanted.not_found")]
