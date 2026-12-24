@@ -14,15 +14,17 @@ import {
     nameProblemOf,
     previewSongLimit,
     songStateOf,
+    updatesPlaylist,
     type ImportChoice,
     type ImportCounts,
 } from '@/playlists/imports'
 import { playlistNameMaxLength } from '@/playlists/presentation'
 
 /**
- * The playlists of a file as the server read them: per playlist whether it is imported (a music
- * library holds many, so the profile picks), its name, how many songs the library has and how
- * many become wanted songs, and on request its songs with what happens to each. A single playlist
+ * The playlists of a file or service as the server read them: per playlist whether it is imported
+ * (a music library holds many, so the profile picks), its name, whether the import updates the
+ * playlist of an earlier import, how many songs the library has and how many become wanted songs,
+ * and on request its songs with what happens to each. A single playlist
  * lists its songs at once; long lists show their first songs until "Show all songs".
  */
 const props = withDefaults(
@@ -123,6 +125,7 @@ function songDuration(song: PreviewedSong): string {
             :key="index"
             data-part="import-playlist"
             :data-state="choices[index]?.include ? 'included' : 'excluded'"
+            :data-update="updatesPlaylist(playlist) ? 'true' : undefined"
         >
             <template v-if="choices[index]">
                 <BaseCheckbox
@@ -141,6 +144,9 @@ function songDuration(song: PreviewedSong): string {
                     :error="nameError(choices[index])"
                 />
             </template>
+            <p v-if="updatesPlaylist(playlist)" data-part="form-note" data-item="updates-playlist">
+                {{ t('playlistImport.updatesPlaylist') }}
+            </p>
             <div data-part="import-counts">
                 <span data-part="badge" data-state="in-library">
                     <BaseIcon name="review-done" />

@@ -511,7 +511,9 @@
       "pls": "PLS-Playlist",
       "b4s": "B4S-Playlist",
       "xspf": "XSPF-Playlist",
-      "jspf": "JSPF-Playlist"
+      "jspf": "JSPF-Playlist",
+      "spotify": "Spotify-Konto",
+      "appleMusic": "Apple-Music-Mediathek"
     },
     "all": "Alle Playlists",
     "listLabel": "Playlists in der Datei",
@@ -600,6 +602,35 @@
       "semicolon": "Semikolon",
       "tab": "Tabulator",
       "pipe": "Senkrechter Strich"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "appleMusic": "Apple Music"
+    },
+    "fromService": "Aus {service}",
+    "serviceHint": "Wähle die Playlists deines {service}-Kontos, die importiert werden sollen. Gelesen wird nur die Liste der Titel; es wird keine Musik heruntergeladen. Eine Playlist, die du schon importiert hast, wird aktualisiert: Neue Titel kommen hinzu, entfernte werden entfernt und die Reihenfolge wird übernommen.",
+    "loadingServicePlaylists": "Playlists werden geladen...",
+    "readingServicePlaylists": "Titel werden gelesen...",
+    "servicePlaylistsOf": "Playlists von {service}",
+    "likedSongs": "Lieblingssongs",
+    "serviceSongCount": "Titel: {count}",
+    "importedAs": "Importiert als „{name}“",
+    "notReadable": "{service} gibt die Titel dieser Playlist nicht heraus.",
+    "noServicePlaylists": "Dieses Konto hat keine Playlists.",
+    "moreServicePlaylists": "Weitere Playlists laden",
+    "serviceSummary": "{service}, Playlists: {count}",
+    "backToServicePlaylists": "Zurück zu den Playlists",
+    "updatesPlaylist": "Schon importiert: Der Import aktualisiert diese Playlist.",
+    "updated": "Aktualisiert",
+    "serviceErrors": {
+      "notSetUp": "Richte {service} zuerst in den Einstellungen ein.",
+      "signIn": "Melde dich bei {service} an, um die Playlists zu importieren, und versuche es dann erneut.",
+      "restricted": "{service} gibt die Titel einer dieser Playlists nicht heraus. Wähle eigene Playlists oder solche, an denen du mitarbeitest.",
+      "notFound": "{service} hat eine dieser Playlists nicht mehr.",
+      "rateLimited": "{service} bittet um eine kurze Pause. Versuche es gleich noch einmal.",
+      "empty": "Diese Playlists haben keine Titel.",
+      "tooLarge": "Diese Playlists haben mehr Titel, als ein Import aufnimmt.",
+      "unavailable": "{service} ist gerade nicht erreichbar. Versuche es später noch einmal."
     }
   },
   "libraryImport": {

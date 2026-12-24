@@ -7,15 +7,19 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import TileList, { type Tile } from '@/components/library/TileList.vue'
 import PlaylistEditDialog from '@/components/playlists/PlaylistEditDialog.vue'
 import PlaylistImportDialog from '@/components/playlists/PlaylistImportDialog.vue'
+import ServicePlaylistImportDialog from '@/components/playlists/ServicePlaylistImportDialog.vue'
 import { useLibraryTiles } from '@/composables/useLibraryTiles'
 import { usePlaylistsStore } from '@/stores/playlists'
 import { useSmartPlaylistsStore } from '@/stores/smartPlaylists'
+import { useStreamingStore } from '@/stores/streaming'
+import { importServicesOf, serviceNameKey, type ImportService } from '@/playlists/serviceImports'
 
 /**
  * The playlists and smart playlists of the current profile as tiles, together sorted by name and
  * led by the automatic list "Recently played". Creates new playlists (the route /playlists/new
  * opens the dialog at once, sidebar), leads to the editor of a new smart playlist and imports
- * playlists from files.
+ * playlists from files, and from the streaming services the profile set up (Spotify once its
+ * account is connected, Apple Music once the server has a MusicKit key).
  */
 const props = withDefaults(
     defineProps<{
@@ -29,9 +33,14 @@ const libraryTiles = useLibraryTiles()
 const router = useRouter()
 const playlists = usePlaylistsStore()
 const smartPlaylists = useSmartPlaylistsStore()
+const streaming = useStreamingStore()
 
 const creating = ref(false)
 const importing = ref(false)
+/** The service whose playlists are imported; the dialog stays mounted while it closes. */
+const importService = ref<ImportService | null>(null)
+const importingFromService = ref(false)
+const importServices = computed(() => importServicesOf(streaming.services))
 /** Set once a new playlist opens, so closing the dialog does not lead back to the overview. */
 let opening = false
 
@@ -60,6 +69,12 @@ const failed = computed(() => playlists.status === 'error' || smartPlaylists.sta
 function load(): void {
     void playlists.load()
     void smartPlaylists.load()
+    void streaming.load()
+}
+
+function importFrom(service: ImportService): void {
+    importService.value = service
+    importingFromService.value = true
 }
 
 function created(playlist: Playlist): void {
@@ -70,7 +85,7 @@ function created(playlist: Playlist): void {
     }
 }
 
-/** The new playlists join the overview and the sidebar. */
+/** The new and updated playlists join the overview and the sidebar. */
 function imported(items: readonly ImportedPlaylist[]): void {
     for (const item of items) {
         playlists.apply(item.playlist ?? undefined)
@@ -127,6 +142,14 @@ onMounted(load)
                 :label="t('playlistImport.open')"
                 @click="importing = true"
             />
+            <BaseButton
+                v-for="service in importServices"
+                :key="service"
+                :data-item="`import-${service}-playlists`"
+                icon="import-playlist"
+                :label="t('playlistImport.fromService', { service: t(serviceNameKey(service)) })"
+                @click="importFrom(service)"
+            />
         </div>
         <div v-if="failed" data-part="empty-state">
             <p data-part="empty-state-title">{{ t('playlists.errors.loadFailed') }}</p>
@@ -139,5 +162,11 @@ onMounted(load)
         </div>
         <PlaylistEditDialog v-model:open="creating" @saved="created" />
         <PlaylistImportDialog v-model:open="importing" @imported="imported" />
+        <ServicePlaylistImportDialog
+            v-if="importService"
+            v-model:open="importingFromService"
+            :service="importService"
+            @imported="imported"
+        />
     </div>
 </template>

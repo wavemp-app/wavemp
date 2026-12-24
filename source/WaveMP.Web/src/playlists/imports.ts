@@ -61,6 +61,8 @@ export function formatLabelKey(format: PlaylistFileFormat | null | undefined): s
     switch (format) {
         case 'AppleMusicLibrary':
             return 'playlistImport.formats.musicLibrary'
+        case 'AppleMusic':
+            return 'playlistImport.formats.appleMusic'
         case undefined:
         case null:
             return 'playlistImport.formats.m3u'
@@ -76,14 +78,25 @@ export interface ImportChoice {
 }
 
 /**
- * The first choices for a preview: every playlist under the name of the file. A music library
- * holds many playlists, so the profile picks; a single playlist is always included.
+ * The first choices for a preview: every playlist under the name of the file or service (for a
+ * playlist an earlier import created, its name of now). A music library holds many playlists, so
+ * the profile picks; a single playlist is always included. The saved songs of a service have no
+ * name of their own; they get <likedSongsName> in the language of the user.
  */
-export function initialChoices(preview: PlaylistImportPreview): ImportChoice[] {
-    return (preview.playlists ?? []).map((playlist) => ({
-        include: true,
-        name: (playlist.name ?? '').slice(0, playlistNameMaxLength),
-    }))
+export function initialChoices(
+    preview: PlaylistImportPreview,
+    likedSongsName = '',
+): ImportChoice[] {
+    return (preview.playlists ?? []).map((playlist) => {
+        const name =
+            !playlist.name && playlist.sourceKind === 'LikedSongs' ? likedSongsName : playlist.name
+        return { include: true, name: (name ?? '').slice(0, playlistNameMaxLength) }
+    })
+}
+
+/** Whether the import updates the playlist an earlier import of the same source created. */
+export function updatesPlaylist(playlist: PreviewedPlaylist): boolean {
+    return !!playlist.existingPlaylistId
 }
 
 /** Why the name of a chosen playlist cannot be used: empty or too long; undefined if it can. */
@@ -115,12 +128,14 @@ export function importBodyOf(
             return [
                 {
                     name: choice.name.trim(),
+                    source: playlist.source ?? null,
                     songs: (playlist.songs ?? []).map((song) => ({
                         title: song.title,
                         artists: song.artists ?? [],
                         album: song.album ?? null,
                         durationMilliseconds: song.durationMilliseconds ?? null,
                         path: song.path ?? null,
+                        isrc: song.isrc ?? null,
                     })),
                 },
             ]

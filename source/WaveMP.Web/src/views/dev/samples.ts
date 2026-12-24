@@ -5,6 +5,7 @@
 import {
     type AutoOrganizeQueueEntry,
     type ImportedPlaylist,
+    type ServicePlaylist,
     type LayoutTemplatePath,
     type LibraryIssue,
     type LibraryIssueSummary,
@@ -1092,6 +1093,49 @@ export function sampleImportedPlaylists(t: Translate): ImportedPlaylist[] {
             playlist: { id: 'sample-imported-1', name: t('placeholders.playlist', { number: 1 }) },
             inLibraryCount: 1,
             wantedCount: 2,
+        },
+        {
+            playlist: { id: 'sample-imported-2', name: t('placeholders.playlist', { number: 2 }) },
+            inLibraryCount: 3,
+            wantedCount: 0,
+            updated: true,
+        },
+    ])
+}
+
+/**
+ * The playlists of a streaming service for an import: the saved songs, one imported before, one
+ * to pick and one the service does not share.
+ */
+export function sampleServicePlaylists(t: Translate): ServicePlaylist[] {
+    const name = (number: number) => t('placeholders.playlist', { number })
+    return sample<ServicePlaylist[]>([
+        { id: 'liked-songs', kind: 'LikedSongs', name: '', songCount: 120, canImport: true },
+        {
+            id: 'sample-service-1',
+            kind: 'Playlist',
+            name: name(1),
+            owner: 'listener',
+            songCount: 24,
+            canImport: true,
+            importedPlaylistId: 'sample-imported-1',
+            importedPlaylistName: name(1),
+        },
+        {
+            id: 'sample-service-2',
+            kind: 'Playlist',
+            name: name(2),
+            owner: 'listener',
+            songCount: 8,
+            canImport: true,
+        },
+        {
+            id: 'sample-service-3',
+            kind: 'Playlist',
+            name: name(3),
+            owner: 'Spotify',
+            songCount: 50,
+            canImport: false,
         },
     ])
 }

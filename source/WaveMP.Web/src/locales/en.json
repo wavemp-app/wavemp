@@ -511,7 +511,9 @@
       "pls": "PLS playlist",
       "b4s": "B4S playlist",
       "xspf": "XSPF playlist",
-      "jspf": "JSPF playlist"
+      "jspf": "JSPF playlist",
+      "spotify": "Spotify account",
+      "appleMusic": "Apple Music library"
     },
     "all": "All playlists",
     "listLabel": "Playlists in the file",
@@ -600,6 +602,35 @@
       "semicolon": "Semicolon",
       "tab": "Tab",
       "pipe": "Pipe"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "appleMusic": "Apple Music"
+    },
+    "fromService": "From {service}",
+    "serviceHint": "Choose the playlists of your {service} account to import. Only the list of songs is read; no music is downloaded. A playlist you imported before is updated: new songs are added, removed songs are removed and the order is taken over.",
+    "loadingServicePlaylists": "Loading the playlists...",
+    "readingServicePlaylists": "Reading the songs...",
+    "servicePlaylistsOf": "Playlists of {service}",
+    "likedSongs": "Liked Songs",
+    "serviceSongCount": "Songs: {count}",
+    "importedAs": "Imported as \"{name}\"",
+    "notReadable": "{service} does not share the songs of this playlist.",
+    "noServicePlaylists": "This account has no playlists.",
+    "moreServicePlaylists": "Load more playlists",
+    "serviceSummary": "{service}, playlists: {count}",
+    "backToServicePlaylists": "Back to the playlists",
+    "updatesPlaylist": "Imported before: the import updates this playlist.",
+    "updated": "Updated",
+    "serviceErrors": {
+      "notSetUp": "Set up {service} in the settings first.",
+      "signIn": "Sign in to {service} to import its playlists, then try again.",
+      "restricted": "{service} does not share the songs of one of these playlists. Choose your own playlists or those you collaborate on.",
+      "notFound": "{service} no longer has one of these playlists.",
+      "rateLimited": "{service} asked for a short break. Try again in a moment.",
+      "empty": "These playlists have no songs.",
+      "tooLarge": "These playlists have more songs than an import takes.",
+      "unavailable": "{service} cannot be reached right now. Try again later."
     }
   },
   "libraryImport": {

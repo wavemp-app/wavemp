@@ -353,6 +353,23 @@ export const useStreamingStore = defineStore('streaming', () => {
         }
     }
 
+    /**
+     * The Music User Token for an import of the playlists of the library: loads MusicKit and signs
+     * the user in first if needed. Null if Apple Music cannot be loaded or the sign-in failed.
+     */
+    async function appleMusicUserToken(): Promise<string | null> {
+        const music = appleMusic.value ?? (await startAppleMusic())
+        if (!music) {
+            return null
+        }
+
+        if (!music.authorized) {
+            await authorizeAppleMusic()
+        }
+
+        return music.userToken() ?? null
+    }
+
     async function signOutAppleMusic(): Promise<void> {
         await appleMusic.value?.unauthorize()
         appleMusicAuthorized.value = false
@@ -516,6 +533,7 @@ export const useStreamingStore = defineStore('streaming', () => {
         test,
         startAppleMusic,
         authorizeAppleMusic,
+        appleMusicUserToken,
         signOutAppleMusic,
         playAppleMusicPlaylist,
         play,

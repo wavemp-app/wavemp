@@ -197,6 +197,8 @@ export const parts = [
     'import-song',
     'import-result-list',
     'import-result',
+    'service-playlist-list',
+    'service-playlist',
     'import-mapping',
     'mapping-setup',
     'mapping-options',

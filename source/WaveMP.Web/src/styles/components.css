@@ -8883,6 +8883,64 @@
         font-size: var(--wmp-font-size-s);
     }
 
+    /* The playlists of a streaming service: one row each, the name first, then its details. */
+    [data-part='service-playlist-list'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    [data-part='service-playlist'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
+        min-inline-size: 0;
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='service-playlist'][data-state='chosen'] {
+        border-color: var(--wmp-color-accent);
+    }
+
+    [data-part='service-playlist'][data-state='unavailable'] {
+        opacity: 0.7;
+    }
+
+    [data-part='service-playlist'] > [data-part='label'] {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    /* The badges of an import show their text, unlike the icon badges of lists. */
+    :is([data-part='service-playlist'], [data-part='import-result']) > [data-part='badge'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+        margin-inline-start: 0;
+        padding: 0 var(--wmp-space-xs);
+        border: 1px solid var(--wmp-color-accent);
+        border-radius: var(--wmp-radius-s);
+        color: var(--wmp-color-accent);
+        font-size: var(--wmp-font-size-xs);
+    }
+
+    :is([data-part='service-playlist'], [data-part='import-result'])
+        > [data-part='badge']
+        > [data-part='label'] {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+
     /*
      * The mapping of a table: a wider dialog, on the desktop the columns (two thirds) beside the
      * live preview (one third), on narrow screens one above the other.

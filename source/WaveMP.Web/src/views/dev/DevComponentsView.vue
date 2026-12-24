@@ -203,6 +203,7 @@ import PlaylistImportMapping from '@/components/playlists/PlaylistImportMapping.
 import PlaylistImportPlaylists from '@/components/playlists/PlaylistImportPlaylists.vue'
 import PlaylistImportResults from '@/components/playlists/PlaylistImportResults.vue'
 import PlaylistImportSource from '@/components/playlists/PlaylistImportSource.vue'
+import ServicePlaylistList from '@/components/playlists/ServicePlaylistList.vue'
 import ReviewNav from '@/components/review/ReviewNav.vue'
 import type { ProfileTileData } from '@/components/profiles/ProfileTile.vue'
 import AppBottomNav from '@/components/shell/AppBottomNav.vue'
@@ -262,6 +263,7 @@ import {
     sampleTileGroups,
     sampleTiles,
     sampleImportedPlaylists,
+    sampleServicePlaylists,
     sampleImportMapping,
     sampleImportPresets,
     sampleImportPlaylists,
@@ -461,6 +463,8 @@ const singleImportChoices = ref([
     { include: true, name: t('placeholders.playlist', { number: 1 }) },
 ])
 const importedPlaylists = computed(() => sampleImportedPlaylists(t))
+const servicePlaylists = computed(() => sampleServicePlaylists(t))
+const chosenServicePlaylists = new Set(['sample-service-2'])
 const importMapping = computed(() => sampleImportMapping(t))
 const importPresets = sampleImportPresets()
 const wantedSamples = computed(() => sampleWantedTracks(t))
@@ -3168,6 +3172,13 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         :playlists="singleImportPlaylists"
                     />
                     <PlaylistImportResults :items="importedPlaylists" />
+                </div>
+                <div data-part="playlist-import" data-variant="service" data-state="choose">
+                    <ServicePlaylistList
+                        :playlists="servicePlaylists"
+                        :chosen="chosenServicePlaylists"
+                        service-name="Spotify"
+                    />
                 </div>
                 <div data-part="playlist-import" data-state="mapping">
                     <PlaylistImportMapping

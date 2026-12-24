@@ -15,6 +15,7 @@ import {
     nameProblemOf,
     previewFailureKey,
     songStateOf,
+    updatesPlaylist,
 } from '../imports'
 import { fixture } from '@/api/__tests__/fixtures'
 
@@ -94,6 +95,7 @@ describe('import of playlists', () => {
             playlists: [
                 {
                     name: 'Summer',
+                    source: null,
                     songs: [
                         {
                             title: 'Blood in the Cut',
@@ -101,6 +103,7 @@ describe('import of playlists', () => {
                             album: 'Solutions',
                             durationMilliseconds: 215_000,
                             path: null,
+                            isrc: null,
                         },
                         {
                             title: 'Nowhere',
@@ -108,6 +111,7 @@ describe('import of playlists', () => {
                             album: null,
                             durationMilliseconds: null,
                             path: 'Nobody/Nowhere.mp3',
+                            isrc: null,
                         },
                         {
                             title: 'Again',
@@ -115,11 +119,48 @@ describe('import of playlists', () => {
                             album: null,
                             durationMilliseconds: null,
                             path: null,
+                            isrc: null,
                         },
                     ],
                 },
             ],
         })
+    })
+
+    it('names the saved songs of a service and passes the source and the ISRCs on', () => {
+        const fromSpotify: PlaylistImportPreview = {
+            format: 'Spotify',
+            playlists: [
+                fixture({
+                    name: '',
+                    source: { service: 'Spotify', id: 'liked-songs' },
+                    sourceKind: 'LikedSongs',
+                    songs: [{ ...inLibrary, isrc: 'USAB12600001' }],
+                }),
+                fixture({
+                    name: 'Road Trip',
+                    source: { service: 'Spotify', id: 'p1' },
+                    sourceKind: 'Playlist',
+                    existingPlaylistId: 'playlist-1',
+                    songs: [inLibrary],
+                }),
+            ],
+        }
+
+        const choices = initialChoices(fromSpotify, 'Liked Songs')
+        const body = importBodyOf(fromSpotify, choices)
+
+        expect(choices.map((choice) => choice.name)).toEqual(['Liked Songs', 'Road Trip'])
+        expect(updatesPlaylist(fromSpotify.playlists![0]!)).toBe(false)
+        expect(updatesPlaylist(fromSpotify.playlists![1]!)).toBe(true)
+        expect(body.playlists.map((playlist) => playlist.source)).toEqual([
+            { service: 'Spotify', id: 'liked-songs' },
+            { service: 'Spotify', id: 'p1' },
+        ])
+        expect(body.playlists[0]!.songs[0]!.isrc).toBe('USAB12600001')
+        expect(formatLabelKey('Spotify')).toBe('playlistImport.formats.spotify')
+        expect(formatLabelKey('AppleMusic')).toBe('playlistImport.formats.appleMusic')
+        expect(en.playlistImport.formats.spotify).toBeTruthy()
     })
 
     it('names the format and the failures by their codes', () => {

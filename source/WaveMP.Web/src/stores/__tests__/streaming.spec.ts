@@ -62,6 +62,7 @@ function fakeAppleMusic(): AppleMusicPlayer & { now: StreamingNowPlaying } {
         unauthorize: vi.fn(async () => {
             fake.authorized = false
         }),
+        userToken: () => (fake.authorized ? 'user-token' : undefined),
         playlists: vi.fn(async () => ({ items: [], total: 0 })),
         playPlaylist: vi.fn(async () => {
             fake.now = { ...nothingPlaying, playback: 'playing', title: 'Song' }
@@ -225,6 +226,27 @@ describe('streaming store', () => {
         expect(player.pause).toHaveBeenCalled()
         expect(streaming.active).toBe('apple-music')
         expect(streaming.nowPlaying.title).toBe('Song')
+    })
+
+    it('signs in to Apple Music for the token of an import of its playlists', async () => {
+        const music = fakeAppleMusic()
+        api.getAppleMusicDeveloperToken.mockResolvedValue({ token: 'jwt' })
+        musicKit.createAppleMusicPlayer.mockResolvedValue(music)
+        const streaming = useStreamingStore()
+
+        expect(await streaming.appleMusicUserToken()).toBe('user-token')
+        expect(music.authorize).toHaveBeenCalledTimes(1)
+        expect(await streaming.appleMusicUserToken()).toBe('user-token')
+        expect(music.authorize).toHaveBeenCalledTimes(1)
+    })
+
+    it('has no token of Apple Music when the sign-in is canceled', async () => {
+        const music = fakeAppleMusic()
+        music.authorize = vi.fn(async () => false)
+        api.getAppleMusicDeveloperToken.mockResolvedValue({ token: 'jwt' })
+        musicKit.createAppleMusicPlayer.mockResolvedValue(music)
+
+        expect(await useStreamingStore().appleMusicUserToken()).toBeNull()
     })
 
     it('says when MusicKit cannot be loaded', async () => {

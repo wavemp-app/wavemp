@@ -16,6 +16,11 @@ export interface AppleMusicPlaylist {
 export interface AppleMusicPlayer {
     readonly authorized: boolean
     authorize(): Promise<boolean>
+    /**
+     * The Music User Token of the sign-in, which the server needs to read the playlists of the
+     * library for an import; undefined before the sign-in.
+     */
+    userToken(): string | undefined
     unauthorize(): Promise<void>
     playlists(
         offset: number,
@@ -46,6 +51,7 @@ interface MusicKitItem {
 
 interface MusicKitInstance {
     isAuthorized: boolean
+    musicUserToken?: string
     isPlaying: boolean
     currentPlaybackTime: number
     currentPlaybackDuration: number
@@ -135,13 +141,17 @@ function loadScript(): Promise<MusicKitGlobal> {
 }
 
 function wrap(music: MusicKitInstance): AppleMusicPlayer {
+    let signedIn: string | undefined
     return {
         get authorized() {
             return music.isAuthorized
         },
         async authorize() {
-            await music.authorize()
+            signedIn = (await music.authorize()) || undefined
             return music.isAuthorized
+        },
+        userToken() {
+            return music.isAuthorized ? music.musicUserToken || signedIn : undefined
         },
         unauthorize: () => music.unauthorize(),
         async playlists(offset, limit) {
