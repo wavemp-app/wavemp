@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Users.Sessions;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Hubs;
@@ -16,6 +17,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/v1/sessions")]
+[NoApiKey]
 public sealed class SessionsController(
     ISessionService sessions,
     ITokenIssuer tokenIssuer,

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Tokens;
@@ -12,6 +14,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
 [Route("api/v1/me/device-hub-tickets")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class DeviceHubTicketsController(ITokenIssuer tokenIssuer) : ControllerBase

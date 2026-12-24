@@ -25,6 +25,7 @@ internal sealed class SessionRepository(WaveMpDbContext dbContext) : ISessionRep
     {
         return dbContext.Sessions.AsNoTracking()
             .Include(session => session.User)
+            .Include(session => session.ApiKey)
             .FirstOrDefaultAsync(session => session.Id == sessionId && session.ExpiresAt > now, cancellationToken);
     }
 
@@ -41,7 +42,9 @@ internal sealed class SessionRepository(WaveMpDbContext dbContext) : ISessionRep
         CancellationToken cancellationToken = default)
     {
         return dbContext.Sessions
-            .Where(session => session.UserId == userId && session.Id != exceptSessionId)
+            .Where(session => session.UserId == userId
+                && session.Id != exceptSessionId
+                && session.ApiKey == null)
             .ExecuteDeleteAsync(cancellationToken);
     }
 

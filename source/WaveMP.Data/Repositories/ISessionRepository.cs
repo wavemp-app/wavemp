@@ -15,15 +15,17 @@ public interface ISessionRepository
     Task AddAsync(Session session, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds a session that has not expired at <paramref name="now"/>, with its user. Nothing is tracked.
+    /// Finds a session that has not expired at <paramref name="now"/>, with its user and, for the session of an API
+    /// key, the key. Nothing is tracked.
     /// </summary>
     Task<Session?> FindActiveAsync(Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid sessionId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes all sessions of the user except <paramref name="exceptSessionId"/> and returns their number, e.g.
-    /// after the PIN of the profile changed.
+    /// Deletes all sessions of profile selections of the user except <paramref name="exceptSessionId"/> and returns
+    /// their number, e.g. after the PIN of the profile changed. The sessions of API keys stay: a key ends only when it
+    /// is revoked.
     /// </summary>
     Task<int> DeleteForUserAsync(
         Guid userId,

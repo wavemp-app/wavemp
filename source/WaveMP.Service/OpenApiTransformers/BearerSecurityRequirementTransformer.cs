@@ -6,8 +6,9 @@ using WaveMP.Service.Tokens;
 namespace WaveMP.Service.OpenApiTransformers;
 
 /// <summary>
-/// Marks every operation that needs a session with the bearer security requirement; operations that allow anonymous
-/// access stay without one.
+/// Marks every operation that needs a session with the bearer security requirement and, if it accepts personal API
+/// keys, with the API key requirement as alternative (see <see cref="ApiKeySecurity"/>); operations that allow
+/// anonymous access stay without one.
 /// </summary>
 internal sealed class BearerSecurityRequirementTransformer : IOpenApiOperationTransformer
 {
@@ -17,15 +18,22 @@ internal sealed class BearerSecurityRequirementTransformer : IOpenApiOperationTr
         CancellationToken cancellationToken)
     {
         IList<object> metadata = context.Description.ActionDescriptor.EndpointMetadata;
-        if (metadata.OfType<IAuthorizeData>().Any() && !metadata.OfType<IAllowAnonymous>().Any())
+        if (!metadata.OfType<IAuthorizeData>().Any() || metadata.OfType<IAllowAnonymous>().Any())
         {
-            operation.Security =
-            [
-                new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference(TokenDefaults.SecuritySchemeName, context.Document)] = [],
-                },
-            ];
+            return Task.CompletedTask;
+        }
+
+        operation.Security =
+        [
+            new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference(TokenDefaults.SecuritySchemeName, context.Document)] = [],
+            },
+        ];
+        if (ApiKeySecurity.Requirement(context.Description, context.Document) is { } apiKey)
+        {
+            operation.Security.Add(apiKey);
+            ApiKeySecurity.AddForbiddenResponse(operation, context.Document);
         }
 
         return Task.CompletedTask;

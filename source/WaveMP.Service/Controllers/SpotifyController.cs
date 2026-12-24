@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Core.StreamingServices.Spotify.Models;
+using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -223,6 +225,7 @@ public sealed partial class SpotifyController(
     /// <c>streaming.restricted</c>).</response>
     /// <response code="503">Spotify cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
     [HttpPost("player/commands", Name = "SendSpotifyCommand")]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, SpotifyRetryAfter)]
     [Consumes("application/json")]

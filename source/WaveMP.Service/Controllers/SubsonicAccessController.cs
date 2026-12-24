@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Subsonic.Accounts;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -16,6 +17,7 @@ namespace WaveMP.Service.Controllers;
 [Authorize]
 [Route("api/v1/me/subsonic")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+[NoApiKey]
 public sealed class SubsonicAccessController(ISubsonicAccountService accounts) : ControllerBase
 {
     private const string GetRoute = "GetMySubsonicAccess";

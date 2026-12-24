@@ -31,4 +31,17 @@ public static class WaveMpClaimTypes
     /// the token: read from the database on every request like the role.
     /// </summary>
     public const string Permission = "wmp_permission";
+
+    /// <summary>
+    /// Id of the personal API key a request uses; only on principals of requests with a key, also on the principals
+    /// of the media URLs and tickets issued to a key. Its requests are limited to the permissions of the key (see
+    /// <see cref="ApiKeyPermission"/>).
+    /// </summary>
+    public const string ApiKey = "wmp_api_key";
+
+    /// <summary>
+    /// A permission of the API key of the request, by its name (e.g. <c>ReadLibrary</c>), one claim each; only with
+    /// <see cref="ApiKey"/>. Read from the database on every request like the role.
+    /// </summary>
+    public const string ApiKeyPermission = "wmp_api_key_permission";
 }

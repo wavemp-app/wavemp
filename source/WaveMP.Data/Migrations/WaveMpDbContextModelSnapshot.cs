@@ -167,6 +167,61 @@ namespace WaveMP.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.ApiKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("key_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Permissions")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("permissions");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("prefix");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_keys");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_api_keys_key_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_api_keys_user_id");
+
+                    b.ToTable("api_keys", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.Artist", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3586,6 +3641,27 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("ToAlbum");
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.ApiKey", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Session", "Session")
+                        .WithOne("ApiKey")
+                        .HasForeignKey("WaveMP.Data.Entities.ApiKey", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_keys_sessions_id");
+
+                    b.HasOne("WaveMP.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_keys_users_user_id");
+
+                    b.Navigation("Session");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.Artist", b =>
                 {
                     b.HasOne("WaveMP.Data.Entities.MediaFile", "LocalPictureFile")
@@ -4405,6 +4481,11 @@ namespace WaveMP.Data.Migrations
             modelBuilder.Entity("WaveMP.Data.Entities.Playlist", b =>
                 {
                     b.Navigation("Entries");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.Session", b =>
+                {
+                    b.Navigation("ApiKey");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.Track", b =>

@@ -148,12 +148,12 @@ public class ApiIntegrationTests
             .Where(response => response.Key is "201" or "202")
             .Select(response => response.Value!)];
 
-        // Users, sessions, playlists, imported playlists, playlist entries, smart playlists, playlists converted from
-        // smart playlists, history entries, Subsonic app passwords, themes, media sources, recap shares, own albums,
-        // uploads of the import, the previews of organize operations and of their undos and the songs split off another
-        // song; scans, job runs, backups, the confirmed and canceled organize operations, the song analyses of a track
-        // and of the library and the checks of the import folder.
-        responses.Should().HaveCount(26);
+        // Users, sessions, API keys, playlists, imported playlists, playlist entries, smart playlists, playlists
+        // converted from smart playlists, history entries, Subsonic app passwords, themes, media sources, recap shares,
+        // own albums, uploads of the import, the previews of organize operations and of their undos and the songs split
+        // off another song; scans, job runs, backups, the confirmed and canceled organize operations, the song analyses
+        // of a track and of the library and the checks of the import folder.
+        responses.Should().HaveCount(27);
         responses.Should().AllSatisfy(response =>
         {
             JsonNode location = response["headers"]!["Location"]!;
@@ -272,13 +272,8 @@ public class ApiIntegrationTests
 
     [TestCase("ListUsers", true)]
     [TestCase("CreateUser", true)]
-    [TestCase("GetCurrentSession", true)]
-    [TestCase("DeleteCurrentSession", true)]
     [TestCase("GetMySettings", true)]
     [TestCase("UpdateMySettings", true)]
-    [TestCase("GetMyPin", true)]
-    [TestCase("SetMyPin", true)]
-    [TestCase("DeleteMyPin", true)]
     [TestCase("ResetUserPin", true)]
     [TestCase("StartScan", true)]
     [TestCase("GetCurrentScan", true)]
@@ -324,13 +319,33 @@ public class ApiIntegrationTests
 
         if (secured)
         {
-            operation["security"]!.AsArray().Should().ContainSingle()
-                .Which!["Bearer"].Should().NotBeNull();
+            // The session first; an API key with the permission of the operation is the only alternative.
+            List<string> schemes = [.. operation["security"]!.AsArray()
+                .Select(requirement => requirement!.AsObject().Single().Key)];
+            schemes.Should().Equal("Bearer", "ApiKey");
         }
         else
         {
             operation["security"].Should().BeNull();
         }
+    }
+
+    [TestCase("GetCurrentSession")]
+    [TestCase("DeleteCurrentSession")]
+    [TestCase("GetMyPin")]
+    [TestCase("SetMyPin")]
+    [TestCase("DeleteMyPin")]
+    [TestCase("CreateMyApiKey")]
+    [TestCase("ListApiKeys")]
+    public async Task GetOpenApiDocument_Always_AcceptsOnlyTheSessionWhereKeysAreNotAllowed(string operationId)
+    {
+        JsonNode document = await GetOpenApiDocumentAsync();
+
+        JsonNode operation = FindOperations(document)
+            .Single(node => node["operationId"]!.GetValue<string>() == operationId);
+
+        operation["security"]!.AsArray().Should().ContainSingle()
+            .Which!["Bearer"].Should().NotBeNull();
     }
 
     [TestCase("Users", 6)]
@@ -399,7 +414,7 @@ public class ApiIntegrationTests
         scheme["in"]!.GetValue<string>().Should().Be("query");
         scheme["name"]!.GetValue<string>().Should().Be("sig");
         operation["security"]!.AsArray().Select(requirement => requirement!.AsObject().Single().Key)
-            .Should().Equal("Bearer", "MediaSignature");
+            .Should().Equal("Bearer", "ApiKey", "MediaSignature");
         operation["parameters"]!.AsArray()
             .Where(parameter => parameter!["in"]!.GetValue<string>() == "query")
             .Select(parameter => parameter!["name"]!.GetValue<string>())
@@ -495,7 +510,7 @@ public class ApiIntegrationTests
     }
 
     [Test]
-    public async Task GetOpenApiDocument_Always_DescribesForbiddenOnlyForTheAdminEndpointsOfTheLibrary()
+    public async Task GetOpenApiDocument_Always_NeedsTheAdminKeyOnlyForTheAdminEndpointsOfTheLibrary()
     {
         string[] libraryTags = ["Artists", "Albums", "Tracks", "Genres", "Years", "Search"];
 
@@ -505,23 +520,33 @@ public class ApiIntegrationTests
             .Where(operation => libraryTags.Contains(operation["tags"]![0]!.GetValue<string>()))];
         library.Should().HaveCount(21);
         library.Should().AllSatisfy(operation => operation["responses"]!["401"].Should().NotBeNull());
-        library.Where(operation => operation["responses"]!["403"] is not null)
+        // Every operation accepts API keys and answers 403 to a key without its permission.
+        library.Should().AllSatisfy(operation => operation["responses"]!["403"].Should().NotBeNull());
+        library.Where(operation => ApiKeyPermissionOf(operation) == "Admin")
             .Select(operation => operation["operationId"]!.GetValue<string>())
             .Should().Equal("ListTrackFiles", "GetTrackMetadata", "UpdateTrackMetadata");
     }
 
     [Test]
-    public async Task GetOpenApiDocument_Always_DescribesForbiddenOnlyForTheVideoOffset()
+    public async Task GetOpenApiDocument_Always_NeedsTheAdminKeyOnlyForTheVideoOffset()
     {
         JsonNode document = await GetOpenApiDocumentAsync();
 
         List<JsonNode> videos = [.. FindOperations(document)
             .Where(operation => operation["tags"]![0]!.GetValue<string>() == "TrackVideos")];
         videos.Should().AllSatisfy(operation => operation["responses"]!["401"].Should().NotBeNull());
-        videos.Where(operation => operation["responses"]!["403"] is not null)
+        videos.Should().AllSatisfy(operation => operation["responses"]!["403"].Should().NotBeNull());
+        videos.Where(operation => ApiKeyPermissionOf(operation) == "Admin")
             .Select(operation => operation["operationId"]!.GetValue<string>())
             .Should().BeEquivalentTo("GetTrackVideoOffset", "SetTrackVideoOffset");
     }
+
+    /// <summary>The permission an API key needs for the operation (its security requirement ApiKey).</summary>
+    private static string? ApiKeyPermissionOf(JsonNode operation) =>
+        operation["security"]?.AsArray()
+            .Select(requirement => requirement!["ApiKey"])
+            .OfType<JsonArray>()
+            .SingleOrDefault()?[0]?.GetValue<string>();
 
     [Test]
     public async Task GetOpenApiDocument_Always_DescribesThePagingParameters()

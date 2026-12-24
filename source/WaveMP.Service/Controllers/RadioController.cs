@@ -7,7 +7,9 @@ using WaveMP.Core.Streaming.Formats;
 using WaveMP.Core.Streaming.Signatures;
 using WaveMP.Core.Streaming.Sources;
 using WaveMP.Core.Transcoding.Services;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -57,6 +59,7 @@ public sealed class RadioController(
     /// <response code="404">The genre, mood, artist, album or song of the radio does not exist (code
     /// <c>radio.seed_not_found</c>) or the profile was deleted in the meantime (code <c>user.not_found</c>).
     /// </response>
+    [ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
     [HttpPost("next", Name = "SelectMyRadioTracks")]
     [Consumes("application/json")]
     [ProducesResponseType<RadioResultDto>(StatusCodes.Status200OK, "application/json")]

@@ -32,7 +32,9 @@ info:
        event stream, so they fetch a **ticket** with `POST /api/v1/me/device-hub-tickets` (REST, with the session
        token) for every connection attempt and pass it as the query parameter `access_token` (or in the header
        where they can). A ticket is valid for 60 seconds and accepted by nothing but this connection. A session
-       token is never accepted in a query string.
+       token is never accepted in a query string. Tools with a personal API key fetch a ticket the same way, with
+       the key in the header `X-API-Key` (the key needs the permission `ControlPlayback`), and connect with it; the
+       hub does not take the key itself. Revoking the key closes its connections.
     2. **Negotiate.** `POST /api/v1/hubs/devices/negotiate?negotiateVersion=1` with the credentials answers the
        `connectionToken` and the available transports.
     3. **Connect.** For example `GET wss://<host>/api/v1/hubs/devices?id=<connectionToken>&access_token=<ticket>`

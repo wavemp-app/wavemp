@@ -1,7 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using WaveMP.Core.Users.Permissions;
+using WaveMP.Core.Users.ApiKeys;
 using WaveMP.Core.Users.Sessions;
+using WaveMP.Data.Entities;
 
 namespace WaveMP.Service.Tokens;
 
@@ -57,20 +58,10 @@ public sealed class SessionPrincipalValidator(ISessionService sessions)
             return false;
         }
 
-        // The role and the permissions always come from the database, never from the token.
-        foreach (Claim claim in identity.Claims
-            .Where(claim => claim.Type is WaveMpClaimTypes.Role or WaveMpClaimTypes.Permission)
-            .ToList())
-        {
-            identity.RemoveClaim(claim);
-        }
-
-        identity.AddClaim(new Claim(WaveMpClaimTypes.Role, session.User.Role.ToString()));
-        foreach (ProfilePermission permission in ProfilePermissions.Of(session.User))
-        {
-            identity.AddClaim(new Claim(WaveMpClaimTypes.Permission, permission.ToString()));
-        }
-
+        // The role and the permissions always come from the database, never from the token. A ticket of the
+        // real-time connection issued to an API key is limited like the key.
+        ApiKey? apiKey = session.Session.ApiKey;
+        AccessClaims.Apply(identity, ProfileAccess.Of(session.User, apiKey), apiKey?.Id);
         return true;
     }
 }

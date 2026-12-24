@@ -1,0 +1,373 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using AwesomeAssertions;
+using WaveMP.Service.Dtos;
+using WaveMP.Service.Tests.IntegrationTests.Extensions;
+
+namespace WaveMP.Service.Tests.IntegrationTests;
+
+/// <summary>
+/// The personal API keys through the API: creating, listing and revoking them with a session, and requests with a key
+/// in the header X-API-Key, limited to the permissions of the key.
+/// </summary>
+[TestFixture]
+[Category("Integration")]
+public class ApiKeysApiTests
+{
+    private const string MyPath = "/api/v1/me/api-keys";
+    private const string AdminPath = "/api/v1/api-keys";
+    private const string HeaderName = "X-API-Key";
+
+    private WaveMpWebApplicationFactory _factory = null!;
+    private HttpClient _admin = null!;
+
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
+    {
+        _factory = new WaveMpWebApplicationFactory(
+            "wavemp_tests_service_api_keys",
+            freshDatabase: true);
+        _admin = await _factory.CreateAdminClientAsync();
+    }
+
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
+    {
+        _admin?.Dispose();
+        await _factory.DeleteDatabaseAsync();
+        await _factory.DisposeAsync();
+    }
+
+    [Test]
+    public async Task CreateMyApiKey_ReturnsTheKeyOnceAndListsOnlyItsPrefix()
+    {
+        HttpResponseMessage response = await _admin.PostAsJsonAsync(
+            MyPath,
+            new { name = "  n8n  ", permissions = new[] { "ReadLibrary", "ReadLibrary", "Admin" } },
+            HttpClientExtensions.JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        CreatedApiKeyDto created = (await response.Content.ReadFromJsonAsync<CreatedApiKeyDto>(
+            HttpClientExtensions.JsonOptions))!;
+        response.Headers.Location!.AbsolutePath.Should().Be($"{MyPath}/{created.ApiKey.Id}");
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        created.Key.Should().StartWith("wmp_").And.HaveLength(44);
+        created.ApiKey.Name.Should().Be("n8n");
+        created.ApiKey.Prefix.Should().Be(created.Key[..12]);
+        created.ApiKey.Permissions.Should().Equal(ApiKeyPermissionDto.ReadLibrary, ApiKeyPermissionDto.Admin);
+        created.ApiKey.LastUsedAt.Should().BeNull();
+
+        string list = await _admin.GetStringAsync(MyPath);
+        list.Should().Contain(created.ApiKey.Prefix).And.NotContain(created.Key);
+        ApiKeyDto single = await _admin.GetJsonAsync<ApiKeyDto>($"{MyPath}/{created.ApiKey.Id}");
+        single.Id.Should().Be(created.ApiKey.Id);
+    }
+
+    [Test]
+    public async Task Requests_WithKey_AreLimitedToItsPermissions()
+    {
+        CreatedApiKeyDto reader = await CreateKeyAsync(_admin, "Reader", "ReadLibrary");
+        using HttpClient client = CreateKeyClient(reader.Key);
+
+        HttpResponseMessage tracks = await client.GetAsync("/api/v1/tracks");
+        HttpResponseMessage playlist = await client.PostAsJsonAsync(
+            "/api/v1/me/playlists",
+            new { name = "Not allowed" },
+            HttpClientExtensions.JsonOptions);
+        HttpResponseMessage users = await client.GetAsync("/api/v1/users");
+        HttpResponseMessage playback = await client.GetAsync("/api/v1/me/playback-state");
+
+        tracks.StatusCode.Should().Be(HttpStatusCode.OK, await tracks.Content.ReadAsStringAsync());
+        await playlist.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await users.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await playback.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+    }
+
+    [Test]
+    public async Task MediaRequests_WithKey_NeedReadLibrary()
+    {
+        CreatedApiKeyDto reader = await CreateKeyAsync(_admin, "Media reader", "ReadLibrary");
+        CreatedApiKeyDto remote = await CreateKeyAsync(_admin, "Media remote", "ControlPlayback");
+        using HttpClient readerClient = CreateKeyClient(reader.Key);
+        using HttpClient remoteClient = CreateKeyClient(remote.Key);
+        string path = $"/api/v1/tracks/{Guid.NewGuid()}/cover";
+
+        HttpResponseMessage allowed = await readerClient.GetAsync(path);
+        HttpResponseMessage denied = await remoteClient.GetAsync(path);
+
+        // The key passes the authorization; the song does not exist.
+        await allowed.ShouldBeProblemAsync(HttpStatusCode.NotFound, "track.not_found");
+        await denied.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+    }
+
+    [Test]
+    public async Task Requests_WithAdminKey_ReachTheAdministration()
+    {
+        CreatedApiKeyDto key = await CreateKeyAsync(_admin, "Admin tool", "Admin");
+        using HttpClient client = CreateKeyClient(key.Key);
+
+        HttpResponseMessage users = await client.GetAsync("/api/v1/users");
+
+        users.StatusCode.Should().Be(HttpStatusCode.OK, await users.Content.ReadAsStringAsync());
+    }
+
+    [Test]
+    public async Task Requests_WithControlPlaybackKey_GetTicketsOfTheRealTimeConnection()
+    {
+        CreatedApiKeyDto player = await CreateKeyAsync(_admin, "Player", "ControlPlayback");
+        CreatedApiKeyDto reader = await CreateKeyAsync(_admin, "Reader", "ReadLibrary");
+        using HttpClient playerClient = CreateKeyClient(player.Key);
+        using HttpClient readerClient = CreateKeyClient(reader.Key);
+
+        HttpResponseMessage allowed = await playerClient.PostAsync("/api/v1/me/device-hub-tickets", null);
+        HttpResponseMessage denied = await readerClient.PostAsync("/api/v1/me/device-hub-tickets", null);
+
+        allowed.StatusCode.Should().Be(HttpStatusCode.OK, await allowed.Content.ReadAsStringAsync());
+        await denied.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        DeviceHubTicketDto ticket = (await allowed.Content.ReadFromJsonAsync<DeviceHubTicketDto>(
+            HttpClientExtensions.JsonOptions))!;
+        await using var hub = DeviceHubClient.Create(
+            _factory.Server,
+            () => Task.FromResult<string?>(ticket.Ticket));
+        await hub.StartAsync();
+        RegisterResultDto registered = await hub.RegisterAsync("automation");
+        registered.Status.Should().Be(RegisterStatusDto.Registered);
+
+        await _admin.DeleteAsync($"{MyPath}/{player.ApiKey.Id}");
+
+        (await hub.Closed.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
+    }
+
+    [Test]
+    public async Task Requests_WithKey_CannotManageKeysOrSessions()
+    {
+        CreatedApiKeyDto key = await CreateKeyAsync(
+            _admin,
+            "Everything",
+            "ReadLibrary",
+            "ControlPlayback",
+            "ManageCollection",
+            "Upload",
+            "Admin");
+        using HttpClient client = CreateKeyClient(key.Key);
+
+        HttpResponseMessage list = await client.GetAsync(MyPath);
+        HttpResponseMessage create = await client.PostAsJsonAsync(
+            MyPath,
+            new { name = "Another", permissions = new[] { "ReadLibrary" } },
+            HttpClientExtensions.JsonOptions);
+        HttpResponseMessage all = await client.GetAsync(AdminPath);
+        HttpResponseMessage session = await client.GetAsync("/api/v1/sessions/current");
+        HttpResponseMessage pin = await client.DeleteAsync("/api/v1/me/pin");
+
+        await list.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await create.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await all.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await session.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await pin.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+    }
+
+    [Test]
+    public async Task Requests_WithRevokedKey_AreUnauthorized()
+    {
+        CreatedApiKeyDto key = await CreateKeyAsync(_admin, "Short-lived", "ReadLibrary");
+        using HttpClient client = CreateKeyClient(key.Key);
+        (await client.GetAsync("/api/v1/tracks")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        HttpResponseMessage revoked = await _admin.DeleteAsync($"{MyPath}/{key.ApiKey.Id}");
+        HttpResponseMessage again = await _admin.DeleteAsync($"{MyPath}/{key.ApiKey.Id}");
+        HttpResponseMessage after = await client.GetAsync("/api/v1/tracks");
+
+        revoked.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await again.ShouldBeProblemAsync(HttpStatusCode.NotFound, "apikey.not_found");
+        await after.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+    }
+
+    [TestCase("not-a-key")]
+    [TestCase("wmp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public async Task Requests_WithUnknownKey_AreUnauthorized(string key)
+    {
+        using HttpClient client = CreateKeyClient(key);
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/tracks");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "auth.unauthorized");
+    }
+
+    [Test]
+    public async Task Requests_WithKey_RecordTheLastUse()
+    {
+        CreatedApiKeyDto key = await CreateKeyAsync(_admin, "Used", "ReadLibrary");
+        using HttpClient client = CreateKeyClient(key.Key);
+
+        (await client.GetAsync("/api/v1/tracks")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        ApiKeyDto used = await _admin.GetJsonAsync<ApiKeyDto>($"{MyPath}/{key.ApiKey.Id}");
+        used.LastUsedAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Test]
+    public async Task CreateMyApiKey_PermissionTheProfileMayNotGrant_IsRejected()
+    {
+        using HttpClient listener = await CreateProfileClientAsync(canImportFiles: false);
+
+        HttpResponseMessage admin = await listener.PostAsJsonAsync(
+            MyPath,
+            new { name = "Tool", permissions = new[] { "Admin" } },
+            HttpClientExtensions.JsonOptions);
+        HttpResponseMessage upload = await listener.PostAsJsonAsync(
+            MyPath,
+            new { name = "Tool", permissions = new[] { "Upload" } },
+            HttpClientExtensions.JsonOptions);
+        ApiKeyPermissionsDto grantable = await listener.GetJsonAsync<ApiKeyPermissionsDto>($"{MyPath}/permissions");
+
+        (await admin.ShouldBeValidationProblemAsync()).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { Field = "permissions", Code = ValidationErrorCodeDto.InvalidValue });
+        (await upload.ShouldBeValidationProblemAsync()).Should().ContainSingle()
+            .Which.Field.Should().Be("permissions");
+        grantable.Permissions.Should().Equal(
+            ApiKeyPermissionDto.ReadLibrary,
+            ApiKeyPermissionDto.ControlPlayback,
+            ApiKeyPermissionDto.ManageCollection);
+    }
+
+    [TestCase("{\"name\":\"Tool\",\"permissions\":[]}", "permissions", ValidationErrorCodeDto.MinItems)]
+    [TestCase("{\"name\":\"Tool\"}", "permissions", ValidationErrorCodeDto.Required)]
+    [TestCase("{\"name\":\"   \",\"permissions\":[\"ReadLibrary\"]}", "name", ValidationErrorCodeDto.Required)]
+    [TestCase("{\"name\":\"Tab\\tName\",\"permissions\":[\"ReadLibrary\"]}", "name", ValidationErrorCodeDto.InvalidFormat)]
+    public async Task CreateMyApiKey_InvalidRequest_ReturnsTheCodeOfTheField(
+        string body,
+        string field,
+        ValidationErrorCodeDto code)
+    {
+        HttpResponseMessage response = await _admin.SendJsonAsync("POST", MyPath, body);
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Field = field, Code = code });
+    }
+
+    [Test]
+    public async Task CreateMyApiKey_UnknownPermission_ReturnsBadRequest()
+    {
+        HttpResponseMessage response = await _admin.SendJsonAsync(
+            "POST",
+            MyPath,
+            "{\"name\":\"Tool\",\"permissions\":[\"Everything\"]}");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "request.invalid");
+    }
+
+    [Test]
+    public async Task CreateMyApiKey_FiftyKeys_RejectsTheNext()
+    {
+        using HttpClient listener = await CreateProfileClientAsync(canImportFiles: false);
+        for (int index = 0; index < 50; index++)
+        {
+            await CreateKeyAsync(listener, $"Key {index}", "ReadLibrary");
+        }
+
+        HttpResponseMessage response = await listener.PostAsJsonAsync(
+            MyPath,
+            new { name = "One too many", permissions = new[] { "ReadLibrary" } },
+            HttpClientExtensions.JsonOptions);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "apikey.limit_reached");
+        (await listener.GetJsonAsync<PageDto<ApiKeyDto>>($"{MyPath}?limit=1")).Total.Should().Be(50);
+    }
+
+    [Test]
+    public async Task ApiKeys_OfAllProfiles_TheAdminSeesAndRevokes()
+    {
+        using HttpClient listener = await CreateProfileClientAsync(canImportFiles: true);
+        CreatedApiKeyDto key = await CreateKeyAsync(listener, "Uploader", "Upload");
+        using HttpClient keyClient = CreateKeyClient(key.Key);
+        (await keyClient.GetAsync("/api/v1/imports")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        PageDto<ApiKeyDto> all = await _admin.GetJsonAsync<PageDto<ApiKeyDto>>($"{AdminPath}?limit=100");
+        HttpResponseMessage listenerList = await listener.GetAsync(AdminPath);
+        HttpResponseMessage otherProfile = await _admin.DeleteAsync($"{MyPath}/{key.ApiKey.Id}");
+        HttpResponseMessage revoked = await _admin.DeleteAsync($"{AdminPath}/{key.ApiKey.Id}");
+
+        all.Items.Should().ContainSingle(item => item.Id == key.ApiKey.Id)
+            .Which.Profile.Id.Should().Be(key.ApiKey.Profile.Id);
+        await listenerList.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await otherProfile.ShouldBeProblemAsync(HttpStatusCode.NotFound, "apikey.not_found");
+        revoked.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await keyClient.GetAsync("/api/v1/imports")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task ApiKeys_OfAProfileThatLosesTheAdminRole_LoseTheAdministration()
+    {
+        UserDto user = await _admin.CreateUserAsync(new { name = $"Second admin {HttpClientExtensions.Unique()}", role = "Admin" });
+        using HttpClient anonymous = _factory.CreateClient();
+        CreatedSessionDto session = await anonymous.CreateSessionAsync(user.Id);
+        using HttpClient userClient = _factory.CreateAuthorizedClient(session.Token);
+        CreatedApiKeyDto key = await CreateKeyAsync(userClient, "Admin tool", "ReadLibrary", "Admin");
+        using HttpClient keyClient = CreateKeyClient(key.Key);
+        (await keyClient.GetAsync("/api/v1/users")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        HttpResponseMessage demoted = await _admin.PatchAsJsonAsync(
+            $"/api/v1/users/{user.Id}",
+            new { role = "User" },
+            HttpClientExtensions.JsonOptions);
+
+        demoted.StatusCode.Should().Be(HttpStatusCode.OK);
+        await (await keyClient.GetAsync("/api/v1/users")).ShouldBeProblemAsync(
+            HttpStatusCode.Forbidden,
+            "auth.forbidden");
+        (await keyClient.GetAsync("/api/v1/tracks")).StatusCode.Should().Be(HttpStatusCode.OK);
+        ApiKeyDto listed = await userClient.GetJsonAsync<ApiKeyDto>($"{MyPath}/{key.ApiKey.Id}");
+        listed.Permissions.Should().Equal(ApiKeyPermissionDto.ReadLibrary);
+    }
+
+    [Test]
+    public async Task OpenApi_DescribesTheKeyAsSecuritySchemeWithThePermissionOfEachOperation()
+    {
+        using HttpClient anonymous = _factory.CreateClient();
+        JsonNode document = JsonNode.Parse(await anonymous.GetStringAsync("/openapi/v1.json"))!;
+
+        JsonNode scheme = document["components"]!["securitySchemes"]!["ApiKey"]!;
+        scheme["type"]!.GetValue<string>().Should().Be("apiKey");
+        scheme["in"]!.GetValue<string>().Should().Be("header");
+        scheme["name"]!.GetValue<string>().Should().Be(HeaderName);
+        JsonArray tracks = document["paths"]!["/api/v1/tracks"]!["get"]!["security"]!.AsArray();
+        tracks.Select(requirement => requirement!["ApiKey"]?[0]?.GetValue<string>())
+            .Should().Contain("ReadLibrary");
+        JsonArray keys = document["paths"]![MyPath]!["get"]!["security"]!.AsArray();
+        keys.Should().OnlyContain(requirement => requirement!["ApiKey"] == null);
+    }
+
+    private HttpClient CreateKeyClient(string key)
+    {
+        HttpClient client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add(HeaderName, key);
+        return client;
+    }
+
+    private async Task<HttpClient> CreateProfileClientAsync(bool canImportFiles)
+    {
+        UserDto user = await _admin.CreateUserAsync(new
+        {
+            name = $"Listener {HttpClientExtensions.Unique()}",
+            canImportFiles,
+        });
+        using HttpClient anonymous = _factory.CreateClient();
+        CreatedSessionDto session = await anonymous.CreateSessionAsync(user.Id);
+        return _factory.CreateAuthorizedClient(session.Token);
+    }
+
+    private static async Task<CreatedApiKeyDto> CreateKeyAsync(
+        HttpClient client,
+        string name,
+        params string[] permissions)
+    {
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            MyPath,
+            new { name, permissions },
+            HttpClientExtensions.JsonOptions);
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<CreatedApiKeyDto>(HttpClientExtensions.JsonOptions))!;
+    }
+}

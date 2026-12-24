@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Users.Pins;
 using WaveMP.Core.Users.Settings;
 using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -67,6 +68,7 @@ public sealed class MeController(IUserSettingsService settings, IPinService pins
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The state of the PIN.</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
+    [NoApiKey]
     [HttpGet("pin", Name = "GetMyPin")]
     [ProducesResponseType<PinStatusDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -89,6 +91,7 @@ public sealed class MeController(IUserSettingsService settings, IPinService pins
     /// digits (<c>invalid_format</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">The PIN is set by ADMIN_PIN (code <c>pin.managed_by_environment</c>).</response>
+    [NoApiKey]
     [HttpPut("pin", Name = "SetMyPin")]
     [Consumes("application/json")]
     [ProducesResponseType<PinStatusDto>(StatusCodes.Status200OK, "application/json")]
@@ -114,6 +117,7 @@ public sealed class MeController(IUserSettingsService settings, IPinService pins
     /// <response code="204">The profile has no PIN (also if it had none before).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">The PIN is set by ADMIN_PIN (code <c>pin.managed_by_environment</c>).</response>
+    [NoApiKey]
     [HttpDelete("pin", Name = "DeleteMyPin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

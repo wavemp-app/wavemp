@@ -7,8 +7,8 @@ namespace WaveMP.Service.OpenApiTransformers;
 
 /// <summary>
 /// Describes the endpoints that accept signed media URLs (<see cref="SignedMediaAttribute"/>): the optional query
-/// parameters of the signature, and the session token or the signature as alternative security requirements. Runs
-/// after <see cref="BearerSecurityRequirementTransformer"/>.
+/// parameters of the signature, and the session token, a personal API key or the signature as alternative security
+/// requirements. Runs after <see cref="BearerSecurityRequirementTransformer"/>.
 /// </summary>
 internal sealed class SignedMediaUrlTransformer : IOpenApiOperationTransformer
 {
@@ -52,6 +52,10 @@ internal sealed class SignedMediaUrlTransformer : IOpenApiOperationTransformer
                     [],
             },
         ];
+        if (ApiKeySecurity.Requirement(context.Description, context.Document) is { } apiKey)
+        {
+            operation.Security.Insert(1, apiKey);
+        }
 
         return Task.CompletedTask;
     }

@@ -1029,4 +1029,16 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("import.in_progress")]
     ImportInProgress,
+
+    /// <summary>
+    /// The profile has no API key with this id, or, for the admin, there is none (404).
+    /// </summary>
+    [JsonStringEnumMemberName("apikey.not_found")]
+    ApiKeyNotFound,
+
+    /// <summary>
+    /// The profile already has 50 API keys; revoke one first (409).
+    /// </summary>
+    [JsonStringEnumMemberName("apikey.limit_reached")]
+    ApiKeyLimitReached,
 }

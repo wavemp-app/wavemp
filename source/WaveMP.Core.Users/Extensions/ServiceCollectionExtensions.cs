@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using WaveMP.Core.Settings.Paths;
+using WaveMP.Core.Users.ApiKeys;
 using WaveMP.Core.Users.Avatars;
 using WaveMP.Core.Users.Pins;
 using WaveMP.Core.Users.Sessions;
@@ -14,12 +15,13 @@ namespace WaveMP.Core.Users.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers profiles, sessions, PINs, avatars and user settings. Needs the repositories of <c>AddWaveMpData</c>
-    /// and, for uploaded avatars, <c>AddWaveMpCaching</c> (ffmpeg converts the pictures). The PIN of the built-in admin
-    /// profile comes from <c>ADMIN_PIN</c>, the limits of wrong PINs from the section <c>Pins</c>; both are validated
-    /// when the options are first resolved. Uploaded avatars lie in the folder <c>avatars</c> of the data folder
-    /// (<c>DATA_PATH</c>, default <c>/data</c>), with settings from the section <c>Avatars</c>; the folder is prepared
-    /// on start by <see cref="ServiceProviderExtensions.InitializeWaveMpAvatarsAsync"/>.
+    /// Registers profiles, sessions, personal API keys, PINs, avatars and user settings. Needs the repositories of
+    /// <c>AddWaveMpData</c> and, for uploaded avatars, <c>AddWaveMpCaching</c> (ffmpeg converts the pictures). The PIN
+    /// of the built-in admin profile comes from <c>ADMIN_PIN</c>, the limits of wrong PINs from the section
+    /// <c>Pins</c>; both are validated when the options are first resolved. Uploaded avatars lie in the folder
+    /// <c>avatars</c> of the data folder (<c>DATA_PATH</c>, default <c>/data</c>), with settings from the section
+    /// <c>Avatars</c>; the folder is prepared on start by
+    /// <see cref="ServiceProviderExtensions.InitializeWaveMpAvatarsAsync"/>.
     /// </summary>
     public static IServiceCollection AddWaveMpUsers(this IServiceCollection services)
     {
@@ -50,6 +52,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAvatarService, AvatarService>();
         services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<IApiKeyService, ApiKeyService>();
         services.AddScoped<IUserSettingsService, UserSettingsService>();
         services.AddScoped<AdminProfileInitializer>();
         services.AddScoped<AdminPinInitializer>();

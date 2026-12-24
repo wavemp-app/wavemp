@@ -143,11 +143,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -289,11 +304,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -347,11 +377,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -481,11 +526,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -585,11 +645,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -719,6 +794,154 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/api-keys": {
+      "get": {
+        "tags": [
+          "ApiKeys"
+        ],
+        "summary": "Lists the API keys of all profiles, by name of the profile, then the newest first. The keys themselves are never returned.",
+        "operationId": "ListApiKeys",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of keys to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of keys of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of API keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/api-keys/{id}": {
+      "delete": {
+        "tags": [
+          "ApiKeys"
+        ],
+        "summary": "Revokes the API key of any profile: requests with it are rejected at once, and the media URLs and tickets of the real-time connection issued to it end.",
+        "operationId": "DeleteApiKey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the key.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The key is revoked."
+          },
+          "404": {
+            "description": "There is no key with this id (code `apikey.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
           }
         ]
       }
@@ -806,11 +1029,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -923,6 +1161,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -986,11 +1229,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -1060,6 +1318,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -1168,6 +1431,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -1310,6 +1578,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -1461,6 +1734,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -1637,6 +1915,11 @@
             "Bearer": [ ]
           },
           {
+            "ApiKey": [
+              "Admin"
+            ]
+          },
+          {
             "MediaSignature": [ ]
           }
         ]
@@ -1772,6 +2055,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -1860,6 +2148,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -1919,6 +2212,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -2018,11 +2316,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -2113,6 +2426,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -2246,6 +2564,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -2305,6 +2628,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -2407,6 +2735,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -2505,6 +2838,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -2616,11 +2954,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -2732,11 +3085,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -2790,11 +3158,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -2929,11 +3312,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -3001,11 +3399,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -3073,11 +3486,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -3152,11 +3580,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -3239,6 +3682,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -3303,6 +3751,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -3349,6 +3802,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -3409,6 +3867,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -3455,6 +3918,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -3492,6 +3960,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -3523,11 +3996,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -3574,11 +4062,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -3613,11 +4116,26 @@
           },
           "204": {
             "description": "The track has no thumbs down."
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -3649,11 +4167,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -3729,11 +4262,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -3780,11 +4328,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -3819,11 +4382,26 @@
           },
           "204": {
             "description": "The track is no favorite."
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -3870,11 +4448,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -3909,11 +4502,26 @@
           },
           "204": {
             "description": "The album is no favorite."
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -3960,11 +4568,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -3999,11 +4622,26 @@
           },
           "204": {
             "description": "The artist is no favorite."
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -4120,6 +4758,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -4231,11 +4874,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -4347,11 +5005,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -4460,11 +5133,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       },
@@ -4530,11 +5218,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -4588,11 +5291,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -4648,11 +5366,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -4763,6 +5496,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -4849,6 +5587,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
           }
         ]
       },
@@ -4946,6 +5689,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
           }
         ]
       }
@@ -5048,6 +5796,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
           }
         ]
       }
@@ -5169,6 +5922,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
           }
         ]
       }
@@ -5237,6 +5995,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
           }
         ]
       },
@@ -5306,6 +6069,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
           }
         ]
       }
@@ -5352,6 +6120,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5401,6 +6174,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5483,6 +6261,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5550,6 +6333,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5637,6 +6425,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -5761,6 +6554,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5838,6 +6636,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5884,6 +6687,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -5975,6 +6783,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6057,6 +6870,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6125,6 +6943,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6239,6 +7062,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6347,6 +7175,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6478,6 +7311,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -6610,11 +7448,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -6720,6 +7573,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6822,6 +7680,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -6920,6 +7783,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7018,6 +7886,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7117,6 +7990,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7244,6 +8122,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7290,6 +8173,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7343,11 +8231,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -7465,6 +8368,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7563,6 +8471,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7677,6 +8590,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7806,6 +8724,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -7908,6 +8831,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -8016,6 +8944,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -8084,6 +9017,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -8153,6 +9091,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -8199,6 +9142,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -8238,6 +9186,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -8279,11 +9232,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -8349,11 +9317,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -8594,11 +9577,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -8699,6 +9697,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -8752,11 +9755,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -8869,6 +9887,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -8938,6 +9961,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -9039,11 +10067,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -9142,6 +10185,336 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/api-keys": {
+      "get": {
+        "tags": [
+          "MyApiKeys"
+        ],
+        "summary": "Lists the API keys of the current profile, the newest first. The keys themselves are never returned.",
+        "operationId": "ListMyApiKeys",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of keys to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of keys of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of API keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "MyApiKeys"
+        ],
+        "summary": "Creates an API key for the current profile with the permissions it may grant (see ListMyApiKeyPermissions). The key is returned this once; the server keeps only its hash. A profile has at most 50 keys.",
+        "operationId": "CreateMyApiKey",
+        "requestBody": {
+          "description": "Name and permissions of the key.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKey"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The new key; Location points to it.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`): a `name` that is empty after removing the spaces at its ends (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`); `permissions` missing (`required`), empty (`min_items`) or with a permission the profile may not grant (`invalid_value`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The profile already has 50 keys (code `apikey.limit_reached`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/api-keys/permissions": {
+      "get": {
+        "tags": [
+          "MyApiKeys"
+        ],
+        "summary": "Lists the permissions the current profile may grant its API keys: ReadLibrary, ControlPlayback and ManageCollection always, Upload if the profile may import files, Admin for admins.",
+        "operationId": "ListMyApiKeyPermissions",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyPermissions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/api-keys/{id}": {
+      "get": {
+        "tags": [
+          "MyApiKeys"
+        ],
+        "summary": "Returns an API key of the current profile; never the key itself.",
+        "operationId": "GetMyApiKey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the key.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The current profile has no key with this id (code `apikey.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "MyApiKeys"
+        ],
+        "summary": "Revokes an API key of the current profile: requests with it are rejected at once, and the media URLs and tickets of the real-time connection issued to it end.",
+        "operationId": "DeleteMyApiKey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the key.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The key is revoked."
+          },
+          "404": {
+            "description": "The current profile has no key with this id (code `apikey.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -9276,6 +10649,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -9323,6 +10701,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -9398,11 +10781,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -9482,11 +10880,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       },
@@ -9541,11 +10954,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -9599,11 +11027,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       },
@@ -9681,11 +11124,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -9717,11 +11175,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -9800,11 +11273,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -9858,11 +11346,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -9925,11 +11428,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -10068,6 +11586,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10166,6 +11689,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10308,6 +11836,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10432,6 +11965,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10556,6 +12094,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10654,6 +12197,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10752,6 +12300,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -10876,6 +12429,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11000,6 +12558,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11072,6 +12635,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11118,6 +12686,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11220,6 +12793,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11308,6 +12886,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11410,6 +12993,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11498,6 +13086,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11596,6 +13189,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11664,6 +13262,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -11733,6 +13336,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11844,6 +13452,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -11926,6 +13539,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -11963,6 +13581,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -12063,6 +13686,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -12143,6 +13771,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -12211,6 +13844,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -12303,6 +13941,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -12362,6 +14005,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -12464,6 +14112,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -12566,6 +14219,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -12668,6 +14326,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -12746,6 +14409,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -12827,6 +14495,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -12956,6 +14629,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -13015,6 +14693,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -13056,11 +14739,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       },
@@ -13129,11 +14827,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       },
@@ -13156,11 +14869,26 @@
           },
           "204": {
             "description": "The profile has no saved state."
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -13236,11 +14964,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -13355,11 +15098,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -13404,11 +15162,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -13496,11 +15269,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -13598,11 +15386,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -13666,11 +15469,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -13758,11 +15576,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -13817,11 +15650,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -13906,11 +15754,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -14008,11 +15871,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -14108,11 +15986,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -14198,11 +16091,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -14256,11 +16164,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -14338,11 +16261,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -14387,11 +16325,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -14531,6 +16484,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -14598,11 +16556,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -14634,11 +16607,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -14712,11 +16700,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -14792,11 +16795,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -14882,11 +16900,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -14940,11 +16973,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -15004,6 +17052,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -15079,11 +17132,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -15179,11 +17247,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -15251,11 +17334,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -15322,6 +17420,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -15427,6 +17530,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -15483,6 +17591,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -15551,6 +17664,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -15582,11 +17700,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -15695,11 +17828,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -15753,11 +17901,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -15820,11 +17983,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -15885,11 +18063,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -15968,11 +18161,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -16019,6 +18227,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16112,6 +18325,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -16190,6 +18408,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16267,6 +18490,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16473,6 +18701,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -16543,6 +18776,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16589,6 +18827,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -16659,6 +18902,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16705,6 +18953,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -16775,6 +19028,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16821,6 +19079,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -16891,6 +19154,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -16937,6 +19205,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -17007,6 +19280,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -17053,6 +19331,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -17123,6 +19406,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -17169,6 +19457,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -17239,6 +19532,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -17285,6 +19583,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -17355,6 +19658,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -17401,6 +19709,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -17471,6 +19784,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -17531,11 +19849,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -17631,11 +19964,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -17711,11 +20059,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -17769,11 +20132,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -17851,11 +20229,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -17900,11 +20293,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -17992,11 +20400,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18080,11 +20503,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -18152,11 +20590,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18221,11 +20674,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18323,11 +20791,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       },
@@ -18360,11 +20843,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -18426,11 +20924,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -18492,11 +21005,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18558,11 +21086,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18653,11 +21196,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ControlPlayback"
+            ]
           }
         ]
       }
@@ -18755,11 +21313,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18877,11 +21450,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -18979,11 +21567,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -19081,11 +21684,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -19203,11 +21821,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -19299,11 +21932,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -19335,11 +21983,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -19381,11 +22044,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -19718,11 +22396,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -19838,6 +22531,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -19890,11 +22588,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       },
@@ -20011,6 +22724,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -20069,6 +22787,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -20159,6 +22882,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -20237,6 +22965,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -20288,11 +23021,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -20387,6 +23135,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -20491,6 +23244,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -20559,6 +23317,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -20651,6 +23414,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -20710,6 +23478,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -20838,11 +23611,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -20983,11 +23771,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -21149,11 +23952,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -21259,6 +24077,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21361,6 +24184,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21442,6 +24270,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -21511,6 +24344,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21603,6 +24441,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21695,6 +24538,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21799,6 +24647,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21913,6 +24766,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -21985,6 +24843,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -22097,6 +24960,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -22229,6 +25097,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -22275,6 +25148,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -22347,6 +25225,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -22415,6 +25298,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -22507,6 +25395,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -22683,11 +25576,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -22864,11 +25772,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -22941,11 +25864,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
           }
         ]
       }
@@ -23072,6 +26010,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -23140,6 +26083,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -23242,6 +26190,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -23310,6 +26263,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -23413,6 +26371,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -23498,6 +26461,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -23569,6 +26537,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -23625,6 +26598,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -23717,11 +26695,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -23969,11 +26962,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -24082,11 +27090,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -24246,11 +27269,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -24422,11 +27460,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           },
           {
             "MediaSignature": [ ]
@@ -24498,6 +27551,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -24590,6 +27648,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -24636,6 +27699,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -24718,6 +27786,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -24779,6 +27852,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -24877,6 +27955,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -24921,6 +28004,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -24967,6 +28055,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -25038,6 +28131,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -25109,6 +28207,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -25310,6 +28413,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -25369,6 +28477,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -25477,6 +28590,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -25567,6 +28685,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -25635,6 +28758,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -25737,6 +28865,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -25806,6 +28939,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -25877,6 +29015,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -26004,6 +29147,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -26072,6 +29220,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       },
@@ -26164,6 +29317,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -26251,6 +29409,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -26322,6 +29485,11 @@
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
           }
         ]
       }
@@ -26415,11 +29583,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
           }
         ]
       }
@@ -26668,6 +29851,138 @@
           "Relevance"
         ],
         "type": "string"
+      },
+      "ApiKey": {
+        "required": [
+          "id",
+          "profile",
+          "name",
+          "prefix",
+          "permissions",
+          "createdAt",
+          "lastUsedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the key.",
+            "format": "uuid"
+          },
+          "profile": {
+            "description": "The profile the key belongs to.",
+            "$ref": "#/components/schemas/ApiKeyOwner"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the profile gave the key."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "The first characters of the key, to recognize it, e.g. \"wmp_AbCd1234\"."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyPermission"
+            },
+            "description": "What the key allows now, in a fixed order: the granted permissions the profile still may grant."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the key was created.",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the key was used the last time, recorded at most once a minute; null if it was never used.",
+            "format": "date-time"
+          }
+        },
+        "description": "A personal API key of a profile; never the key itself."
+      },
+      "ApiKeyOwner": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the profile.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the profile."
+          }
+        },
+        "description": "The profile a personal API key belongs to."
+      },
+      "ApiKeyPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKey"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "ApiKeyPermission": {
+        "enum": [
+          "ReadLibrary",
+          "ControlPlayback",
+          "ManageCollection",
+          "Upload",
+          "Admin"
+        ],
+        "type": "string",
+        "description": "What a personal API key allows. Every endpoint that accepts API keys names the permission it needs in its security requirement `ApiKey`. A key never allows more than its profile may do: a permission the profile loses no longer applies to its keys."
+      },
+      "ApiKeyPermissions": {
+        "required": [
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyPermission"
+            },
+            "description": "The permissions, in a fixed order: every profile may grant ReadLibrary, ControlPlayback and ManageCollection, profiles that may import files Upload, and admins Admin."
+          }
+        },
+        "description": "The permissions the current profile may grant its API keys."
       },
       "AppleMusicDeveloperToken": {
         "required": [
@@ -27903,6 +31218,30 @@
         },
         "description": "The answer of Spotify to an authorization, as it arrived at the redirect address."
       },
+      "CreateApiKey": {
+        "required": [
+          "name",
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string",
+            "description": "Name of the key, e.g. the tool that uses it: 1 to 100 characters without control characters; spaces at the ends are removed."
+          },
+          "permissions": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyPermission"
+            },
+            "description": "What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions); repeated permissions count once."
+          }
+        },
+        "description": "Creates a personal API key for the current profile."
+      },
       "CreateArtistAlias": {
         "required": [
           "name"
@@ -27917,6 +31256,24 @@
           }
         },
         "description": "Adds an alias to an artist."
+      },
+      "CreatedApiKey": {
+        "required": [
+          "key",
+          "apiKey"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key itself. External tools send it in the header X-API-Key."
+          },
+          "apiKey": {
+            "description": "The created key as it is listed.",
+            "$ref": "#/components/schemas/ApiKey"
+          }
+        },
+        "description": "A new personal API key. The key is shown this once; the server keeps only its hash and never returns it again."
       },
       "CreatedSession": {
         "required": [
@@ -34410,7 +37767,9 @@
           "import.too_large",
           "import.offset_mismatch",
           "import.not_uploading",
-          "import.in_progress"
+          "import.in_progress",
+          "apikey.not_found",
+          "apikey.limit_reached"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -42414,6 +45773,12 @@
         "scheme": "bearer",
         "bearerFormat": "JWT"
       },
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "Personal API key of a profile for external tools, created with POST /api/v1/me/api-keys and shown once. The request acts as the profile, limited to the permissions of the key: each operation names the permission it needs (ApiKeyPermission) in its security requirement, and answers 403 (code auth.forbidden) without it. Media URLs and tickets of the real-time connection issued to a key end when the key is revoked.",
+        "name": "X-API-Key",
+        "in": "header"
+      },
       "MediaSignature": {
         "type": "apiKey",
         "description": "Signed media URL for players that cannot send a token header. Use the URL as issued (for example streamUrl of GetTrackPlayback): its query carries uid, sid, exp and sig. It is only valid for one kind of media of one track, until it expires and while the session is active. The HLS playlists carry the same query in the URIs of their playlists and segments.",
@@ -42428,6 +45793,9 @@
     },
     {
       "name": "LibraryCovers"
+    },
+    {
+      "name": "ApiKeys"
     },
     {
       "name": "ArtistAliases"
@@ -42512,6 +45880,9 @@
     },
     {
       "name": "Moods"
+    },
+    {
+      "name": "MyApiKeys"
     },
     {
       "name": "MyAvatar"

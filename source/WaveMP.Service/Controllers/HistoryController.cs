@@ -2,7 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Streaming.Histories;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Queries;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -32,6 +34,7 @@ public sealed class HistoryController(IPlayHistoryService history) : ControllerB
     /// (code <c>request.invalid</c>).</response>
     /// <response code="404">The track does not exist (code <c>track.not_found</c>) or the profile was deleted in the
     /// meantime (code <c>user.not_found</c>).</response>
+    [ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
     [HttpPost(Name = "CreateMyHistoryEntry")]
     [Consumes("application/json")]
     [ProducesResponseType<PlayHistoryEntryDto>(StatusCodes.Status201Created, "application/json")]

@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
@@ -21,6 +22,7 @@ using WaveMP.Core.Imports.Notifications;
 using WaveMP.Core.Subsonic.Extensions;
 using WaveMP.Core.Users.Permissions;
 using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Areas.Subsonic;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Filters;
@@ -117,11 +119,13 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers the token-based authentication: every request with a valid session token (JWT, see
-    /// <see cref="JwtTokenIssuer"/>) is authenticated while its session is active, the policy
-    /// <see cref="AuthorizationPolicies.Admin"/> for admin endpoints and the policy
-    /// <see cref="AuthorizationPolicies.Media"/> for media endpoints, which also accept signed media URLs (see
-    /// <see cref="MediaSignatureAuthenticationHandler"/>), together with the CORS policy of these endpoints. The
-    /// signing key is loaded on start by <see cref="SigningKeyStore.InitializeAsync"/>.
+    /// <see cref="JwtTokenIssuer"/>) is authenticated while its session is active, and every request with a personal
+    /// API key in the header <see cref="ApiKeyDefaults.HeaderName"/> (see <see cref="ApiKeyAuthenticationHandler"/>)
+    /// while the key is not revoked, limited to the permissions of the key on every endpoint of the controllers
+    /// (<see cref="ApiKeyPermissionRequirement"/>). The policy <see cref="AuthorizationPolicies.Admin"/> is for admin
+    /// endpoints and the policy <see cref="AuthorizationPolicies.Media"/> for media endpoints, which also accept signed
+    /// media URLs (see <see cref="MediaSignatureAuthenticationHandler"/>), together with the CORS policy of these
+    /// endpoints. The signing key is loaded on start by <see cref="SigningKeyStore.InitializeAsync"/>.
     /// </summary>
     public static IServiceCollection AddWaveMpAuthentication(this IServiceCollection services)
     {
@@ -130,9 +134,19 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SessionPrincipalValidator>();
         services.AddScoped<MediaUrlFactory>();
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        services.AddAuthentication(ApiKeyDefaults.SelectorScheme)
+            .AddPolicyScheme(
+                ApiKeyDefaults.SelectorScheme,
+                displayName: null,
+                options => options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.ContainsKey(ApiKeyDefaults.HeaderName)
+                        ? ApiKeyDefaults.AuthenticationScheme
+                        : JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer()
             .AddJwtBearer(DeviceHubDefaults.AuthenticationScheme)
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+                ApiKeyDefaults.AuthenticationScheme,
+                configureOptions: null)
             .AddScheme<AuthenticationSchemeOptions, MediaSignatureAuthenticationHandler>(
                 MediaSignatureDefaults.AuthenticationScheme,
                 configureOptions: null);
@@ -157,7 +171,13 @@ public static class ServiceCollectionExtensions
                 options.Events.OnMessageReceived = ReadDeviceHubTicket;
             });
 
+        // Every endpoint of the controllers has the default policy (see WaveMpApplication), so requests with an API
+        // key are limited to the permissions of the key everywhere.
         services.AddAuthorizationBuilder()
+            .SetDefaultPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .AddRequirements(ApiKeyPermissionRequirement.Instance)
+                .Build())
             .AddPolicy(AuthorizationPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireRole(nameof(UserRole.Admin)))
@@ -167,8 +187,10 @@ public static class ServiceCollectionExtensions
             .AddPolicy(AuthorizationPolicies.Media, policy => policy
                 .AddAuthenticationSchemes(
                     JwtBearerDefaults.AuthenticationScheme,
+                    ApiKeyDefaults.AuthenticationScheme,
                     MediaSignatureDefaults.AuthenticationScheme)
-                .RequireAuthenticatedUser())
+                .RequireAuthenticatedUser()
+                .AddRequirements(ApiKeyPermissionRequirement.Instance))
             .AddPolicy(AuthorizationPolicies.DeviceHub, policy => policy
                 .AddAuthenticationSchemes(
                     JwtBearerDefaults.AuthenticationScheme,
@@ -305,6 +327,7 @@ public static class ServiceCollectionExtensions
             options.AddDocumentTransformer<BinaryContentSchemaTransformer>();
             options.AddOperationTransformer<BinaryRequestBodyTransformer>();
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+            options.AddDocumentTransformer<ApiKeySecuritySchemeTransformer>();
             options.AddOperationTransformer<BearerSecurityRequirementTransformer>();
             options.AddDocumentTransformer<MediaSignatureSecuritySchemeTransformer>();
             // After the bearer requirement, which it replaces with the alternatives of media endpoints.

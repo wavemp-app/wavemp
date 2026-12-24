@@ -39,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDatabaseMigrator, DatabaseMigrator>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IServerSecretRepository, ServerSecretRepository>();
         services.AddScoped<IServerSettingRepository, ServerSettingRepository>();
         services.AddScoped<IJobRunRepository, JobRunRepository>();

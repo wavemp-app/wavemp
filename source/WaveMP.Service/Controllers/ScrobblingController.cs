@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Scrobbling.Connections;
 using WaveMP.Core.Scrobbling.Plays;
 using WaveMP.Core.Subsonic.NowPlaying;
+using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -171,6 +173,7 @@ public sealed class ScrobblingController(
     /// <response code="204">Accepted.</response>
     /// <response code="400">The request is invalid (code <c>request.invalid</c>).</response>
     /// <response code="404">The track does not exist (code <c>track.not_found</c>).</response>
+    [ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
     [HttpPut("now-playing", Name = "UpdateMyNowPlaying")]
     [Consumes("application/json")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

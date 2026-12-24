@@ -6,7 +6,9 @@ using WaveMP.Core.Streaming.Formats;
 using WaveMP.Core.Streaming.Signatures;
 using WaveMP.Core.Streaming.Sources;
 using WaveMP.Core.Transcoding.Services;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -19,6 +21,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
 [Route("api/v1/me/autoplay")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class AutoplayController(

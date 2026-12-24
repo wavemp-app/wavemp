@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Devices.Devices;
 using WaveMP.Core.Devices.Themes;
 using WaveMP.Core.Devices.Validations;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Queries;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -19,6 +21,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyPermission(ApiKeyPermission.ControlPlayback)]
 [Route("api/v1/me/devices")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class MyDevicesController(IDeviceService devices, IDeviceThemeService themes) : ControllerBase
