@@ -2923,6 +2923,7 @@
     "folderHint": "Dateien können auch in den Import-Ordner des Servers gelegt werden.",
     "openFolder": "Import-Ordner",
     "fromFolder": "Aus dem Import-Ordner: {path}",
+    "fromCd": "Von einer Audio-CD",
     "movedToFailed": "Verschoben nach {path}"
   },
   "adminThemes": {

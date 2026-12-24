@@ -2923,6 +2923,7 @@
     "folderHint": "Files can also be dropped into the import folder of the server.",
     "openFolder": "Import folder",
     "fromFolder": "From the import folder: {path}",
+    "fromCd": "From an audio CD",
     "movedToFailed": "Moved to {path}"
   },
   "adminThemes": {

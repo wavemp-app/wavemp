@@ -154,6 +154,13 @@ async function mockImports(page: Page): Promise<string[]> {
             status: 'Rejected',
             errorCode: 'protected',
         },
+        {
+            ...base,
+            id: '0193f2a0-0000-7000-8000-000000000105',
+            fileName: '03 Ripped Song.flac',
+            origin: 'Cd',
+            status: 'Queued',
+        },
     ]
     await page.route('**/api/v1/imports**', async (route: Route) => {
         const request = route.request()
@@ -178,12 +185,13 @@ test('shows uploads, the steps and the results of the imports', async ({ page })
     await expect.poll(() => cut.length).toBeGreaterThan(0)
 
     const items = page.locator("[data-part='media-import-item']")
-    await expect(items).toHaveCount(4)
+    await expect(items).toHaveCount(5)
     await expect(items.locator("[data-part='badge']:first-child")).toHaveText([
         'Uploading',
         'In progress',
         'Imported',
         'Rejected',
+        'Waiting',
     ])
     const upload = importItem(page, 'Concert.mkv')
     await expect(upload).toHaveAttribute('data-kind', 'video')
@@ -205,6 +213,10 @@ test('shows uploads, the steps and the results of the imports', async ({ page })
     await expect(importItem(page, 'Bought Song.m4a').locator("[data-item='error']")).toHaveText(
         'The file is copy-protected (DRM).',
     )
+    // A track of a ripped audio CD names where it came from.
+    const ripped = importItem(page, '03 Ripped Song.flac')
+    await expect(ripped).toHaveAttribute('data-origin', 'cd')
+    await expect(ripped.locator("[data-item='origin']")).toHaveText('From an audio CD')
     // The server works on the second import: it cannot be removed meanwhile.
     await expect(
         importItem(page, 'Second Song.flac').locator("[data-item='remove-import']"),

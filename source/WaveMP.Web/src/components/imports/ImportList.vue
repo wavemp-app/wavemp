@@ -90,6 +90,9 @@ function dateTime(date: string): string {
                     <span v-if="item.origin === 'Folder'" data-part="label" data-item="origin">{{
                         t('imports.fromFolder', { path: item.originPath ?? item.fileName })
                     }}</span>
+                    <span v-else-if="item.origin === 'Cd'" data-part="label" data-item="origin">{{
+                        t('imports.fromCd')
+                    }}</span>
                     <span
                         v-if="importErrorKey(item.errorCode)"
                         data-part="label"

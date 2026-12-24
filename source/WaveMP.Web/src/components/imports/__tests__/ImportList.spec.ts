@@ -99,6 +99,14 @@ describe('ImportList', () => {
         expect(rows[1]!.find('[data-item="failed-path"]').exists()).toBe(false)
     })
 
+    it('names a track of a ripped audio CD by its origin', () => {
+        const wrapper = mountList([item('ripped', { origin: 'Cd', fileName: '01 First.flac' })])
+
+        const row = wrapper.get('[data-part="media-import-item"]')
+        expect(row.attributes('data-origin')).toBe('cd')
+        expect(row.get('[data-item="origin"]').text()).toBe('From an audio CD')
+    })
+
     it('offers to remove finished imports and to cancel uploads, not while the server works', async () => {
         const upload = item('upload', { status: 'Uploading', receivedBytes: 0 })
         const wrapper = mountList([upload, item('queued', { status: 'Queued' }), item('done')], {
