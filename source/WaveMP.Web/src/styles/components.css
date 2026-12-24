@@ -1691,10 +1691,22 @@
         overflow-wrap: anywhere;
     }
 
+    /* A new API key is one long value: it takes the whole width and keeps its characters apart. */
+    [data-part='stat-list'][data-item='new-api-key'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-part='stat-item'][data-field='api-key-secret'] > [data-part='stat-value'] {
+        font-family: ui-monospace, monospace;
+        font-size: var(--wmp-font-size-m);
+        user-select: all;
+    }
+
     [data-part='run-list'],
     [data-part='job-list'],
     [data-part='transcode-list'],
     [data-part='backup-list'],
+    [data-part='api-key-list'],
     [data-part='trash-list'],
     [data-part='protected-file-list'],
     [data-part='media-import-list'],
@@ -1721,6 +1733,7 @@
     [data-part='job-meta'],
     [data-part='transcode-meta'],
     [data-part='backup-meta'],
+    [data-part='api-key-meta'],
     [data-part='trash-meta'],
     [data-part='protected-file-meta'],
     [data-part='media-import-meta'],
@@ -1739,6 +1752,7 @@
     [data-part='job-item'],
     [data-part='transcode-item'],
     [data-part='backup-item'],
+    [data-part='api-key-item'],
     [data-part='trash-item'],
     [data-part='protected-file'],
     [data-part='media-import-item'],
@@ -1757,6 +1771,7 @@
     [data-part='job-info'],
     [data-part='transcode-info'],
     [data-part='backup-info'],
+    [data-part='api-key-info'],
     [data-part='trash-info'],
     [data-part='protected-file-info'],
     [data-part='media-import-info'],
@@ -1794,9 +1809,17 @@
         min-inline-size: 0;
     }
 
+    /* The permissions of a new API key: a caption, then one checkbox per permission. */
+    [data-part='api-key-permissions'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
     [data-part='job-name'],
     [data-part='transcode-title'],
     [data-part='backup-name'],
+    [data-part='api-key-name'],
     [data-part='trash-name'],
     [data-part='protected-file-name'],
     [data-part='media-import-name'],
@@ -1819,6 +1842,7 @@
     [data-part='job-actions'],
     [data-part='transcode-actions'],
     [data-part='backup-actions'],
+    [data-part='api-key-actions'],
     [data-part='trash-actions'],
     [data-part='protected-file-actions'],
     [data-part='media-import-actions'],
@@ -1836,6 +1860,7 @@
             [data-part='job-meta'],
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
+            [data-part='api-key-meta'],
             [data-part='trash-meta'],
             [data-part='protected-file-meta'],
             [data-part='media-import-meta'],
@@ -1870,6 +1895,7 @@
             [data-part='job-meta'],
             [data-part='transcode-meta'],
             [data-part='backup-meta'],
+            [data-part='api-key-meta'],
             [data-part='trash-meta'],
             [data-part='protected-file-meta'],
             [data-part='media-import-meta'],
@@ -2811,6 +2837,7 @@
 
     [data-part='list'][data-state~='busy'],
     [data-part='backup-item'][data-state~='busy'],
+    [data-part='api-key-item'][data-state~='busy'],
     [data-part='trash-item'][data-state~='busy'],
     [data-part='media-import-item'][data-state~='busy'],
     [data-part='theme-item'][data-state~='busy'],

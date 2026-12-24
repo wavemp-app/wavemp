@@ -15,6 +15,7 @@ import DeviceSettings from '@/components/profiles/DeviceSettings.vue'
 import DeviceThemes from '@/components/profiles/DeviceThemes.vue'
 import ScrobblingServices from '@/components/profiles/ScrobblingServices.vue'
 import StreamingServices from '@/components/profiles/StreamingServices.vue'
+import ApiKeys from '@/components/profiles/ApiKeys.vue'
 import SubsonicAccess from '@/components/profiles/SubsonicAccess.vue'
 import ThemePicker from '@/components/themes/ThemePicker.vue'
 import {
@@ -81,6 +82,7 @@ const devicesTitleId = useId()
 const scrobblingTitleId = useId()
 const streamingTitleId = useId()
 const subsonicTitleId = useId()
+const apiKeysTitleId = useId()
 const developerTitleId = useId()
 
 const avatarOpen = ref(false)
@@ -790,6 +792,11 @@ async function changeSleepTimerFade(value: string): Promise<void> {
             <h2 :id="subsonicTitleId" data-part="section-title">{{ t('subsonic.title') }}</h2>
             <p data-part="form-note">{{ t('subsonic.hint') }}</p>
             <SubsonicAccess />
+        </section>
+        <section data-part="section" data-item="api-keys" :aria-labelledby="apiKeysTitleId">
+            <h2 :id="apiKeysTitleId" data-part="section-title">{{ t('apiKeys.title') }}</h2>
+            <p data-part="form-note">{{ t('apiKeys.hint') }}</p>
+            <ApiKeys />
         </section>
         <section data-part="section" data-item="developer" :aria-labelledby="developerTitleId">
             <h2 :id="developerTitleId" data-part="section-title">

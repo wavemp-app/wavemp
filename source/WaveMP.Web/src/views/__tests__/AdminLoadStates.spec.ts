@@ -22,6 +22,7 @@ vi.mock('@/api/client', async () => {
             'GET /api/v1/jobs': () => api.jobs(),
             'POST /api/v1/song-analyses': () => api.analyzeAll(),
             'GET /api/v1/users': () => api.users(),
+            'GET /api/v1/api-keys': () => ({ items: [], offset: 0, limit: 100, total: 0 }),
             'GET /api/v1/settings/cache': () => api.cacheSettings(),
         }),
     }

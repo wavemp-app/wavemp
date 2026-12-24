@@ -8,6 +8,8 @@ import { useI18n } from 'vue-i18n'
 import { formatDate, formatFileSize } from '@/i18n/format'
 import { lyricsTypeKey } from '@/lyrics/presentation'
 import type {
+    ApiKey,
+    ApiKeyPermission,
     Backup,
     BackupSummary,
     CacheUsage,
@@ -164,6 +166,8 @@ import PlaylistTrackList, {
 import SmartPlaylistRuleRow from '@/components/playlists/SmartPlaylistRuleRow.vue'
 import { newRule } from '@/playlists/smartRules'
 import PinPad from '@/components/profiles/PinPad.vue'
+import ApiKeyList from '@/components/profiles/ApiKeyList.vue'
+import ApiKeyPermissionFields from '@/components/profiles/ApiKeyPermissionFields.vue'
 import AvatarCropper from '@/components/profiles/AvatarCropper.vue'
 import AvatarPresetPicker from '@/components/profiles/AvatarPresetPicker.vue'
 import ProfileAvatar from '@/components/profiles/ProfileAvatar.vue'
@@ -1449,6 +1453,28 @@ const sampleStatisticsRows = [
     { key: 'b', cells: { rank: '2', title: 'Second Song', plays: '7' } },
 ]
 
+const sampleApiKeys: ApiKey[] = [
+    {
+        id: 'api-key-1',
+        profile: { id: 'user-1', name: 'Anna' },
+        name: 'Home Assistant',
+        prefix: 'wmp_Ab12Cd34',
+        permissions: ['ReadLibrary', 'ControlPlayback'],
+        createdAt: sampleTime,
+        lastUsedAt: sampleTime,
+    },
+    {
+        id: 'api-key-2',
+        profile: { id: 'admin', name: 'Admin' },
+        name: 'n8n',
+        prefix: 'wmp_Ef56Gh78',
+        permissions: ['ReadLibrary', 'ManageCollection', 'Upload', 'Admin'],
+        createdAt: sampleTime,
+        lastUsedAt: null,
+    },
+]
+const sampleApiKeyPermissions = ref<ApiKeyPermission[]>(['ReadLibrary'])
+
 const sampleBackups: Backup[] = [
     {
         id: 'wavemp-20261116T030000Z-schedule',
@@ -2634,6 +2660,35 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     <BaseButton variant="primary" icon="add" :label="t('adminUsers.add')" />
                 </div>
                 <UserList :users="sampleUsers" />
+                <section data-part="section" data-item="api-keys">
+                    <h2 data-part="section-title">{{ t('apiKeys.admin.title') }}</h2>
+                    <ApiKeyList
+                        :keys="sampleApiKeys"
+                        :label="t('apiKeys.admin.list')"
+                        :empty-text="t('apiKeys.admin.empty')"
+                        show-profile
+                        busy="api-key-2"
+                    />
+                    <ApiKeyList
+                        :keys="[]"
+                        :label="t('apiKeys.list')"
+                        :empty-text="t('apiKeys.empty')"
+                    />
+                    <ApiKeyPermissionFields
+                        v-model="sampleApiKeyPermissions"
+                        :permissions="[
+                            'ReadLibrary',
+                            'ControlPlayback',
+                            'ManageCollection',
+                            'Upload',
+                            'Admin',
+                        ]"
+                    />
+                    <ApiKeyPermissionFields
+                        :permissions="['ReadLibrary']"
+                        :error="t('apiKeys.errors.noPermission')"
+                    />
+                </section>
             </div>
         </section>
 

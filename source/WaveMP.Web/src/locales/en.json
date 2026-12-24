@@ -1336,6 +1336,66 @@
       "copyFailed": "The password could not be copied. Please copy it by hand."
     }
   },
+  "apiKeys": {
+    "title": "API keys",
+    "hint": "Give external tools, scripts and automations (e.g. n8n or Home Assistant) access to WaveMP as this profile. A tool sends its key in the header X-API-Key with every request to the API; what it may do depends on the permissions of the key.",
+    "loading": "Loading the API keys …",
+    "loadError": "The API keys could not be loaded.",
+    "list": "API keys of this profile",
+    "empty": "This profile has no API keys yet.",
+    "create": "Create API key",
+    "prefix": "Starts with {prefix}",
+    "created": "Created {date}",
+    "lastUsed": "Last used {date}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke {name}",
+    "revoked": "The API key \"{name}\" was revoked. Tools that use it can no longer reach WaveMP.",
+    "newKey": "New API key",
+    "newKeyHint": "Enter this key in the tool now. It is only shown this once; if you lose it, create a new one.",
+    "copy": "Copy key",
+    "copied": "The key was copied. It is only shown this once.",
+    "permissions": {
+      "readLibrary": "Read the library",
+      "readLibraryHint": "Songs, albums, artists, playlists, covers, statistics and streaming of the media.",
+      "controlPlayback": "Control playback",
+      "controlPlaybackHint": "Devices and remote control, playback state, played songs, radio and autoplay.",
+      "manageCollection": "Change the own collection",
+      "manageCollectionHint": "Playlists, favorites, ratings, connected services and the settings of the profile.",
+      "upload": "Upload files",
+      "uploadHint": "Add files to the import folder; only for profiles that may import files.",
+      "admin": "Administration",
+      "adminHint": "Everything this profile may do as admin, e.g. scans, editing and the server settings."
+    },
+    "createDialog": {
+      "title": "New API key",
+      "name": "Name",
+      "nameHint": "Where the key is used, e.g. \"n8n\" or \"Home Assistant\".",
+      "permissions": "Permissions",
+      "create": "Create key"
+    },
+    "revokeDialog": {
+      "title": "Revoke API key?",
+      "text": "Tools that use the key \"{name}\" can no longer reach WaveMP. This cannot be undone.",
+      "confirm": "Revoke key"
+    },
+    "admin": {
+      "title": "API keys",
+      "hint": "The API keys of all profiles. Revoke a key to lock out the tool that uses it.",
+      "list": "API keys of all profiles",
+      "empty": "No profile has an API key.",
+      "loadError": "The API keys could not be loaded.",
+      "revoked": "The API key \"{name}\" of {profile} was revoked."
+    },
+    "errors": {
+      "invalid": "Please check the marked fields.",
+      "noPermission": "Choose at least one permission.",
+      "limitReached": "This profile already has as many API keys as allowed. Revoke one first.",
+      "createFailed": "The API key could not be created.",
+      "revokeFailed": "The API key could not be revoked.",
+      "notFound": "The API key no longer exists.",
+      "copyFailed": "The key could not be copied. Please copy it by hand."
+    }
+  },
   "avatars": {
     "title": "Profile picture",
     "mode": "Kind of picture",

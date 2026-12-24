@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { type User } from '@/api/generated/schema'
 import { problemCodeOf } from '@/api/problems'
+import AdminApiKeys from '@/components/admin/AdminApiKeys.vue'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import UserDeleteDialog from '@/components/admin/UserDeleteDialog.vue'
 import UserEditDialog from '@/components/admin/UserEditDialog.vue'
@@ -16,7 +17,10 @@ import type { AvatarTarget } from '@/profiles/avatarApi'
 import { useSessionStore } from '@/stores/session'
 import { useUsersStore } from '@/stores/users'
 
-/** Admin page: create, edit and delete profiles, change their avatars and remove their PINs. */
+/**
+ * Admin page: create, edit and delete profiles, change their avatars and remove their PINs, and
+ * see and revoke the personal API keys of all profiles.
+ */
 const { t } = useI18n()
 const router = useRouter()
 const session = useSessionStore()
@@ -38,6 +42,7 @@ const avatarTarget = computed<AvatarTarget>(() => ({
 }))
 const message = ref<string | null>(null)
 const notice = ref<string | null>(null)
+const apiKeysTitleId = useId()
 
 function toItem(user: User): UserListItem | null {
     if (!user.id || !user.name || !user.initials || !user.color) {
@@ -221,6 +226,11 @@ onMounted(() => {
             @reset-pin="openResetPin"
             @avatar="openAvatar"
         />
+        <section data-part="section" data-item="api-keys" :aria-labelledby="apiKeysTitleId">
+            <h2 :id="apiKeysTitleId" data-part="section-title">{{ t('apiKeys.admin.title') }}</h2>
+            <p data-part="form-note">{{ t('apiKeys.admin.hint') }}</p>
+            <AdminApiKeys />
+        </section>
         <UserEditDialog v-model:open="editOpen" :user="editing" @saved="onSaved" />
         <UserDeleteDialog
             v-model:open="deleteOpen"

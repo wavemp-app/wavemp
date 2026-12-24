@@ -1336,6 +1336,66 @@
       "copyFailed": "Das Passwort konnte nicht kopiert werden. Bitte kopiere es von Hand."
     }
   },
+  "apiKeys": {
+    "title": "API-Schlüssel",
+    "hint": "Gib externen Werkzeugen, Skripten und Automatisierungen (z. B. n8n oder Home Assistant) Zugriff auf WaveMP als dieses Profil. Ein Werkzeug sendet seinen Schlüssel bei jeder Anfrage an die API im Header X-API-Key; was es darf, hängt von den Berechtigungen des Schlüssels ab.",
+    "loading": "Die API-Schlüssel werden geladen …",
+    "loadError": "Die API-Schlüssel konnten nicht geladen werden.",
+    "list": "API-Schlüssel dieses Profils",
+    "empty": "Dieses Profil hat noch keine API-Schlüssel.",
+    "create": "API-Schlüssel erstellen",
+    "prefix": "Beginnt mit {prefix}",
+    "created": "Erstellt am {date}",
+    "lastUsed": "Zuletzt benutzt am {date}",
+    "neverUsed": "Noch nie benutzt",
+    "revoke": "{name} widerrufen",
+    "revoked": "Der API-Schlüssel „{name}“ wurde widerrufen. Werkzeuge, die ihn nutzen, erreichen WaveMP nicht mehr.",
+    "newKey": "Neuer API-Schlüssel",
+    "newKeyHint": "Trage diesen Schlüssel jetzt im Werkzeug ein. Er wird nur dieses eine Mal angezeigt; geht er verloren, erstelle einen neuen.",
+    "copy": "Schlüssel kopieren",
+    "copied": "Der Schlüssel wurde kopiert. Er wird nur dieses eine Mal angezeigt.",
+    "permissions": {
+      "readLibrary": "Bibliothek lesen",
+      "readLibraryHint": "Songs, Alben, Interpreten, Playlists, Cover, Statistiken und das Streaming der Medien.",
+      "controlPlayback": "Wiedergabe steuern",
+      "controlPlaybackHint": "Geräte und Fernsteuerung, Wiedergabestand, gespielte Songs, Radio und Autoplay.",
+      "manageCollection": "Eigene Sammlung ändern",
+      "manageCollectionHint": "Playlists, Favoriten, Bewertungen, verbundene Dienste und die Einstellungen des Profils.",
+      "upload": "Dateien hochladen",
+      "uploadHint": "Dateien in den Import-Ordner legen; nur für Profile, die Dateien importieren dürfen.",
+      "admin": "Verwaltung",
+      "adminHint": "Alles, was dieses Profil als Admin darf, z. B. Scans, Bearbeiten und die Einstellungen des Servers."
+    },
+    "createDialog": {
+      "title": "Neuer API-Schlüssel",
+      "name": "Name",
+      "nameHint": "Wo der Schlüssel genutzt wird, z. B. „n8n“ oder „Home Assistant“.",
+      "permissions": "Berechtigungen",
+      "create": "Schlüssel erstellen"
+    },
+    "revokeDialog": {
+      "title": "API-Schlüssel widerrufen?",
+      "text": "Werkzeuge, die den Schlüssel „{name}“ nutzen, erreichen WaveMP nicht mehr. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Schlüssel widerrufen"
+    },
+    "admin": {
+      "title": "API-Schlüssel",
+      "hint": "Die API-Schlüssel aller Profile. Widerrufe einen Schlüssel, um das Werkzeug auszusperren, das ihn nutzt.",
+      "list": "API-Schlüssel aller Profile",
+      "empty": "Kein Profil hat einen API-Schlüssel.",
+      "loadError": "Die API-Schlüssel konnten nicht geladen werden.",
+      "revoked": "Der API-Schlüssel „{name}“ von {profile} wurde widerrufen."
+    },
+    "errors": {
+      "invalid": "Bitte prüfe die markierten Felder.",
+      "noPermission": "Wähle mindestens eine Berechtigung.",
+      "limitReached": "Dieses Profil hat bereits so viele API-Schlüssel wie erlaubt. Widerrufe zuerst einen.",
+      "createFailed": "Der API-Schlüssel konnte nicht erstellt werden.",
+      "revokeFailed": "Der API-Schlüssel konnte nicht widerrufen werden.",
+      "notFound": "Den API-Schlüssel gibt es nicht mehr.",
+      "copyFailed": "Der Schlüssel konnte nicht kopiert werden. Bitte kopiere ihn von Hand."
+    }
+  },
   "avatars": {
     "title": "Profilbild",
     "mode": "Art des Bildes",
