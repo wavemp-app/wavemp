@@ -1,0 +1,63 @@
+# API keys
+
+Personal API keys let external tools, scripts and automations, for example n8n or Home Assistant, use the WaveMP API
+as one of your profiles without the profile selection. Every profile creates, names and revokes its own keys, and
+each key allows only what you give it.
+
+## Creating a key
+
+1. Open **Settings > API keys** with the profile the tool should act as.
+2. Choose **Create API key**, enter a name that says where the key is used (for example `n8n`) and choose its
+   permissions.
+3. Choose **Create key**. WaveMP shows the key once, right there; copy it with **Copy key** and enter it in the tool
+   right away. WaveMP keeps only a fingerprint of the key and cannot show it again. If you lose it, revoke it and
+   create a new one.
+
+The list shows every key of the profile with its name, the first characters of the key (to recognize it), its
+permissions, when it was created and when a tool last used it (updated at most once a minute). A profile can have up
+to 50 keys.
+
+## Permissions
+
+| Permission | What the key may do |
+|---|---|
+| **Read the library** | Read songs, albums, artists, playlists, covers, statistics and the other data of the profile, and stream songs and videos. |
+| **Control playback** | Devices and remote control, the playback state, played songs, skips, the radio and autoplay. |
+| **Change the own collection** | Playlists and smart playlists, favorites, thumbs down, ratings, connected services and the settings of the profile. |
+| **Upload files** | Add files to the import folder. Offered only to profiles that may import files. |
+| **Administration** | Everything the profile may do as admin, for example scans, editing songs and the settings of the server. Offered only to admins. |
+
+A key never allows more than its profile: if an admin takes the admin role or the import of files away from the
+profile, its keys lose those permissions at once. A request the key has no permission for is answered with `403`
+(code `auth.forbidden`).
+
+Some things always need the profile itself in the web app or a native app and never accept a key: managing API keys,
+the PIN of the profile, the sign-in of the profile (sessions) and the access of Subsonic apps.
+
+## Using a key
+
+Send the key in the header `X-API-Key` with every request to the API, for example:
+
+```bash
+curl -H "X-API-Key: wmp_..." http://nas.local:8080/api/v1/tracks
+```
+
+The API is described in the OpenAPI document at `/openapi/v1.json` of your server. Every endpoint that accepts keys
+names the permission it needs in its security requirement `ApiKey`. Streams, covers and the other media endpoints
+accept the header as well. For live updates of the devices, a tool with **Control playback** fetches a ticket with
+`POST /api/v1/me/device-hub-tickets` and connects to the hub with it, like the web app.
+
+A key that is wrong or revoked is answered with `401`. Anyone who has a key can use it, so keep it secret, and use
+HTTPS when a tool reaches WaveMP over the internet.
+
+## Revoking a key
+
+Choose the delete button of a key under **Settings > API keys** and confirm with **Revoke key**. The key stops working
+at once, also for live connections that were opened with it. Changing the PIN of a profile keeps its keys; deleting a
+profile deletes its keys.
+
+## For admins
+
+**Administration > Profiles** lists the API keys of all profiles with the name of their profile. Revoke a key there to
+lock out a tool, for example when a device was lost. Admins see the same information as the profile (never the key
+itself) and cannot create keys for other profiles.
