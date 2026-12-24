@@ -199,6 +199,7 @@ import ReviewInboxButton from '@/components/review/ReviewInboxButton.vue'
 import ReviewList from '@/components/review/ReviewList.vue'
 import WantedTrackFilters from '@/components/wanted/WantedTrackFilters.vue'
 import WantedTrackList from '@/components/wanted/WantedTrackList.vue'
+import PlaylistImportMapping from '@/components/playlists/PlaylistImportMapping.vue'
 import PlaylistImportPlaylists from '@/components/playlists/PlaylistImportPlaylists.vue'
 import PlaylistImportResults from '@/components/playlists/PlaylistImportResults.vue'
 import PlaylistImportSource from '@/components/playlists/PlaylistImportSource.vue'
@@ -261,6 +262,8 @@ import {
     sampleTileGroups,
     sampleTiles,
     sampleImportedPlaylists,
+    sampleImportMapping,
+    sampleImportPresets,
     sampleImportPlaylists,
     sampleTrackMetadataBatch,
     sampleTrackReviews,
@@ -458,6 +461,8 @@ const singleImportChoices = ref([
     { include: true, name: t('placeholders.playlist', { number: 1 }) },
 ])
 const importedPlaylists = computed(() => sampleImportedPlaylists(t))
+const importMapping = computed(() => sampleImportMapping(t))
+const importPresets = sampleImportPresets()
 const wantedSamples = computed(() => sampleWantedTracks(t))
 const wantedState = ref<WantedTrackState>('Wanted')
 const wantedSort = ref<WantedTrackSort>('CreatedAt')
@@ -3163,6 +3168,13 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         :playlists="singleImportPlaylists"
                     />
                     <PlaylistImportResults :items="importedPlaylists" />
+                </div>
+                <div data-part="playlist-import" data-state="mapping">
+                    <PlaylistImportMapping
+                        :mapping="importMapping"
+                        :presets="importPresets"
+                        :preset-message="t('playlistImport.mapping.presetDeleted')"
+                    />
                 </div>
             </div>
             <div data-part="view" data-view="settings-library-import" data-state="done">

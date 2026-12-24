@@ -12,6 +12,8 @@ import {
     type OrganizeItem,
     type OrganizeOperation,
     type OwnAlbum,
+    type PlaylistImportPreset,
+    type PlaylistMapping,
     type PreviewedPlaylist,
     type Track,
     type TrackFileSelection,
@@ -1090,6 +1092,68 @@ export function sampleImportedPlaylists(t: Translate): ImportedPlaylist[] {
             playlist: { id: 'sample-imported-1', name: t('placeholders.playlist', { number: 1 }) },
             inLibraryCount: 1,
             wantedCount: 2,
+        },
+    ])
+}
+
+/** The mapping of a table of the playlist import: three columns, one of them ignored. */
+export function sampleImportMapping(t: Translate): PlaylistMapping {
+    const title = (number: number) => t('placeholders.track', { number })
+    const artist = (number: number) => t('placeholders.artist', { number })
+    const album = (number: number) => t('placeholders.album', { number })
+    return sample<PlaylistMapping>({
+        delimiter: 'Comma',
+        hasHeader: true,
+        rowCount: 2,
+        columns: [
+            { key: '1', name: 'title', samples: [title(1), title(2)], field: 'Title' },
+            { key: '2', name: 'artist', samples: [artist(1), artist(2)], field: 'Artists' },
+            { key: '3', name: 'album', samples: [album(1), album(2)], field: 'Album' },
+            { key: '4', name: 'trackId', samples: ['1', '2'], field: 'Ignore' },
+        ],
+        presetId: 'sample-preset',
+        detectedPresets: [{ id: 'sample-preset', name: 'Soundiiz', kind: 'Shipped' }],
+        songs: [
+            {
+                title: title(1),
+                artists: [artist(1)],
+                album: album(1),
+                durationMilliseconds: 157_000,
+                playlist: t('placeholders.playlist', { number: 1 }),
+            },
+            {
+                title: title(2),
+                artists: [artist(2)],
+                album: album(2),
+                durationMilliseconds: 60_000,
+                playlist: t('placeholders.playlist', { number: 1 }),
+            },
+        ],
+        songCount: 2,
+        playlistCount: 1,
+        problems: [{ code: 'DuplicateField', field: 'Album' }],
+        canImport: false,
+    })
+}
+
+/** The presets of the playlist import: a shipped one and a personal one. */
+export function sampleImportPresets(): PlaylistImportPreset[] {
+    return sample<PlaylistImportPreset[]>([
+        {
+            id: 'sample-preset',
+            name: 'Soundiiz',
+            kind: 'Shipped',
+            tableKind: 'Delimited',
+            columns: [],
+            sources: [],
+        },
+        {
+            id: 'sample-personal-preset',
+            name: 'Mine',
+            kind: 'Personal',
+            tableKind: 'Delimited',
+            columns: [],
+            sources: [],
         },
     ])
 }

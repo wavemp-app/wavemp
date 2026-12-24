@@ -493,7 +493,7 @@
   "playlistImport": {
     "open": "Import playlists",
     "title": "Import playlists",
-    "hint": "Choose a playlist file: M3U or M3U8, a CSV file of an export tool, or the library XML file exported by a music app.",
+    "hint": "Choose a playlist file (M3U, M3U8, WPL, ZPL, ASX, PLS, B4S, XSPF or JSPF), a table of an export tool (CSV, TSV or JSON) or the library XML file exported by a music app.",
     "dropHint": "Drop a playlist file here",
     "chooseFile": "Choose file",
     "reading": "Reading the file...",
@@ -502,7 +502,16 @@
     "formats": {
       "m3u": "M3U playlist",
       "csv": "CSV file",
-      "musicLibrary": "music library"
+      "tsv": "TSV file",
+      "json": "JSON file",
+      "musicLibrary": "music library",
+      "wpl": "WPL playlist",
+      "zpl": "ZPL playlist",
+      "asx": "ASX playlist",
+      "pls": "PLS playlist",
+      "b4s": "B4S playlist",
+      "xspf": "XSPF playlist",
+      "jspf": "JSPF playlist"
     },
     "all": "All playlists",
     "listLabel": "Playlists in the file",
@@ -529,12 +538,68 @@
     "resultLabel": "Imported playlists",
     "resultCounts": "In the library: {inLibrary}, wanted: {wanted}",
     "errors": {
-      "unrecognized": "This file is not a playlist WaveMP can read. Choose an M3U, M3U8, CSV or music library XML file.",
+      "unrecognized": "This file is not a playlist or table WaveMP can read. Choose a playlist, a CSV, TSV or JSON file or a music library XML file.",
       "empty": "This file has no songs.",
       "tooLarge": "The file is too large (at most 64 MB).",
       "previewFailed": "The file could not be read. Try again.",
       "full": "A playlist has more songs than a playlist can hold.",
-      "importFailed": "The playlists could not be imported. Try again."
+      "importFailed": "The playlists could not be imported. Try again.",
+      "mappingInvalid": "Choose the column with the titles of the songs, and each field for one column only.",
+      "uploadExpired": "The file is no longer on the server. Choose it again.",
+      "presetNotFound": "This preset does not fit the columns of the file.",
+      "presetLimit": "You cannot save more presets. Delete one first.",
+      "mappingFailed": "The columns could not be read. Try again."
+    },
+    "tableSummary": "{name}: {format}, rows: {count}",
+    "continue": "Compare with library",
+    "comparing": "Comparing...",
+    "backToMapping": "Back to the columns",
+    "mapping": {
+      "title": "Columns",
+      "hint": "Choose below each column of the file which field of a song it holds. Columns set to \"Ignore\" are not imported.",
+      "preset": "Preset",
+      "noPreset": "No preset",
+      "presetDetected": "{name} (detected)",
+      "detected": "Detected from the column names: {names}",
+      "deletePreset": "Delete preset",
+      "delimiter": "Separator",
+      "hasHeader": "The first line holds the column names",
+      "columnsLabel": "Columns of the file",
+      "columnNumber": "Column {number}",
+      "preview": "Preview",
+      "counts": "Songs: {songs}, playlists: {playlists}",
+      "playlistColumn": "Playlist",
+      "presetName": "Name of the preset",
+      "presetNameHint": "Saves the fields of the columns for the next file of this tool.",
+      "presetNameRequired": "Enter a name.",
+      "savePreset": "Save as preset",
+      "presetSaved": "Preset \"{name}\" saved.",
+      "presetDeleted": "Preset deleted.",
+      "problems": {
+        "titleRequired": "Choose the column with the titles of the songs.",
+        "duplicateField": "Several columns hold \"{field}\". Choose it for one column only.",
+        "noSongs": "No row of the file has a title."
+      }
+    },
+    "fields": {
+      "ignore": "Ignore",
+      "title": "Title",
+      "artists": "Artists",
+      "album": "Album",
+      "albumArtist": "Album artist",
+      "duration": "Duration",
+      "trackNumber": "Track number",
+      "year": "Year",
+      "isrc": "ISRC",
+      "path": "Path",
+      "position": "Position",
+      "playlist": "Playlist"
+    },
+    "delimiters": {
+      "comma": "Comma",
+      "semicolon": "Semicolon",
+      "tab": "Tab",
+      "pipe": "Pipe"
     }
   },
   "libraryImport": {

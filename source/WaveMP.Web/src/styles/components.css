@@ -8883,6 +8883,143 @@
         font-size: var(--wmp-font-size-s);
     }
 
+    /*
+     * The mapping of a table: a wider dialog, on the desktop the columns (two thirds) beside the
+     * live preview (one third), on narrow screens one above the other.
+     */
+    [data-part='dialog'][data-item='playlist-import']:is(
+            [data-state='mapping'],
+            [data-state='previewing']
+        ) {
+        inline-size: min(72rem, calc(100vw - 2rem));
+    }
+
+    /* With a table the footer has up to four buttons: on a phone they wrap to a second line. */
+    [data-part='dialog'][data-item='playlist-import'] > [data-part='dialog-footer'] {
+        flex-wrap: wrap;
+    }
+
+    [data-part='playlist-import']:has(> [data-part='import-mapping']) {
+        container: wavemp-playlist-import / inline-size;
+    }
+
+    [data-part='import-mapping'] {
+        display: grid;
+        gap: var(--wmp-space-l);
+        min-inline-size: 0;
+    }
+
+    @container wavemp-playlist-import (width >= 48rem) {
+        [data-part='import-mapping'] {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        }
+    }
+
+    :is([data-part='mapping-setup'], [data-part='mapping-preview']) {
+        display: grid;
+        align-content: start;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    :is([data-part='mapping-setup'], [data-part='mapping-preview']) > [data-part='section-title'] {
+        margin: 0;
+        font-size: var(--wmp-font-size-m);
+    }
+
+    [data-part='mapping-options'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: var(--wmp-space-s) var(--wmp-space-m);
+    }
+
+    [data-part='mapping-options'] > [data-part='field'][data-field='mapping-preset'] {
+        flex: 1 1 14rem;
+    }
+
+    /* The columns of the file scroll sideways in their own frame, never the dialog. */
+    [data-part='mapping-table-scroll'] {
+        max-inline-size: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+    }
+
+    [data-part='mapping-table'] {
+        border-collapse: collapse;
+        min-inline-size: 100%;
+        font-size: var(--wmp-font-size-s);
+    }
+
+    :is([data-part='mapping-table-heading'], [data-part='mapping-table-cell']) {
+        min-inline-size: 9rem;
+        max-inline-size: 16rem;
+        padding: var(--wmp-space-xs) var(--wmp-space-s);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    [data-part='mapping-table-heading'] {
+        border-block-end: 1px solid var(--wmp-color-border);
+        background: var(--wmp-color-surface-raised);
+        font-weight: normal;
+    }
+
+    [data-part='mapping-table-heading'] > [data-part='field'] > [data-part='label'] {
+        overflow: hidden;
+        font-weight: bold;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-part='mapping-table-cell'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-part='mapping-table-row']
+        + [data-part='mapping-table-row']
+        > [data-part='mapping-table-cell'] {
+        border-block-start: 1px solid var(--wmp-color-border);
+    }
+
+    :is(
+        [data-part='mapping-table-heading'],
+        [data-part='mapping-table-cell']
+    )[data-state='ignored'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='mapping-save'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='mapping-save'] > [data-part='field'] {
+        flex: 1 1 14rem;
+    }
+
+    [data-part='mapping-preview'] [data-part='list'] {
+        --wmp-list-columns: 2rem minmax(0, 1fr) auto;
+    }
+
+    /* The preview has no columns for artist and album: they stand below the title. */
+    [data-part='mapping-preview'] [data-part='list-subtitle'] {
+        display: block;
+    }
+
+    [data-part='mapping-preview'][data-state='several-playlists'] [data-part='list'] {
+        --wmp-list-columns: 2rem minmax(0, 1fr) auto minmax(0, 0.6fr);
+    }
+
+    [data-part='import-mapping'][data-state='updating'] [data-part='list'] {
+        opacity: 0.6;
+    }
+
     [data-part='library-import-parts'] {
         display: grid;
         gap: var(--wmp-space-s);

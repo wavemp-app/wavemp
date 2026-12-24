@@ -1652,6 +1652,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/playlist-import-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the presets: the shipped ones by name, then the personal ones of the current profile by name. */
+        get: operations["ListMyPlaylistImportPresets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playlist-import-presets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns a shipped preset or a personal preset of the current profile. */
+        get: operations["GetMyPlaylistImportPreset"];
+        put?: never;
+        post?: never;
+        /** Deletes a personal preset of the current profile; shipped presets cannot be deleted. */
+        delete: operations["DeleteMyPlaylistImportPreset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playlist-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Uploads a playlist file as raw bytes (64 MiB at most by default) and reads it. For a table the response holds the proposed mapping; a playlist of a fixed format has none. */
+        post: operations["UploadMyPlaylistFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playlist-uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns an uploaded file of the current profile with its proposed mapping, and keeps it longer. */
+        get: operations["GetMyPlaylistUpload"];
+        put?: never;
+        post?: never;
+        /** Removes an uploaded file of the current profile, e.g. when the import dialog closes. */
+        delete: operations["DeleteMyPlaylistUpload"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playlist-uploads/{id}/mapping-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reads the table of an uploaded file with a mapping, for the live preview of the mapping: its columns with samples and the field each fills, the first songs and whether the mapping can be imported. Nothing is stored. */
+        post: operations["PreviewMyPlaylistMapping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playlist-uploads/{id}/import-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reads the playlists of an uploaded file, a table with the mapping of the request, and tells for each song whether the library has it. Nothing is stored; the client imports the playlists the user picked (ImportMyPlaylists). */
+        post: operations["PreviewMyPlaylistUploadImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playlist-uploads/{id}/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saves the mapping of the table of an uploaded file as a personal preset of the current profile: the mapped columns by their names (by their numbers without header line), with separator and header line. A profile has at most 50 presets. */
+        post: operations["SaveMyPlaylistImportPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/service-keys": {
         parameters: {
             query?: never;
@@ -5019,6 +5140,12 @@ export interface components {
              */
             matchId: number;
         };
+        /** @description The field a column of an imported table fills. */
+        ColumnMapping: {
+            /** @description The key of the column (PlaylistTableColumn.key); a key the table does not have is ignored. */
+            column: string;
+            field: components["schemas"]["PlaylistField"];
+        };
         /** @description Connects a scrobbling service to the current profile. */
         ConnectScrobblingService: {
             /** @description Last.fm: the token Last.fm appended to the callback URL after the user allowed access. ListenBrainz: the personal user token from the settings of ListenBrainz. 1 to 256 characters. */
@@ -6672,6 +6799,40 @@ export interface components {
             endMilliseconds: null | number;
             text: string;
         };
+        /** @description A row of an imported table with the values the mapping gives it. */
+        MappedSong: {
+            title: string;
+            /** @description The artists; the album artist if the row names none; empty if unknown. */
+            artists: string[];
+            album?: null | string;
+            albumArtist?: null | string;
+            /** Format: int64 */
+            durationMilliseconds?: null | number;
+            /** Format: int32 */
+            trackNumber?: null | number;
+            /** Format: int32 */
+            year?: null | number;
+            isrc?: null | string;
+            /** @description Path or address of the file; null without one. */
+            path?: null | string;
+            /**
+             * Format: int32
+             * @description Position in its playlist the row names; null without one.
+             */
+            position?: null | number;
+            /** @description Name of its playlist. */
+            playlist: string;
+        };
+        /** @description A problem of a mapping. */
+        MappingProblem: {
+            code: components["schemas"]["MappingProblemCode"];
+            field?: null | components["schemas"]["PlaylistField"];
+        };
+        /**
+         * @description Why a mapping of the columns of a table cannot be imported as it is.
+         * @enum {string}
+         */
+        MappingProblemCode: "TitleRequired" | "DuplicateField" | "NoSongs";
         /** @description A file of a track as found by the scan, with its technical details. */
         MediaFile: {
             /** Format: uuid */
@@ -7749,19 +7910,120 @@ export interface components {
             total: number;
         };
         /**
+         * @description Field of WaveMP a column of an imported table fills.
+         * @enum {string}
+         */
+        PlaylistField: "Ignore" | "Title" | "Artists" | "Album" | "AlbumArtist" | "Duration" | "TrackNumber" | "Year" | "Isrc" | "Path" | "Position" | "Playlist";
+        /**
          * @description Kind of an imported playlist file.
          * @enum {string}
          */
-        PlaylistFileFormat: "M3u" | "Csv" | "AppleMusicLibrary";
+        PlaylistFileFormat: "M3u" | "Csv" | "AppleMusicLibrary" | "Tsv" | "Json" | "Wpl" | "Asx" | "Pls" | "B4s" | "Zpl" | "Xspf" | "Jspf";
         /** @description The result of an import of playlists. */
         PlaylistImport: {
             /** @description The new playlists in the order of the import. */
             playlists: components["schemas"]["ImportedPlaylist"][];
         };
+        /** @description A preset of the playlist import: a mapping for a known kind of table, shipped with WaveMP for the export of a tool or saved by the profile. */
+        PlaylistImportPreset: {
+            /** @description The id: a name such as exportify for a shipped preset, a GUID for a personal one. */
+            id: string;
+            name: string;
+            kind: components["schemas"]["PlaylistImportPresetKind"];
+            tableKind: components["schemas"]["PlaylistTableKind"];
+            delimiter?: null | components["schemas"]["TableDelimiter"];
+            /** @description Whether the tables have a header line; null to detect it. A preset of tables without header line names its columns by their numbers and is never detected. */
+            hasHeader?: null | boolean;
+            /** @description The columns it knows; a table with all of them is recognized. */
+            columns: components["schemas"]["PlaylistImportPresetColumn"][];
+            /** @description Where the column layout of a shipped preset was checked (documentation or an example export of the tool); empty for a personal preset. */
+            sources: string[];
+        };
+        /** @description A column a preset of the playlist import knows. */
+        PlaylistImportPresetColumn: {
+            /** @description The field the column fills; Ignore for a column that only helps to recognize the export. */
+            field: components["schemas"]["PlaylistField"];
+            /** @description Its names in the header line (compared without regard to case, spaces and punctuation), or its number for a table without header line. */
+            names: string[];
+        };
+        /**
+         * @description Where a preset of the playlist import comes from.
+         * @enum {string}
+         */
+        PlaylistImportPresetKind: "Shipped" | "Personal";
+        /** @description One page of a collection. */
+        PlaylistImportPresetPage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["PlaylistImportPreset"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
+        /** @description A preset of the playlist import by id and name. */
+        PlaylistImportPresetReference: {
+            id: string;
+            name: string;
+            kind: components["schemas"]["PlaylistImportPresetKind"];
+        };
         /** @description The playlists of a file and what an import would do with their songs. Nothing is stored; the client sends the playlists the user picked to the import. */
         PlaylistImportPreview: {
             format: components["schemas"]["PlaylistFileFormat"];
             playlists: components["schemas"]["PreviewedPlaylist"][];
+        };
+        /** @description The table of an uploaded file read with a mapping: its columns with samples and the field each fills, and the first songs the mapping gives, for a live preview. */
+        PlaylistMapping: {
+            delimiter?: null | components["schemas"]["TableDelimiter"];
+            /** @description Whether the first line of a delimited table names the columns; true for JSON. */
+            hasHeader: boolean;
+            /**
+             * Format: int32
+             * @description Number of the rows of the table (without header line).
+             */
+            rowCount: number;
+            /** @description The columns in their order with the field each fills as applied. */
+            columns: components["schemas"]["PlaylistTableColumn"][];
+            /** @description The preset the mapping comes from: the one asked for, or without a mapping of the request the one that recognizes the table; null otherwise. */
+            presetId?: null | string;
+            /** @description The presets that recognize the table by the names of its columns, the best first. */
+            detectedPresets: components["schemas"]["PlaylistImportPresetReference"][];
+            /** @description The first songs the mapping gives, in the order of the table. */
+            songs: components["schemas"]["MappedSong"][];
+            /**
+             * Format: int32
+             * @description Number of all songs the mapping gives (rows with a title).
+             */
+            songCount: number;
+            /**
+             * Format: int32
+             * @description Number of the playlists of the songs: one per name of the column of the playlist, else one.
+             */
+            playlistCount: number;
+            /** @description Why the mapping cannot be imported; empty if it can. */
+            problems: components["schemas"]["MappingProblem"][];
+            /** @description Whether the preview of the import takes the mapping: it has no problems. */
+            canImport: boolean;
+        };
+        /** @description How the table of an uploaded file is read and mapped. Everything is optional: without it the server detects the separator and the header line and proposes a mapping (the preset that recognizes the table, else the usual names of its columns). */
+        PlaylistMappingRequest: {
+            delimiter?: null | components["schemas"]["TableDelimiter"];
+            /** @description Whether the first line of a delimited table names the columns; detected without it. */
+            hasHeader?: null | boolean;
+            /** @description A preset to apply instead of columns; its separator and header line, where it names them, replace delimiter and hasHeader. */
+            presetId?: null | string;
+            /** @description The field of each column; columns it does not name are ignored. Without it (and without presetId) the proposed mapping applies. */
+            columns?: null | components["schemas"]["ColumnMapping"][];
         };
         /** @description One page of a collection. */
         PlaylistPage: {
@@ -7794,6 +8056,36 @@ export interface components {
          * @enum {string}
          */
         PlaylistSort: "Name" | "CreatedAt" | "UpdatedAt";
+        /** @description A column of an imported table. */
+        PlaylistTableColumn: {
+            /** @description What a mapping names the column by: its number from 1 in a delimited table, its path in a JSON file (e.g. track.artists[].name; ../name for a field of the object around the songs). */
+            key: string;
+            /** @description Name of the column in the header line, or its path in a JSON file; null without header line. */
+            name?: null | string;
+            /** @description The first values of the column. */
+            samples: string[];
+            /** @description The field the column fills in this mapping. */
+            field: components["schemas"]["PlaylistField"];
+        };
+        /**
+         * @description Kind of the tables a preset of the playlist import is for.
+         * @enum {string}
+         */
+        PlaylistTableKind: "Delimited" | "Json";
+        /** @description An uploaded playlist file, kept for its mapping and preview for a while after its last use. */
+        PlaylistUpload: {
+            /** Format: uuid */
+            id: string;
+            /** @description Name of the file as uploaded; null without one. */
+            fileName?: null | string;
+            format: components["schemas"]["PlaylistFileFormat"];
+            /**
+             * Format: date-time
+             * @description When the server forgets the file unless it is used before; every use keeps it longer.
+             */
+            expiresAt: string;
+            mapping?: null | components["schemas"]["PlaylistMapping"];
+        };
         /** @description A playlist of a previewed file. */
         PreviewedPlaylist: {
             /** @description Name of the playlist as the file names it, or the file name without extension. */
@@ -7865,7 +8157,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "libraryimport.unrecognized" | "libraryimport.empty" | "libraryimport.too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "playlist.import_mapping_invalid" | "playlist.upload_not_found" | "playlist.upload_not_a_table" | "playlist.import_preset_not_found" | "playlist.import_preset_limit_reached" | "libraryimport.unrecognized" | "libraryimport.empty" | "libraryimport.too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -8190,6 +8482,13 @@ export interface components {
          * @enum {string}
          */
         Role: "Admin" | "User";
+        /** @description Saves the mapping of an uploaded table as a personal preset: the mapped columns by their names (by their numbers for a table without header line), with separator and header line. */
+        SavePlaylistImportPreset: {
+            /** @description Name of the preset: 1 to 100 characters after removing the spaces at its ends, without control characters. */
+            name: string;
+            /** @description The mapping as for a mapping preview; one column must fill the title. */
+            mapping: components["schemas"]["PlaylistMappingRequest"];
+        };
         /** @description The keys of an external service. Surrounding white space is removed. A missing, null or empty value keeps the stored one, since stored values are never returned; to remove the keys, use DeleteServiceKey. Write-only: responses only say which values are set. */
         SaveServiceKey: {
             /** @description The API key (Last.fm, fanart.tv): letters (A to Z) and digits, at most `maxLength` of the field. */
@@ -9090,6 +9389,8 @@ export interface components {
             /** @description The Subsonic access with the new password. */
             access: components["schemas"]["SubsonicAccess"];
         };
+        /** @enum {string} */
+        TableDelimiter: "Comma" | "Semicolon" | "Tab" | "Pipe";
         /** @description Takes a picture of the online lookup over as the online picture of an artist. */
         TakeOverArtistPicture: {
             /** @description Id of a candidate of ListArtistPictureCandidates for this artist. */
@@ -11274,6 +11575,7 @@ export type CdRipTrack = components['schemas']['CdRipTrack'];
 export type CdText = components['schemas']['CdText'];
 export type CdTextTrack = components['schemas']['CdTextTrack'];
 export type ChooseLyricsOnlineMatch = components['schemas']['ChooseLyricsOnlineMatch'];
+export type ColumnMapping = components['schemas']['ColumnMapping'];
 export type ConnectScrobblingService = components['schemas']['ConnectScrobblingService'];
 export type ConnectSpotify = components['schemas']['ConnectSpotify'];
 export type CreateApiKey = components['schemas']['CreateApiKey'];
@@ -11408,6 +11710,9 @@ export type LyricsVersion = components['schemas']['LyricsVersion'];
 export type LyricsVersionOrigin = components['schemas']['LyricsVersionOrigin'];
 export type LyricsVersionPage = components['schemas']['LyricsVersionPage'];
 export type LyricsWord = components['schemas']['LyricsWord'];
+export type MappedSong = components['schemas']['MappedSong'];
+export type MappingProblem = components['schemas']['MappingProblem'];
+export type MappingProblemCode = components['schemas']['MappingProblemCode'];
 export type MediaFile = components['schemas']['MediaFile'];
 export type MediaFileKind = components['schemas']['MediaFileKind'];
 export type MediaFilePage = components['schemas']['MediaFilePage'];
@@ -11485,12 +11790,23 @@ export type PlaylistCover = components['schemas']['PlaylistCover'];
 export type PlaylistCoverKind = components['schemas']['PlaylistCoverKind'];
 export type PlaylistEntry = components['schemas']['PlaylistEntry'];
 export type PlaylistEntryPage = components['schemas']['PlaylistEntryPage'];
+export type PlaylistField = components['schemas']['PlaylistField'];
 export type PlaylistFileFormat = components['schemas']['PlaylistFileFormat'];
 export type PlaylistImport = components['schemas']['PlaylistImport'];
+export type PlaylistImportPreset = components['schemas']['PlaylistImportPreset'];
+export type PlaylistImportPresetColumn = components['schemas']['PlaylistImportPresetColumn'];
+export type PlaylistImportPresetKind = components['schemas']['PlaylistImportPresetKind'];
+export type PlaylistImportPresetPage = components['schemas']['PlaylistImportPresetPage'];
+export type PlaylistImportPresetReference = components['schemas']['PlaylistImportPresetReference'];
 export type PlaylistImportPreview = components['schemas']['PlaylistImportPreview'];
+export type PlaylistMapping = components['schemas']['PlaylistMapping'];
+export type PlaylistMappingRequest = components['schemas']['PlaylistMappingRequest'];
 export type PlaylistPage = components['schemas']['PlaylistPage'];
 export type PlaylistReference = components['schemas']['PlaylistReference'];
 export type PlaylistSort = components['schemas']['PlaylistSort'];
+export type PlaylistTableColumn = components['schemas']['PlaylistTableColumn'];
+export type PlaylistTableKind = components['schemas']['PlaylistTableKind'];
+export type PlaylistUpload = components['schemas']['PlaylistUpload'];
 export type PreviewedPlaylist = components['schemas']['PreviewedPlaylist'];
 export type PreviewedSong = components['schemas']['PreviewedSong'];
 export type PreviewLayoutTemplate = components['schemas']['PreviewLayoutTemplate'];
@@ -11521,6 +11837,7 @@ export type RepeatMode = components['schemas']['RepeatMode'];
 export type ReplayGain = components['schemas']['ReplayGain'];
 export type ReplayGainMode = components['schemas']['ReplayGainMode'];
 export type Role = components['schemas']['Role'];
+export type SavePlaylistImportPreset = components['schemas']['SavePlaylistImportPreset'];
 export type SaveServiceKey = components['schemas']['SaveServiceKey'];
 export type SaveSmartPlaylist = components['schemas']['SaveSmartPlaylist'];
 export type SaveSmartPlaylistRule = components['schemas']['SaveSmartPlaylistRule'];
@@ -11599,6 +11916,7 @@ export type StreamingServices = components['schemas']['StreamingServices'];
 export type StreamProtocol = components['schemas']['StreamProtocol'];
 export type SubsonicAccess = components['schemas']['SubsonicAccess'];
 export type SubsonicPassword = components['schemas']['SubsonicPassword'];
+export type TableDelimiter = components['schemas']['TableDelimiter'];
 export type TakeOverArtistPicture = components['schemas']['TakeOverArtistPicture'];
 export type Theme = components['schemas']['Theme'];
 export type ThemeAppearance = components['schemas']['ThemeAppearance'];
@@ -19318,6 +19636,561 @@ export interface operations {
             };
             /** @description The current profile has no device with this id (code `device.not_found`); a device is known once it opened the real-time connection. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListMyPlaylistImportPresets: {
+        parameters: {
+            query?: {
+                /** @description Number of presets to skip. */
+                offset?: number;
+                /** @description Maximum number of presets of the page. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of presets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistImportPresetPage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMyPlaylistImportPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the preset. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preset. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistImportPreset"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no such preset (code `playlist.import_preset_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteMyPlaylistImportPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the personal preset. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preset is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The profile has no personal preset with this id (code `playlist.import_preset_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UploadMyPlaylistFile: {
+        parameters: {
+            query?: {
+                /** @description Name of the file; the name of a playlist the file does not name, and a hint to the format (.tsv, .m3u, .zpl). */
+                fileName?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": Blob;
+            };
+        };
+        responses: {
+            /** @description The kept file; Location points to it. */
+            201: {
+                headers: {
+                    /** @description Address of the created resource. */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistUpload"];
+                };
+            };
+            /** @description Invalid file name (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The file is too large or has more playlists or songs than an import takes (code `playlist.import_too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The file is none of the formats (code `playlist.import_unrecognized`) or has no song (code `playlist.import_empty`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMyPlaylistUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the upload. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The kept file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistUpload"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no such upload (code `playlist.upload_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteMyPlaylistUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the upload. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file is removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no such upload (code `playlist.upload_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewMyPlaylistMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the upload. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Separator, header line and mapping, or a preset; all optional. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaylistMappingRequest"];
+                "application/*+json": components["schemas"]["PlaylistMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description The table with the mapping. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistMapping"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no such upload (code `playlist.upload_not_found`) or preset (code `playlist.import_preset_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The upload is a playlist of a fixed format without columns (code `playlist.upload_not_a_table`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewMyPlaylistUploadImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the upload. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Separator, header line and mapping, or a preset; all optional, and ignored for a playlist of a fixed format. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaylistMappingRequest"];
+                "application/*+json": components["schemas"]["PlaylistMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description The playlists of the file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistImportPreview"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no such upload (code `playlist.upload_not_found`) or preset (code `playlist.import_preset_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description More playlists or songs than an import takes (code `playlist.import_too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The mapping cannot be imported (code `playlist.import_mapping_invalid`), or the file has no song (code `playlist.import_empty`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SaveMyPlaylistImportPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the upload. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Name and mapping of the preset. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePlaylistImportPreset"];
+                "application/*+json": components["schemas"]["SavePlaylistImportPreset"];
+            };
+        };
+        responses: {
+            /** @description The new preset; Location points to it. */
+            201: {
+                headers: {
+                    /** @description Address of the created resource. */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistImportPreset"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`): a `name` that is empty (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`), or `columns` without a title (`required`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no such upload (code `playlist.upload_not_found`) or preset (code `playlist.import_preset_not_found`), or the profile was deleted (code `user.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The upload is no table (code `playlist.upload_not_a_table`), or the profile already has 50 presets (code `playlist.import_preset_limit_reached`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31488,6 +32361,7 @@ export const lyricsPublicationValues: ReadonlyArray<FlattenedDeepRequired<compon
 export const lyricsSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LyricsSource"]> = ["File", "Download", "Upload", "Tags"];
 export const lyricsTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LyricsType"]> = ["LineSynchronized", "WordSynchronized", "Static"];
 export const lyricsVersionOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["LyricsVersionOrigin"]> = ["File", "Database"];
+export const mappingProblemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MappingProblemCode"]> = ["TitleRequired", "DuplicateField", "NoSongs"];
 export const mediaFileKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaFileKind"]> = ["Audio", "Video", "Image", "Lyrics"];
 export const mediaFileSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaFileSort"]> = ["Kind", "Name", "Size"];
 export const metadataTagValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MetadataTag"]> = ["Title", "Artist", "Album", "Year", "TrackNumber", "Genre"];
@@ -31516,9 +32390,12 @@ export const playbackSourceKindValues: ReadonlyArray<FlattenedDeepRequired<compo
 export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaybackTarget"]> = ["Local", "Cast"];
 export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlayerViewMode"]> = ["Cover", "Video", "Visualization", "Lyrics"];
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
-export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
+export const playlistFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistField"]> = ["Ignore", "Title", "Artists", "Album", "AlbumArtist", "Duration", "TrackNumber", "Year", "Isrc", "Path", "Position", "Playlist"];
+export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary", "Tsv", "Json", "Wpl", "Asx", "Pls", "B4s", "Zpl", "Xspf", "Jspf"];
+export const playlistImportPresetKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistImportPresetKind"]> = ["Shipped", "Personal"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached"];
+export const playlistTableKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistTableKind"]> = ["Delimited", "Json"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];
@@ -31551,6 +32428,7 @@ export const sourceAvailabilityStatusValues: ReadonlyArray<FlattenedDeepRequired
 export const spotifyCommandTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SpotifyCommandType"]> = ["Play", "Pause", "Next", "Previous", "Seek", "Volume", "Transfer"];
 export const spotifyConnectionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SpotifyConnectionStatus"]> = ["NotConfigured", "NotConnected", "Connected", "AuthorizationFailed"];
 export const streamProtocolValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["StreamProtocol"]> = ["File", "Hls"];
+export const tableDelimiterValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TableDelimiter"]> = ["Comma", "Semicolon", "Tab", "Pipe"];
 export const themeAppearanceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ThemeAppearance"]> = ["System", "Light", "Dark"];
 export const themeErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ThemeErrorCode"]> = ["package.corrupt", "package.too_many_entries", "package.too_large", "file.too_large", "file.invalid_path", "file.duplicate_path", "file.unsupported_type", "manifest.missing", "manifest.invalid_json", "manifest.missing_field", "manifest.invalid_field", "manifest.reserved_id", "manifest.id_mismatch", "manifest.unsupported_api_version", "manifest.preview_missing", "css.missing", "css.multiple", "css.invalid_encoding", "css.syntax_error", "css.import", "css.layer", "css.at_rule_not_allowed", "css.external_url", "css.absolute_url", "css.invalid_url", "css.missing_file", "svg.invalid", "svg.entity", "svg.script", "svg.event_handler", "svg.foreign_object", "svg.external_reference", "image.invalid", "font.invalid", "svg.not_cleaned"];
 export const themeStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ThemeStatus"]> = ["Current", "Outdated", "Blocked"];

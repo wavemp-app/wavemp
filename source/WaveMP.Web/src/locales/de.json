@@ -493,7 +493,7 @@
   "playlistImport": {
     "open": "Playlists importieren",
     "title": "Playlists importieren",
-    "hint": "Wähle eine Playlist-Datei: M3U oder M3U8, eine CSV-Datei eines Export-Tools oder die XML-Datei der Mediathek, die eine Musik-App exportiert.",
+    "hint": "Wähle eine Playlist-Datei (M3U, M3U8, WPL, ZPL, ASX, PLS, B4S, XSPF oder JSPF), eine Tabelle eines Export-Tools (CSV, TSV oder JSON) oder die XML-Datei der Mediathek, die eine Musik-App exportiert.",
     "dropHint": "Playlist-Datei hier ablegen",
     "chooseFile": "Datei auswählen",
     "reading": "Datei wird gelesen ...",
@@ -502,7 +502,16 @@
     "formats": {
       "m3u": "M3U-Playlist",
       "csv": "CSV-Datei",
-      "musicLibrary": "Mediathek"
+      "tsv": "TSV-Datei",
+      "json": "JSON-Datei",
+      "musicLibrary": "Mediathek",
+      "wpl": "WPL-Playlist",
+      "zpl": "ZPL-Playlist",
+      "asx": "ASX-Playlist",
+      "pls": "PLS-Playlist",
+      "b4s": "B4S-Playlist",
+      "xspf": "XSPF-Playlist",
+      "jspf": "JSPF-Playlist"
     },
     "all": "Alle Playlists",
     "listLabel": "Playlists in der Datei",
@@ -529,12 +538,68 @@
     "resultLabel": "Importierte Playlists",
     "resultCounts": "In der Bibliothek: {inLibrary}, gesucht: {wanted}",
     "errors": {
-      "unrecognized": "Diese Datei ist keine Playlist, die WaveMP lesen kann. Wähle eine M3U-, M3U8-, CSV- oder Mediathek-XML-Datei.",
+      "unrecognized": "Diese Datei ist keine Playlist oder Tabelle, die WaveMP lesen kann. Wähle eine Playlist, eine CSV-, TSV- oder JSON-Datei oder eine Mediathek-XML-Datei.",
       "empty": "Diese Datei enthält keine Titel.",
       "tooLarge": "Die Datei ist zu groß (höchstens 64 MB).",
       "previewFailed": "Die Datei konnte nicht gelesen werden. Versuche es erneut.",
       "full": "Eine Playlist hat mehr Titel, als eine Playlist aufnehmen kann.",
-      "importFailed": "Die Playlists konnten nicht importiert werden. Versuche es erneut."
+      "importFailed": "Die Playlists konnten nicht importiert werden. Versuche es erneut.",
+      "mappingInvalid": "Wähle die Spalte mit den Namen der Titel und jedes Feld nur für eine Spalte.",
+      "uploadExpired": "Die Datei ist nicht mehr auf dem Server. Wähle sie erneut aus.",
+      "presetNotFound": "Diese Vorlage passt nicht zu den Spalten der Datei.",
+      "presetLimit": "Du kannst keine weiteren Vorlagen speichern. Lösche zuerst eine.",
+      "mappingFailed": "Die Spalten konnten nicht gelesen werden. Versuche es erneut."
+    },
+    "tableSummary": "{name}: {format}, Zeilen: {count}",
+    "continue": "Mit Bibliothek abgleichen",
+    "comparing": "Wird abgeglichen ...",
+    "backToMapping": "Zurück zu den Spalten",
+    "mapping": {
+      "title": "Spalten",
+      "hint": "Wähle unter jeder Spalte der Datei, welches Feld eines Titels sie enthält. Spalten mit „Ignorieren“ werden nicht importiert.",
+      "preset": "Vorlage",
+      "noPreset": "Keine Vorlage",
+      "presetDetected": "{name} (erkannt)",
+      "detected": "An den Spaltennamen erkannt: {names}",
+      "deletePreset": "Vorlage löschen",
+      "delimiter": "Trennzeichen",
+      "hasHeader": "Die erste Zeile enthält die Spaltennamen",
+      "columnsLabel": "Spalten der Datei",
+      "columnNumber": "Spalte {number}",
+      "preview": "Vorschau",
+      "counts": "Titel: {songs}, Playlists: {playlists}",
+      "playlistColumn": "Playlist",
+      "presetName": "Name der Vorlage",
+      "presetNameHint": "Speichert die Felder der Spalten für die nächste Datei dieses Tools.",
+      "presetNameRequired": "Gib einen Namen ein.",
+      "savePreset": "Als Vorlage speichern",
+      "presetSaved": "Vorlage „{name}“ gespeichert.",
+      "presetDeleted": "Vorlage gelöscht.",
+      "problems": {
+        "titleRequired": "Wähle die Spalte mit den Namen der Titel.",
+        "duplicateField": "Mehrere Spalten enthalten „{field}“. Wähle dieses Feld nur für eine Spalte.",
+        "noSongs": "Keine Zeile der Datei hat einen Titel."
+      }
+    },
+    "fields": {
+      "ignore": "Ignorieren",
+      "title": "Titel",
+      "artists": "Interpreten",
+      "album": "Album",
+      "albumArtist": "Album-Interpret",
+      "duration": "Dauer",
+      "trackNumber": "Titelnummer",
+      "year": "Jahr",
+      "isrc": "ISRC",
+      "path": "Pfad",
+      "position": "Position",
+      "playlist": "Playlist"
+    },
+    "delimiters": {
+      "comma": "Komma",
+      "semicolon": "Semikolon",
+      "tab": "Tabulator",
+      "pipe": "Senkrechter Strich"
     }
   },
   "libraryImport": {

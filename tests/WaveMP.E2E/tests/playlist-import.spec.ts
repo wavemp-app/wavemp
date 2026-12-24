@@ -219,3 +219,119 @@ test("imports a playlist and keeps the songs without file as wanted songs", asyn
         rows.nth(2).locator("[data-part='wanted-mark']"),
     ).toHaveAttribute("title", "Will not be added to the library");
 });
+
+/** A table in the column layout of the example export of Soundiiz; the rows are synthetic. */
+function exportTable(suffix: string): Buffer {
+    return Buffer.from(
+        [
+            "title,artist,album,isrc,platform,trackId,duration,addedDate,addedBy,url",
+            "First Song,E2E Artist,E2E Album,,deezer,1,3s,,,",
+            `Never Released ${suffix},E2E Nobody,,,deezer,2,183s,,,`,
+            "",
+        ].join("\n"),
+        "utf8",
+    );
+}
+
+test("maps the columns of a table with a preset and a live preview", async ({
+    page,
+    request,
+    cleanup,
+}) => {
+    const suffix = uniqueSuffix();
+    const name = `E2E Table ${suffix}`;
+    cleanup(() => deletePlaylists(request, name));
+    await page.goto("/playlists");
+    await page
+        .locator("[data-part='app'] [data-item='import-playlists']")
+        .click();
+    const dialog = openDialog(page);
+    await dialog.locator("[data-field='playlist-file']").setInputFiles({
+        name: "deezer-export.csv",
+        mimeType: "text/csv",
+        buffer: exportTable(suffix),
+    });
+
+    const flow = dialog.locator("[data-part='playlist-import']");
+    await expect(flow).toHaveAttribute("data-state", "mapping");
+    await expect(dialog).toHaveAttribute("data-state", "mapping");
+    await expect(dialog.locator("[data-item='playlist-file']")).toHaveText(
+        "deezer-export.csv: CSV file, rows: 2",
+    );
+    await expect(dialog.locator("[data-item='detected-presets']")).toHaveText(
+        "Detected from the column names: Soundiiz",
+    );
+    const preset = dialog.locator("[data-field='mapping-preset'] select");
+    await expect(preset).toHaveValue("soundiiz");
+    const headings = dialog.locator("[data-part='mapping-table-heading']");
+    await expect(headings).toHaveCount(10);
+    await expect(
+        headings.locator("[data-part='field'] > [data-part='label']"),
+    ).toHaveText([
+        "title",
+        "artist",
+        "album",
+        "isrc",
+        "platform",
+        "trackId",
+        "duration",
+        "addedDate",
+        "addedBy",
+        "url",
+    ]);
+    await expect(headings.nth(5)).toHaveAttribute("data-state", "ignored");
+    const preview = dialog.locator(
+        "[data-part='mapping-preview'] [data-part='list-row']",
+    );
+    await expect(
+        preview.locator("[data-column='title'] > [data-part='label']"),
+    ).toHaveText(["First Song", `Never Released ${suffix}`]);
+    await expect(dialog.locator("[data-item='mapping-counts']")).toHaveText(
+        "Songs: 2, playlists: 1",
+    );
+
+    // A changed column leaves the preset; the server reads the table again for the preview.
+    await headings.nth(5).locator("select").selectOption("TrackNumber");
+    await expect(preset).toHaveValue("");
+    await expect(headings.nth(5)).toHaveAttribute("data-field", "TrackNumber");
+    await headings.nth(0).locator("select").selectOption("Ignore");
+    await expect(
+        dialog.locator("[data-item='mapping-problem']"),
+    ).toHaveText("Choose the column with the titles of the songs.");
+    const compare = dialog.locator(
+        "[data-part='dialog-footer'] [data-item='continue-import']",
+    );
+    await expect(compare).toBeDisabled();
+    await headings.nth(0).locator("select").selectOption("Title");
+    await expect(dialog.locator("[data-item='mapping-problem']")).toHaveCount(
+        0,
+    );
+    await expect(preview).toHaveCount(2);
+    await expectNoHorizontalScroll(page);
+
+    await compare.click();
+    await expect(flow).toHaveAttribute("data-state", "preview");
+    await expect(
+        dialog.locator("[data-part='import-counts'] > [data-part='badge']"),
+    ).toHaveText(["In the library: 1", "Wanted: 1"]);
+    await dialog
+        .locator("[data-part='dialog-footer'] [data-item='back-to-mapping']")
+        .click();
+    await expect(flow).toHaveAttribute("data-state", "mapping");
+    await expect(headings.nth(5)).toHaveAttribute("data-field", "TrackNumber");
+    await compare.click();
+    await expect(flow).toHaveAttribute("data-state", "preview");
+
+    await dialog
+        .locator("[data-field='import-playlist-name'] input")
+        .fill(name);
+    await dialog
+        .locator(
+            "[data-part='dialog-footer'] [data-item='import-playlists']",
+        )
+        .click();
+    await expect(flow).toHaveAttribute("data-state", "done");
+    await expect(
+        dialog.locator("[data-part='import-result']"),
+    ).toContainText("In the library: 1, wanted: 1");
+});

@@ -1,12 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { PlaylistImportPreview, PreviewedSong } from '@/api/generated/schema'
+import type {
+    PlaylistImportPreset,
+    PlaylistImportPreview,
+    PlaylistMapping,
+    PreviewedSong,
+} from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import { createRoutes } from '@/router/routes'
 
 const api = vi.hoisted(() => ({
-    previewPlaylistImport: vi.fn(),
+    uploadPlaylistFile: vi.fn(),
+    previewPlaylistMapping: vi.fn(),
+    previewPlaylistUploadImport: vi.fn(),
+    deletePlaylistUpload: vi.fn(),
+    savePlaylistImportPreset: vi.fn(),
+    listPlaylistImportPresets: vi.fn(),
+    deletePlaylistImportPreset: vi.fn(),
     importPlaylists: vi.fn(),
 }))
 
@@ -58,6 +69,73 @@ const library: PlaylistImportPreview = {
     ],
 }
 
+/** The columns of a table as the server reads them, with one column of artists and one of titles. */
+function tableMapping(overrides: Partial<PlaylistMapping> = {}): PlaylistMapping {
+    return {
+        delimiter: 'Semicolon',
+        hasHeader: true,
+        rowCount: 2,
+        columns: [
+            { key: '1', name: 'Band', samples: ['Alpha', 'Beta'], field: 'Artists' },
+            { key: '2', name: 'Song', samples: ['Opening', 'Nowhere'], field: 'Title' },
+            { key: '3', name: 'Id', samples: ['1', '2'], field: 'Ignore' },
+        ],
+        presetId: null,
+        detectedPresets: [],
+        songs: [
+            { title: 'Opening', artists: ['Alpha'], playlist: 'list' },
+            { title: 'Nowhere', artists: ['Beta'], durationMilliseconds: 61_000, playlist: 'list' },
+        ],
+        songCount: 2,
+        playlistCount: 1,
+        problems: [],
+        canImport: true,
+        ...overrides,
+    }
+}
+
+const soundiiz: PlaylistImportPreset = {
+    id: 'soundiiz',
+    name: 'Soundiiz',
+    kind: 'Shipped',
+    tableKind: 'Delimited',
+    columns: [],
+    sources: [],
+}
+
+const mine: PlaylistImportPreset = {
+    id: '0193f6a0-0000-7000-8000-000000000001',
+    name: 'Mine',
+    kind: 'Personal',
+    tableKind: 'Delimited',
+    columns: [],
+    sources: [],
+}
+
+/** The server keeps the file and, for a playlist file, goes straight to the preview. */
+function playlistFile(preview: PlaylistImportPreview): void {
+    api.uploadPlaylistFile.mockResolvedValue({
+        id: 'u1',
+        format: preview.format,
+        expiresAt: '2026-12-24T13:00:00Z',
+        mapping: null,
+    })
+    api.previewPlaylistUploadImport.mockResolvedValue(preview)
+}
+
+function playlistFileAfterMapping(preview: PlaylistImportPreview): void {
+    api.previewPlaylistUploadImport.mockResolvedValue(preview)
+}
+
+function tableFile(mapping: PlaylistMapping = tableMapping()): void {
+    api.uploadPlaylistFile.mockResolvedValue({
+        id: 'u1',
+        format: 'Csv',
+        expiresAt: '2026-12-24T13:00:00Z',
+        mapping,
+    })
+}
+
 function problem(code: string, status: number): Error {
     return Object.assign(new Error(code), { code, status: status })
 }
@@ -95,12 +173,15 @@ function footerButton(wrapper: Wrapper, item: string) {
 
 describe('PlaylistImportDialog', () => {
     beforeEach(() => {
-        api.previewPlaylistImport.mockReset()
-        api.importPlaylists.mockReset()
+        for (const mock of Object.values(api)) {
+            mock.mockReset()
+        }
+        api.deletePlaylistUpload.mockResolvedValue(undefined)
+        api.listPlaylistImportPresets.mockResolvedValue([soundiiz, mine])
     })
 
     it('shows what happens to every song of a single playlist and imports it', async () => {
-        api.previewPlaylistImport.mockResolvedValue(single)
+        playlistFile(single)
         api.importPlaylists.mockResolvedValue({
             playlists: [
                 { playlist: { id: 'p1', name: 'Summer' }, inLibraryCount: 1, wantedCount: 2 },
@@ -111,7 +192,8 @@ describe('PlaylistImportDialog', () => {
 
         await chooseFile(wrapper)
 
-        expect(api.previewPlaylistImport).toHaveBeenCalledWith(expect.any(ArrayBuffer), 'mix.m3u')
+        expect(api.uploadPlaylistFile).toHaveBeenCalledWith(expect.any(ArrayBuffer), 'mix.m3u')
+        expect(api.previewPlaylistUploadImport).toHaveBeenCalledWith('u1', {})
         expect(stateOf(wrapper)).toBe('preview')
         expect(wrapper.get('[data-item="playlist-file"]').text()).toBe(
             'mix.m3u: M3U playlist, playlists: 1',
@@ -157,7 +239,7 @@ describe('PlaylistImportDialog', () => {
     })
 
     it('lets the profile pick the playlists of a music library', async () => {
-        api.previewPlaylistImport.mockResolvedValue(library)
+        playlistFile(library)
         api.importPlaylists.mockResolvedValue({ playlists: [] })
         const wrapper = await mountDialog()
         await chooseFile(wrapper, 'Library.xml')
@@ -195,7 +277,7 @@ describe('PlaylistImportDialog', () => {
     })
 
     it('asks for a name before it imports', async () => {
-        api.previewPlaylistImport.mockResolvedValue(single)
+        playlistFile(single)
         const wrapper = await mountDialog()
         await chooseFile(wrapper)
 
@@ -213,7 +295,7 @@ describe('PlaylistImportDialog', () => {
         { code: 'playlist.import_empty', status: 422, message: 'has no songs' },
         { code: 'request.failed', status: 413, message: 'too large' },
     ])('explains a file the server cannot read ($code)', async ({ code, status, message }) => {
-        api.previewPlaylistImport.mockRejectedValue(problem(code, status))
+        api.uploadPlaylistFile.mockRejectedValue(problem(code, status))
         const wrapper = await mountDialog()
 
         await chooseFile(wrapper)
@@ -228,7 +310,7 @@ describe('PlaylistImportDialog', () => {
 
         await chooseFile(wrapper, 'huge.xml', 64 * 1024 * 1024 + 1)
 
-        expect(api.previewPlaylistImport).not.toHaveBeenCalled()
+        expect(api.uploadPlaylistFile).not.toHaveBeenCalled()
         expect(wrapper.get('[data-part="alert"]').text()).toBe(
             'The file is too large (at most 64 MB).',
         )
@@ -236,7 +318,7 @@ describe('PlaylistImportDialog', () => {
     })
 
     it('keeps the preview when the import fails', async () => {
-        api.previewPlaylistImport.mockResolvedValue(single)
+        playlistFile(single)
         api.importPlaylists.mockRejectedValue(problem('playlist.full', 409))
         const wrapper = await mountDialog()
         await chooseFile(wrapper)
@@ -250,6 +332,197 @@ describe('PlaylistImportDialog', () => {
         )
         await footerButton(wrapper, 'other-playlist-file').trigger('click')
         expect(stateOf(wrapper)).toBe('choose')
+        wrapper.unmount()
+    })
+
+    it('forgets the upload when the dialog closes', async () => {
+        playlistFile(single)
+        const wrapper = await mountDialog()
+        await chooseFile(wrapper)
+
+        await wrapper.setProps({ open: false })
+
+        expect(api.deletePlaylistUpload).toHaveBeenCalledWith('u1')
+        wrapper.unmount()
+    })
+
+    it('maps the columns of a table with a live preview before it compares the songs', async () => {
+        tableFile()
+        api.previewPlaylistMapping.mockResolvedValue(
+            tableMapping({
+                columns: [
+                    { key: '1', name: 'Band', samples: ['Alpha', 'Beta'], field: 'Artists' },
+                    { key: '2', name: 'Song', samples: ['Opening', 'Nowhere'], field: 'Title' },
+                    { key: '3', name: 'Id', samples: ['1', '2'], field: 'Album' },
+                ],
+                songs: [{ title: 'Opening', artists: ['Alpha'], album: '1', playlist: 'list' }],
+            }),
+        )
+        playlistFileAfterMapping(single)
+        const wrapper = await mountDialog()
+
+        await chooseFile(wrapper, 'list.csv')
+
+        expect(stateOf(wrapper)).toBe('mapping')
+        expect(api.previewPlaylistUploadImport).not.toHaveBeenCalled()
+        expect(wrapper.get('[data-item="playlist-file"]').text()).toBe(
+            'list.csv: CSV file, rows: 2',
+        )
+        const headings = wrapper.findAll('[data-part="mapping-table-heading"]')
+        expect(headings.map((heading) => heading.get('[data-part="label"]').text())).toEqual([
+            'Band',
+            'Song',
+            'Id',
+        ])
+        expect(headings.map((heading) => heading.attributes('data-state'))).toEqual([
+            'mapped',
+            'mapped',
+            'ignored',
+        ])
+        expect(
+            wrapper.findAll('[data-part="mapping-table-row"][data-state="sample"]'),
+        ).toHaveLength(2)
+        const rows = wrapper.findAll('[data-part="mapping-preview"] [data-part="list-row"]')
+        expect(
+            rows.map((row) => row.get('[data-column="title"] [data-part="label"]').text()),
+        ).toEqual(['Opening', 'Nowhere'])
+        expect(wrapper.get('[data-item="mapping-counts"]').text()).toBe('Songs: 2, playlists: 1')
+
+        await headings[2]!.get('select').setValue('Album')
+        await flushPromises()
+
+        expect(api.previewPlaylistMapping).toHaveBeenCalledWith('u1', {
+            delimiter: 'Semicolon',
+            hasHeader: true,
+            presetId: null,
+            columns: [
+                { column: '1', field: 'Artists' },
+                { column: '2', field: 'Title' },
+                { column: '3', field: 'Album' },
+            ],
+        })
+        expect(
+            wrapper.findAll('[data-part="mapping-preview"] [data-part="list-row"]'),
+        ).toHaveLength(1)
+
+        await footerButton(wrapper, 'continue-import').trigger('click')
+        await flushPromises()
+
+        expect(api.previewPlaylistUploadImport).toHaveBeenCalledWith(
+            'u1',
+            expect.objectContaining({
+                columns: expect.arrayContaining([{ column: '3', field: 'Album' }]),
+            }),
+        )
+        expect(stateOf(wrapper)).toBe('preview')
+        await footerButton(wrapper, 'back-to-mapping').trigger('click')
+        expect(stateOf(wrapper)).toBe('mapping')
+        wrapper.unmount()
+    })
+
+    it('applies a preset and changes the separator of a table', async () => {
+        tableFile(
+            tableMapping({
+                detectedPresets: [{ id: 'soundiiz', name: 'Soundiiz', kind: 'Shipped' }],
+            }),
+        )
+        api.previewPlaylistMapping.mockResolvedValue(tableMapping({ presetId: 'soundiiz' }))
+        const wrapper = await mountDialog()
+        await chooseFile(wrapper, 'list.csv')
+
+        expect(wrapper.get('[data-item="detected-presets"]').text()).toBe(
+            'Detected from the column names: Soundiiz',
+        )
+        const preset = wrapper.get('[data-field="mapping-preset"] select')
+        expect(preset.findAll('option').map((option) => option.text())).toEqual([
+            'No preset',
+            'Soundiiz (detected)',
+            'Mine',
+        ])
+        await preset.setValue('soundiiz')
+        await flushPromises()
+        expect(api.previewPlaylistMapping).toHaveBeenLastCalledWith('u1', {
+            delimiter: 'Semicolon',
+            hasHeader: true,
+            presetId: 'soundiiz',
+            columns: null,
+        })
+
+        await wrapper.get('[data-item="table-delimiter"] [data-item="comma"]').trigger('click')
+        await flushPromises()
+        expect(api.previewPlaylistMapping).toHaveBeenLastCalledWith('u1', {
+            delimiter: 'Comma',
+            hasHeader: true,
+            presetId: null,
+            columns: null,
+        })
+        wrapper.unmount()
+    })
+
+    it('shows the problems of a mapping and keeps the import closed', async () => {
+        tableFile(
+            tableMapping({
+                problems: [{ code: 'TitleRequired' }],
+                canImport: false,
+                songs: [],
+                songCount: 0,
+            }),
+        )
+        const wrapper = await mountDialog()
+        await chooseFile(wrapper, 'list.csv')
+
+        expect(wrapper.get('[data-item="mapping-problem"]').text()).toBe(
+            'Choose the column with the titles of the songs.',
+        )
+        expect(footerButton(wrapper, 'continue-import').attributes('disabled')).toBeDefined()
+        wrapper.unmount()
+    })
+
+    it('saves the mapping as a personal preset', async () => {
+        tableFile()
+        api.savePlaylistImportPreset.mockResolvedValue(mine)
+        api.previewPlaylistMapping.mockResolvedValue(tableMapping({ presetId: mine.id }))
+        const wrapper = await mountDialog()
+        await chooseFile(wrapper, 'list.csv')
+
+        await wrapper.get('[data-item="save-import-preset"]').trigger('click')
+        expect(
+            wrapper.get('[data-field="import-preset-name"] [data-part="field-error"]').text(),
+        ).toBe('Enter a name.')
+        await wrapper.get('[data-field="import-preset-name"] input').setValue(' Mine ')
+        await wrapper.get('[data-part="mapping-save"]').trigger('submit')
+        await flushPromises()
+
+        expect(api.savePlaylistImportPreset).toHaveBeenCalledWith(
+            'u1',
+            'Mine',
+            expect.objectContaining({ presetId: null }),
+        )
+        expect(api.previewPlaylistMapping).toHaveBeenLastCalledWith(
+            'u1',
+            expect.objectContaining({ presetId: mine.id, columns: null }),
+        )
+        expect(wrapper.get('[data-item="import-preset-saved"]').text()).toBe('Preset "Mine" saved.')
+        expect(wrapper.find('[data-item="delete-import-preset"]').exists()).toBe(true)
+        wrapper.unmount()
+    })
+
+    it('starts anew when the server no longer has the upload', async () => {
+        tableFile()
+        api.previewPlaylistMapping.mockRejectedValue(problem('playlist.upload_not_found', 404))
+        const wrapper = await mountDialog()
+        await chooseFile(wrapper, 'list.csv')
+
+        await wrapper
+            .findAll('[data-part="mapping-table-heading"]')[2]!
+            .get('select')
+            .setValue('Album')
+        await flushPromises()
+
+        expect(stateOf(wrapper)).toBe('choose')
+        expect(wrapper.get('[data-part="alert"]').text()).toBe(
+            'The file is no longer on the server. Choose it again.',
+        )
         wrapper.unmount()
     })
 })

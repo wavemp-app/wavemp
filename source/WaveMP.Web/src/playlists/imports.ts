@@ -12,8 +12,12 @@ import {
 } from '@/api/generated/schema'
 import { playlistNameMaxLength } from './presentation'
 
-/** File types of the file dialog: M3U and M3U8, CSV of export tools and the music library XML. */
-export const playlistFileTypes = '.m3u,.m3u8,.csv,.txt,.xml'
+/**
+ * File types of the file dialog: playlists (M3U, M3U8, WPL, ZPL, ASX, PLS, B4S, XSPF, JSPF),
+ * tables of export tools (CSV, TSV, JSON) and the music library XML.
+ */
+export const playlistFileTypes =
+    '.m3u,.m3u8,.csv,.tsv,.txt,.json,.xml,.wpl,.zpl,.asx,.pls,.b4s,.xspf,.jspf'
 
 /** Largest file the server reads (64 MiB, PlaylistOptions.MaxImportFileBytes). */
 export const maxPlaylistFileBytes = 64 * 1024 * 1024
@@ -52,15 +56,16 @@ export function artistsText(song: PreviewedSong): string {
     return (song.artists ?? []).filter((artist) => artist.trim() !== '').join(', ')
 }
 
-/** Message key of the format the server recognized. */
+/** Message key of the format the server recognized, e.g. playlistImport.formats.xspf. */
 export function formatLabelKey(format: PlaylistFileFormat | null | undefined): string {
     switch (format) {
-        case 'Csv':
-            return 'playlistImport.formats.csv'
         case 'AppleMusicLibrary':
             return 'playlistImport.formats.musicLibrary'
-        default:
+        case undefined:
+        case null:
             return 'playlistImport.formats.m3u'
+        default:
+            return `playlistImport.formats.${format.toLowerCase()}`
     }
 }
 
@@ -132,6 +137,10 @@ export function previewFailureKey(code: string | null | undefined): string {
             return 'playlistImport.errors.empty'
         case 'playlist.import_too_large':
             return 'playlistImport.errors.tooLarge'
+        case 'playlist.import_mapping_invalid':
+            return 'playlistImport.errors.mappingInvalid'
+        case 'playlist.upload_not_found':
+            return 'playlistImport.errors.uploadExpired'
         default:
             return 'playlistImport.errors.previewFailed'
     }

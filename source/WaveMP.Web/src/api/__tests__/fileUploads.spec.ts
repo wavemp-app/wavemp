@@ -18,7 +18,7 @@ vi.mock('@/api/client', async () => {
 const { setLibraryCover } = await import('@/library/api')
 const { uploadOwnAlbumCover } = await import('@/admin/ownAlbumApi')
 const { uploadPlaylistCover } = await import('@/playlists/api')
-const { previewPlaylistImport } = await import('@/playlists/importApi')
+const { uploadPlaylistFile } = await import('@/playlists/importApi')
 const { importLibrary, previewLibraryImport } = await import('@/libraryImports/api')
 const { convertRecapVideo } = await import('@/recaps/api')
 const { uploadArtistPicture } = await import('@/library/artistPictureApi')
@@ -119,12 +119,13 @@ const uploads: Record<string, UploadCase> = {
         type: 'image/png',
         send: () => uploadPlaylistCover(id, png.slice().buffer, 'image/png'),
     },
-    // The server reads the file itself (M3U, CSV or XML), so the body is a stream of bytes.
-    PreviewMyPlaylistImport: {
+    // The server reads the file itself (a playlist file or a table), so the body is a stream of
+    // bytes.
+    UploadMyPlaylistFile: {
         method: 'POST',
-        path: '/api/v1/me/playlist-import-previews',
+        path: '/api/v1/me/playlist-uploads',
         type: 'application/octet-stream',
-        send: () => previewPlaylistImport(png.slice().buffer, 'mix.m3u'),
+        send: () => uploadPlaylistFile(png.slice().buffer, 'mix.m3u'),
     },
     // The library file of another player, read by the server like a playlist file.
     PreviewMyLibraryImport: {
@@ -198,9 +199,15 @@ const uploads: Record<string, UploadCase> = {
 /**
  * Operations with a file the web app does not send: the import of whole files in one multipart
  * request is there for other clients; the web app sends every file in parts (AppendImportUpload).
- * The WAV files of a ripped audio CD come from the desktop apps, which read the disc.
+ * The WAV files of a ripped audio CD come from the desktop apps, which read the disc. The preview of
+ * a playlist file in one request is there for other clients; the web app uploads the file once
+ * (UploadMyPlaylistFile) to map its columns.
  */
-const unusedOperations = new Set(['UploadImportFiles', 'UploadCdRipTrack'])
+const unusedOperations = new Set([
+    'UploadImportFiles',
+    'UploadCdRipTrack',
+    'PreviewMyPlaylistImport',
+])
 
 /** The operationIds of the OpenAPI document whose request body is not JSON. */
 function fileOperations(): string[] {

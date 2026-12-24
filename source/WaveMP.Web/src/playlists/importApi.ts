@@ -3,20 +3,94 @@
 
 import { apiClient } from '@/api/client'
 import { fileBody } from '@/api/fileUpload'
-import type { ImportPlaylists, PlaylistImport, PlaylistImportPreview } from '@/api/generated/schema'
+import type {
+    ImportPlaylists,
+    PlaylistImport,
+    PlaylistImportPreset,
+    PlaylistImportPreview,
+    PlaylistMapping,
+    PlaylistMappingRequest,
+    PlaylistUpload,
+} from '@/api/generated/schema'
 
-/** Reads a playlist file and tells for every song whether the library has it; stores nothing. */
-export async function previewPlaylistImport(
+/**
+ * Uploads a playlist file once; the server reads it and, for a table, proposes a mapping. The
+ * upload is kept for a while for the mapping and the preview.
+ */
+export async function uploadPlaylistFile(
     content: ArrayBuffer,
     fileName: string,
-): Promise<PlaylistImportPreview | undefined> {
-    // The server reads the file itself (M3U, CSV or XML), so the body is a stream of bytes.
+): Promise<PlaylistUpload | undefined> {
+    // The server reads the file itself, so the body is a stream of bytes.
     return (
-        await apiClient.POST('/api/v1/me/playlist-import-previews', {
+        await apiClient.POST('/api/v1/me/playlist-uploads', {
             params: { query: { fileName } },
             ...fileBody(content, 'application/octet-stream'),
         })
     ).data
+}
+
+/** The table of an upload read with a mapping: its columns and the first songs (live preview). */
+export async function previewPlaylistMapping(
+    id: string,
+    body: PlaylistMappingRequest,
+): Promise<PlaylistMapping | undefined> {
+    return (
+        await apiClient.POST('/api/v1/me/playlist-uploads/{id}/mapping-previews', {
+            params: { path: { id } },
+            body,
+        })
+    ).data
+}
+
+/** The playlists of an upload with what an import does with each song; stores nothing. */
+export async function previewPlaylistUploadImport(
+    id: string,
+    body: PlaylistMappingRequest,
+): Promise<PlaylistImportPreview | undefined> {
+    return (
+        await apiClient.POST('/api/v1/me/playlist-uploads/{id}/import-previews', {
+            params: { path: { id } },
+            body,
+        })
+    ).data
+}
+
+/** Forgets an upload, e.g. when the dialog closes. */
+export async function deletePlaylistUpload(id: string): Promise<void> {
+    await apiClient.DELETE('/api/v1/me/playlist-uploads/{id}', { params: { path: { id } } })
+}
+
+/** Saves the mapping of an upload as a personal preset. */
+export async function savePlaylistImportPreset(
+    id: string,
+    name: string,
+    mapping: PlaylistMappingRequest,
+): Promise<PlaylistImportPreset | undefined> {
+    return (
+        await apiClient.POST('/api/v1/me/playlist-uploads/{id}/presets', {
+            params: { path: { id } },
+            body: { name, mapping },
+        })
+    ).data
+}
+
+/** The presets of the profile: the shipped ones, then its personal ones (at most 100 of all). */
+export async function listPlaylistImportPresets(): Promise<PlaylistImportPreset[]> {
+    return (
+        (
+            await apiClient.GET('/api/v1/me/playlist-import-presets', {
+                params: { query: { limit: 100 } },
+            })
+        ).data?.items ?? []
+    )
+}
+
+/** Deletes a personal preset. */
+export async function deletePlaylistImportPreset(id: string): Promise<void> {
+    await apiClient.DELETE('/api/v1/me/playlist-import-presets/{id}', {
+        params: { path: { id } },
+    })
 }
 
 /** Creates playlists of the current profile; songs without file become wanted songs. */

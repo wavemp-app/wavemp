@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { PlaylistImportPreview, PreviewedSong } from '@/api/generated/schema'
+import type {
+    PlaylistFileFormat,
+    PlaylistImportPreview,
+    PreviewedSong,
+} from '@/api/generated/schema'
+import en from '@/locales/en.json'
 import {
     artistsText,
     formatLabelKey,
@@ -121,6 +126,13 @@ describe('import of playlists', () => {
         expect(formatLabelKey('Csv')).toBe('playlistImport.formats.csv')
         expect(formatLabelKey('AppleMusicLibrary')).toBe('playlistImport.formats.musicLibrary')
         expect(formatLabelKey(undefined)).toBe('playlistImport.formats.m3u')
+        expect(formatLabelKey('Xspf')).toBe('playlistImport.formats.xspf')
+        expect(previewFailureKey('playlist.upload_not_found')).toBe(
+            'playlistImport.errors.uploadExpired',
+        )
+        expect(previewFailureKey('playlist.import_mapping_invalid')).toBe(
+            'playlistImport.errors.mappingInvalid',
+        )
         expect(previewFailureKey('playlist.import_unrecognized')).toBe(
             'playlistImport.errors.unrecognized',
         )
@@ -131,5 +143,26 @@ describe('import of playlists', () => {
         expect(previewFailureKey(undefined)).toBe('playlistImport.errors.previewFailed')
         expect(importFailureKey('playlist.full')).toBe('playlistImport.errors.full')
         expect(importFailureKey('server.error')).toBe('playlistImport.errors.importFailed')
+    })
+
+    it('has a text for every format the server reads', () => {
+        const formats: PlaylistFileFormat[] = [
+            'M3u',
+            'Csv',
+            'AppleMusicLibrary',
+            'Tsv',
+            'Json',
+            'Wpl',
+            'Asx',
+            'Pls',
+            'B4s',
+            'Zpl',
+            'Xspf',
+            'Jspf',
+        ]
+        for (const format of formats) {
+            const key = formatLabelKey(format).replace('playlistImport.formats.', '')
+            expect((en.playlistImport.formats as Record<string, string>)[key], format).toBeTruthy()
+        }
     })
 })
