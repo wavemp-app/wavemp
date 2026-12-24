@@ -2,7 +2,8 @@
 
 New audio and video files reach the library through the import: upload them in the web app or through the API, and
 WaveMP checks each file, files it into a media folder with the layout template of the organizer and lists the new song
-in the review inbox. Files dropped into the [import folder](import-folder.md) take the same way by themselves.
+in the review inbox. Files dropped into the [import folder](import-folder.md) take the same way by themselves, and so
+do the tracks of [ripped audio CDs](audio-cds.md).
 
 ## Who may import
 
