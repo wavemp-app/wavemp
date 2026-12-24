@@ -40,7 +40,11 @@ internal static class PlsPlaylistParser
             {
                 if (key.Length > prefix.Length
                     && key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                    && int.TryParse(key[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+                    && int.TryParse(
+                        key[prefix.Length..],
+                        NumberStyles.None,
+                        CultureInfo.InvariantCulture,
+                        out int number))
                 {
                     (string? File, string? Title, string? Length) entry = entries.GetValueOrDefault(number);
                     entries[number] = prefix switch

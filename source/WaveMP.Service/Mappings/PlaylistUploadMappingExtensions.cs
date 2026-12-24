@@ -8,7 +8,10 @@ namespace WaveMP.Service.Mappings;
 
 public static class PlaylistUploadMappingExtensions
 {
-    public static PlaylistUploadDto ToDto(this PlaylistUpload upload, PlaylistFileFormat format, PlaylistMappingView? view)
+    public static PlaylistUploadDto ToDto(
+        this PlaylistUpload upload,
+        PlaylistFileFormat format,
+        PlaylistMappingView? view)
     {
         return new PlaylistUploadDto
         {

@@ -139,8 +139,9 @@ public sealed class MyPlaylistUploadsController(IPlaylistUploadService uploads, 
     }
 
     /// <summary>
-    /// Reads the playlists of an uploaded file, a table with the mapping of the request, and tells for each song whether
-    /// the library has it. Nothing is stored; the client imports the playlists the user picked (ImportMyPlaylists).
+    /// Reads the playlists of an uploaded file, a table with the mapping of the request, and tells for each song
+    /// whether the library has it. Nothing is stored; the client imports the playlists the user picked
+    /// (ImportMyPlaylists).
     /// </summary>
     /// <param name="id">Id of the upload.</param>
     /// <param name="request">Separator, header line and mapping, or a preset; all optional, and ignored for a

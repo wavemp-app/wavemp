@@ -6,8 +6,9 @@ namespace WaveMP.Core.Playlists.Imports.Uploads;
 /// <summary>
 /// Keeps the uploaded playlist files in memory while the profile maps and previews them: each for
 /// <see cref="PlaylistOptions.ImportUploadLifetime"/> after its last use, at most
-/// <see cref="PlaylistOptions.MaxImportUploadsPerUser"/> per profile and <see cref="PlaylistOptions.MaxImportUploadBytes"/>
-/// in all; a new file removes the oldest ones beyond that. A restart forgets them; the client uploads the file again.
+/// <see cref="PlaylistOptions.MaxImportUploadsPerUser"/> per profile and
+/// <see cref="PlaylistOptions.MaxImportUploadBytes"/> in all; a new file removes the oldest ones beyond that. A
+/// restart forgets them; the client uploads the file again.
 /// </summary>
 internal sealed class PlaylistUploadStore(TimeProvider timeProvider, IOptions<PlaylistOptions> options)
 {
@@ -18,7 +19,12 @@ internal sealed class PlaylistUploadStore(TimeProvider timeProvider, IOptions<Pl
     {
         PlaylistOptions limits = options.Value;
         DateTimeOffset now = timeProvider.GetUtcNow();
-        PlaylistUpload upload = new(Guid.CreateVersion7(now), userId, fileName, content, now + limits.ImportUploadLifetime);
+        PlaylistUpload upload = new(
+            Guid.CreateVersion7(now),
+            userId,
+            fileName,
+            content,
+            now + limits.ImportUploadLifetime);
         lock (_lock)
         {
             RemoveExpired(now);

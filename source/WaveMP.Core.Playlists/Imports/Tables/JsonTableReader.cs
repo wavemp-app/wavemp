@@ -4,8 +4,9 @@ namespace WaveMP.Core.Playlists.Imports.Tables;
 
 /// <summary>
 /// Reads a JSON file as a table: the records are the objects of the array that holds the most of them times the values
-/// they have, wherever it is (<c>[...]</c>, <c>{"tracks": [...]}</c> or <c>{"playlists": [{"items": [...]}]}</c>). Every value of a record is a
-/// column named by its path, e.g. <c>track.album.name</c>; an array gives several values (<c>track.artists[].name</c>).
+/// they have, wherever it is (<c>[...]</c>, <c>{"tracks": [...]}</c> or
+/// <c>{"playlists": [{"items": [...]}]}</c>). Every value of a record is a column named by its path, e.g.
+/// <c>track.album.name</c>; an array gives several values (<c>track.artists[].name</c>).
 /// The values of the objects around the records are columns as well, one <c>../</c> per level, e.g. <c>../name</c>
 /// for the name of the playlist of its songs.
 /// </summary>

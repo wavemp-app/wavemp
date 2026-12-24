@@ -25,7 +25,8 @@ internal static class PresetMatcher
         HashSet<string> names = [.. table.Columns.Select(column => KeyOf(column.Name)).OfType<string>()];
         return [.. presets
             .Where(preset => Fits(preset, table) && preset.HasHeader != false && preset.Columns.Count > 0
-                && preset.Columns.All(column => column.Names.Any(name => KeyOf(name) is { } key && names.Contains(key))))
+                && preset.Columns.All(column =>
+                    column.Names.Any(name => KeyOf(name) is { } key && names.Contains(key))))
             .OrderByDescending(preset => preset.Columns.Count)
             .ThenBy(preset => preset.Kind == PresetKind.Personal ? 0 : 1)
             .ThenBy(preset => preset.Name, StringComparer.OrdinalIgnoreCase)
