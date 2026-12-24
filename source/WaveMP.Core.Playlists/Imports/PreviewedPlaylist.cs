@@ -1,11 +1,19 @@
+using WaveMP.Data.Projections;
+
 namespace WaveMP.Core.Playlists.Imports;
 
 /// <summary>
-/// A playlist of a file with what an import would do with each of its songs.
+/// A playlist of a file or a service with what an import would do with each of its songs.
 /// </summary>
-/// <param name="Playlist">The playlist as the file names it.</param>
+/// <param name="Playlist">The playlist as the file names it; for a playlist an earlier import of the same source
+/// created, under the name it has now.</param>
 /// <param name="Songs">For each song in its order, whether the library has it.</param>
-public sealed record PreviewedPlaylist(ImportedPlaylist Playlist, IReadOnlyList<SongResolution> Songs)
+/// <param name="Existing">The playlist an earlier import of the same source created, which an import updates;
+/// <c>null</c> if the import creates a new one.</param>
+public sealed record PreviewedPlaylist(
+    ImportedPlaylist Playlist,
+    IReadOnlyList<SongResolution> Songs,
+    LinkedPlaylistRow? Existing = null)
 {
     /// <summary>
     /// The songs the import takes from the library.

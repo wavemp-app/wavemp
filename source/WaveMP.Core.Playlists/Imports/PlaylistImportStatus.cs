@@ -20,6 +20,11 @@ public enum PlaylistImportStatus
     InvalidSong,
 
     /// <summary>
+    /// The playlist of a service a playlist was read from is not valid, or two playlists name the same one.
+    /// </summary>
+    InvalidSource,
+
+    /// <summary>
     /// A playlist has more songs than a playlist may have.
     /// </summary>
     Full,

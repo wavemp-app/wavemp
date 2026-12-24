@@ -3,6 +3,8 @@ using Microsoft.Extensions.Options;
 using WaveMP.Core.Playlists.Names;
 using WaveMP.Core.Playlists.Options;
 using WaveMP.Core.Playlists.Playlists;
+using WaveMP.Data.Entities;
+using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Core.Playlists.Imports;
@@ -53,6 +55,41 @@ internal sealed class PlaylistImportService(
         return PreviewFileAsync(file, cancellationToken);
     }
 
+    public async Task<PlaylistImportPreview> PreviewAsync(
+        Guid userId,
+        PlaylistFileFormat format,
+        IReadOnlyList<ImportedPlaylist> imported,
+        CancellationToken cancellationToken = default)
+    {
+        PlaylistImportPreview preview = await PreviewAsync(format, imported, cancellationToken);
+        if (preview.Status != PlaylistFileStatus.Ok)
+        {
+            return preview;
+        }
+
+        IReadOnlyDictionary<ImportedPlaylistSource, LinkedPlaylistRow> linked = await LinkedAsync(
+            userId,
+            [.. preview.Playlists.Select(playlist => playlist.Playlist.Source).OfType<ImportedPlaylistSource>()],
+            cancellationToken);
+        return preview with
+        {
+            Playlists = [.. preview.Playlists.Select(playlist =>
+                playlist.Playlist.Source is { } source && linked.TryGetValue(source, out LinkedPlaylistRow? existing)
+                    ? playlist with { Playlist = playlist.Playlist with { Name = existing.Name }, Existing = existing }
+                    : playlist)],
+        };
+    }
+
+    public Task<IReadOnlyList<LinkedPlaylistRow>> ListLinkedAsync(
+        Guid userId,
+        PlaylistSource source,
+        IReadOnlyCollection<string> sourceIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sourceIds);
+        return playlists.ListLinkedAsync(userId, source, sourceIds, cancellationToken);
+    }
+
     public async Task<PlaylistImportResult> ImportAsync(
         Guid userId,
         IReadOnlyList<ImportedPlaylist> imported,
@@ -90,11 +127,29 @@ internal sealed class PlaylistImportService(
                 return PlaylistImportResult.Of(PlaylistImportStatus.InvalidSong);
             }
 
+            if (cleaned.Source is { IsValid: false })
+            {
+                return PlaylistImportResult.Of(PlaylistImportStatus.InvalidSource);
+            }
+
             named.Add((name, cleaned));
+        }
+
+        List<ImportedPlaylistSource> sources = [.. named
+            .Select(item => item.Playlist.Source)
+            .OfType<ImportedPlaylistSource>()];
+        if (sources.Distinct().Count() != sources.Count)
+        {
+            return PlaylistImportResult.Of(PlaylistImportStatus.InvalidSource);
         }
 
         for (int attempt = 1; ; attempt++)
         {
+            // The playlists earlier imports of the same sources created, which this one updates.
+            IReadOnlyDictionary<ImportedPlaylistSource, LinkedPlaylistRow> linked = await LinkedAsync(
+                userId,
+                sources,
+                cancellationToken);
             // Songs of the library by the path of their file or exactly by title, artist, album and duration.
             IReadOnlyList<SongResolution> resolved = await _resolver.ResolveAsync(
                 [.. named.SelectMany(item => item.Playlist.Songs)],
@@ -104,6 +159,7 @@ internal sealed class PlaylistImportService(
                 userId,
                 named,
                 resolved,
+                linked,
                 timeProvider.GetUtcNow(),
                 cancellationToken);
             if (result is not null)
@@ -117,8 +173,31 @@ internal sealed class PlaylistImportService(
                     "The songs of the import kept changing while it was stored; it was not stored.");
             }
 
-            logger.LogInformation("Songs of an import changed while it was stored; the import is tried again");
+            logger.LogInformation(
+                "Songs or playlists of an import changed while it was stored; the import is tried again");
         }
+    }
+
+    private async Task<IReadOnlyDictionary<ImportedPlaylistSource, LinkedPlaylistRow>> LinkedAsync(
+        Guid userId,
+        IReadOnlyList<ImportedPlaylistSource> sources,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<ImportedPlaylistSource, LinkedPlaylistRow> linked = [];
+        foreach (IGrouping<PlaylistSource, ImportedPlaylistSource> service in sources.GroupBy(source => source.Service))
+        {
+            IReadOnlyList<LinkedPlaylistRow> rows = await playlists.ListLinkedAsync(
+                userId,
+                service.Key,
+                [.. service.Select(source => source.Id)],
+                cancellationToken);
+            foreach (LinkedPlaylistRow row in rows)
+            {
+                linked[new ImportedPlaylistSource(row.Source, row.SourceId)] = row;
+            }
+        }
+
+        return linked;
     }
 
     private async Task<PlaylistImportPreview> PreviewFileAsync(

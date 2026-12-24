@@ -86,13 +86,16 @@ public sealed class PlaylistImportsController(IPlaylistImportService imports, IO
     /// Creates the playlists for the current profile, all or none. The songs are found in the library again (the
     /// library may have changed since a preview); a song without file becomes a wanted song, or the wanted song of an
     /// earlier import of any profile. Also the way for clients that read playlists themselves, e.g. from a service
-    /// the device is connected to.
+    /// the device is connected to. A playlist with a source (a playlist of a streaming service, as
+    /// PreviewSpotifyPlaylistImport and PreviewAppleMusicPlaylistImport name it) whose earlier import created a
+    /// playlist of the profile updates that playlist instead: its name, and its songs and their order as the service
+    /// has them now (new songs are added, removed ones removed).
     /// </summary>
     /// <param name="request">The playlists.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
-    /// <response code="201">The new playlists; Location points to the first.</response>
-    /// <response code="400">The request is invalid, e.g. a playlist without songs or a song without title (code
-    /// <c>request.invalid</c>).</response>
+    /// <response code="201">The new and updated playlists (updated true); Location points to the first.</response>
+    /// <response code="400">The request is invalid, e.g. a playlist without songs, a song without title or two
+    /// playlists of the same source (code <c>request.invalid</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">A playlist has more songs than a playlist may have (code <c>playlist.full</c>).</response>
     /// <response code="413">More playlists or songs than an import takes (code
@@ -121,7 +124,7 @@ public sealed class PlaylistImportsController(IPlaylistImportService imports, IO
                     "GetMyPlaylist",
                     new { id = dto.Playlists[0].Playlist.Id },
                     dto);
-            case PlaylistImportStatus.InvalidName:
+            case PlaylistImportStatus.InvalidName or PlaylistImportStatus.InvalidSource:
                 ModelState.AddValidationError("playlists", ValidationErrorCodeDto.InvalidValue);
                 return ValidationProblem();
             case PlaylistImportStatus.Empty or PlaylistImportStatus.InvalidSong:

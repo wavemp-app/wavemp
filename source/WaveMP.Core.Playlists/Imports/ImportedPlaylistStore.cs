@@ -12,7 +12,8 @@ namespace WaveMP.Core.Playlists.Imports;
 /// <summary>
 /// Stores the playlists of an import with the songs as an <see cref="ImportedSongResolver"/> found them, all or none:
 /// a song of the library by its track, any other as a wanted song (new ones are created), and the similar songs of
-/// the library of the wanted songs for the admin to decide on.
+/// the library of the wanted songs for the admin to decide on. A playlist of a source an earlier import created is
+/// updated instead of created.
 /// </summary>
 internal sealed class ImportedPlaylistStore(
     IPlaylistRepository playlists,
@@ -21,34 +22,40 @@ internal sealed class ImportedPlaylistStore(
     ILogger logger)
 {
     /// <summary>
-    /// Creates the playlists for the profile; <c>null</c> if a song it found was removed or attached in the meantime,
-    /// then nothing is stored and the songs are to be found again.
+    /// Creates the playlists for the profile, or updates those of the same source; <c>null</c> if a song it found was
+    /// removed or attached in the meantime, or a playlist to update was removed (or one of the same source created),
+    /// then nothing is stored and the songs and playlists are to be found again.
     /// </summary>
     /// <param name="userId">The profile.</param>
     /// <param name="named">The playlists with their valid names and cleaned songs.</param>
     /// <param name="resolved">What to do with each song of all playlists, in their order.</param>
+    /// <param name="linked">The playlists of the profile earlier imports of the same sources created.</param>
     /// <param name="now">The time of the import.</param>
     /// <param name="cancellationToken">Aborts the import.</param>
     public async Task<PlaylistImportResult?> StoreAsync(
         Guid userId,
         IReadOnlyList<(string Name, ImportedPlaylist Playlist)> named,
         IReadOnlyList<SongResolution> resolved,
+        IReadOnlyDictionary<ImportedPlaylistSource, LinkedPlaylistRow> linked,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         now = TruncateToMicroseconds(now);
         Dictionary<Guid, WantedTrack> created = [];
         List<PlaylistImport> imports = [];
-        List<(Guid PlaylistId, int InLibrary, int Wanted)> counts = [];
+        List<(Guid PlaylistId, int InLibrary, int Wanted, bool Updated)> counts = [];
         int index = 0;
         foreach ((string name, ImportedPlaylist playlist) in named)
         {
+            LinkedPlaylistRow? existing = playlist.Source is { } source ? linked.GetValueOrDefault(source) : null;
             Playlist entity = new()
             {
-                Id = Guid.CreateVersion7(now),
+                Id = existing?.Id ?? Guid.CreateVersion7(now),
                 UserId = userId,
                 Name = name,
                 NormalizedName = PlaylistNames.ToNormalized(name),
+                Source = playlist.Source?.Service,
+                SourceId = playlist.Source?.Id,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
@@ -73,15 +80,15 @@ internal sealed class ImportedPlaylistStore(
                 entries.Add(new PlaylistImportEntry(null, wantedId));
             }
 
-            imports.Add(new PlaylistImport(entity, entries));
-            counts.Add((entity.Id, inLibrary, entries.Count - inLibrary));
+            imports.Add(new PlaylistImport(entity, entries, existing is not null));
+            counts.Add((entity.Id, inLibrary, entries.Count - inLibrary, existing is not null));
         }
 
         PlaylistEntryChange change = await playlists.CreateImportedAsync(
             imports,
             [.. created.Values],
             cancellationToken);
-        if (change.Status == PlaylistEntryChangeStatus.TrackNotFound)
+        if (change.Status is PlaylistEntryChangeStatus.TrackNotFound or PlaylistEntryChangeStatus.PlaylistNotFound)
         {
             return null;
         }
@@ -108,18 +115,19 @@ internal sealed class ImportedPlaylistStore(
         }
 
         List<ImportedPlaylistResult> results = [];
-        foreach ((Guid playlistId, int inLibrary, int wanted) in counts)
+        foreach ((Guid playlistId, int inLibrary, int wanted, bool updated) in counts)
         {
             PlaylistItem? item = await playlistService.GetAsync(userId, playlistId, cancellationToken);
             if (item is not null)
             {
-                results.Add(new ImportedPlaylistResult(item, inLibrary, wanted));
+                results.Add(new ImportedPlaylistResult(item, inLibrary, wanted, updated));
             }
         }
 
         logger.LogInformation(
-            "{Playlists} playlists imported with {Songs} songs, {Wanted} new wanted songs",
+            "{Playlists} playlists imported ({Updated} of them updated) with {Songs} songs, {Wanted} new wanted songs",
             imports.Count,
+            imports.Count(import => import.Replaces),
             index,
             created.Count);
         return new PlaylistImportResult(PlaylistImportStatus.Ok, results);
@@ -152,6 +160,7 @@ internal sealed class ImportedPlaylistStore(
             Artists = [.. song.Artists.Select(artist => Cut(ImportTexts.Clean(artist))).OfType<string>()],
             Album = Cut(ImportTexts.Clean(song.Album)),
             Duration = song.Duration is { } duration && duration > TimeSpan.Zero ? duration : null,
+            Isrc = Isrcs.Normalize(song.Isrc),
         };
     }
 

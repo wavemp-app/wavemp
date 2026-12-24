@@ -57,6 +57,22 @@ internal sealed class SpotifyRemote(SpotifyAccess access, ISpotifyApiClient api)
             cancellationToken);
     }
 
+    public Task<StreamingResult<SpotifyPlaylist>> GetPlaylistAsync(
+        Guid userId,
+        string playlistId,
+        CancellationToken cancellationToken = default)
+    {
+        // Only the values a list of playlists shows, not the first page of its songs.
+        return CallAsync(
+            userId,
+            HttpMethod.Get,
+            $"playlists/{Uri.EscapeDataString(playlistId)}"
+                + "?fields=" + Uri.EscapeDataString("id,uri,name,owner(id,display_name),collaborative,images"),
+            null,
+            SpotifyJson.ReadPlaylist,
+            cancellationToken);
+    }
+
     public Task<StreamingResult<SpotifyPage<SpotifyTrack>>> GetPlaylistTracksAsync(
         Guid userId,
         string playlistId,
@@ -71,6 +87,22 @@ internal sealed class SpotifyRemote(SpotifyAccess access, ISpotifyApiClient api)
                 + "&additional_types=track,episode",
             null,
             root => SpotifyJson.ReadPage(root, SpotifyJson.ReadEntry),
+            cancellationToken);
+    }
+
+    public Task<StreamingResult<SpotifyPage<SpotifyTrack>>> GetPlaylistSongsAsync(
+        Guid userId,
+        string playlistId,
+        int offset,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        return CallAsync(
+            userId,
+            HttpMethod.Get,
+            $"playlists/{Uri.EscapeDataString(playlistId)}/items?{Paging(offset, limit)}",
+            null,
+            root => SpotifyJson.ReadPage(root, SpotifyJson.ReadImportEntry),
             cancellationToken);
     }
 

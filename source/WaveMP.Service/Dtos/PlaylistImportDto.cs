@@ -6,7 +6,7 @@ namespace WaveMP.Service.Dtos;
 public sealed class PlaylistImportDto
 {
     /// <summary>
-    /// The new playlists in the order of the import.
+    /// The new and updated playlists in the order of the import.
     /// </summary>
     public required IReadOnlyList<ImportedPlaylistDto> Playlists { get; init; }
 }

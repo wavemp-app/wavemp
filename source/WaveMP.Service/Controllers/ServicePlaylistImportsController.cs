@@ -1,0 +1,248 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using WaveMP.Core.Playlists.Imports;
+using WaveMP.Core.StreamingServices.AppleMusic;
+using WaveMP.Core.StreamingServices.PlaylistImports;
+using WaveMP.Core.StreamingServices.Results;
+using WaveMP.Core.StreamingServices.Spotify;
+using WaveMP.Service.Dtos;
+using WaveMP.Service.Extensions;
+using WaveMP.Service.Mappings;
+using WaveMP.Service.OpenApiTransformers;
+
+namespace WaveMP.Service.Controllers;
+
+/// <summary>
+/// Imports the playlists of the streaming services of the current profile: Spotify through its connected account
+/// (with the saved songs), Apple Music through the sign-in of the user in the browser (MusicKit) with the MusicKit key
+/// of the server. The server lists the playlists of the account and reads the songs of the chosen ones (title, artists,
+/// album, duration, ISRC if the service names it) for the same preview as a file; the client imports the playlists
+/// the user picked with ImportMyPlaylists, with their source, so a later import of the same playlist updates the
+/// playlist instead of creating a second one. Only metadata is read through the official APIs; no audio is downloaded
+/// or cached.
+/// </summary>
+[ApiController]
+[Authorize]
+[Route("api/v1/me")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+public sealed partial class ServicePlaylistImportsController(IServicePlaylistImportService imports) : ControllerBase
+{
+    /// <summary>
+    /// The header with the Music User Token of the user, as the Apple Music API names it.
+    /// </summary>
+    public const string MusicUserTokenHeader = "Music-User-Token";
+
+    private const int MaxPlaylists = 500;
+
+    private const string RetryAfterDescription = "Only with code `streaming.rate_limited`: whole seconds (rounded up) "
+        + "until the service may be asked again. Missing if the service names no wait.";
+
+    /// <summary>
+    /// Returns a page of the playlists of the Spotify account of the current profile that can be imported; the first
+    /// page starts with the saved songs (kind LikedSongs, id <c>liked-songs</c>). A playlist an earlier import of it
+    /// created names that playlist.
+    /// </summary>
+    /// <param name="offset">Number of playlists to skip; the offset of the next page is in the answer.</param>
+    /// <param name="limit">Size of the page, at most 50.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">One page of playlists.</response>
+    /// <response code="400">Invalid paging (code <c>request.invalid</c>).</response>
+    /// <response code="409">Not configured, not connected or the connection failed (codes
+    /// <c>streaming.not_configured</c>, <c>streaming.not_connected</c>,
+    /// <c>streaming.authorization_failed</c>).</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [HttpGet("spotify/import-playlists", Name = "ListSpotifyImportPlaylists")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [ProducesResponseType<ServicePlaylistPageDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<ServicePlaylistPageDto>> ListSpotifyImportPlaylistsAsync(
+        [FromQuery, Range(0, 100_000)] int offset = 0,
+        [FromQuery, Range(1, ISpotifyRemote.MaxPageSize)] int limit = ISpotifyRemote.MaxPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        StreamingResult<ServicePlaylistPage> result = await imports.ListSpotifyAsync(
+            User.GetUserId(),
+            offset,
+            limit,
+            cancellationToken);
+        return result.IsDone ? Ok(result.Value.ToDto()) : this.StreamingProblem(result);
+    }
+
+    /// <summary>
+    /// Reads the songs of playlists of the Spotify account (or of its saved songs, id <c>liked-songs</c>) and tells
+    /// for each song whether the library has it, like PreviewMyPlaylistImport for a file. Nothing is stored. A playlist
+    /// an earlier import created is named with its name of now (ExistingPlaylistId); the import updates it.
+    /// </summary>
+    /// <param name="request">The playlists.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The playlists with their songs.</response>
+    /// <response code="400">An id is no Spotify ID (code <c>request.invalid</c>).</response>
+    /// <response code="404">A playlist does not exist (code <c>streaming.item_not_found</c>).</response>
+    /// <response code="409">Not configured, not connected, the connection failed, or Spotify does not list the songs
+    /// of a playlist for this account (code <c>streaming.restricted</c>).</response>
+    /// <response code="413">More playlists or songs than an import takes (code
+    /// <c>playlist.import_too_large</c>).</response>
+    /// <response code="422">The playlists have no song (code <c>playlist.import_empty</c>).</response>
+    /// <response code="503">Spotify cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [HttpPost("spotify/playlist-import-previews", Name = "PreviewSpotifyPlaylistImport")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [Consumes("application/json")]
+    [ProducesResponseType<PlaylistImportPreviewDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<PlaylistImportPreviewDto>> PreviewSpotifyPlaylistImportAsync(
+        PreviewServicePlaylistsDto request,
+        CancellationToken cancellationToken)
+    {
+        ValidateIds(request, id => id == IServicePlaylistImportService.LikedSongsId || SpotifyId().IsMatch(id));
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        StreamingResult<PlaylistImportPreview> result = await imports.PreviewSpotifyAsync(
+            User.GetUserId(),
+            request.PlaylistIds,
+            cancellationToken);
+        return Preview(result);
+    }
+
+    /// <summary>
+    /// Returns a page of the playlists of the library of the user at Apple Music that can be imported. The client signs
+    /// the user in through MusicKit on the web (with GetAppleMusicDeveloperToken) and passes the Music User Token in the
+    /// header Music-User-Token; the server neither stores nor logs it.
+    /// </summary>
+    /// <param name="musicUserToken">The Music User Token of the user.</param>
+    /// <param name="offset">Number of playlists to skip; the offset of the next page is in the answer.</param>
+    /// <param name="limit">Size of the page, at most 100.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">One page of playlists.</response>
+    /// <response code="400">The token is missing or the paging is invalid (code <c>request.invalid</c>).</response>
+    /// <response code="409">The server has no usable MusicKit key (code <c>streaming.not_configured</c>) or Apple
+    /// refused the token of the user (code <c>streaming.authorization_failed</c>); the user signs in again.</response>
+    /// <response code="503">Apple Music cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [HttpGet("apple-music/import-playlists", Name = "ListAppleMusicImportPlaylists")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [ProducesResponseType<ServicePlaylistPageDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<ServicePlaylistPageDto>> ListAppleMusicImportPlaylistsAsync(
+        [FromHeader(Name = MusicUserTokenHeader), Required, StringLength(4096)] string musicUserToken,
+        [FromQuery, Range(0, 100_000)] int offset = 0,
+        [FromQuery, Range(1, IAppleMusicLibrary.MaxPageSize)] int limit = IAppleMusicLibrary.MaxPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        StreamingResult<ServicePlaylistPage> result = await imports.ListAppleMusicAsync(
+            User.GetUserId(),
+            musicUserToken,
+            offset,
+            limit,
+            cancellationToken);
+        return result.IsDone ? Ok(result.Value.ToDto()) : this.StreamingProblem(result);
+    }
+
+    /// <summary>
+    /// Reads the songs of playlists of the library of the user at Apple Music and tells for each song whether the
+    /// library of WaveMP has it, like PreviewMyPlaylistImport for a file. Nothing is stored. The Music User Token is
+    /// passed in the header Music-User-Token, as for ListAppleMusicImportPlaylists.
+    /// </summary>
+    /// <param name="musicUserToken">The Music User Token of the user.</param>
+    /// <param name="request">The playlists.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The playlists with their songs.</response>
+    /// <response code="400">The token is missing or an id is no library ID (code <c>request.invalid</c>).</response>
+    /// <response code="404">A playlist does not exist (code <c>streaming.item_not_found</c>).</response>
+    /// <response code="409">No usable MusicKit key, or Apple refused the token of the user (codes
+    /// <c>streaming.not_configured</c>, <c>streaming.authorization_failed</c>).</response>
+    /// <response code="413">More playlists or songs than an import takes (code
+    /// <c>playlist.import_too_large</c>).</response>
+    /// <response code="422">The playlists have no song (code <c>playlist.import_empty</c>).</response>
+    /// <response code="503">Apple Music cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [HttpPost("apple-music/playlist-import-previews", Name = "PreviewAppleMusicPlaylistImport")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [Consumes("application/json")]
+    [ProducesResponseType<PlaylistImportPreviewDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<PlaylistImportPreviewDto>> PreviewAppleMusicPlaylistImportAsync(
+        [FromHeader(Name = MusicUserTokenHeader), Required, StringLength(4096)] string musicUserToken,
+        PreviewServicePlaylistsDto request,
+        CancellationToken cancellationToken)
+    {
+        ValidateIds(request, id => AppleMusicId().IsMatch(id));
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        StreamingResult<PlaylistImportPreview> result = await imports.PreviewAppleMusicAsync(
+            User.GetUserId(),
+            musicUserToken,
+            request.PlaylistIds,
+            cancellationToken);
+        return Preview(result);
+    }
+
+    private void ValidateIds(PreviewServicePlaylistsDto request, Func<string, bool> isValid)
+    {
+        if (request.PlaylistIds is { Count: > MaxPlaylists })
+        {
+            return;
+        }
+
+        if (request.PlaylistIds?.Any(id => id is null || !isValid(id)) == true)
+        {
+            ModelState.AddValidationError("playlistIds", ValidationErrorCodeDto.InvalidFormat);
+        }
+    }
+
+    private ActionResult<PlaylistImportPreviewDto> Preview(StreamingResult<PlaylistImportPreview> result)
+    {
+        if (!result.IsDone)
+        {
+            return this.StreamingProblem(result);
+        }
+
+        return result.Value.Status switch
+        {
+            PlaylistFileStatus.Ok => Ok(result.Value.ToDto()),
+            PlaylistFileStatus.TooLarge => this.Problem(
+                ProblemCodeDto.PlaylistImportTooLarge,
+                StatusCodes.Status413PayloadTooLarge),
+            _ => this.Problem(ProblemCodeDto.PlaylistImportEmpty, StatusCodes.Status422UnprocessableEntity),
+        };
+    }
+
+    [GeneratedRegex("^[A-Za-z0-9]{1,64}$")]
+    private static partial Regex SpotifyId();
+
+    [GeneratedRegex("^[A-Za-z0-9._-]{1,128}$")]
+    private static partial Regex AppleMusicId();
+}

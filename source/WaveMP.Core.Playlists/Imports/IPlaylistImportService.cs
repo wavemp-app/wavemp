@@ -1,3 +1,6 @@
+using WaveMP.Data.Entities;
+using WaveMP.Data.Projections;
+
 namespace WaveMP.Core.Playlists.Imports;
 
 /// <summary>
@@ -28,7 +31,30 @@ public interface IPlaylistImportService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Creates the playlists for the profile, all or none.
+    /// Like <see cref="PreviewAsync(PlaylistFileFormat, IReadOnlyList{ImportedPlaylist}, CancellationToken)"/> for
+    /// playlists of a streaming service: a playlist an earlier import of the same source created for the profile is
+    /// named, with its name of now, which the import updates.
+    /// </summary>
+    Task<PlaylistImportPreview> PreviewAsync(
+        Guid userId,
+        PlaylistFileFormat format,
+        IReadOnlyList<ImportedPlaylist> playlists,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The playlists of the profile that imports of the playlists <paramref name="sourceIds"/> of the service
+    /// created.
+    /// </summary>
+    Task<IReadOnlyList<LinkedPlaylistRow>> ListLinkedAsync(
+        Guid userId,
+        PlaylistSource source,
+        IReadOnlyCollection<string> sourceIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates the playlists for the profile, all or none. A playlist with a source
+    /// (<see cref="ImportedPlaylist.Source"/>) whose earlier import created a playlist of the profile updates that
+    /// playlist instead: its name, and its songs and their order as the source has them now.
     /// </summary>
     Task<PlaylistImportResult> ImportAsync(
         Guid userId,

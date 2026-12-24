@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using WaveMP.Core.ServiceKeys.Testers;
 using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.Http;
+using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Spotify;
 
 namespace WaveMP.Core.StreamingServices.Extensions;
@@ -20,7 +21,8 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the remote control of streaming services: the Spotify account of each profile (connection, access
     /// tokens, Web API) and the developer tokens of Apple Music for MusicKit on the web, with the tests of their keys
-    /// in the settings of services. Needs <c>AddWaveMpData</c>, <c>AddWaveMpServiceKeys</c> and Data Protection.
+    /// in the settings of services, and the import of their playlists. Needs <c>AddWaveMpData</c>,
+    /// <c>AddWaveMpServiceKeys</c>, <c>AddWaveMpPlaylists</c> (for the import) and Data Protection.
     /// </summary>
     public static IServiceCollection AddWaveMpStreamingServices(this IServiceCollection services)
     {
@@ -54,6 +56,13 @@ public static class ServiceCollectionExtensions
             HttpOf(provider),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<AppleMusicKeyTester>>()));
+        services.AddSingleton<IAppleMusicApiClient>(provider => new AppleMusicApiClient(
+            HttpOf(provider),
+            provider.GetRequiredService<ILogger<AppleMusicApiClient>>()));
+        services.AddScoped<IAppleMusicLibrary, AppleMusicLibrary>();
+
+        // The import of the playlists of the services; needs AddWaveMpPlaylists.
+        services.AddScoped<IServicePlaylistImportService, ServicePlaylistImportService>();
         return services;
     }
 

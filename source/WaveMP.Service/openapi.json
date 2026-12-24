@@ -17280,7 +17280,7 @@
         "tags": [
           "PlaylistImports"
         ],
-        "summary": "Creates the playlists for the current profile, all or none. The songs are found in the library again (the library may have changed since a preview); a song without file becomes a wanted song, or the wanted song of an earlier import of any profile. Also the way for clients that read playlists themselves, e.g. from a service the device is connected to.",
+        "summary": "Creates the playlists for the current profile, all or none. The songs are found in the library again (the library may have changed since a preview); a song without file becomes a wanted song, or the wanted song of an earlier import of any profile. Also the way for clients that read playlists themselves, e.g. from a service the device is connected to. A playlist with a source (a playlist of a streaming service, as PreviewSpotifyPlaylistImport and PreviewAppleMusicPlaylistImport name it) whose earlier import created a playlist of the profile updates that playlist instead: its name, and its songs and their order as the service has them now (new songs are added, removed ones removed).",
         "operationId": "ImportMyPlaylists",
         "requestBody": {
           "description": "The playlists.",
@@ -17310,7 +17310,7 @@
             }
           },
           "201": {
-            "description": "The new playlists; Location points to the first.",
+            "description": "The new and updated playlists (updated true); Location points to the first.",
             "headers": {
               "Location": {
                 "description": "Address of the created resource.",
@@ -17330,7 +17330,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid, e.g. a playlist without songs or a song without title (code `request.invalid`).",
+            "description": "The request is invalid, e.g. a playlist without songs, a song without title or two playlists of the same source (code `request.invalid`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19991,6 +19991,536 @@
           {
             "ApiKey": [
               "Admin"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/import-playlists": {
+      "get": {
+        "tags": [
+          "ServicePlaylistImports"
+        ],
+        "summary": "Returns a page of the playlists of the Spotify account of the current profile that can be imported; the first page starts with the saved songs (kind LikedSongs, id `liked-songs`). A playlist an earlier import of it created names that playlist.",
+        "operationId": "ListSpotifyImportPlaylists",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of playlists to skip; the offset of the next page is in the answer.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of playlists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePlaylistPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed (codes `streaming.not_configured`, `streaming.not_connected`, `streaming.authorization_failed`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/spotify/playlist-import-previews": {
+      "post": {
+        "tags": [
+          "ServicePlaylistImports"
+        ],
+        "summary": "Reads the songs of playlists of the Spotify account (or of its saved songs, id `liked-songs`) and tells for each song whether the library has it, like PreviewMyPlaylistImport for a file. Nothing is stored. A playlist an earlier import created is named with its name of now (ExistingPlaylistId); the import updates it.",
+        "operationId": "PreviewSpotifyPlaylistImport",
+        "requestBody": {
+          "description": "The playlists.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playlists with their songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An id is no Spotify ID (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A playlist does not exist (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected, the connection failed, or Spotify does not list the songs of a playlist for this account (code `streaming.restricted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The playlists have no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/apple-music/import-playlists": {
+      "get": {
+        "tags": [
+          "ServicePlaylistImports"
+        ],
+        "summary": "Returns a page of the playlists of the library of the user at Apple Music that can be imported. The client signs the user in through MusicKit on the web (with GetAppleMusicDeveloperToken) and passes the Music User Token in the header Music-User-Token; the server neither stores nor logs it.",
+        "operationId": "ListAppleMusicImportPlaylists",
+        "parameters": [
+          {
+            "name": "Music-User-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of playlists to skip; the offset of the next page is in the answer.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 100.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of playlists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePlaylistPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The token is missing or the paging is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The server has no usable MusicKit key (code `streaming.not_configured`) or Apple refused the token of the user (code `streaming.authorization_failed`); the user signs in again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Apple Music cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/apple-music/playlist-import-previews": {
+      "post": {
+        "tags": [
+          "ServicePlaylistImports"
+        ],
+        "summary": "Reads the songs of playlists of the library of the user at Apple Music and tells for each song whether the library of WaveMP has it, like PreviewMyPlaylistImport for a file. Nothing is stored. The Music User Token is passed in the header Music-User-Token, as for ListAppleMusicImportPlaylists.",
+        "operationId": "PreviewAppleMusicPlaylistImport",
+        "parameters": [
+          {
+            "name": "Music-User-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The playlists.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playlists with their songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The token is missing or an id is no library ID (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A playlist does not exist (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No usable MusicKit key, or Apple refused the token of the user (codes `streaming.not_configured`, `streaming.authorization_failed`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The playlists have no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Apple Music cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
             ]
           }
         ]
@@ -34654,7 +35184,8 @@
         "required": [
           "playlist",
           "inLibraryCount",
-          "wantedCount"
+          "wantedCount",
+          "updated"
         ],
         "type": "object",
         "properties": {
@@ -34670,9 +35201,13 @@
             "type": "integer",
             "description": "Number of its songs without file, which wait for their file as wanted songs.",
             "format": "int32"
+          },
+          "updated": {
+            "type": "boolean",
+            "description": "True if the import updated the playlist an earlier import of the same source created."
           }
         },
-        "description": "A playlist an import created."
+        "description": "A playlist an import created or updated."
       },
       "ImportErrorCode": {
         "enum": [
@@ -34861,7 +35396,7 @@
             "maxLength": 100,
             "minLength": 0,
             "type": "string",
-            "description": "Name of the new playlist, 1 to 100 characters."
+            "description": "Name of the new playlist, 1 to 100 characters; for a playlist an earlier import of the same source created, its new name."
           },
           "songs": {
             "maxItems": 10000,
@@ -34871,6 +35406,17 @@
               "$ref": "#/components/schemas/ImportSong"
             },
             "description": "Its songs, at least one; a song may appear more than once."
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The playlist of a streaming service it was read from (as the preview names it); another import of it updates the playlist the first one created: its name, and its songs and their order as the service has them now. Null for a file.",
+                "$ref": "#/components/schemas/PlaylistSource"
+              }
+            ]
           }
         },
         "description": "A playlist to import with its songs in their order."
@@ -34942,6 +35488,15 @@
               "string"
             ],
             "description": "Path or address of the file the playlist names; a song of the library whose file has the same folder and name is found by it. Null without one."
+          },
+          "isrc": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The International Standard Recording Code, if the source names one; an invalid code is ignored. Songs of the library are found by their tags as without it."
           }
         },
         "description": "A song of an imported playlist, as the file or the source names it."
@@ -39588,7 +40143,9 @@
           "B4s",
           "Zpl",
           "Xspf",
-          "Jspf"
+          "Jspf",
+          "Spotify",
+          "AppleMusic"
         ],
         "type": "string",
         "description": "Kind of an imported playlist file."
@@ -39604,7 +40161,7 @@
             "items": {
               "$ref": "#/components/schemas/ImportedPlaylist"
             },
-            "description": "The new playlists in the order of the import."
+            "description": "The new and updated playlists in the order of the import."
           }
         },
         "description": "The result of an import of playlists."
@@ -39960,6 +40517,33 @@
         "type": "string",
         "description": "Sort key of the playlist list; ties are sorted by id."
       },
+      "PlaylistSource": {
+        "required": [
+          "service",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "service": {
+            "$ref": "#/components/schemas/PlaylistSourceService"
+          },
+          "id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string",
+            "description": "The id of the playlist at the service, as ListSpotifyImportPlaylists or ListAppleMusicImportPlaylists name it (`liked-songs` for the saved songs of Spotify)."
+          }
+        },
+        "description": "The playlist of a streaming service an imported playlist was read from. Another import of the same playlist updates the playlist the first one created instead of creating a second one."
+      },
+      "PlaylistSourceService": {
+        "enum": [
+          "Spotify",
+          "AppleMusic"
+        ],
+        "type": "string",
+        "description": "A streaming service playlists are imported from."
+      },
       "PlaylistTableColumn": {
         "required": [
           "key",
@@ -40055,7 +40639,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Name of the playlist as the file names it, or the file name without extension."
+            "description": "Name of the playlist as the file or service names it, or the file name without extension; the name of now of the playlist an import updates (ExistingPlaylistId). Empty for the saved songs of a service, which clients name in the language of the user."
           },
           "songs": {
             "type": "array",
@@ -40082,9 +40666,39 @@
             "type": "integer",
             "description": "Number of the wanted songs the library may have under other tags (PossibleMatchCount above 0); an admin decides on them.",
             "format": "int32"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The playlist of a streaming service it was read from; null for a file. Clients pass it on to the import.",
+                "$ref": "#/components/schemas/PlaylistSource"
+              }
+            ]
+          },
+          "sourceKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What it is at the service; null for a file.",
+                "$ref": "#/components/schemas/ServicePlaylistKind"
+              }
+            ]
+          },
+          "existingPlaylistId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The playlist of the profile an earlier import of the same source created, which the import updates instead of creating a new one; null otherwise.",
+            "format": "uuid"
           }
         },
-        "description": "A playlist of a previewed file."
+        "description": "A playlist of a previewed file or streaming service."
       },
       "PreviewedSong": {
         "required": [
@@ -40124,6 +40738,13 @@
               "string"
             ],
             "description": "Path or address of the file the playlist names; null without one."
+          },
+          "isrc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The International Standard Recording Code, if the source names one."
           },
           "status": {
             "$ref": "#/components/schemas/ImportSongStatus"
@@ -40181,6 +40802,24 @@
           }
         },
         "description": "Asks where a layout template would put songs. Without IReadOnlyList&lt;Guid&gt;? PreviewLayoutTemplateDto.TrackIds and IReadOnlyList&lt;LayoutTemplateSampleDto&gt;? PreviewLayoutTemplateDto.Samples the preview shows the first 3 songs of the library (by album artist, album, disc and track number)."
+      },
+      "PreviewServicePlaylists": {
+        "required": [
+          "playlistIds"
+        ],
+        "type": "object",
+        "properties": {
+          "playlistIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Their ids at the service, as the list of its playlists names them; at least one."
+          }
+        },
+        "description": "The playlists of a streaming service to read for the preview of an import."
       },
       "PreviewTrackMetadataBatch": {
         "required": [
@@ -41927,6 +42566,101 @@
         ],
         "type": "string",
         "description": "The state of the keys of a service."
+      },
+      "ServicePlaylist": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "canImport"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the playlist at the service; `liked-songs` for the saved songs of Spotify."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ServicePlaylistKind"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name at the service; empty for the saved songs (kind LikedSongs)."
+          },
+          "owner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of its owner, if the service names one."
+          },
+          "songCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The number of its songs, if the service names it.",
+            "format": "int32"
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address of its artwork as a thumbnail, if any.",
+            "format": "uri"
+          },
+          "canImport": {
+            "type": "boolean",
+            "description": "Whether its songs can be read: Spotify only lists the songs of the playlists the account owns or collaborates on."
+          },
+          "importedPlaylistId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The playlist of the profile an earlier import of this playlist created; another import updates it.",
+            "format": "uuid"
+          },
+          "importedPlaylistName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of that playlist now."
+          }
+        },
+        "description": "A playlist of a streaming service that can be imported."
+      },
+      "ServicePlaylistKind": {
+        "enum": [
+          "Playlist",
+          "LikedSongs"
+        ],
+        "type": "string"
+      },
+      "ServicePlaylistPage": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicePlaylist"
+            }
+          },
+          "nextOffset": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The offset of the next page; null on the last page.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the playlists of a streaming service."
       },
       "Session": {
         "required": [
@@ -48621,6 +49355,9 @@
     },
     {
       "name": "ServiceKeys"
+    },
+    {
+      "name": "ServicePlaylistImports"
     },
     {
       "name": "Sessions"

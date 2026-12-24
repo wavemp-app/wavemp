@@ -38,4 +38,11 @@ public sealed class ImportSongDto
     /// </summary>
     [StringLength(4096)]
     public string? Path { get; init; }
+
+    /// <summary>
+    /// The International Standard Recording Code, if the source names one; an invalid code is ignored. Songs of the
+    /// library are found by their tags as without it.
+    /// </summary>
+    [StringLength(32)]
+    public string? Isrc { get; init; }
 }

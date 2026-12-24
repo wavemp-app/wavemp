@@ -12,6 +12,7 @@ namespace WaveMP.Core.StreamingServices.Spotify.Models;
 /// <param name="Image">The artwork of its album, if any.</param>
 /// <param name="IsPlayable">Whether Spotify can play it for the account (e.g. not in its country).</param>
 /// <param name="ExternalUrl">The page of the song at Spotify, if any.</param>
+/// <param name="Isrc">The International Standard Recording Code of the song, if Spotify names it.</param>
 public sealed record SpotifyTrack(
     string Id,
     string Uri,
@@ -21,4 +22,5 @@ public sealed record SpotifyTrack(
     TimeSpan Duration,
     SpotifyImage? Image,
     bool IsPlayable,
-    string? ExternalUrl);
+    string? ExternalUrl,
+    string? Isrc = null);

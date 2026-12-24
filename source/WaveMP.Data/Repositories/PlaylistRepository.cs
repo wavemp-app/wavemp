@@ -98,25 +98,46 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
 
                 dbContext.WantedTracks.AddRange(newWantedTracks);
                 List<PlaylistEntry> rows = [];
-                foreach ((Playlist playlist, IReadOnlyList<PlaylistImportEntry> items) in playlists)
+                foreach (PlaylistImport import in playlists)
                 {
-                    dbContext.Playlists.Add(playlist);
-                    rows.AddRange(items.Select((entry, index) => new PlaylistEntry
+                    List<PlaylistEntry>? stored = import.Replaces
+                        ? await ReplaceImportedAsync(import, token)
+                        : await AddImportedAsync(import, token);
+                    if (stored is null)
                     {
-                        Id = Guid.CreateVersion7(playlist.CreatedAt),
-                        PlaylistId = playlist.Id,
-                        TrackId = entry.TrackId,
-                        WantedTrackId = entry.WantedTrackId,
-                        Position = index,
-                        AddedAt = playlist.CreatedAt,
-                    }));
+                        // Nothing of the import stays tracked; the transaction is rolled back.
+                        dbContext.ChangeTracker.Clear();
+                        return PlaylistEntryChange.Of(PlaylistEntryChangeStatus.PlaylistNotFound);
+                    }
+
+                    rows.AddRange(stored);
                 }
 
-                dbContext.PlaylistEntries.AddRange(rows);
                 await dbContext.SaveChangesAsync(token);
                 return Done(rows);
             },
             cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<LinkedPlaylistRow>> ListLinkedAsync(
+        Guid userId,
+        PlaylistSource source,
+        IReadOnlyCollection<string> sourceIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (sourceIds.Count == 0)
+        {
+            return [];
+        }
+
+        string[] ids = [.. sourceIds.Distinct(StringComparer.Ordinal)];
+        return await dbContext.Playlists.AsNoTracking()
+            .Where(playlist => playlist.UserId == userId
+                && playlist.Source == source
+                && playlist.SourceId != null
+                && ids.Contains(playlist.SourceId))
+            .Select(playlist => new LinkedPlaylistRow(playlist.Id, playlist.Name, source, playlist.SourceId!))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> RenameAsync(
@@ -454,6 +475,114 @@ internal sealed class PlaylistRepository(WaveMpDbContext dbContext) : IPlaylistR
     {
         return dbContext.PlaylistEntries.AsNoTracking()
             .FirstOrDefaultAsync(entry => entry.Id == entryId && entry.PlaylistId == playlistId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds a new imported playlist with its entries; <c>null</c> if a playlist of the same user and source exists
+    /// already (created in the meantime), then nothing is added.
+    /// </summary>
+    private async Task<List<PlaylistEntry>?> AddImportedAsync(
+        PlaylistImport import,
+        CancellationToken cancellationToken)
+    {
+        Playlist playlist = import.Playlist;
+        if (playlist.Source is { } source
+            && await dbContext.Playlists.AnyAsync(
+                candidate => candidate.UserId == playlist.UserId
+                    && candidate.Source == source
+                    && candidate.SourceId == playlist.SourceId,
+                cancellationToken))
+        {
+            return null;
+        }
+
+        dbContext.Playlists.Add(playlist);
+        List<PlaylistEntry> entries = [.. import.Entries.Select((entry, index) => NewEntry(
+            playlist.Id,
+            entry,
+            index,
+            playlist.CreatedAt))];
+        dbContext.PlaylistEntries.AddRange(entries);
+        return entries;
+    }
+
+    /// <summary>
+    /// Updates the playlist an earlier import of the same source created: its name and time of change (which locks
+    /// its row, so other changes of its entries wait), and its entries in the new order. An entry of the same track or
+    /// wanted song keeps its id and the time it was added (the first ones in their order), entries no longer in the
+    /// playlist are removed and new ones added. <c>null</c> if the playlist is gone, then nothing is changed.
+    /// </summary>
+    private async Task<List<PlaylistEntry>?> ReplaceImportedAsync(
+        PlaylistImport import,
+        CancellationToken cancellationToken)
+    {
+        Playlist playlist = import.Playlist;
+        int locked = await dbContext.Playlists
+            .Where(candidate => candidate.Id == playlist.Id
+                && candidate.UserId == playlist.UserId
+                && candidate.Source == playlist.Source
+                && candidate.SourceId == playlist.SourceId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(candidate => candidate.Name, playlist.Name)
+                    .SetProperty(candidate => candidate.NormalizedName, playlist.NormalizedName)
+                    .SetProperty(candidate => candidate.UpdatedAt, playlist.UpdatedAt),
+                cancellationToken);
+        if (locked == 0)
+        {
+            return null;
+        }
+
+        List<PlaylistEntry> existing = await dbContext.PlaylistEntries
+            .Where(entry => entry.PlaylistId == playlist.Id)
+            .OrderBy(entry => entry.Position)
+            .ThenBy(entry => entry.Id)
+            .ToListAsync(cancellationToken);
+        Dictionary<(Guid?, Guid?), Queue<PlaylistEntry>> kept = [];
+        foreach (PlaylistEntry entry in existing)
+        {
+            (Guid?, Guid?) key = (entry.TrackId, entry.WantedTrackId);
+            if (!kept.TryGetValue(key, out Queue<PlaylistEntry>? queue))
+            {
+                queue = new Queue<PlaylistEntry>();
+                kept[key] = queue;
+            }
+
+            queue.Enqueue(entry);
+        }
+
+        List<PlaylistEntry> entries = [];
+        for (int index = 0; index < import.Entries.Count; index++)
+        {
+            PlaylistImportEntry item = import.Entries[index];
+            if (kept.TryGetValue((item.TrackId, item.WantedTrackId), out Queue<PlaylistEntry>? queue)
+                && queue.TryDequeue(out PlaylistEntry? same))
+            {
+                same.Position = index;
+                entries.Add(same);
+                continue;
+            }
+
+            PlaylistEntry added = NewEntry(playlist.Id, item, index, playlist.UpdatedAt);
+            dbContext.PlaylistEntries.Add(added);
+            entries.Add(added);
+        }
+
+        dbContext.PlaylistEntries.RemoveRange(kept.Values.SelectMany(queue => queue));
+        return entries;
+    }
+
+    private static PlaylistEntry NewEntry(Guid playlistId, PlaylistImportEntry entry, int position, DateTimeOffset now)
+    {
+        return new PlaylistEntry
+        {
+            Id = Guid.CreateVersion7(now),
+            PlaylistId = playlistId,
+            TrackId = entry.TrackId,
+            WantedTrackId = entry.WantedTrackId,
+            Position = position,
+            AddedAt = now,
+        };
     }
 
     private static List<PlaylistEntry> CreateEntries(

@@ -84,6 +84,84 @@ public class WantedTrackRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task CreateImportedAsync_PlaylistOfTheSameSource_IsUpdatedAndKeepsTheEntriesOfItsSongs()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        User user = await AddUserAsync("Anna");
+        WantedTrack wanted = NewWanted("Not Here", "Alpha Band");
+        Playlist first = NewPlaylist(user, "Road Trip", PlaylistSource.Spotify, "list1");
+        (await new PlaylistRepository(CreateDbContext()).CreateImportedAsync(
+                [new PlaylistImport(first, [Track(library.Opening.Id), Wanted(wanted.Id), Track(library.Ballad.Id)])],
+                [wanted]))
+            .Status.Should().Be(PlaylistEntryChangeStatus.Done);
+        IReadOnlyList<PlaylistEntryRow> before = await EntriesAsync(user, first);
+        DateTimeOffset later = _start.AddDays(1);
+        Playlist update = NewPlaylist(user, "Road Trip 2", PlaylistSource.Spotify, "list1");
+        update.Id = first.Id;
+        update.UpdatedAt = later;
+
+        PlaylistEntryChange change = await new PlaylistRepository(CreateDbContext()).CreateImportedAsync(
+            [new PlaylistImport(update, [Track(library.Ballad.Id), Track(library.Duet.Id), Wanted(wanted.Id)], true)],
+            []);
+
+        change.Status.Should().Be(PlaylistEntryChangeStatus.Done);
+        IReadOnlyList<PlaylistEntryRow> after = await EntriesAsync(user, first);
+        after.Select(entry => (entry.Position, entry.TrackId, entry.WantedTrackId)).Should().Equal(
+            (0, library.Ballad.Id, null),
+            (1, library.Duet.Id, null),
+            (2, null, wanted.Id));
+        after[0].Id.Should().Be(before[2].Id);
+        after[0].AddedAt.Should().Be(_start);
+        after[1].AddedAt.Should().Be(later);
+        after[2].Id.Should().Be(before[1].Id);
+        await using WaveMpDbContext dbContext = CreateDbContext();
+        Playlist stored = await dbContext.Playlists.SingleAsync();
+        stored.Should().BeEquivalentTo(new { Name = "Road Trip 2", UpdatedAt = later, CreatedAt = _start });
+        (await dbContext.PlaylistEntries.CountAsync()).Should().Be(3);
+    }
+
+    [Test]
+    public async Task CreateImportedAsync_PlaylistToUpdateGoneOrSourceTakenMeanwhile_ReturnsPlaylistNotFound()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        User user = await AddUserAsync("Anna");
+        WantedTrack wanted = NewWanted("Not Here", "Alpha Band");
+        await ImportAsync(user, "Taken", [], PlaylistSource.AppleMusic, "p.taken", Track(library.Opening.Id));
+        Playlist gone = NewPlaylist(user, "Gone", PlaylistSource.AppleMusic, "p.gone");
+        Playlist taken = NewPlaylist(user, "Taken again", PlaylistSource.AppleMusic, "p.taken");
+
+        PlaylistEntryChange replaced = await new PlaylistRepository(CreateDbContext()).CreateImportedAsync(
+            [new PlaylistImport(gone, [Wanted(wanted.Id)], true)],
+            [wanted]);
+        PlaylistEntryChange created = await new PlaylistRepository(CreateDbContext()).CreateImportedAsync(
+            [new PlaylistImport(taken, [Track(library.Ballad.Id)])],
+            []);
+
+        replaced.Status.Should().Be(PlaylistEntryChangeStatus.PlaylistNotFound);
+        created.Status.Should().Be(PlaylistEntryChangeStatus.PlaylistNotFound);
+        await using WaveMpDbContext dbContext = CreateDbContext();
+        (await dbContext.Playlists.Select(playlist => playlist.Name).ToListAsync()).Should().Equal("Taken");
+        (await dbContext.WantedTracks.CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task ListLinkedAsync_SourceIds_ReturnsThePlaylistsOfTheUserAndService()
+    {
+        StandardLibrary library = await SeedStandardLibraryAsync();
+        User anna = await AddUserAsync("Anna");
+        User ben = await AddUserAsync("Ben");
+        Playlist mine = await ImportAsync(anna, "Mine", [], PlaylistSource.Spotify, "a", Track(library.Opening.Id));
+        await ImportAsync(anna, "Apple", [], PlaylistSource.AppleMusic, "a", Track(library.Opening.Id));
+        await ImportAsync(ben, "Ben", [], PlaylistSource.Spotify, "a", Track(library.Opening.Id));
+        await ImportAsync(anna, "File", [], Track(library.Opening.Id));
+
+        IReadOnlyList<LinkedPlaylistRow> linked = await new PlaylistRepository(CreateDbContext())
+            .ListLinkedAsync(anna.Id, PlaylistSource.Spotify, ["a", "b"]);
+
+        linked.Should().Equal(new LinkedPlaylistRow(mine.Id, "Mine", PlaylistSource.Spotify, "a"));
+    }
+
+    [Test]
     public async Task PlaylistEntry_WithoutTrackAndWantedSongOrWithBoth_IsRejected()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();
@@ -286,13 +364,24 @@ public class WantedTrackRepositoryTests : LibraryDatabaseTests
         (await CreateRepository().AddMatchesAsync(matches)).Should().Be(matches.Length);
     }
 
-    private async Task<Playlist> ImportAsync(
+    private Task<Playlist> ImportAsync(
         User user,
         string name,
         IReadOnlyList<WantedTrack> newWanted,
         params PlaylistImportEntry[] entries)
     {
-        Playlist playlist = NewPlaylist(user, name);
+        return ImportAsync(user, name, newWanted, null, null, entries);
+    }
+
+    private async Task<Playlist> ImportAsync(
+        User user,
+        string name,
+        IReadOnlyList<WantedTrack> newWanted,
+        PlaylistSource? source,
+        string? sourceId,
+        params PlaylistImportEntry[] entries)
+    {
+        Playlist playlist = NewPlaylist(user, name, source, sourceId);
         PlaylistEntryChange change = await new PlaylistRepository(CreateDbContext()).CreateImportedAsync(
             [new PlaylistImport(playlist, entries)],
             newWanted);
@@ -330,7 +419,11 @@ public class WantedTrackRepositoryTests : LibraryDatabaseTests
         };
     }
 
-    private static Playlist NewPlaylist(User user, string name)
+    private static Playlist NewPlaylist(
+        User user,
+        string name,
+        PlaylistSource? source = null,
+        string? sourceId = null)
     {
         return new Playlist
         {
@@ -338,6 +431,8 @@ public class WantedTrackRepositoryTests : LibraryDatabaseTests
             UserId = user.Id,
             Name = name,
             NormalizedName = name.ToUpperInvariant(),
+            Source = source,
+            SourceId = sourceId,
             CreatedAt = _start,
             UpdatedAt = _start,
         };

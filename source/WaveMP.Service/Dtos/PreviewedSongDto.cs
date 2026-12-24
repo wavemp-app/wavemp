@@ -21,6 +21,11 @@ public sealed class PreviewedSongDto
     /// </summary>
     public string? Path { get; init; }
 
+    /// <summary>
+    /// The International Standard Recording Code, if the source names one.
+    /// </summary>
+    public string? Isrc { get; init; }
+
     public required ImportSongStatusDto Status { get; init; }
 
     /// <summary>

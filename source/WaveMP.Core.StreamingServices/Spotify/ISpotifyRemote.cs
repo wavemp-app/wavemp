@@ -35,10 +35,29 @@ public interface ISpotifyRemote
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// A playlist with its name and owner.
+    /// </summary>
+    Task<StreamingResult<SpotifyPlaylist>> GetPlaylistAsync(
+        Guid userId,
+        string playlistId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The songs of a playlist. Spotify only lists the songs of playlists the account owns or collaborates on; for
     /// others the result is <see cref="StreamingStatus.Restricted"/>, while the playlist itself can still be played.
     /// </summary>
     Task<StreamingResult<SpotifyPage<SpotifyTrack>>> GetPlaylistTracksAsync(
+        Guid userId,
+        string playlistId,
+        int offset,
+        int limit,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The songs of a playlist for an import: like <see cref="GetPlaylistTracksAsync"/>, but with the local files the
+    /// account added to the playlist and without episodes.
+    /// </summary>
+    Task<StreamingResult<SpotifyPage<SpotifyTrack>>> GetPlaylistSongsAsync(
         Guid userId,
         string playlistId,
         int offset,

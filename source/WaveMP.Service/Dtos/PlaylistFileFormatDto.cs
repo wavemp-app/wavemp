@@ -69,4 +69,14 @@ public enum PlaylistFileFormatDto
     /// JSPF playlist, the JSON form of XSPF.
     /// </summary>
     Jspf,
+
+    /// <summary>
+    /// Playlists of the connected Spotify account.
+    /// </summary>
+    Spotify,
+
+    /// <summary>
+    /// Playlists of the library of the user at Apple Music.
+    /// </summary>
+    AppleMusic,
 }

@@ -32,10 +32,14 @@ public interface IPlaylistRepository
     /// Creates imported playlists with their entries in the given order: tracks of the library and wanted songs without
     /// file, of which <paramref name="newWantedTracks"/> are created with them. Holds the lock of the wanted songs
     /// (see <see cref="IWantedTrackRepository"/>) and locks the tracks, so neither a wanted song nor a track it
-    /// refers to is removed meanwhile. All or nothing.
+    /// refers to is removed meanwhile. An import with <see cref="PlaylistImport.Replaces"/> updates the playlist an
+    /// earlier import of the same source created instead: its name, and its entries in the new order, where entries
+    /// of the same track or wanted song keep their id and the time they were added. All or nothing.
     /// </summary>
     /// <returns><see cref="PlaylistEntryChangeStatus.Done"/>; <see cref="PlaylistEntryChangeStatus.TrackNotFound"/>
-    /// if a track or an existing wanted song does not exist any more (nothing is created).</returns>
+    /// if a track or an existing wanted song does not exist any more;
+    /// <see cref="PlaylistEntryChangeStatus.PlaylistNotFound"/> if a playlist to update is gone, or a playlist of the
+    /// same source was created in the meantime (nothing is created or changed).</returns>
     /// <exception cref="UserNotFoundException">The user of a playlist does not exist.</exception>
     Task<PlaylistEntryChange> CreateImportedAsync(
         IReadOnlyList<PlaylistImport> playlists,
@@ -122,5 +126,14 @@ public interface IPlaylistRepository
     /// </summary>
     Task<IReadOnlySet<Guid>> ListExistingIdsAsync(
         IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The playlists of the user that imports of the playlists <paramref name="sourceIds"/> of the service created.
+    /// </summary>
+    Task<IReadOnlyList<LinkedPlaylistRow>> ListLinkedAsync(
+        Guid userId,
+        PlaylistSource source,
+        IReadOnlyCollection<string> sourceIds,
         CancellationToken cancellationToken = default);
 }

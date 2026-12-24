@@ -4,6 +4,7 @@ using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.Playlists.Names;
 using WaveMP.Core.Playlists.Options;
 using WaveMP.Core.Playlists.Playlists;
+using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
 
 namespace WaveMP.Core.Playlists.LibraryImports;
@@ -275,6 +276,7 @@ internal sealed class LibraryImportService(
                 request.UserId,
                 named,
                 songs,
+                new Dictionary<ImportedPlaylistSource, LinkedPlaylistRow>(),
                 timeProvider.GetUtcNow(),
                 cancellationToken);
             if (stored is not null)

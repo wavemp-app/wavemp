@@ -30,7 +30,7 @@ internal static class SpotifyJson
         }
 
         bool premium = string.Equals(Text(root, "product"), "premium", StringComparison.OrdinalIgnoreCase);
-        return new SpotifyAccount(name, premium);
+        return new SpotifyAccount(name, premium, Text(root, "id"));
     }
 
     public static SpotifyPlayer ReadPlayer(JsonElement root)
@@ -126,7 +126,58 @@ internal static class SpotifyJson
             TimeSpan.FromMilliseconds(Math.Max(0, Integer(element, "duration_ms") ?? 0)),
             image,
             playable,
-            ExternalUrl(element));
+            ExternalUrl(element),
+            element.TryGetProperty("external_ids", out JsonElement ids) ? Text(ids, "isrc") : null);
+    }
+
+    /// <summary>
+    /// The song of an entry of a playlist for an import: a song of Spotify or a local file the account added to the
+    /// playlist (which has no Spotify ID; its URI stands in for it). <c>null</c> for an episode or anything else.
+    /// </summary>
+    public static SpotifyTrack? ReadImportEntry(JsonElement entry)
+    {
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        foreach (string member in (string[])["item", "track"])
+        {
+            if (!entry.TryGetProperty(member, out JsonElement track) || track.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            if (Text(track, "type") is { } type && type != "track")
+            {
+                return null;
+            }
+
+            bool local = (track.TryGetProperty("is_local", out JsonElement isLocal)
+                    && isLocal.ValueKind == JsonValueKind.True)
+                || (entry.TryGetProperty("is_local", out JsonElement entryLocal)
+                    && entryLocal.ValueKind == JsonValueKind.True);
+            if (local && Text(track, "id") is null && Text(track, "uri") is { } uri && Text(track, "name") is { } name)
+            {
+                string? album = track.TryGetProperty("album", out JsonElement albumElement)
+                    ? Text(albumElement, "name")
+                    : null;
+                return new SpotifyTrack(
+                    uri,
+                    uri,
+                    name,
+                    Names(track, "artists"),
+                    album,
+                    TimeSpan.FromMilliseconds(Math.Max(0, Integer(track, "duration_ms") ?? 0)),
+                    null,
+                    false,
+                    null);
+            }
+
+            return ReadTrack(track);
+        }
+
+        return null;
     }
 
     public static SpotifyPlaylist? ReadPlaylist(JsonElement element)
@@ -158,7 +209,9 @@ internal static class SpotifyJson
             owner,
             Math.Max(0, count),
             ReadImage(element),
-            ExternalUrl(element));
+            ExternalUrl(element),
+            element.TryGetProperty("owner", out JsonElement ownerOf) ? Text(ownerOf, "id") : null,
+            Boolean(element, "collaborative"));
     }
 
     public static SpotifyAlbum? ReadAlbum(JsonElement element)

@@ -51,6 +51,12 @@ public class PlaylistImportServiceTests
                 Arg.Any<IReadOnlyList<WantedTrack>>(),
                 Arg.Any<CancellationToken>())
             .Returns(PlaylistEntryChange.Of(PlaylistEntryChangeStatus.Done));
+        _playlists.ListLinkedAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<PlaylistSource>(),
+                Arg.Any<IReadOnlyCollection<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns([]);
         _playlistService.GetAsync(_userId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new PlaylistItem(
                 new PlaylistRow(call.ArgAt<Guid>(1), "Imported", 0, 0, null, _now, _now),
@@ -217,6 +223,141 @@ public class PlaylistImportServiceTests
         full.Status.Should().Be(PlaylistImportStatus.Full);
         full.Max.Should().Be(2);
 
+        await _playlists.DidNotReceiveWithAnyArgs().CreateImportedAsync(default!, default!, default);
+    }
+
+    [Test]
+    public async Task PreviewAsync_PlaylistOfAServiceImportedBefore_NamesThePlaylistItUpdatesUnderItsNameOfNow()
+    {
+        LinkedPlaylistRow existing = new(Guid.CreateVersion7(), "My Road Trip", PlaylistSource.Spotify, "list1");
+        _playlists.ListLinkedAsync(
+                _userId,
+                PlaylistSource.Spotify,
+                Arg.Is<IReadOnlyCollection<string>>(ids => ids.SequenceEqual(new[] { "list1", "list2" })),
+                Arg.Any<CancellationToken>())
+            .Returns([existing]);
+
+        PlaylistImportPreview preview = await _service.PreviewAsync(
+            _userId,
+            PlaylistFileFormat.Spotify,
+            [
+                new ImportedPlaylist(
+                    "Road Trip",
+                    [new ImportedSong("Blood in the Cut", ["K.Flay"], Isrc: "us-ab1-26-00001")],
+                    new ImportedPlaylistSource(PlaylistSource.Spotify, "list1")),
+                new ImportedPlaylist(
+                    "New",
+                    [new ImportedSong("Nowhere", ["Nobody"], Isrc: "no code")],
+                    new ImportedPlaylistSource(PlaylistSource.Spotify, "list2")),
+            ]);
+
+        preview.Format.Should().Be(PlaylistFileFormat.Spotify);
+        preview.Playlists.Select(playlist => (playlist.Playlist.Name, playlist.Existing)).Should().Equal(
+            ("My Road Trip", existing),
+            ("New", null));
+        preview.Playlists.Select(playlist => playlist.Playlist.Songs.Single().Isrc)
+            .Should().Equal("USAB12600001", null);
+        preview.Playlists[0].Songs.Single().TrackId.Should().Be(_blood.TrackId);
+    }
+
+    [Test]
+    public async Task ImportAsync_PlaylistOfAServiceImportedBefore_UpdatesItAndCreatesTheOthers()
+    {
+        IReadOnlyList<PlaylistImport> imports = [];
+        _playlists.CreateImportedAsync(
+                Arg.Do<IReadOnlyList<PlaylistImport>>(value => imports = value),
+                Arg.Any<IReadOnlyList<WantedTrack>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(PlaylistEntryChange.Of(PlaylistEntryChangeStatus.Done));
+        LinkedPlaylistRow existing = new(Guid.CreateVersion7(), "Old Name", PlaylistSource.AppleMusic, "p.1");
+        _playlists.ListLinkedAsync(
+                _userId,
+                PlaylistSource.AppleMusic,
+                Arg.Any<IReadOnlyCollection<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns([existing]);
+        ImportedSong song = new("Blood in the Cut", ["K.Flay"]);
+
+        PlaylistImportResult result = await _service.ImportAsync(
+            _userId,
+            [
+                new ImportedPlaylist("New Name", [song], new ImportedPlaylistSource(PlaylistSource.AppleMusic, "p.1")),
+                new ImportedPlaylist("Other", [song], new ImportedPlaylistSource(PlaylistSource.AppleMusic, "p.2")),
+                new ImportedPlaylist("File", [song]),
+            ]);
+
+        result.Status.Should().Be(PlaylistImportStatus.Ok);
+        result.Playlists.Select(item => item.Updated).Should().Equal(true, false, false);
+        imports.Select(import => (
+                import.Replaces,
+                import.Playlist.Name,
+                import.Playlist.Source,
+                import.Playlist.SourceId))
+            .Should().Equal(
+                (true, "New Name", PlaylistSource.AppleMusic, "p.1"),
+                (false, "Other", PlaylistSource.AppleMusic, "p.2"),
+                (false, "File", null, null));
+        imports[0].Playlist.Id.Should().Be(existing.Id);
+        imports[1].Playlist.Id.Should().NotBe(existing.Id);
+    }
+
+    [Test]
+    public async Task ImportAsync_PlaylistToUpdateRemovedWhileStoring_TriesAgainAndCreatesIt()
+    {
+        _playlists.CreateImportedAsync(
+                Arg.Any<IReadOnlyList<PlaylistImport>>(),
+                Arg.Any<IReadOnlyList<WantedTrack>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(
+                PlaylistEntryChange.Of(PlaylistEntryChangeStatus.PlaylistNotFound),
+                PlaylistEntryChange.Of(PlaylistEntryChangeStatus.Done));
+        LinkedPlaylistRow existing = new(Guid.CreateVersion7(), "Gone", PlaylistSource.Spotify, "list1");
+        _playlists.ListLinkedAsync(
+                _userId,
+                PlaylistSource.Spotify,
+                Arg.Any<IReadOnlyCollection<string>>(),
+                Arg.Any<CancellationToken>())
+            .Returns([existing], new List<LinkedPlaylistRow>());
+
+        PlaylistImportResult result = await _service.ImportAsync(
+            _userId,
+            [new ImportedPlaylist(
+                "Again",
+                [new ImportedSong("Blood in the Cut", ["K.Flay"])],
+                new ImportedPlaylistSource(PlaylistSource.Spotify, "list1"))]);
+
+        result.Status.Should().Be(PlaylistImportStatus.Ok);
+        result.Playlists.Single().Updated.Should().BeFalse();
+        await _playlists.Received(2).CreateImportedAsync(
+            Arg.Any<IReadOnlyList<PlaylistImport>>(),
+            Arg.Any<IReadOnlyList<WantedTrack>>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ImportAsync_InvalidOrRepeatedSource_IsRefused()
+    {
+        ImportedSong song = new("Song", ["Artist"]);
+        ImportedPlaylistSource source = new(PlaylistSource.Spotify, "list1");
+
+        PlaylistImportResult twice = await _service.ImportAsync(
+            _userId,
+            [new ImportedPlaylist("A", [song], source), new ImportedPlaylist("B", [song], source)]);
+        PlaylistImportResult blank = await _service.ImportAsync(
+            _userId,
+            [new ImportedPlaylist("A", [song], new ImportedPlaylistSource(PlaylistSource.Spotify, " list1"))]);
+        PlaylistImportResult tooLong = await _service.ImportAsync(
+            _userId,
+            [
+                new ImportedPlaylist(
+                    "A",
+                    [song],
+                    new ImportedPlaylistSource(PlaylistSource.Spotify, new string('a', 256))),
+            ]);
+
+        twice.Status.Should().Be(PlaylistImportStatus.InvalidSource);
+        blank.Status.Should().Be(PlaylistImportStatus.InvalidSource);
+        tooLong.Status.Should().Be(PlaylistImportStatus.InvalidSource);
         await _playlists.DidNotReceiveWithAnyArgs().CreateImportedAsync(default!, default!, default);
     }
 

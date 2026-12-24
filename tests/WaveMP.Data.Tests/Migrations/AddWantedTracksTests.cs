@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 using WaveMP.Data.Entities;
-using WaveMP.Data.Repositories;
 using WaveMP.Testing.Databases;
 using WaveMP.Testing.Seeds;
 
@@ -194,34 +193,25 @@ public class AddWantedTracksTests
     }
 
     /// <summary>
-    /// Imports a playlist with a song of the library and a wanted song without file.
+    /// Imports a playlist with a song of the library and a wanted song without file, as the import of this version
+    /// stores it. Written in SQL, because later migrations add columns the entities of today know.
     /// </summary>
     private static async Task ImportAsync(TestDatabase database, Seeded seeded)
     {
         DateTimeOffset now = _time.AddHours(1);
-        WantedTrack wanted = new()
-        {
-            Id = Guid.CreateVersion7(now),
-            Title = "Not Here Yet",
-            Artist = "K.Flay",
-            TitleKey = "notherayet",
-            ArtistKey = "kflay",
-            CreatedAt = now,
-        };
-        Playlist playlist = new()
-        {
-            Id = seeded.ImportedPlaylistId,
-            UserId = seeded.UserId,
-            Name = "Imported",
-            NormalizedName = "IMPORTED",
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
+        var wantedId = Guid.CreateVersion7(now);
         await using WaveMpDbContext dbContext = database.CreateDbContext();
-        PlaylistEntryChange change = await new PlaylistRepository(dbContext).CreateImportedAsync(
-            [new PlaylistImport(playlist, [new(seeded.TrackId, null), new(null, wanted.Id)])],
-            [wanted]);
-        change.Status.Should().Be(PlaylistEntryChangeStatus.Done);
+        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO wanted_tracks (id, title, artist, title_key, artist_key, created_at)
+            VALUES ({wantedId}, 'Not Here Yet', 'K.Flay', 'notherayet', 'kflay', {now});
+            INSERT INTO playlists (id, user_id, name, normalized_name, created_at, updated_at)
+            VALUES ({seeded.ImportedPlaylistId}, {seeded.UserId}, 'Imported', 'IMPORTED', {now}, {now});
+            INSERT INTO playlist_entries (id, playlist_id, track_id, wanted_track_id, position, added_at)
+            VALUES
+                ({Guid.CreateVersion7(now)}, {seeded.ImportedPlaylistId}, {seeded.TrackId}, NULL, 0, {now}),
+                ({Guid.CreateVersion7(now)}, {seeded.ImportedPlaylistId}, NULL, {wantedId}, 1, {now});
+            """);
     }
 
     private sealed record Seeded(Guid UserId, Guid TrackId, Guid ImportedPlaylistId);

@@ -1,6 +1,8 @@
 using WaveMP.Core.Metadata.Matches;
 using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.Playlists.WantedTracks;
+using WaveMP.Core.StreamingServices.PlaylistImports;
+using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
 using WaveMP.Service.Dtos;
@@ -135,6 +137,7 @@ public static class WantedTrackMappingExtensions
                     Album = song.Album,
                     DurationMilliseconds = Milliseconds(song.Duration),
                     Path = song.Path,
+                    Isrc = song.Isrc,
                     Status = resolution.Status switch
                     {
                         SongImportStatus.InLibrary => ImportSongStatusDto.InLibrary,
@@ -148,7 +151,51 @@ public static class WantedTrackMappingExtensions
                 InLibraryCount = playlist.InLibraryCount,
                 WantedCount = playlist.WantedCount,
                 PossibleMatchCount = playlist.PossibleMatchCount,
+                Source = playlist.Playlist.Source?.ToDto(),
+                SourceKind = playlist.Playlist.Source is { } source
+                    ? source.Service == PlaylistSource.Spotify
+                        && source.Id == IServicePlaylistImportService.LikedSongsId
+                        ? ServicePlaylistKindDto.LikedSongs
+                        : ServicePlaylistKindDto.Playlist
+                    : null,
+                ExistingPlaylistId = playlist.Existing?.Id,
             })],
+        };
+    }
+
+    public static PlaylistSourceDto ToDto(this ImportedPlaylistSource source)
+    {
+        return new PlaylistSourceDto
+        {
+            Service = source.Service switch
+            {
+                PlaylistSource.Spotify => PlaylistSourceServiceDto.Spotify,
+                PlaylistSource.AppleMusic => PlaylistSourceServiceDto.AppleMusic,
+                _ => throw new ArgumentOutOfRangeException(nameof(source), source.Service, "Unknown service."),
+            },
+            Id = source.Id,
+        };
+    }
+
+    public static ServicePlaylistPageDto ToDto(this ServicePlaylistPage page)
+    {
+        return new ServicePlaylistPageDto
+        {
+            Items = [.. page.Items.Select(playlist => new ServicePlaylistDto
+            {
+                Id = playlist.Id,
+                Kind = playlist.Kind == ServicePlaylistKind.LikedSongs
+                    ? ServicePlaylistKindDto.LikedSongs
+                    : ServicePlaylistKindDto.Playlist,
+                Name = playlist.Name,
+                Owner = playlist.Owner,
+                SongCount = playlist.SongCount,
+                ImageUrl = playlist.ImageUrl is { } url ? new Uri(url) : null,
+                CanImport = playlist.CanImport,
+                ImportedPlaylistId = playlist.Imported?.Id,
+                ImportedPlaylistName = playlist.Imported?.Name,
+            })],
+            NextOffset = page.NextOffset,
         };
     }
 
@@ -163,7 +210,18 @@ public static class WantedTrackMappingExtensions
                 song.DurationMilliseconds is { } milliseconds and > 0
                     ? TimeSpan.FromMilliseconds(milliseconds)
                     : null,
-                song.Path))]);
+                song.Path,
+                song.Isrc))],
+            playlist.Source is { } source
+                ? new ImportedPlaylistSource(
+                    source.Service switch
+                    {
+                        PlaylistSourceServiceDto.Spotify => PlaylistSource.Spotify,
+                        PlaylistSourceServiceDto.AppleMusic => PlaylistSource.AppleMusic,
+                        _ => (PlaylistSource)(-1),
+                    },
+                    source.Id)
+                : null);
     }
 
     public static PlaylistImportDto ToDto(this PlaylistImportResult result)
@@ -175,6 +233,7 @@ public static class WantedTrackMappingExtensions
                 Playlist = item.Playlist.ToDto(),
                 InLibraryCount = item.InLibrary,
                 WantedCount = item.Wanted,
+                Updated = item.Updated,
             })],
         };
     }

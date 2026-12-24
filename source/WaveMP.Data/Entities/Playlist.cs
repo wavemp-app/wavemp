@@ -27,6 +27,17 @@ public class Playlist
     /// </summary>
     public DateTimeOffset? CoverUpdatedAt { get; set; }
 
+    /// <summary>
+    /// The streaming service the playlist was imported from; <c>null</c> for a playlist of the user or of a file.
+    /// </summary>
+    public PlaylistSource? Source { get; set; }
+
+    /// <summary>
+    /// The id of the playlist at <see cref="Source"/> (e.g. a Spotify ID); unique per user and service, so another
+    /// import of it updates this playlist. <c>null</c> without a source.
+    /// </summary>
+    public string? SourceId { get; set; }
+
     public required DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>
