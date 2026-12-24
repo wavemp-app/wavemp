@@ -203,7 +203,11 @@ public class ApiKeyServiceTests
     public async Task ListAsync_KeysOfAProfileThatLostTheAdminRole_ShowWhatTheyAllowNow()
     {
         User listener = ApiKeyTestUsers.Listener();
-        ApiKey key = StoredKey(listener, ApiKeySecrets.Generate(), ApiKeyPermission.ReadLibrary, ApiKeyPermission.Admin);
+        ApiKey key = StoredKey(
+            listener,
+            ApiKeySecrets.Generate(),
+            ApiKeyPermission.ReadLibrary,
+            ApiKeyPermission.Admin);
         _keys.ListAsync(listener.Id, 0, 20, Arg.Any<CancellationToken>()).Returns(new Page<ApiKey>([key], 0, 20, 1));
 
         Page<ApiKeyView> page = await _service.ListAsync(listener.Id, 0, 20);

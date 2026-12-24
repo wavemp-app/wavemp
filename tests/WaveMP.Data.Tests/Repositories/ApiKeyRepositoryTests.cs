@@ -22,7 +22,11 @@ public class ApiKeyRepositoryTests : LibraryDatabaseTests
     public async Task AddAsync_ExistingUser_AddsTheKeyWithItsSession()
     {
         User user = await AddUserAsync();
-        (ApiKey key, Session session) = NewKey(user.Id, "hash-a", ApiKeyPermission.ReadLibrary, ApiKeyPermission.Upload);
+        (ApiKey key, Session session) = NewKey(
+            user.Id,
+            "hash-a",
+            ApiKeyPermission.ReadLibrary,
+            ApiKeyPermission.Upload);
 
         bool added = await CreateRepository().AddAsync(key, session, maxKeysPerUser: 5);
 

@@ -235,7 +235,10 @@ public class ApiKeysApiTests
     [TestCase("{\"name\":\"Tool\",\"permissions\":[]}", "permissions", ValidationErrorCodeDto.MinItems)]
     [TestCase("{\"name\":\"Tool\"}", "permissions", ValidationErrorCodeDto.Required)]
     [TestCase("{\"name\":\"   \",\"permissions\":[\"ReadLibrary\"]}", "name", ValidationErrorCodeDto.Required)]
-    [TestCase("{\"name\":\"Tab\\tName\",\"permissions\":[\"ReadLibrary\"]}", "name", ValidationErrorCodeDto.InvalidFormat)]
+    [TestCase(
+        "{\"name\":\"Tab\\tName\",\"permissions\":[\"ReadLibrary\"]}",
+        "name",
+        ValidationErrorCodeDto.InvalidFormat)]
     public async Task CreateMyApiKey_InvalidRequest_ReturnsTheCodeOfTheField(
         string body,
         string field,
@@ -300,7 +303,8 @@ public class ApiKeysApiTests
     [Test]
     public async Task ApiKeys_OfAProfileThatLosesTheAdminRole_LoseTheAdministration()
     {
-        UserDto user = await _admin.CreateUserAsync(new { name = $"Second admin {HttpClientExtensions.Unique()}", role = "Admin" });
+        UserDto user = await _admin.CreateUserAsync(
+            new { name = $"Second admin {HttpClientExtensions.Unique()}", role = "Admin" });
         using HttpClient anonymous = _factory.CreateClient();
         CreatedSessionDto session = await anonymous.CreateSessionAsync(user.Id);
         using HttpClient userClient = _factory.CreateAuthorizedClient(session.Token);
