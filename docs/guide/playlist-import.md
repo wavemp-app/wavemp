@@ -7,6 +7,9 @@ stay in the playlist as **wanted songs** and are filled in when a scan finds the
 To take over a whole library of the Music app or of iTunes with ratings and plays, use the
 [import of a library file](library-import.md) instead.
 
+Playlists of a connected Spotify or Apple Music account can be imported without a file and updated later; see
+[Importing playlists from streaming services](service-playlist-import.md).
+
 ## Files WaveMP reads
 
 | Kind | Formats |
@@ -89,8 +92,10 @@ sign in to the streaming service there.
 4. Import the CSV file in WaveMP; the preset **TuneMyMusic** is chosen for it. Its column *Playlist name* splits the
    file into one playlist per playlist of the service.
 
-**Spotify:** sign in at Exportify, press **Export** next to a playlist (or **Export All**) and import the CSV file;
-the preset **Exportify (Spotify)** is chosen for it.
+**Spotify:** with a connected Spotify account, use **From Spotify** instead (see
+[Importing playlists from streaming services](service-playlist-import.md)). Without one, sign in at Exportify, press
+**Export** next to a playlist (or **Export All**) and import the CSV file; the preset **Exportify (Spotify)** is chosen
+for it.
 
 ## How songs are found
 
