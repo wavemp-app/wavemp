@@ -9,6 +9,7 @@ import StreamingView from '@/views/StreamingView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import NowPlayingView from '@/views/NowPlayingView.vue'
 import PinSettingsView from '@/views/PinSettingsView.vue'
+import LibraryImportView from '@/views/LibraryImportView.vue'
 import PlaylistsView from '@/views/PlaylistsView.vue'
 import ProfileSelectView from '@/views/ProfileSelectView.vue'
 import SettingsView from '@/views/SettingsView.vue'
@@ -249,6 +250,11 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             meta: { permission: 'ImportFiles' },
         },
         { path: '/settings/pin', name: 'settings-pin', component: PinSettingsView },
+        {
+            path: '/settings/library-import',
+            name: 'settings-library-import',
+            component: LibraryImportView,
+        },
         {
             path: '/settings/scrobbling/last-fm',
             name: 'settings-scrobbling-lastfm',

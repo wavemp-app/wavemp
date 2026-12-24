@@ -77,6 +77,7 @@ const themeLabelId = useId()
 const themeHintId = useId()
 const avatarTitleId = useId()
 const pinTitleId = useId()
+const libraryImportTitleId = useId()
 const resumeTitleId = useId()
 const devicesTitleId = useId()
 const scrobblingTitleId = useId()
@@ -769,6 +770,23 @@ async function changeSleepTimerFade(value: string): Promise<void> {
                 <BaseLink :to="{ name: 'settings-pin' }" data-item="open-pin">{{
                     t('settings.openPin')
                 }}</BaseLink>
+            </p>
+        </section>
+        <section
+            data-part="section"
+            data-item="library-import"
+            :aria-labelledby="libraryImportTitleId"
+        >
+            <h2 :id="libraryImportTitleId" data-part="section-title">
+                {{ t('settings.libraryImport') }}
+            </h2>
+            <p data-part="form-note">{{ t('settings.libraryImportHint') }}</p>
+            <p data-part="form-note">
+                <BaseLink
+                    :to="{ name: 'settings-library-import' }"
+                    data-item="open-library-import"
+                    >{{ t('settings.openLibraryImport') }}</BaseLink
+                >
             </p>
         </section>
         <section data-part="section" data-item="scrobbling" :aria-labelledby="scrobblingTitleId">

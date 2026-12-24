@@ -19,6 +19,7 @@ const { setLibraryCover } = await import('@/library/api')
 const { uploadOwnAlbumCover } = await import('@/admin/ownAlbumApi')
 const { uploadPlaylistCover } = await import('@/playlists/api')
 const { previewPlaylistImport } = await import('@/playlists/importApi')
+const { importLibrary, previewLibraryImport } = await import('@/libraryImports/api')
 const { convertRecapVideo } = await import('@/recaps/api')
 const { uploadArtistPicture } = await import('@/library/artistPictureApi')
 const { uploadAvatar } = await import('@/profiles/avatarApi')
@@ -124,6 +125,25 @@ const uploads: Record<string, UploadCase> = {
         path: '/api/v1/me/playlist-import-previews',
         type: 'application/octet-stream',
         send: () => previewPlaylistImport(png.slice().buffer, 'mix.m3u'),
+    },
+    // The library file of another player, read by the server like a playlist file.
+    PreviewMyLibraryImport: {
+        method: 'POST',
+        path: '/api/v1/me/library-import-previews',
+        type: 'application/octet-stream',
+        send: () => previewLibraryImport(png.slice().buffer),
+    },
+    ImportMyLibrary: {
+        method: 'POST',
+        path: '/api/v1/me/library-imports',
+        type: 'application/octet-stream',
+        send: () =>
+            importLibrary(png.slice().buffer, {
+                playlists: true,
+                ratings: true,
+                plays: false,
+                datesAdded: false,
+            }),
     },
     ConvertMyRecapVideo: {
         method: 'POST',

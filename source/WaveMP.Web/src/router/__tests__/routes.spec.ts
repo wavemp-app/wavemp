@@ -102,6 +102,13 @@ describe('createRoutes', () => {
         expect(route.meta.public).toBeUndefined()
     })
 
+    it('knows the page of the import of a library file', async () => {
+        const route = await resolve('/settings/library-import')
+
+        expect(route.name).toBe('settings-library-import')
+        expect(route.meta.permission).toBeUndefined()
+    })
+
     it('opens the library of the administration for admins', async () => {
         const route = await resolve('/admin')
 

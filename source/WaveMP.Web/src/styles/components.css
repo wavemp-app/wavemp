@@ -8883,6 +8883,73 @@
         font-size: var(--wmp-font-size-s);
     }
 
+    [data-part='library-import-parts'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+        min-inline-size: 0;
+    }
+
+    :is([data-part='library-import-playlists'], [data-part='library-import-songs']) {
+        display: grid;
+        gap: var(--wmp-space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    :is([data-part='library-import-playlist'], [data-part='library-import-song']) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--wmp-space-xs) var(--wmp-space-s);
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
+
+    [data-part='library-import-playlist'] {
+        padding: var(--wmp-space-s) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='library-import-playlist']:is(
+        [data-state='exists'],
+        [data-state='too-large'],
+        [data-state='skipped']
+    ) {
+        opacity: 0.7;
+    }
+
+    /* The state of a playlist of a library file shows its text, unlike the icon badges of lists. */
+    [data-part='library-import-playlist'] > [data-part='badge'] {
+        margin-inline-start: 0;
+        padding: 0 var(--wmp-space-xs);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-s);
+        font-size: var(--wmp-font-size-xs);
+    }
+
+    [data-part='library-import-playlist'] > [data-part='badge'] > [data-part='label'] {
+        position: static;
+        inline-size: auto;
+        block-size: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+
+    [data-part='library-import-playlist']
+        > [data-part='badge']:is([data-state='new'], [data-state='imported']) {
+        border-color: var(--wmp-color-accent);
+        color: var(--wmp-color-accent);
+    }
+
+    :is([data-part='library-import-playlist'], [data-part='library-import-song'])
+        > [data-part='label']:not(:first-child) {
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
     [data-part='wanted-filters'] {
         display: grid;
         justify-items: start;

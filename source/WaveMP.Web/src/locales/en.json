@@ -537,6 +537,61 @@
       "importFailed": "The playlists could not be imported. Try again."
     }
   },
+  "libraryImport": {
+    "title": "Import a library",
+    "intro": "Moving from the Music app or iTunes? Import its library file and keep your playlists, ratings and play counts. WaveMP finds the songs in its library by their file, or by title, artist and length. Your files are never changed.",
+    "exportHint": "To export the file, open the menu File in the Music app or in iTunes, choose Library and then Export Library, and save it as Library.xml.",
+    "dropHint": "Drop the file Library.xml here",
+    "fileName": "File: {name}",
+    "songsTitle": "Songs",
+    "counts": {
+      "songs": "Songs in the file",
+      "matched": "Found in the library",
+      "unmatched": "Not in the library"
+    },
+    "partsTitle": "Take over",
+    "takenOverTitle": "Taken over",
+    "parts": {
+      "playlists": "Playlists (new: {count})",
+      "playlistsHint": "Playlists whose name you already have are left out, so you can import the file again.",
+      "ratings": "Ratings (new: {count})",
+      "ratingsHint": "Rated songs in the library: {count}. Songs you already rated in WaveMP keep your rating.",
+      "plays": "Play counts ({plays} plays of {songs} songs)",
+      "playsHint": "The plays count in your statistics at the time of the last play. They replace the plays of an earlier import and are not scrobbled.",
+      "datesAdded": "Dates added (earlier: {count})",
+      "datesAddedHint": "Songs get the earlier date added of the file. This changes \"Recently Added\" for every profile.",
+      "datesAddedAdminOnly": "Only an admin can take over the dates added, as they apply to every profile."
+    },
+    "results": {
+      "ratings": "Ratings",
+      "plays": "Plays",
+      "datesAdded": "Dates added"
+    },
+    "playlistsTitle": "Playlists ({count})",
+    "wantedHint": "Songs that are not in the library yet stay in the playlist at their place, greyed out. They are added as soon as a scan finds their file.",
+    "playlistCounts": "Songs: {songs}, in the library: {inLibrary}, wanted: {wanted}",
+    "playlistStates": {
+      "new": "New",
+      "imported": "Imported",
+      "exists": "Already there",
+      "tooLarge": "Too large",
+      "skipped": "Not imported"
+    },
+    "unmatchedTitle": "Not in the library ({count})",
+    "unmatchedHint": "These songs keep nothing from the file. Add their files to the library and import the file again.",
+    "unlisted": "Songs not listed: {count}",
+    "import": "Import",
+    "importing": "Importing...",
+    "otherFile": "Other file",
+    "done": "The library file was imported.",
+    "errors": {
+      "unrecognized": "This file is not a library file of the Music app or of iTunes. Choose the exported Library.xml.",
+      "empty": "This library file has no songs.",
+      "tooLarge": "The file is too large or has too many songs or plays.",
+      "previewFailed": "The file could not be read. Try again.",
+      "importFailed": "The library file could not be imported. Try again."
+    }
+  },
   "smartPlaylists": {
     "new": "New smart playlist",
     "newTitle": "New smart playlist",
@@ -1023,6 +1078,9 @@
     "pinOn": "This profile is protected with a PIN.",
     "pinOff": "This profile has no PIN. Anyone can select it.",
     "openPin": "Set up the PIN",
+    "libraryImport": "Import a library",
+    "libraryImportHint": "Take over the playlists, ratings and play counts of the Music app or of iTunes.",
+    "openLibraryImport": "Import a library file",
     "resume": {
       "title": "Playback state",
       "hint": "WaveMP remembers the queue and the position of this profile, so you can continue on any device, also after a reload.",

@@ -8,13 +8,20 @@ import { playlistFileTypes } from '@/playlists/imports'
 
 /**
  * Where the playlist file comes from: a framed zone that takes a dropped file, with the button for
- * the file dialog. While the server reads the file, the zone is busy and shows a progress bar.
+ * the file dialog. While the server reads the file, the zone is busy and shows a progress bar. The
+ * import of a library file uses it with its own file types and texts.
  */
 const props = withDefaults(
     defineProps<{
         reading?: boolean
+        /** File types of the file dialog. */
+        accept?: string
+        /** Text of the zone; the hint for playlist files without one. */
+        hint?: string
+        /** data-item of the button and data-field of the input, e.g. playlist-file. */
+        item?: string
     }>(),
-    { reading: false },
+    { reading: false, accept: playlistFileTypes, hint: undefined, item: 'playlist-file' },
 )
 
 const emit = defineEmits<{
@@ -70,11 +77,11 @@ function onDrop(event: DragEvent): void {
     >
         <BaseIcon name="import-playlist" />
         <span :id="hintId" data-part="label" data-field="drop-hint">
-            {{ t('playlistImport.dropHint') }}
+            {{ hint ?? t('playlistImport.dropHint') }}
         </span>
         <div data-part="view-actions">
             <BaseButton
-                data-item="choose-playlist-file"
+                :data-item="`choose-${item}`"
                 icon="upload"
                 :label="t('playlistImport.chooseFile')"
                 :disabled="reading"
@@ -85,8 +92,8 @@ function onDrop(event: DragEvent): void {
         <input
             ref="fileInput"
             type="file"
-            data-field="playlist-file"
-            :accept="playlistFileTypes"
+            :data-field="item"
+            :accept="accept"
             hidden
             @change="onFileChosen"
         />

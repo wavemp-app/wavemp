@@ -65,6 +65,11 @@ function mountView() {
             },
             { path: '/settings/pin', name: 'settings-pin', component: { render: () => null } },
             {
+                path: '/settings/library-import',
+                name: 'settings-library-import',
+                component: { render: () => null },
+            },
+            {
                 path: '/settings/streaming/spotify',
                 name: 'settings-streaming-spotify',
                 component: { render: () => null },
@@ -937,6 +942,16 @@ describe('SettingsView versions', () => {
 describe('SettingsView PIN', () => {
     beforeEach(() => {
         setActivePinia(createPinia())
+    })
+
+    it('links to the import of a library file', () => {
+        const { wrapper } = mountView()
+        const section = wrapper.get('[data-part="section"][data-item="library-import"]')
+
+        expect(section.get('[data-part="section-title"]').text()).toBe('Import a library')
+        expect(section.get('[data-item="open-library-import"]').attributes('href')).toBe(
+            '/settings/library-import',
+        )
     })
 
     it('tells whether the profile has a PIN and links to the PIN page', async () => {

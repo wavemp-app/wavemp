@@ -159,6 +159,10 @@ export function buildBreadcrumb(route: RouteInfo, detailTitle?: string | null): 
             crumbs.push({ id: 'settings', labelKey: 'settings.title', to: { name: 'settings' } })
             crumbs.push({ id: 'settings-pin', labelKey: 'pinSettings.title' })
             break
+        case 'settings-library-import':
+            crumbs.push({ id: 'settings', labelKey: 'settings.title', to: { name: 'settings' } })
+            crumbs.push({ id: 'settings-library-import', labelKey: 'libraryImport.title' })
+            break
         case 'settings-scrobbling-lastfm':
             crumbs.push({ id: 'settings', labelKey: 'settings.title', to: { name: 'settings' } })
             crumbs.push({ id: 'settings-scrobbling-lastfm', labelKey: 'scrobbling.lastFmTitle' })

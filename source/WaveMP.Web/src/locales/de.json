@@ -537,6 +537,61 @@
       "importFailed": "Die Playlists konnten nicht importiert werden. Versuche es erneut."
     }
   },
+  "libraryImport": {
+    "title": "Mediathek importieren",
+    "intro": "Du kommst von der Musik-App oder von iTunes? Importiere deren Mediatheksdatei und behalte deine Playlists, Bewertungen und Wiedergaben. WaveMP findet die Songs in seiner Mediathek über ihre Datei oder über Titel, Interpret und Länge. Deine Dateien werden nie verändert.",
+    "exportHint": "Um die Datei zu exportieren, öffne in der Musik-App oder in iTunes das Menü Ablage, wähle Mediathek und dann Mediathek exportieren und speichere sie als Library.xml.",
+    "dropHint": "Datei Library.xml hier ablegen",
+    "fileName": "Datei: {name}",
+    "songsTitle": "Songs",
+    "counts": {
+      "songs": "Songs in der Datei",
+      "matched": "In der Mediathek gefunden",
+      "unmatched": "Nicht in der Mediathek"
+    },
+    "partsTitle": "Übernehmen",
+    "takenOverTitle": "Übernommen",
+    "parts": {
+      "playlists": "Playlists (neu: {count})",
+      "playlistsHint": "Playlists, deren Namen du schon hast, werden ausgelassen. So kannst du die Datei erneut importieren.",
+      "ratings": "Bewertungen (neu: {count})",
+      "ratingsHint": "Bewertete Songs in der Mediathek: {count}. Songs, die du in WaveMP schon bewertet hast, behalten deine Bewertung.",
+      "plays": "Wiedergaben ({plays} Wiedergaben von {songs} Songs)",
+      "playsHint": "Die Wiedergaben zählen in deiner Statistik zum Zeitpunkt der letzten Wiedergabe. Sie ersetzen die Wiedergaben eines früheren Imports und werden nicht gescrobbelt.",
+      "datesAdded": "Hinzugefügt am (früher: {count})",
+      "datesAddedHint": "Songs bekommen das frühere Datum aus der Datei. Das ändert \"Zuletzt hinzugefügt\" für alle Profile.",
+      "datesAddedAdminOnly": "Nur ein Admin kann das Datum des Hinzufügens übernehmen, da es für alle Profile gilt."
+    },
+    "results": {
+      "ratings": "Bewertungen",
+      "plays": "Wiedergaben",
+      "datesAdded": "Hinzugefügt am"
+    },
+    "playlistsTitle": "Playlists ({count})",
+    "wantedHint": "Songs, die noch nicht in der Mediathek sind, bleiben ausgegraut an ihrer Stelle in der Playlist. Sie werden ergänzt, sobald ein Scan ihre Datei findet.",
+    "playlistCounts": "Songs: {songs}, in der Mediathek: {inLibrary}, gesucht: {wanted}",
+    "playlistStates": {
+      "new": "Neu",
+      "imported": "Importiert",
+      "exists": "Schon vorhanden",
+      "tooLarge": "Zu groß",
+      "skipped": "Nicht importiert"
+    },
+    "unmatchedTitle": "Nicht in der Mediathek ({count})",
+    "unmatchedHint": "Diese Songs übernehmen nichts aus der Datei. Füge ihre Dateien der Mediathek hinzu und importiere die Datei erneut.",
+    "unlisted": "Nicht aufgeführte Songs: {count}",
+    "import": "Importieren",
+    "importing": "Wird importiert...",
+    "otherFile": "Andere Datei",
+    "done": "Die Mediatheksdatei wurde importiert.",
+    "errors": {
+      "unrecognized": "Diese Datei ist keine Mediatheksdatei der Musik-App oder von iTunes. Wähle die exportierte Library.xml.",
+      "empty": "Diese Mediatheksdatei enthält keine Songs.",
+      "tooLarge": "Die Datei ist zu groß oder enthält zu viele Songs oder Wiedergaben.",
+      "previewFailed": "Die Datei konnte nicht gelesen werden. Versuche es erneut.",
+      "importFailed": "Die Mediatheksdatei konnte nicht importiert werden. Versuche es erneut."
+    }
+  },
   "smartPlaylists": {
     "new": "Neue intelligente Playlist",
     "newTitle": "Neue intelligente Playlist",
@@ -1023,6 +1078,9 @@
     "pinOn": "Dieses Profil ist mit einer PIN geschützt.",
     "pinOff": "Dieses Profil hat keine PIN. Jeder kann es auswählen.",
     "openPin": "PIN einrichten",
+    "libraryImport": "Mediathek importieren",
+    "libraryImportHint": "Übernimm die Playlists, Bewertungen und Wiedergaben der Musik-App oder von iTunes.",
+    "openLibraryImport": "Mediatheksdatei importieren",
     "resume": {
       "title": "Wiedergabestand",
       "hint": "WaveMP merkt sich die Warteschlange und die Position dieses Profils, damit du auf jedem Gerät und nach dem Neuladen weiterhören kannst.",

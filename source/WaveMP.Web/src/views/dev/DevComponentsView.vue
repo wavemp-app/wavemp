@@ -3165,6 +3165,72 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     <PlaylistImportResults :items="importedPlaylists" />
                 </div>
             </div>
+            <div data-part="view" data-view="settings-library-import" data-state="done">
+                <section data-part="section" data-item="library-import-parts">
+                    <h2 data-part="section-title">{{ t('libraryImport.partsTitle') }}</h2>
+                    <div data-part="library-import-parts">
+                        <BaseCheckbox
+                            v-model="checkboxOn"
+                            data-field="import-ratings"
+                            :label="t('libraryImport.parts.ratings', { count: 12 })"
+                            :hint="t('libraryImport.parts.ratingsHint', { count: 40 })"
+                        />
+                    </div>
+                </section>
+                <section data-part="section" data-item="library-playlists">
+                    <ul data-part="library-import-playlists">
+                        <li data-part="library-import-playlist" data-state="imported">
+                            <BaseLink data-field="playlist-name" to="/playlists">{{
+                                t('placeholders.playlist', { number: 1 })
+                            }}</BaseLink>
+                            <span data-part="label" data-field="playlist-counts">{{
+                                t('libraryImport.playlistCounts', {
+                                    songs: 3,
+                                    inLibrary: 2,
+                                    wanted: 1,
+                                })
+                            }}</span>
+                            <span data-part="badge" data-state="imported">
+                                <span data-part="label">{{
+                                    t('libraryImport.playlistStates.imported')
+                                }}</span>
+                            </span>
+                        </li>
+                        <li data-part="library-import-playlist" data-state="exists">
+                            <span data-part="label" data-field="playlist-name">{{
+                                t('placeholders.playlist', { number: 2 })
+                            }}</span>
+                            <span data-part="label" data-field="playlist-counts">{{
+                                t('libraryImport.playlistCounts', {
+                                    songs: 8,
+                                    inLibrary: 8,
+                                    wanted: 0,
+                                })
+                            }}</span>
+                            <span data-part="badge" data-state="exists">
+                                <span data-part="label">{{
+                                    t('libraryImport.playlistStates.exists')
+                                }}</span>
+                            </span>
+                        </li>
+                    </ul>
+                </section>
+                <section data-part="section" data-item="library-unmatched">
+                    <ul data-part="library-import-songs">
+                        <li data-part="library-import-song">
+                            <span data-part="label" data-field="title">{{
+                                t('placeholders.track', { number: 7 })
+                            }}</span>
+                            <span data-part="label" data-field="artist">{{
+                                t('placeholders.artist', { number: 2 })
+                            }}</span>
+                            <span data-part="label" data-field="album">{{
+                                t('placeholders.album', { number: 2 })
+                            }}</span>
+                        </li>
+                    </ul>
+                </section>
+            </div>
             <div data-part="view" data-view="admin-wanted">
                 <section data-part="section" data-item="wanted">
                     <h2 data-part="section-title">{{ t('wantedTracks.title') }}</h2>
