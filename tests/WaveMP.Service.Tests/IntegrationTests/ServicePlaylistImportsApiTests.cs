@@ -114,7 +114,8 @@ public class ServicePlaylistImportsApiTests
         });
         updated.Playlists.Single().Should().BeEquivalentTo(new { Updated = true, WantedCount = 2 });
         updated.Playlists.Single().Playlist.Id.Should().Be(playlistId);
-        PageDto<PlaylistEntryDto> entries = await _user.GetJsonAsync<PageDto<PlaylistEntryDto>>($"/api/v1/me/playlists/{playlistId}/tracks");
+        PageDto<PlaylistEntryDto> entries = await _user.GetJsonAsync<PageDto<PlaylistEntryDto>>(
+            $"/api/v1/me/playlists/{playlistId}/tracks");
         entries.Items.Select(entry => entry.WantedTrack!.Title).Should().Equal("Third Song", "First Song");
         PageDto<PlaylistDto> playlists = await _user.GetJsonAsync<PageDto<PlaylistDto>>("/api/v1/me/playlists");
         playlists.Items.Should().ContainSingle();
@@ -174,7 +175,9 @@ public class ServicePlaylistImportsApiTests
         using HttpRequestMessage list = new(HttpMethod.Get, "/api/v1/me/apple-music/import-playlists");
         list.Headers.Add("Music-User-Token", MusicUserToken);
         HttpResponseMessage listed = await _user.SendAsync(list);
-        using HttpRequestMessage previewRequest = new(HttpMethod.Post, "/api/v1/me/apple-music/playlist-import-previews")
+        using HttpRequestMessage previewRequest = new(
+            HttpMethod.Post,
+            "/api/v1/me/apple-music/playlist-import-previews")
         {
             Content = JsonContent.Create(new { playlistIds = new[] { "p.1" } }),
         };

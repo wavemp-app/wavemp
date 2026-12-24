@@ -123,9 +123,9 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     }
 
     /// <summary>
-    /// Returns a page of the playlists of the library of the user at Apple Music that can be imported. The client signs
-    /// the user in through MusicKit on the web (with GetAppleMusicDeveloperToken) and passes the Music User Token in the
-    /// header Music-User-Token; the server neither stores nor logs it.
+    /// Returns a page of the playlists of the library of the user at Apple Music that can be imported. The client
+    /// signs the user in through MusicKit on the web (with GetAppleMusicDeveloperToken) and passes the Music User
+    /// Token in the header Music-User-Token; the server neither stores nor logs it.
     /// </summary>
     /// <param name="musicUserToken">The Music User Token of the user.</param>
     /// <param name="offset">Number of playlists to skip; the offset of the next page is in the answer.</param>

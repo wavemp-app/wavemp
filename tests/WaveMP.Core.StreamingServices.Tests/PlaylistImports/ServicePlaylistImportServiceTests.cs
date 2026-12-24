@@ -76,7 +76,8 @@ public class ServicePlaylistImportServiceTests
         _imports.ListLinkedAsync(
                 _profile,
                 PlaylistSource.Spotify,
-                Arg.Is<IReadOnlyCollection<string>>(ids => ids.SequenceEqual(new[] { "liked-songs", "own1", "theirs" })),
+                Arg.Is<IReadOnlyCollection<string>>(
+                    ids => ids.SequenceEqual(new[] { "liked-songs", "own1", "theirs" })),
                 Arg.Any<CancellationToken>())
             .Returns([imported]);
         _harness.OnApi("me", """{"id": "anna", "display_name": "Anna"}""");

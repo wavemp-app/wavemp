@@ -169,7 +169,9 @@ internal sealed class AppleMusicLibrary(IAppleMusicDeveloperTokens developerToke
         }
 
         string size = ThumbnailSize.ToString(CultureInfo.InvariantCulture);
-        string sized = url.Replace("{w}", size, StringComparison.Ordinal).Replace("{h}", size, StringComparison.Ordinal);
+        string sized = url
+            .Replace("{w}", size, StringComparison.Ordinal)
+            .Replace("{h}", size, StringComparison.Ordinal);
         return Uri.TryCreate(sized, UriKind.Absolute, out Uri? parsed) && parsed.Scheme == Uri.UriSchemeHttps
             ? sized
             : null;

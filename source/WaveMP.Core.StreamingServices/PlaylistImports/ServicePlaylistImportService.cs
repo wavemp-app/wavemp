@@ -91,8 +91,12 @@ internal sealed class ServicePlaylistImportService(
             nextOffset = 1;
         }
 
-        return StreamingResult<ServicePlaylistPage>.Done(
-            new ServicePlaylistPage(await LinkAsync(userId, PlaylistSource.Spotify, items, cancellationToken), nextOffset));
+        IReadOnlyList<ServicePlaylist> linked = await LinkAsync(
+            userId,
+            PlaylistSource.Spotify,
+            items,
+            cancellationToken);
+        return StreamingResult<ServicePlaylistPage>.Done(new ServicePlaylistPage(linked, nextOffset));
     }
 
     public async Task<StreamingResult<PlaylistImportPreview>> PreviewSpotifyAsync(
