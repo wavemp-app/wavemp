@@ -44,6 +44,7 @@ public static class ImportMappingExtensions
         {
             ImportOrigin.Upload => ImportOriginDto.Upload,
             ImportOrigin.Folder => ImportOriginDto.Folder,
+            ImportOrigin.Cd => ImportOriginDto.Cd,
             _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, "Unknown origin."),
         };
     }

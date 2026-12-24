@@ -2,8 +2,9 @@ namespace WaveMP.Data.Entities;
 
 /// <summary>
 /// A file on its way into the library through the import pipeline: uploaded through the API or taken from the watched
-/// import folder, later also from ripped CDs. An uploaded file waits in the staging folder (<c>imports</c> in the data
-/// folder) until it is complete, a file of the import folder stays where it was dropped; then the file is checked and
+/// import folder, or encoded from a ripped CD (see <see cref="CdRip"/>). An uploaded file waits in the staging folder
+/// (<c>imports</c> in the data folder) until it is complete, a file of the import folder stays where it was dropped;
+/// then the file is checked and
 /// read, gets its place in a media source from the layout template, is moved there and is added to the library, where
 /// it starts unreviewed. Entries stay after the end, so the profile that imported the file sees
 /// the result, until they are removed or their time runs out. Each step is written before it happens, so an import

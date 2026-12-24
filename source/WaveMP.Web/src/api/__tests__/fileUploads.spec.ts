@@ -178,8 +178,9 @@ const uploads: Record<string, UploadCase> = {
 /**
  * Operations with a file the web app does not send: the import of whole files in one multipart
  * request is there for other clients; the web app sends every file in parts (AppendImportUpload).
+ * The WAV files of a ripped audio CD come from the desktop apps, which read the disc.
  */
-const unusedOperations = new Set(['UploadImportFiles'])
+const unusedOperations = new Set(['UploadImportFiles', 'UploadCdRipTrack'])
 
 /** The operationIds of the OpenAPI document whose request body is not JSON. */
 function fileOperations(): string[] {

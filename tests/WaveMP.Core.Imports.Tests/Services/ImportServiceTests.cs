@@ -1,11 +1,14 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using WaveMP.Core.Imports.Queues;
 using WaveMP.Core.Imports.Services;
 using WaveMP.Core.Imports.Tests.Databases;
+using WaveMP.Data;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Queries;
+using WaveMP.Testing.Media;
 
 namespace WaveMP.Core.Imports.Tests.Services;
 
@@ -239,6 +242,31 @@ public class ImportServiceTests : ImportDatabaseTestBase
 
         status.Should().Be(ImportRemoveStatus.InProgress);
         File.Exists(Staging.PathOf(item)).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task RemoveAsync_TrackOfARippedCd_IsRefusedWhileHandedOverAndRemovedWithItsFileWhenWaiting()
+    {
+        ImportItem item = await StageAudioAsync("01 Song.flac", tags: null, AudioFormat.Flac);
+        await using (WaveMpDbContext dbContext = CreateDbContext())
+        {
+            await dbContext.ImportItems
+                .Where(entry => entry.Id == item.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.Origin, ImportOrigin.Cd));
+        }
+
+        item.Status = ImportStatus.Uploading;
+        await UpdateAsync(item);
+
+        ImportRemoveStatus handedOver = await ServiceAsync(service => service.RemoveAsync(item.Id, Admin()));
+        item.Status = ImportStatus.Queued;
+        await UpdateAsync(item);
+        ImportRemoveStatus waiting = await ServiceAsync(service => service.RemoveAsync(item.Id, Admin()));
+
+        handedOver.Should().Be(ImportRemoveStatus.InProgress);
+        waiting.Should().Be(ImportRemoveStatus.Removed);
+        File.Exists(Staging.PathOf(item)).Should().BeFalse();
+        (await FindAsync(item.Id)).Should().BeNull();
     }
 
     [Test]

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WaveMP.Core.CdRips.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- BackgroundService that works off the queue of the ripped CDs. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <!-- Writes the Vorbis comments of the encoded FLAC files (LGPL-2.1, linked dynamically). -->
+    <PackageReference Include="TagLibSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WaveMP.Core.Images\WaveMP.Core.Images.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Imports\WaveMP.Core.Imports.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.OnlineMetadata\WaveMP.Core.OnlineMetadata.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Settings\WaveMP.Core.Settings.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.Transcoding\WaveMP.Core.Transcoding.csproj" />
+    <ProjectReference Include="..\WaveMP.Data\WaveMP.Data.csproj" />
+  </ItemGroup>
+
+</Project>

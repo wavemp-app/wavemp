@@ -15,4 +15,10 @@ public enum ImportOrigin
     /// NAS; see <see cref="ImportItem.OriginPath"/>.
     /// </summary>
     Folder,
+
+    /// <summary>
+    /// Encoded from a track of a ripped audio CD (see <see cref="CdRip"/>); the file waits in the staging folder like
+    /// an upload.
+    /// </summary>
+    Cd,
 }

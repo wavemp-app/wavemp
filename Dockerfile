@@ -37,6 +37,7 @@ COPY source/WaveMP.Core.ArtistPictures/WaveMP.Core.ArtistPictures.csproj source/
 COPY source/WaveMP.Core.Autoplay/WaveMP.Core.Autoplay.csproj source/WaveMP.Core.Autoplay/
 COPY source/WaveMP.Core.Backups/WaveMP.Core.Backups.csproj source/WaveMP.Core.Backups/
 COPY source/WaveMP.Core.Caching/WaveMP.Core.Caching.csproj source/WaveMP.Core.Caching/
+COPY source/WaveMP.Core.CdRips/WaveMP.Core.CdRips.csproj source/WaveMP.Core.CdRips/
 COPY source/WaveMP.Core.Cleanup/WaveMP.Core.Cleanup.csproj source/WaveMP.Core.Cleanup/
 COPY source/WaveMP.Core.Collection/WaveMP.Core.Collection.csproj source/WaveMP.Core.Collection/
 COPY source/WaveMP.Core.Devices/WaveMP.Core.Devices.csproj source/WaveMP.Core.Devices/
@@ -71,6 +72,7 @@ COPY source/WaveMP.Core.ArtistPictures/ source/WaveMP.Core.ArtistPictures/
 COPY source/WaveMP.Core.Autoplay/ source/WaveMP.Core.Autoplay/
 COPY source/WaveMP.Core.Backups/ source/WaveMP.Core.Backups/
 COPY source/WaveMP.Core.Caching/ source/WaveMP.Core.Caching/
+COPY source/WaveMP.Core.CdRips/ source/WaveMP.Core.CdRips/
 COPY source/WaveMP.Core.Cleanup/ source/WaveMP.Core.Cleanup/
 COPY source/WaveMP.Core.Collection/ source/WaveMP.Core.Collection/
 COPY source/WaveMP.Core.Devices/ source/WaveMP.Core.Devices/

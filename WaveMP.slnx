@@ -5,6 +5,7 @@
     <Project Path="source/WaveMP.Core.Autoplay/WaveMP.Core.Autoplay.csproj" />
     <Project Path="source/WaveMP.Core.Backups/WaveMP.Core.Backups.csproj" />
     <Project Path="source/WaveMP.Core.Caching/WaveMP.Core.Caching.csproj" />
+    <Project Path="source/WaveMP.Core.CdRips/WaveMP.Core.CdRips.csproj" />
     <Project Path="source/WaveMP.Core.Cleanup/WaveMP.Core.Cleanup.csproj" />
     <Project Path="source/WaveMP.Core.Collection/WaveMP.Core.Collection.csproj" />
     <Project Path="source/WaveMP.Core.Devices/WaveMP.Core.Devices.csproj" />
@@ -40,6 +41,7 @@
     <Project Path="tests/WaveMP.Core.Autoplay.Tests/WaveMP.Core.Autoplay.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Backups.Tests/WaveMP.Core.Backups.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Caching.Tests/WaveMP.Core.Caching.Tests.csproj" />
+    <Project Path="tests/WaveMP.Core.CdRips.Tests/WaveMP.Core.CdRips.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Cleanup.Tests/WaveMP.Core.Cleanup.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Collection.Tests/WaveMP.Core.Collection.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Devices.Tests/WaveMP.Core.Devices.Tests.csproj" />

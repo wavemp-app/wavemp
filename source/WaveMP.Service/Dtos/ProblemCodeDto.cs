@@ -1031,6 +1031,56 @@ public enum ProblemCodeDto
     ImportInProgress,
 
     /// <summary>
+    /// There is no ripped CD with this id that the profile may see (404).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.not_found")]
+    CdRipNotFound,
+
+    /// <summary>
+    /// The disc of the rip has no track with this number (404).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.track_not_found")]
+    CdRipTrackNotFound,
+
+    /// <summary>
+    /// The rip takes no more WAV files: all tracks are there, or it ended (409).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.not_uploading")]
+    CdRipNotUploading,
+
+    /// <summary>
+    /// The rip is processed or waits for the imports of its tracks; it can be removed once it ended (409).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.in_progress")]
+    CdRipInProgress,
+
+    /// <summary>
+    /// The WAV file is larger than its track can be (413).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.track_too_large")]
+    CdRipTrackTooLarge,
+
+    /// <summary>
+    /// The content is no WAV file (415).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.not_wave")]
+    CdRipNotWave,
+
+    /// <summary>
+    /// The WAV file holds no audio of a CD: only uncompressed PCM with two channels of 16 bits at 44.1 kHz is taken
+    /// (415).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.not_cd_audio")]
+    CdRipNotCdAudio,
+
+    /// <summary>
+    /// The length of the audio differs from the length of the track in the table of contents by more than 10 seconds,
+    /// e.g. the file of another track (422).
+    /// </summary>
+    [JsonStringEnumMemberName("cdrip.length_mismatch")]
+    CdRipLengthMismatch,
+
+    /// <summary>
     /// The profile has no API key with this id, or, for the admin, there is none (404).
     /// </summary>
     [JsonStringEnumMemberName("apikey.not_found")]

@@ -18,4 +18,9 @@ public enum ImportOriginDto
     /// Taken from the watched import folder (see originPath).
     /// </summary>
     Folder,
+
+    /// <summary>
+    /// Encoded from a track of a ripped audio CD (see CreateCdRip).
+    /// </summary>
+    Cd,
 }

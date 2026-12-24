@@ -3969,6 +3969,468 @@
         ]
       }
     },
+    "/api/v1/cd-rips": {
+      "post": {
+        "tags": [
+          "CdRips"
+        ],
+        "summary": "Starts the rip of a disc with its table of contents and CD-Text. The rip waits for the WAV files of its tracks (UploadCdRipTrack); a rip that gets no file for 24 hours fails.",
+        "operationId": "CreateCdRip",
+        "requestBody": {
+          "description": "The table of contents and the CD-Text.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCdRip"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCdRip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The rip with its disc ID and tracks; Location points to it.",
+            "headers": {
+              "Location": {
+                "description": "Address of the created resource.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdRip"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The table of contents describes no disc (`firstTrack`: `out_of_range`; `trackOffsets`: `required`, `min_items`, `max_items`, `invalid_value` for offsets that are below 150 or do not ascend; `leadOutOffset`: `out_of_range`, `invalid_value` if it is not after the last track), or the CD-Text names a track that is not on the disc or one twice (`cdText.tracks`: `invalid_value`); code `request.invalid`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "CdRips"
+        ],
+        "summary": "Lists the rips, the newest first: of all profiles for admins (only their own with `mine`), otherwise the own ones. Finished rips stay in the list for 30 days by default.",
+        "operationId": "ListCdRips",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of rips to skip.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of rips of the page.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the rips of the current profile; for admins, who see all otherwise.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of rips.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdRipPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cd-rips/{id}/tracks/{number}/audio": {
+      "put": {
+        "tags": [
+          "CdRips"
+        ],
+        "summary": "Sends the WAV file of a track as raw bytes, whole (1 GiB at most; the service takes at most the length of the track in the table of contents plus 10 seconds). Tracks can be sent in any order and at the same time; a track sent again replaces its file. Once all tracks are there, the rip waits for its turn (status Queued).",
+        "operationId": "UploadCdRipTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the rip.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "description": "Number of the track on the disc.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The rip after the file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdRip"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no rip with this id that the profile may see (code `cdrip.not_found`) or the disc has no track with this number (`cdrip.track_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rip takes no more files: all tracks are there or it ended (code `cdrip.not_uploading`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is larger than the track can be (code `cdrip.track_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The content is no WAV file (`cdrip.not_wave`) or holds no audio of a CD (`cdrip.not_cd_audio`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The length of the audio differs from the length of the track in the table of contents by more than 10 seconds (code `cdrip.length_mismatch`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cd-rips/{id}": {
+      "get": {
+        "tags": [
+          "CdRips"
+        ],
+        "summary": "Returns a rip with its tracks, progress and result.",
+        "operationId": "GetCdRip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the rip.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The rip.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdRip"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no rip with this id that the profile may see (code `cdrip.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CdRips"
+        ],
+        "summary": "Removes a rip from the list with its WAV files, e.g. to cancel it; the imports of its tracks and the songs they became stay.",
+        "operationId": "DeleteCdRip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the rip.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The rip is removed."
+          },
+          "404": {
+            "description": "There is no rip with this id that the profile may see (code `cdrip.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rip is processed or waits for the imports of its tracks (code `cdrip.in_progress`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Upload"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/device-hub-tickets": {
       "post": {
         "tags": [
@@ -31165,6 +31627,391 @@
         },
         "description": "The space the cache uses, in total and per area, and its size limit."
       },
+      "CdRip": {
+        "required": [
+          "id",
+          "discId",
+          "status",
+          "tracks",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The profile that ripped the disc; null after the profile was deleted.",
+            "format": "uuid"
+          },
+          "discId": {
+            "type": "string",
+            "description": "The disc ID of MusicBrainz, computed from the table of contents (28 characters)."
+          },
+          "status": {
+            "$ref": "#/components/schemas/CdRipStatus"
+          },
+          "stage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The step the rip is at (Processing); null otherwise.",
+                "$ref": "#/components/schemas/CdRipStage"
+              }
+            ]
+          },
+          "errorCode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why the rip failed; null otherwise.",
+                "$ref": "#/components/schemas/CdRipErrorCode"
+              }
+            ]
+          },
+          "lookup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The result of the lookup of the disc; null before it.",
+                "$ref": "#/components/schemas/CdRipLookup"
+              }
+            ]
+          },
+          "albumTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album title written into the files; null before the lookup or if none is known."
+          },
+          "albumArtist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album artist written into the files; null before the lookup or if none is known."
+          },
+          "albumId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The album the imported tracks became part of; null until the rip is completed or if none.",
+            "format": "uuid"
+          },
+          "coverStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What happened to the front cover of the release; null before it is known.",
+                "$ref": "#/components/schemas/CdRipCoverStatus"
+              }
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CdRipTrack"
+            },
+            "description": "The audio tracks of the disc in their order."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the rip ended (Completed or Failed); null before.",
+            "format": "date-time"
+          }
+        },
+        "description": "A ripped audio CD on its way into the library, with its tracks, progress and result."
+      },
+      "CdRipCoverStatus": {
+        "enum": [
+          "Saved",
+          "AlbumHasCover",
+          "NotFound",
+          "Skipped",
+          "Failed"
+        ],
+        "type": "string"
+      },
+      "CdRipErrorCode": {
+        "enum": [
+          "UploadExpired",
+          "TrackMissing",
+          "EncodingFailed",
+          "Unexpected"
+        ],
+        "type": "string"
+      },
+      "CdRipLookup": {
+        "required": [
+          "status",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CdRipLookupStatus"
+          },
+          "source": {
+            "description": "Where the tags of the files came from.",
+            "$ref": "#/components/schemas/CdRipMetadataSource"
+          },
+          "releaseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The MusicBrainz release the disc was found as; null without a match.",
+            "format": "uuid"
+          }
+        },
+        "description": "The result of the lookup of a ripped CD."
+      },
+      "CdRipLookupStatus": {
+        "enum": [
+          "Matched",
+          "NoMatch",
+          "Skipped",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "The result of the lookup of a ripped CD at MusicBrainz."
+      },
+      "CdRipMetadataSource": {
+        "enum": [
+          "MusicBrainz",
+          "CdText",
+          "None"
+        ],
+        "type": "string",
+        "description": "Where the tags of a ripped CD came from."
+      },
+      "CdRipPage": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CdRip"
+            },
+            "description": "Items of the page, at most limit."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of items skipped before this page.",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of items of the page, as requested.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of items of the whole collection.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a collection."
+      },
+      "CdRipStage": {
+        "enum": [
+          "LookingUp",
+          "Encoding"
+        ],
+        "type": "string"
+      },
+      "CdRipStatus": {
+        "enum": [
+          "Uploading",
+          "Queued",
+          "Processing",
+          "Importing",
+          "Completed",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "Where a ripped CD stands on its way into the library."
+      },
+      "CdRipTrack": {
+        "required": [
+          "number",
+          "sectors",
+          "durationMs",
+          "uploaded"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "The number of the track on the disc; UploadCdRipTrack takes its WAV file by it.",
+            "format": "int32"
+          },
+          "sectors": {
+            "type": "integer",
+            "description": "The length of the track in sectors of 1/75 second, from the table of contents.",
+            "format": "int32"
+          },
+          "durationMs": {
+            "type": "integer",
+            "description": "The length of the track in milliseconds, from the table of contents.",
+            "format": "int64"
+          },
+          "uploaded": {
+            "type": "boolean",
+            "description": "Whether its WAV file is there."
+          },
+          "wavBytes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The size of its WAV file in bytes; null until it is uploaded.",
+            "format": "int64"
+          },
+          "cdTextTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title of the CD-Text; null without."
+          },
+          "cdTextPerformer": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The performer of the CD-Text; null without."
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title written into the FLAC file; null before it is encoded or if none is known."
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The artist written into the FLAC file; null before it is encoded or if none is known."
+          },
+          "importId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The import of the FLAC file (GetImport tells its progress and its song); null before it is handed to the import pipeline or after the import was removed.",
+            "format": "uuid"
+          }
+        },
+        "description": "An audio track of a ripped CD."
+      },
+      "CdText": {
+        "type": "object",
+        "properties": {
+          "albumTitle": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title of the album."
+          },
+          "albumPerformer": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The performer of the album."
+          },
+          "tracks": {
+            "maxItems": 99,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CdTextTrack"
+            },
+            "description": "The texts of the tracks; each track at most once, tracks without text may be left out."
+          }
+        },
+        "description": "The CD-Text of a disc (the first language block); all fields are optional."
+      },
+      "CdTextTrack": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "maximum": 99,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The number of the track on the disc.",
+            "format": "int32"
+          },
+          "title": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title of the track."
+          },
+          "performer": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The performer of the track; without one, the performer of the album counts."
+          }
+        },
+        "description": "The CD-Text of a track."
+      },
       "ChooseLyricsOnlineMatch": {
         "required": [
           "matchId"
@@ -31256,6 +32103,58 @@
           }
         },
         "description": "Adds an alias to an artist."
+      },
+      "CreateCdRip": {
+        "required": [
+          "firstTrack",
+          "leadOutOffset",
+          "trackOffsets"
+        ],
+        "type": "object",
+        "properties": {
+          "firstTrack": {
+            "maximum": 99,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The number of the first audio track, usually 1.",
+            "format": "int32"
+          },
+          "leadOutOffset": {
+            "maximum": 450150,
+            "minimum": 151,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The start of the lead-out: the end of the last audio track.",
+            "format": "int32"
+          },
+          "trackOffsets": {
+            "maxItems": 99,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The start of each audio track in their order, from the first track on; each larger than the one before and at least 150."
+          },
+          "cdText": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The CD-Text of the disc, if it has one; the fallback for the tags when MusicBrainz does not know the disc.",
+                "$ref": "#/components/schemas/CdText"
+              }
+            ]
+          }
+        },
+        "description": "The table of contents of the audio session of a CD and its CD-Text, as a desktop app reads them. All offsets are in sectors (1/75 second) and include the 150 sectors of the lead-in, as libdiscid reports them; a data track of an enhanced CD is left out, and leadOutOffset is the end of the audio session."
       },
       "CreatedApiKey": {
         "required": [
@@ -32857,7 +33756,8 @@
       "ImportOrigin": {
         "enum": [
           "Upload",
-          "Folder"
+          "Folder",
+          "Cd"
         ],
         "type": "string",
         "description": "Where a file of the import pipeline came from."
@@ -37768,6 +38668,14 @@
           "import.offset_mismatch",
           "import.not_uploading",
           "import.in_progress",
+          "cdrip.not_found",
+          "cdrip.track_not_found",
+          "cdrip.not_uploading",
+          "cdrip.in_progress",
+          "cdrip.track_too_large",
+          "cdrip.not_wave",
+          "cdrip.not_cd_audio",
+          "cdrip.length_mismatch",
           "apikey.not_found",
           "apikey.limit_reached"
         ],
@@ -45820,6 +46728,9 @@
     },
     {
       "name": "Cache"
+    },
+    {
+      "name": "CdRips"
     },
     {
       "name": "DeviceHubTickets"

@@ -38,6 +38,7 @@
     <ProjectReference Include="..\WaveMP.Core.Autoplay\WaveMP.Core.Autoplay.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Backups\WaveMP.Core.Backups.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Caching\WaveMP.Core.Caching.csproj" />
+    <ProjectReference Include="..\WaveMP.Core.CdRips\WaveMP.Core.CdRips.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Cleanup\WaveMP.Core.Cleanup.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Collection\WaveMP.Core.Collection.csproj" />
     <ProjectReference Include="..\WaveMP.Core.Devices\WaveMP.Core.Devices.csproj" />

@@ -179,6 +179,8 @@ public sealed class WaveMpWebApplicationFactory(
         values["Scanning:StartupDelay"] = "1.00:00:00";
         // Likewise the clean-up of the trash; the tests of the trash start it themselves.
         values["Trash:StartupDelay"] = "1.00:00:00";
+        // Likewise the worker of the ripped CDs; only its tests start it.
+        values["CdRips:StartupDelay"] = "1.00:00:00";
         // Short HLS segments, so the synthetic videos of a few seconds have several.
         values["Transcoding:SegmentDuration"] = "00:00:02";
         // After every scan with new files the song analysis runs, and the helpers that wait for a scan wait for it too.
@@ -292,6 +294,9 @@ public sealed class WaveMpWebApplicationFactory(
             .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<MusicBrainzRecording>>.Failed(OnlineStatus.Unavailable));
         client.SearchReleasesAsync(default!, default)
             .ReturnsForAnyArgs(OnlineResponse<IReadOnlyList<MusicBrainzRelease>>.Failed(OnlineStatus.Unavailable));
+        client.LookUpDiscAsync(default!, default!, default)
+            .ReturnsForAnyArgs(
+                OnlineResponse<IReadOnlyList<MusicBrainzDiscRelease>>.Failed(OnlineStatus.Unavailable));
         return client;
     }
 

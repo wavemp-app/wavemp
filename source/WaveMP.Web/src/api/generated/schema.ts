@@ -506,6 +506,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cd-rips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the rips, the newest first: of all profiles for admins (only their own with `mine`), otherwise the own ones. Finished rips stay in the list for 30 days by default. */
+        get: operations["ListCdRips"];
+        put?: never;
+        /** Starts the rip of a disc with its table of contents and CD-Text. The rip waits for the WAV files of its tracks (UploadCdRipTrack); a rip that gets no file for 24 hours fails. */
+        post: operations["CreateCdRip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cd-rips/{id}/tracks/{number}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sends the WAV file of a track as raw bytes, whole (1 GiB at most; the service takes at most the length of the track in the table of contents plus 10 seconds). Tracks can be sent in any order and at the same time; a track sent again replaces its file. Once all tracks are there, the rip waits for its turn (status Queued). */
+        put: operations["UploadCdRipTrack"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cd-rips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns a rip with its tracks, progress and result. */
+        get: operations["GetCdRip"];
+        put?: never;
+        post?: never;
+        /** Removes a rip from the list with its WAV files, e.g. to cancel it; the imports of its tracks and the songs they became stay. */
+        delete: operations["DeleteCdRip"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/device-hub-tickets": {
         parameters: {
             query?: never;
@@ -4776,6 +4829,154 @@ export interface components {
             /** @description Answers, candidates and previews of the online lookup of artist pictures. */
             artistLookups: components["schemas"]["CacheAreaUsage"];
         };
+        /** @description A ripped audio CD on its way into the library, with its tracks, progress and result. */
+        CdRip: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The profile that ripped the disc; null after the profile was deleted.
+             */
+            userId?: null | string;
+            /** @description The disc ID of MusicBrainz, computed from the table of contents (28 characters). */
+            discId: string;
+            status: components["schemas"]["CdRipStatus"];
+            stage?: null | components["schemas"]["CdRipStage"];
+            errorCode?: null | components["schemas"]["CdRipErrorCode"];
+            lookup?: null | components["schemas"]["CdRipLookup"];
+            /** @description The album title written into the files; null before the lookup or if none is known. */
+            albumTitle?: null | string;
+            /** @description The album artist written into the files; null before the lookup or if none is known. */
+            albumArtist?: null | string;
+            /**
+             * Format: uuid
+             * @description The album the imported tracks became part of; null until the rip is completed or if none.
+             */
+            albumId?: null | string;
+            coverStatus?: null | components["schemas"]["CdRipCoverStatus"];
+            /** @description The audio tracks of the disc in their order. */
+            tracks: components["schemas"]["CdRipTrack"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @description When the rip ended (Completed or Failed); null before.
+             */
+            completedAt?: null | string;
+        };
+        /** @enum {string} */
+        CdRipCoverStatus: "Saved" | "AlbumHasCover" | "NotFound" | "Skipped" | "Failed";
+        /** @enum {string} */
+        CdRipErrorCode: "UploadExpired" | "TrackMissing" | "EncodingFailed" | "Unexpected";
+        /** @description The result of the lookup of a ripped CD. */
+        CdRipLookup: {
+            status: components["schemas"]["CdRipLookupStatus"];
+            /** @description Where the tags of the files came from. */
+            source: components["schemas"]["CdRipMetadataSource"];
+            /**
+             * Format: uuid
+             * @description The MusicBrainz release the disc was found as; null without a match.
+             */
+            releaseId?: null | string;
+        };
+        /**
+         * @description The result of the lookup of a ripped CD at MusicBrainz.
+         * @enum {string}
+         */
+        CdRipLookupStatus: "Matched" | "NoMatch" | "Skipped" | "Failed";
+        /**
+         * @description Where the tags of a ripped CD came from.
+         * @enum {string}
+         */
+        CdRipMetadataSource: "MusicBrainz" | "CdText" | "None";
+        /** @description One page of a collection. */
+        CdRipPage: {
+            /** @description Items of the page, at most limit. */
+            items: components["schemas"]["CdRip"][];
+            /**
+             * Format: int32
+             * @description Number of items skipped before this page.
+             */
+            offset: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items of the page, as requested.
+             */
+            limit: number;
+            /**
+             * Format: int32
+             * @description Number of items of the whole collection.
+             */
+            total: number;
+        };
+        /** @enum {string} */
+        CdRipStage: "LookingUp" | "Encoding";
+        /**
+         * @description Where a ripped CD stands on its way into the library.
+         * @enum {string}
+         */
+        CdRipStatus: "Uploading" | "Queued" | "Processing" | "Importing" | "Completed" | "Failed";
+        /** @description An audio track of a ripped CD. */
+        CdRipTrack: {
+            /**
+             * Format: int32
+             * @description The number of the track on the disc; UploadCdRipTrack takes its WAV file by it.
+             */
+            number: number;
+            /**
+             * Format: int32
+             * @description The length of the track in sectors of 1/75 second, from the table of contents.
+             */
+            sectors: number;
+            /**
+             * Format: int64
+             * @description The length of the track in milliseconds, from the table of contents.
+             */
+            durationMs: number;
+            /** @description Whether its WAV file is there. */
+            uploaded: boolean;
+            /**
+             * Format: int64
+             * @description The size of its WAV file in bytes; null until it is uploaded.
+             */
+            wavBytes?: null | number;
+            /** @description The title of the CD-Text; null without. */
+            cdTextTitle?: null | string;
+            /** @description The performer of the CD-Text; null without. */
+            cdTextPerformer?: null | string;
+            /** @description The title written into the FLAC file; null before it is encoded or if none is known. */
+            title?: null | string;
+            /** @description The artist written into the FLAC file; null before it is encoded or if none is known. */
+            artist?: null | string;
+            /**
+             * Format: uuid
+             * @description The import of the FLAC file (GetImport tells its progress and its song); null before it is handed to the import pipeline or after the import was removed.
+             */
+            importId?: null | string;
+        };
+        /** @description The CD-Text of a disc (the first language block); all fields are optional. */
+        CdText: {
+            /** @description The title of the album. */
+            albumTitle?: null | string;
+            /** @description The performer of the album. */
+            albumPerformer?: null | string;
+            /** @description The texts of the tracks; each track at most once, tracks without text may be left out. */
+            tracks?: null | components["schemas"]["CdTextTrack"][];
+        };
+        /** @description The CD-Text of a track. */
+        CdTextTrack: {
+            /**
+             * Format: int32
+             * @description The number of the track on the disc.
+             */
+            number: null | number;
+            /** @description The title of the track. */
+            title?: null | string;
+            /** @description The performer of the track; without one, the performer of the album counts. */
+            performer?: null | string;
+        };
         /** @description The track of the online lyrics service (LRCLIB) whose lyrics a track gets. */
         ChooseLyricsOnlineMatch: {
             /**
@@ -4807,6 +5008,22 @@ export interface components {
         CreateArtistAlias: {
             /** @description The alias, 1 to 512 characters; white space is joined and removed at the ends. */
             name: string;
+        };
+        /** @description The table of contents of the audio session of a CD and its CD-Text, as a desktop app reads them. All offsets are in sectors (1/75 second) and include the 150 sectors of the lead-in, as libdiscid reports them; a data track of an enhanced CD is left out, and leadOutOffset is the end of the audio session. */
+        CreateCdRip: {
+            /**
+             * Format: int32
+             * @description The number of the first audio track, usually 1.
+             */
+            firstTrack: null | number;
+            /**
+             * Format: int32
+             * @description The start of the lead-out: the end of the last audio track.
+             */
+            leadOutOffset: null | number;
+            /** @description The start of each audio track in their order, from the first track on; each larger than the one before and at least 150. */
+            trackOffsets: number[];
+            cdText?: null | components["schemas"]["CdText"];
         };
         /** @description A new personal API key. The key is shown this once; the server keeps only its hash and never returns it again. */
         CreatedApiKey: {
@@ -5493,7 +5710,7 @@ export interface components {
          * @description Where a file of the import pipeline came from.
          * @enum {string}
          */
-        ImportOrigin: "Upload" | "Folder";
+        ImportOrigin: "Upload" | "Folder" | "Cd";
         /** @description One page of a collection. */
         ImportPage: {
             /** @description Items of the page, at most limit. */
@@ -7519,7 +7736,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "apikey.not_found" | "apikey.limit_reached";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -10915,11 +11132,24 @@ export type BackupTrigger = components['schemas']['BackupTrigger'];
 export type CacheAreaUsage = components['schemas']['CacheAreaUsage'];
 export type CacheSettings = components['schemas']['CacheSettings'];
 export type CacheUsage = components['schemas']['CacheUsage'];
+export type CdRip = components['schemas']['CdRip'];
+export type CdRipCoverStatus = components['schemas']['CdRipCoverStatus'];
+export type CdRipErrorCode = components['schemas']['CdRipErrorCode'];
+export type CdRipLookup = components['schemas']['CdRipLookup'];
+export type CdRipLookupStatus = components['schemas']['CdRipLookupStatus'];
+export type CdRipMetadataSource = components['schemas']['CdRipMetadataSource'];
+export type CdRipPage = components['schemas']['CdRipPage'];
+export type CdRipStage = components['schemas']['CdRipStage'];
+export type CdRipStatus = components['schemas']['CdRipStatus'];
+export type CdRipTrack = components['schemas']['CdRipTrack'];
+export type CdText = components['schemas']['CdText'];
+export type CdTextTrack = components['schemas']['CdTextTrack'];
 export type ChooseLyricsOnlineMatch = components['schemas']['ChooseLyricsOnlineMatch'];
 export type ConnectScrobblingService = components['schemas']['ConnectScrobblingService'];
 export type ConnectSpotify = components['schemas']['ConnectSpotify'];
 export type CreateApiKey = components['schemas']['CreateApiKey'];
 export type CreateArtistAlias = components['schemas']['CreateArtistAlias'];
+export type CreateCdRip = components['schemas']['CreateCdRip'];
 export type CreatedApiKey = components['schemas']['CreatedApiKey'];
 export type CreatedSession = components['schemas']['CreatedSession'];
 export type CreateImportUpload = components['schemas']['CreateImportUpload'];
@@ -13799,6 +14029,314 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListCdRips: {
+        parameters: {
+            query?: {
+                /** @description Number of rips to skip. */
+                offset?: number;
+                /** @description Maximum number of rips of the page. */
+                limit?: number;
+                /** @description Only the rips of the current profile; for admins, who see all otherwise. */
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of rips. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdRipPage"];
+                };
+            };
+            /** @description Invalid query parameters (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateCdRip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The table of contents and the CD-Text. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCdRip"];
+                "application/*+json": components["schemas"]["CreateCdRip"];
+            };
+        };
+        responses: {
+            /** @description The rip with its disc ID and tracks; Location points to it. */
+            201: {
+                headers: {
+                    /** @description Address of the created resource. */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdRip"];
+                };
+            };
+            /** @description The table of contents describes no disc (`firstTrack`: `out_of_range`; `trackOffsets`: `required`, `min_items`, `max_items`, `invalid_value` for offsets that are below 150 or do not ascend; `leadOutOffset`: `out_of_range`, `invalid_value` if it is not after the last track), or the CD-Text names a track that is not on the disc or one twice (`cdText.tracks`: `invalid_value`); code `request.invalid`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UploadCdRipTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rip. */
+                id: string;
+                /** @description Number of the track on the disc. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/wav": Blob;
+            };
+        };
+        responses: {
+            /** @description The rip after the file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdRip"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no rip with this id that the profile may see (code `cdrip.not_found`) or the disc has no track with this number (`cdrip.track_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The rip takes no more files: all tracks are there or it ended (code `cdrip.not_uploading`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The file is larger than the track can be (code `cdrip.track_too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The content is no WAV file (`cdrip.not_wave`) or holds no audio of a CD (`cdrip.not_cd_audio`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The length of the audio differs from the length of the track in the table of contents by more than 10 seconds (code `cdrip.length_mismatch`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCdRip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rip. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rip. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdRip"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no rip with this id that the profile may see (code `cdrip.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteCdRip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the rip. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rip is removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no rip with this id that the profile may see (code `cdrip.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The rip is processed or waits for the imports of its tracks (code `cdrip.in_progress`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30628,6 +31166,12 @@ export const audioFormatValues: ReadonlyArray<FlattenedDeepRequired<components>[
 export const autoOrganizeTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AutoOrganizeTrigger"]> = ["MetadataEdit", "Cover", "OwnAlbum", "OnlineMetadata", "Review"];
 export const autoOrganizeWaitValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AutoOrganizeWait"]> = ["Disabled", "Delay", "Ready", "Playing", "Streaming", "Transcoding", "Busy", "MediaReadOnly", "MediaUnavailable", "TemplateInvalid"];
 export const backupTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BackupTrigger"]> = ["Schedule", "Manual", "Migration"];
+export const cdRipCoverStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdRipCoverStatus"]> = ["Saved", "AlbumHasCover", "NotFound", "Skipped", "Failed"];
+export const cdRipErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdRipErrorCode"]> = ["UploadExpired", "TrackMissing", "EncodingFailed", "Unexpected"];
+export const cdRipLookupStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdRipLookupStatus"]> = ["Matched", "NoMatch", "Skipped", "Failed"];
+export const cdRipMetadataSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdRipMetadataSource"]> = ["MusicBrainz", "CdText", "None"];
+export const cdRipStageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdRipStage"]> = ["LookingUp", "Encoding"];
+export const cdRipStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CdRipStatus"]> = ["Uploading", "Queued", "Processing", "Importing", "Completed", "Failed"];
 export const deviceThemeScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceThemeScope"]> = ["Profile", "Device"];
 export const deviceTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceType"]> = ["Desktop", "Phone", "Tablet", "Tv", "Watch", "Other"];
 export const equalizerFilterTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerFilterType"]> = ["LowShelf", "Peaking", "HighShelf"];
@@ -30649,7 +31193,7 @@ export const importDuplicateHandlingValues: ReadonlyArray<FlattenedDeepRequired<
 export const importErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportErrorCode"]> = ["unsupported_format", "unreadable", "protected", "already_exists", "too_large", "incomplete", "upload_expired", "no_media_source", "media_source_not_writable", "invalid_target", "file_missing", "duplicate", "unexpected"];
 export const importFolderStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportFolderState"]> = ["Disabled", "Missing", "NotWritable", "Watching"];
 export const importLookupStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportLookupStatus"]> = ["Matched", "NoMatch", "Skipped", "Failed"];
-export const importOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportOrigin"]> = ["Upload", "Folder"];
+export const importOriginValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportOrigin"]> = ["Upload", "Folder", "Cd"];
 export const importSongStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportSongStatus"]> = ["InLibrary", "Wanted", "Missing"];
 export const importStageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStage"]> = ["Checking", "ReadingTags", "DetectingDuplicates", "Moving", "AddingToLibrary", "LookingUpMetadata"];
 export const importStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStatus"]> = ["Uploading", "Queued", "Processing", "Imported", "Rejected", "Failed"];
@@ -30702,7 +31246,7 @@ export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "apikey.not_found", "apikey.limit_reached"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];

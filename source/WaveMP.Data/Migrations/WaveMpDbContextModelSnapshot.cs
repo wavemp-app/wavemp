@@ -500,6 +500,174 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("auto_organize_queue", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.CdRip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AlbumArtist")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("album_artist");
+
+                    b.Property<Guid?>("AlbumId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("album_id");
+
+                    b.Property<string>("AlbumTitle")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("album_title");
+
+                    b.Property<string>("CdTextAlbumPerformer")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("cd_text_album_performer");
+
+                    b.Property<string>("CdTextAlbumTitle")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("cd_text_album_title");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("CoverStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("cover_status");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DiscId")
+                        .IsRequired()
+                        .HasMaxLength(28)
+                        .HasColumnType("character varying(28)")
+                        .HasColumnName("disc_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("error_code");
+
+                    b.Property<int>("FirstTrack")
+                        .HasColumnType("integer")
+                        .HasColumnName("first_track");
+
+                    b.Property<int>("LeadOutOffset")
+                        .HasColumnType("integer")
+                        .HasColumnName("lead_out_offset");
+
+                    b.Property<string>("LookupStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("lookup_status");
+
+                    b.Property<string>("MetadataSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("metadata_source");
+
+                    b.Property<Guid?>("ReleaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("release_id");
+
+                    b.Property<string>("Stage")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("stage");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cd_rips");
+
+                    b.HasIndex("AlbumId")
+                        .HasDatabaseName("ix_cd_rips_album_id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_cd_rips_created_at");
+
+                    b.HasIndex("Status", "UpdatedAt")
+                        .HasDatabaseName("ix_cd_rips_status_updated_at");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_cd_rips_user_id_created_at");
+
+                    b.ToTable("cd_rips", (string)null);
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.CdRipTrack", b =>
+                {
+                    b.Property<Guid>("RipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rip_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Artist")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("artist");
+
+                    b.Property<string>("CdTextPerformer")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("cd_text_performer");
+
+                    b.Property<string>("CdTextTitle")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("cd_text_title");
+
+                    b.Property<Guid?>("ImportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_id");
+
+                    b.Property<int>("Offset")
+                        .HasColumnType("integer")
+                        .HasColumnName("offset");
+
+                    b.Property<int>("Sectors")
+                        .HasColumnType("integer")
+                        .HasColumnName("sectors");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("title");
+
+                    b.Property<long?>("WavBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("wav_bytes");
+
+                    b.HasKey("RipId", "Number")
+                        .HasName("pk_cd_rip_tracks");
+
+                    b.HasIndex("ImportId")
+                        .HasDatabaseName("ix_cd_rip_tracks_import_id");
+
+                    b.ToTable("cd_rip_tracks", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.Cover", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3730,6 +3898,37 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Track");
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.CdRip", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Album", null)
+                        .WithMany()
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cd_rips_albums_album_id");
+
+                    b.HasOne("WaveMP.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cd_rips_users_user_id");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.CdRipTrack", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.ImportItem", null)
+                        .WithMany()
+                        .HasForeignKey("ImportId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cd_rip_tracks_import_items_import_id");
+
+                    b.HasOne("WaveMP.Data.Entities.CdRip", null)
+                        .WithMany("Tracks")
+                        .HasForeignKey("RipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cd_rip_tracks_cd_rips_rip_id");
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.Cover", b =>
                 {
                     b.HasOne("WaveMP.Data.Entities.Album", "Album")
@@ -4456,6 +4655,11 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Aliases");
 
                     b.Navigation("Pictures");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.CdRip", b =>
+                {
+                    b.Navigation("Tracks");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.MediaFile", b =>
