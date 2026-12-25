@@ -18,8 +18,10 @@ public static class ApiKeyEndpoints
     /// <see cref="AuthorizationPolicies.Admin"/>).</item>
     /// <item><see cref="ApiKeyPermission.Upload"/> for the imports (policy
     /// <see cref="AuthorizationPolicies.ImportFiles"/>).</item>
-    /// <item><see cref="ApiKeyPermission.ReadLibrary"/> for GET and HEAD, otherwise
-    /// <see cref="ApiKeyPermission.ManageCollection"/>.</item>
+    /// <item>On an endpoint with <see cref="ApiKeyByMethodAttribute"/>: <see cref="ApiKeyPermission.ReadLibrary"/>
+    /// for GET and HEAD, otherwise <see cref="ApiKeyPermission.ManageCollection"/>.</item>
+    /// <item>Otherwise <c>null</c>: an endpoint nobody classified is closed to API keys, so a new endpoint never
+    /// opens to keys by accident.</item>
     /// </list>
     /// </summary>
     public static ApiKeyPermission? RequiredPermission(IReadOnlyList<object> metadata, string httpMethod)
@@ -39,6 +41,11 @@ public static class ApiKeyEndpoints
         if (policies.Contains(AuthorizationPolicies.ImportFiles))
         {
             return ApiKeyPermission.Upload;
+        }
+
+        if (!metadata.OfType<ApiKeyByMethodAttribute>().Any())
+        {
+            return null;
         }
 
         return HttpMethods.IsGet(httpMethod) || HttpMethods.IsHead(httpMethod)

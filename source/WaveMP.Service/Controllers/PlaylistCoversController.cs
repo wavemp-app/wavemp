@@ -6,6 +6,7 @@ using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Playlists.Covers;
 using WaveMP.Core.Playlists.Options;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -19,6 +20,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/playlists/{id:guid}/cover")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class PlaylistCoversController(IPlaylistCoverService covers, IOptions<PlaylistOptions> options)

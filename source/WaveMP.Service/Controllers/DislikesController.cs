@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Collection.Dislikes;
 using WaveMP.Core.Devices.Coordination;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 
@@ -16,6 +17,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/dislikes")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class DislikesController(IDislikeService dislikes, IDeviceCoordinator devices) : ControllerBase

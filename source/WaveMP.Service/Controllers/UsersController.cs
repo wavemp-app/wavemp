@@ -6,6 +6,7 @@ using WaveMP.Core.Users.Users;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Hubs;
@@ -102,6 +103,7 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
     /// <response code="201">The created user; Location points to it.</response>
     /// <response code="400">The request is invalid (code <c>request.invalid</c>).</response>
     /// <response code="409">The name is taken (code <c>user.name_taken</c>).</response>
+    [NoApiKey]
     [HttpPost(Name = "CreateUser")]
     [Consumes("application/json")]
     [ProducesResponseType<UserDto>(StatusCodes.Status201Created, "application/json")]
@@ -136,6 +138,7 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
     /// <response code="400">The request is invalid (code <c>request.invalid</c>).</response>
     /// <response code="404">The user does not exist (code <c>user.not_found</c>).</response>
     /// <response code="409">Conflict (code <c>user.name_taken</c> or <c>user.built_in_admin</c>).</response>
+    [NoApiKey]
     [HttpPatch("{id:guid}", Name = "UpdateUser")]
     [Consumes("application/json")]
     [ProducesResponseType<UserDto>(StatusCodes.Status200OK, "application/json")]
@@ -165,6 +168,7 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
     /// <response code="204">The user is deleted.</response>
     /// <response code="404">The user does not exist (code <c>user.not_found</c>).</response>
     /// <response code="409">The built-in admin profile cannot be deleted (code <c>user.built_in_admin</c>).</response>
+    [NoApiKey]
     [HttpDelete("{id:guid}", Name = "DeleteUser")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
@@ -191,6 +195,7 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
     /// <response code="404">The user does not exist (code <c>user.not_found</c>).</response>
     /// <response code="409">The PIN of the built-in admin profile is set by ADMIN_PIN (code
     /// <c>pin.managed_by_environment</c>).</response>
+    [NoApiKey]
     [HttpDelete("{id:guid}/pin", Name = "ResetUserPin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

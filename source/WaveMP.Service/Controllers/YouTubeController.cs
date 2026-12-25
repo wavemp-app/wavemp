@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.YouTube;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -20,6 +21,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/youtube")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class YouTubeController(IYouTubeConnectionService connections) : ControllerBase
@@ -54,6 +56,7 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
     /// <response code="400">The redirect address is missing or no absolute HTTP or HTTPS address (code
     /// <c>request.invalid</c>).</response>
     /// <response code="409">The server has no OAuth client of Google (code <c>streaming.not_configured</c>).</response>
+    [NoApiKey]
     [HttpGet("authorization", Name = "GetYouTubeAuthorization")]
     [ProducesResponseType<YouTubeAuthorizationDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -96,6 +99,7 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
     /// <c>streaming.authorization_invalid</c>), or Google did not accept the code or the read access was not allowed
     /// (code <c>streaming.authorization_rejected</c>).</response>
     /// <response code="503">Google cannot be reached (code <c>streaming.service_unavailable</c>).</response>
+    [NoApiKey]
     [HttpPut("connection", Name = "ConnectYouTube")]
     [Consumes("application/json")]
     [ProducesResponseType<YouTubeConnectionDto>(StatusCodes.Status200OK, "application/json")]
@@ -136,6 +140,7 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="204">The account is disconnected.</response>
     /// <response code="404">No account is connected (code <c>streaming.not_connected</c>).</response>
+    [NoApiKey]
     [HttpDelete("connection", Name = "DisconnectYouTube")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

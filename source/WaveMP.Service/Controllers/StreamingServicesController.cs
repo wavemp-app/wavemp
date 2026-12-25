@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -15,6 +16,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class StreamingServicesController(
@@ -49,6 +51,7 @@ public sealed class StreamingServicesController(
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The token.</response>
     /// <response code="409">The server has no usable MusicKit key (code <c>streaming.not_configured</c>).</response>
+    [NoApiKey]
     [HttpGet("apple-music/developer-token", Name = "GetAppleMusicDeveloperToken")]
     [ProducesResponseType<AppleMusicDeveloperTokenDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]

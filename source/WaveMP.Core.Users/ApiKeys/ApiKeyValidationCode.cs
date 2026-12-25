@@ -21,6 +21,11 @@ public enum ApiKeyValidationCode
     MinItems,
 
     /// <summary>
+    /// The list has an entry more than once.
+    /// </summary>
+    Duplicate,
+
+    /// <summary>
     /// The text has control characters.
     /// </summary>
     InvalidFormat,

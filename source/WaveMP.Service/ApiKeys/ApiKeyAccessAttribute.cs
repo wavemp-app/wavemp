@@ -34,3 +34,13 @@ public sealed class NoApiKeyAttribute : ApiKeyAccessAttribute
 {
     public override ApiKeyPermission? Permission => null;
 }
+
+/// <summary>
+/// Opens the endpoints of the library and the collection of the profile to personal API keys by their HTTP method:
+/// GET and HEAD need <see cref="ApiKeyPermission.ReadLibrary"/>, the other methods
+/// <see cref="ApiKeyPermission.ManageCollection"/>. An <see cref="ApiKeyAccessAttribute"/> and the policies of the
+/// administration and the imports come first (see <see cref="ApiKeyEndpoints.RequiredPermission"/>); endpoints
+/// without any of them never accept API keys.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true)]
+public sealed class ApiKeyByMethodAttribute : Attribute;

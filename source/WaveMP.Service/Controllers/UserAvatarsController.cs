@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Users.Avatars;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Filters;
@@ -18,6 +19,7 @@ namespace WaveMP.Service.Controllers;
 /// and remove the avatars of all profiles.
 /// </summary>
 [ApiController]
+[ApiKeyByMethod]
 [Route("api/v1/users/{id:guid}/avatar")]
 public sealed class UserAvatarsController(IAvatarService avatars, IOptions<AvatarOptions> options) : ControllerBase
 {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Caching.Covers;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Users.Avatars;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Queries;
@@ -16,6 +17,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/avatar-presets")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class AvatarPresetsController(IAvatarService avatars) : ControllerBase

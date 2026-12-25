@@ -7,6 +7,7 @@ using WaveMP.Core.Themes.Options;
 using WaveMP.Core.Themes.Services;
 using WaveMP.Core.Themes.Storage;
 using WaveMP.Core.Themes.Validations;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -25,6 +26,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/themes")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class ThemesController(IThemeService themes, IOptions<ThemeOptions> options) : ControllerBase

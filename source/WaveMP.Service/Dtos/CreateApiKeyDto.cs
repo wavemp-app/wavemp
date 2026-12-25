@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using WaveMP.Core.Users.ApiKeys;
 using WaveMP.Data.Entities;
 
 namespace WaveMP.Service.Dtos;
@@ -17,10 +18,11 @@ public sealed class CreateApiKeyDto
     public required string Name { get; init; }
 
     /// <summary>
-    /// What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions); repeated
-    /// permissions count once.
+    /// What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions), each at most
+    /// once.
     /// </summary>
     [Required]
     [MinLength(1)]
+    [MaxLength(ApiKeyLimits.MaxPermissions)]
     public required IReadOnlyList<ApiKeyPermissionDto> Permissions { get; init; }
 }

@@ -31,9 +31,10 @@ internal static class ApiKeySecurity
     }
 
     /// <summary>
-    /// Adds the 403 of a key without the permission to an operation that does not describe a 403 yet.
+    /// Adds the 403 of a key to an operation that does not describe a 403 yet: a key without the permission, or, if the
+    /// operation does not accept keys (<paramref name="acceptsKeys"/> false), any key.
     /// </summary>
-    public static void AddForbiddenResponse(OpenApiOperation operation, OpenApiDocument? document)
+    public static void AddForbiddenResponse(OpenApiOperation operation, OpenApiDocument? document, bool acceptsKeys)
     {
         operation.Responses ??= [];
         if (operation.Responses.ContainsKey("403"))
@@ -43,8 +44,9 @@ internal static class ApiKeySecurity
 
         operation.Responses["403"] = new OpenApiResponse
         {
-            Description = "The API key of the request does not have the permission the operation needs (code "
-                + "auth.forbidden).",
+            Description = acceptsKeys
+                ? "The API key of the request does not have the permission the operation needs (code auth.forbidden)."
+                : "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             Content = new Dictionary<string, OpenApiMediaType>
             {
                 ["application/problem+json"] = new OpenApiMediaType

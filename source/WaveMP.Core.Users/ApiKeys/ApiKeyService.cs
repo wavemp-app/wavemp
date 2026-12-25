@@ -108,7 +108,7 @@ internal sealed class ApiKeyService(
         }
 
         ApiKey? stored = await keys.FindByHashAsync(ApiKeySecrets.Hash(key), cancellationToken);
-        if (stored?.User is not { } user)
+        if (stored?.User is not { } user || !ApiKeySecrets.Matches(key, stored.KeyHash))
         {
             return null;
         }

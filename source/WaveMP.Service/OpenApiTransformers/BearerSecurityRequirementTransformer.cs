@@ -30,11 +30,14 @@ internal sealed class BearerSecurityRequirementTransformer : IOpenApiOperationTr
                 [new OpenApiSecuritySchemeReference(TokenDefaults.SecuritySchemeName, context.Document)] = [],
             },
         ];
-        if (ApiKeySecurity.Requirement(context.Description, context.Document) is { } apiKey)
+        OpenApiSecurityRequirement? apiKey = ApiKeySecurity.Requirement(context.Description, context.Document);
+        if (apiKey is not null)
         {
             operation.Security.Add(apiKey);
-            ApiKeySecurity.AddForbiddenResponse(operation, context.Document);
         }
+
+        // A request with a key is refused with 403 also by the operations that do not accept keys.
+        ApiKeySecurity.AddForbiddenResponse(operation, context.Document, acceptsKeys: apiKey is not null);
 
         return Task.CompletedTask;
     }

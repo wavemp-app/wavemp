@@ -27,6 +27,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/media-servers")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed partial class MediaServersController(
@@ -188,6 +189,7 @@ public sealed partial class MediaServersController(
     /// <response code="204">The server is disconnected.</response>
     /// <response code="400">An unknown kind (code <c>request.invalid</c>).</response>
     /// <response code="404">No server of this kind is connected (code <c>streaming.not_connected</c>).</response>
+    [NoApiKey]
     [HttpDelete("{kind}", Name = "DisconnectMyMediaServer")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]

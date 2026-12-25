@@ -37,9 +37,9 @@ public static class ApiKeyRules
     }
 
     /// <summary>
-    /// Checks the permissions of a key for the profile: at least one, and only ones the profile may grant (see
-    /// <see cref="ApiKeyPermissions.GrantableBy"/>). Returns <c>null</c> and the permissions, each once in the order of
-    /// <see cref="ApiKeyPermission"/>, if they are valid.
+    /// Checks the permissions of a key for the profile: at least one, each once, and only ones the profile may grant
+    /// (see <see cref="ApiKeyPermissions.GrantableBy"/>). Returns <c>null</c> and the permissions in the order of
+    /// <see cref="ApiKeyPermission"/> if they are valid.
     /// </summary>
     public static ApiKeyValidationError? ValidatePermissions(
         IReadOnlyCollection<ApiKeyPermission>? permissions,
@@ -55,6 +55,11 @@ public static class ApiKeyRules
         if (permissions.Count == 0)
         {
             return new ApiKeyValidationError(PermissionsField, ApiKeyValidationCode.MinItems, Min: 1);
+        }
+
+        if (permissions.Distinct().Count() != permissions.Count)
+        {
+            return new ApiKeyValidationError(PermissionsField, ApiKeyValidationCode.Duplicate);
         }
 
         IReadOnlyList<ApiKeyPermission> grantable = ApiKeyPermissions.GrantableBy(user);

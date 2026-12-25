@@ -5958,11 +5958,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       }
@@ -10052,6 +10047,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10132,6 +10137,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10172,6 +10187,16 @@
           },
           "409": {
             "description": "The PIN is set by ADMIN_PIN (code `pin.managed_by_environment`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10403,7 +10428,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10416,11 +10441,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       }
@@ -11700,6 +11720,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -11762,7 +11792,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid (code `request.invalid`): a `name` that is empty after removing the spaces at its ends (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`); `permissions` missing (`required`), empty (`min_items`) or with a permission the profile may not grant (`invalid_value`).",
+            "description": "The request is invalid (code `request.invalid`): a `name` that is empty after removing the spaces at its ends (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`); `permissions` missing (`required`), empty (`min_items`), with more than 5 entries (`max_items`), with a permission more than once (`duplicate`) or with a permission the profile may not grant (`invalid_value`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11783,6 +11813,16 @@
           },
           "409": {
             "description": "The profile already has 50 keys (code `apikey.limit_reached`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11829,6 +11869,16 @@
           },
           "404": {
             "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11894,6 +11944,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -11936,6 +11996,16 @@
           },
           "404": {
             "description": "The current profile has no key with this id (code `apikey.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13523,7 +13593,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13536,11 +13606,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       },
@@ -13596,7 +13661,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13609,11 +13674,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       }
@@ -20078,7 +20138,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20091,11 +20151,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       },
@@ -20151,7 +20206,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20164,11 +20219,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       }
@@ -21654,6 +21704,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -21674,6 +21734,16 @@
           },
           "401": {
             "description": "No valid token, or the session has ended (code `auth.unauthorized`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -23707,7 +23777,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -23720,11 +23790,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ReadLibrary"
-            ]
           }
         ]
       }
@@ -23824,7 +23889,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -23837,11 +23902,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       },
@@ -23876,7 +23936,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -23889,11 +23949,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       }
@@ -25077,7 +25132,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25090,11 +25145,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ReadLibrary"
-            ]
           }
         ]
       }
@@ -25123,6 +25173,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SubsonicAccess"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -25196,6 +25256,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -25252,6 +25322,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -25279,6 +25359,16 @@
           },
           "204": {
             "description": "The app password is revoked."
+          },
+          "403": {
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -31716,11 +31806,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "Admin"
-            ]
           }
         ]
       }
@@ -31896,11 +31981,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "Admin"
-            ]
           }
         ]
       },
@@ -31970,11 +32050,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "Admin"
-            ]
           }
         ]
       }
@@ -32046,11 +32121,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "Admin"
-            ]
           }
         ]
       }
@@ -32782,7 +32852,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -32795,11 +32865,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       },
@@ -32834,7 +32899,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -32847,11 +32912,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ManageCollection"
-            ]
           }
         ]
       }
@@ -32918,7 +32978,7 @@
             }
           },
           "403": {
-            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "description": "The operation does not accept API keys, and the request has one (code auth.forbidden).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -32931,11 +32991,6 @@
         "security": [
           {
             "Bearer": [ ]
-          },
-          {
-            "ApiKey": [
-              "ReadLibrary"
-            ]
           }
         ]
       }
@@ -35103,12 +35158,13 @@
             "description": "Name of the key, e.g. the tool that uses it: 1 to 100 characters without control characters; spaces at the ends are removed."
           },
           "permissions": {
+            "maxItems": 5,
             "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApiKeyPermission"
             },
-            "description": "What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions); repeated permissions count once."
+            "description": "What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions), each at most once."
           }
         },
         "description": "Creates a personal API key for the current profile."

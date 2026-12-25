@@ -44,7 +44,7 @@ public class ApiKeysApiTests
     {
         HttpResponseMessage response = await _admin.PostAsJsonAsync(
             MyPath,
-            new { name = "  n8n  ", permissions = new[] { "ReadLibrary", "ReadLibrary", "Admin" } },
+            new { name = "  n8n  ", permissions = new[] { "Admin", "ReadLibrary" } },
             HttpClientExtensions.JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
@@ -168,6 +168,85 @@ public class ApiKeysApiTests
         await pin.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
     }
 
+    /// <summary>
+    /// A key of the administration cannot remove the PIN of a profile or create, promote or delete profiles: with the
+    /// profile selection, which needs nothing but the PIN, that would give the tool a session of any profile and with
+    /// it keys of every permission.
+    /// </summary>
+    [Test]
+    public async Task Requests_WithAdminKey_CannotManageProfilesOrTheirPins()
+    {
+        CreatedApiKeyDto key = await CreateKeyAsync(_admin, "Admin tool", "ReadLibrary", "Admin");
+        using HttpClient client = CreateKeyClient(key.Key);
+        UserDto user = await _admin.CreateUserAsync(new { name = $"Protected {HttpClientExtensions.Unique()}" });
+        using HttpClient anonymous = _factory.CreateClient();
+        using HttpClient userClient = _factory.CreateAuthorizedClient(
+            (await anonymous.CreateSessionAsync(user.Id)).Token);
+        (await userClient.PutAsJsonAsync("/api/v1/me/pin", new { pin = "4711" })).StatusCode
+            .Should().Be(HttpStatusCode.OK);
+
+        HttpResponseMessage resetPin = await client.DeleteAsync($"/api/v1/users/{user.Id}/pin");
+        HttpResponseMessage create = await client.PostAsJsonAsync(
+            "/api/v1/users",
+            new { name = $"Created by a key {HttpClientExtensions.Unique()}", role = "Admin" },
+            HttpClientExtensions.JsonOptions);
+        HttpResponseMessage promote = await client.PatchAsJsonAsync(
+            $"/api/v1/users/{user.Id}",
+            new { role = "Admin" },
+            HttpClientExtensions.JsonOptions);
+        HttpResponseMessage delete = await client.DeleteAsync($"/api/v1/users/{user.Id}");
+        HttpResponseMessage list = await client.GetAsync("/api/v1/users");
+
+        await resetPin.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await create.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await promote.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        await delete.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        list.StatusCode.Should().Be(HttpStatusCode.OK);
+        HttpResponseMessage selection = await anonymous.PostAsJsonAsync(
+            "/api/v1/sessions",
+            new { profileId = user.Id },
+            HttpClientExtensions.JsonOptions);
+        await selection.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "profile.pin_required");
+        UserDto unchanged = await _admin.GetJsonAsync<UserDto>($"/api/v1/users/{user.Id}");
+        unchanged.Role.Should().Be(RoleDto.User);
+    }
+
+    /// <summary>
+    /// A key cannot connect, replace or remove the accounts of other services of the profile, nor fetch the token of
+    /// the server for Apple Music or let the server load pictures from addresses.
+    /// </summary>
+    [TestCase("PUT", "/api/v1/me/scrobbling/LastFm")]
+    [TestCase("DELETE", "/api/v1/me/scrobbling/LastFm")]
+    [TestCase("PUT", "/api/v1/me/service-keys/Spotify")]
+    [TestCase("DELETE", "/api/v1/me/service-keys/Spotify")]
+    [TestCase("GET", "/api/v1/me/spotify/authorization")]
+    [TestCase("PUT", "/api/v1/me/spotify/connection")]
+    [TestCase("DELETE", "/api/v1/me/spotify/connection")]
+    [TestCase("GET", "/api/v1/me/youtube/authorization")]
+    [TestCase("PUT", "/api/v1/me/youtube/connection")]
+    [TestCase("DELETE", "/api/v1/me/youtube/connection")]
+    [TestCase("GET", "/api/v1/me/apple-music/developer-token")]
+    [TestCase("DELETE", "/api/v1/me/media-servers/Plex")]
+    [TestCase("POST", "/api/v1/image-downloads")]
+    public async Task Requests_WithKeyOfEveryPermission_CannotChangeTheAccountsOfOtherServices(
+        string method,
+        string path)
+    {
+        CreatedApiKeyDto key = await CreateKeyAsync(
+            _admin,
+            "Everything",
+            "ReadLibrary",
+            "ControlPlayback",
+            "ManageCollection",
+            "Upload",
+            "Admin");
+        using HttpClient client = CreateKeyClient(key.Key);
+
+        HttpResponseMessage response = await client.SendJsonAsync(method, path, "{}");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+    }
+
     [Test]
     public async Task Requests_WithRevokedKey_AreUnauthorized()
     {
@@ -234,6 +313,15 @@ public class ApiKeysApiTests
 
     [TestCase("{\"name\":\"Tool\",\"permissions\":[]}", "permissions", ValidationErrorCodeDto.MinItems)]
     [TestCase("{\"name\":\"Tool\"}", "permissions", ValidationErrorCodeDto.Required)]
+    [TestCase(
+        "{\"name\":\"Tool\",\"permissions\":[\"ReadLibrary\",\"ReadLibrary\"]}",
+        "permissions",
+        ValidationErrorCodeDto.Duplicate)]
+    [TestCase(
+        "{\"name\":\"Tool\",\"permissions\":[\"ReadLibrary\",\"ReadLibrary\",\"ReadLibrary\",\"ReadLibrary\","
+            + "\"ReadLibrary\",\"ReadLibrary\"]}",
+        "permissions",
+        ValidationErrorCodeDto.MaxItems)]
     [TestCase("{\"name\":\"   \",\"permissions\":[\"ReadLibrary\"]}", "name", ValidationErrorCodeDto.Required)]
     [TestCase(
         "{\"name\":\"Tab\\tName\",\"permissions\":[\"ReadLibrary\"]}",

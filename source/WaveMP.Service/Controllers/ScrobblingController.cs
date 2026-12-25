@@ -19,6 +19,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class ScrobblingController(
@@ -58,6 +59,7 @@ public sealed class ScrobblingController(
     /// <c>scrobbling.not_configured</c>).</response>
     /// <response code="422">The service did not accept the token (code <c>scrobbling.token_invalid</c>).</response>
     /// <response code="503">The service cannot be reached (code <c>scrobbling.service_unavailable</c>).</response>
+    [NoApiKey]
     [HttpPut("scrobbling/{service}", Name = "ConnectMyScrobblingService")]
     [Consumes("application/json")]
     [ProducesResponseType<ScrobblingServiceDto>(StatusCodes.Status200OK, "application/json")]
@@ -105,6 +107,7 @@ public sealed class ScrobblingController(
     /// <response code="204">The service is disconnected.</response>
     /// <response code="400">An unknown service (code <c>request.invalid</c>).</response>
     /// <response code="404">The service is not connected (code <c>scrobbling.not_connected</c>).</response>
+    [NoApiKey]
     [HttpDelete("scrobbling/{service}", Name = "DisconnectMyScrobblingService")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]

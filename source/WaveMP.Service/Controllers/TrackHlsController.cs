@@ -6,6 +6,7 @@ using WaveMP.Core.Transcoding.Playlists;
 using WaveMP.Core.Transcoding.Profiles;
 using WaveMP.Core.Transcoding.Services;
 using WaveMP.Core.Transcoding.Transcodes;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Filters;
@@ -24,6 +25,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.Media)]
+[ApiKeyByMethod]
 [Route("api/v1/tracks/{id:guid}/hls")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class TrackHlsController(ITranscodingService transcoding, MediaUrlFactory urls) : ControllerBase

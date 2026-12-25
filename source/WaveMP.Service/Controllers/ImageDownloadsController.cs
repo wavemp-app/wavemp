@@ -4,6 +4,7 @@ using WaveMP.Core.Images.Downloads;
 using WaveMP.Core.Library.Covers;
 using WaveMP.Core.Playlists.Playlists;
 using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 
@@ -16,6 +17,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[NoApiKey]
 [Route("api/v1/image-downloads")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class ImageDownloadsController(IImageDownloader downloader, IPlaylistService playlists)

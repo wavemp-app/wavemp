@@ -44,7 +44,7 @@ public class ApiKeyServiceTests
         ApiKeyCreateResult result = await _service.CreateAsync(new CreateApiKeyCommand(
             user.Id,
             "  n8n  ",
-            [ApiKeyPermission.ManageCollection, ApiKeyPermission.ReadLibrary, ApiKeyPermission.ReadLibrary]));
+            [ApiKeyPermission.ManageCollection, ApiKeyPermission.ReadLibrary]));
 
         result.Status.Should().Be(ApiKeyCreateStatus.Created);
         string secret = result.Secret!;
@@ -73,6 +73,25 @@ public class ApiKeyServiceTests
         result.Status.Should().Be(ApiKeyCreateStatus.Invalid);
         result.Error.Should().Be(new ApiKeyValidationError("permissions", ApiKeyValidationCode.InvalidValue));
         await _keys.DidNotReceiveWithAnyArgs().AddAsync(default!, default!, default, default);
+    }
+
+    [Test]
+    public async Task CreateAsync_PermissionMoreThanOnce_IsRejected()
+    {
+        User user = Known(ApiKeyTestUsers.Admin());
+
+        ApiKeyCreateResult result = await _service.CreateAsync(
+            new CreateApiKeyCommand(user.Id, "Tool", [ApiKeyPermission.ReadLibrary, ApiKeyPermission.ReadLibrary]));
+
+        result.Status.Should().Be(ApiKeyCreateStatus.Invalid);
+        result.Error.Should().Be(new ApiKeyValidationError("permissions", ApiKeyValidationCode.Duplicate));
+        await _keys.DidNotReceiveWithAnyArgs().AddAsync(default!, default!, default, default);
+    }
+
+    [Test]
+    public void MaxPermissions_Always_IsTheNumberOfPermissions()
+    {
+        ApiKeyLimits.MaxPermissions.Should().Be(Enum.GetValues<ApiKeyPermission>().Length);
     }
 
     [Test]
@@ -185,6 +204,23 @@ public class ApiKeyServiceTests
     public async Task AuthenticateAsync_UnknownKey_ReturnsNull()
     {
         ApiKeyIdentity? identity = await _service.AuthenticateAsync(ApiKeySecrets.Generate());
+
+        identity.Should().BeNull();
+        await _keys.DidNotReceiveWithAnyArgs().TouchAsync(default, default, default, default);
+    }
+
+    [Test]
+    public async Task AuthenticateAsync_FoundKeyWithAnotherHash_ReturnsNull()
+    {
+        // The service compares the hash itself in constant time and does not rely on the lookup of the database,
+        // e.g. a lookup that ignores case.
+        User admin = ApiKeyTestUsers.Admin();
+        string secret = ApiKeySecrets.Generate();
+        ApiKey key = StoredKey(admin, secret, ApiKeyPermission.ReadLibrary);
+        key.KeyHash = key.KeyHash.ToUpperInvariant();
+        _keys.FindByHashAsync(ApiKeySecrets.Hash(secret), Arg.Any<CancellationToken>()).Returns(key);
+
+        ApiKeyIdentity? identity = await _service.AuthenticateAsync(secret);
 
         identity.Should().BeNull();
         await _keys.DidNotReceiveWithAnyArgs().TouchAsync(default, default, default, default);

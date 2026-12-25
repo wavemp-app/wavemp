@@ -8,6 +8,7 @@ using WaveMP.Core.Streaming.Signatures;
 using WaveMP.Core.Streaming.Sources;
 using WaveMP.Core.Transcoding.Remuxes;
 using WaveMP.Core.Transcoding.Services;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Filters;
@@ -24,6 +25,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/tracks/{id:guid}/video")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class TrackVideosController(

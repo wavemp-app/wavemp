@@ -275,10 +275,8 @@ public class ApiIntegrationTests
     }
 
     [TestCase("ListUsers", true)]
-    [TestCase("CreateUser", true)]
     [TestCase("GetMySettings", true)]
     [TestCase("UpdateMySettings", true)]
-    [TestCase("ResetUserPin", true)]
     [TestCase("StartScan", true)]
     [TestCase("GetCurrentScan", true)]
     [TestCase("ListJobs", true)]
@@ -341,6 +339,14 @@ public class ApiIntegrationTests
     [TestCase("DeleteMyPin")]
     [TestCase("CreateMyApiKey")]
     [TestCase("ListApiKeys")]
+    [TestCase("CreateUser")]
+    [TestCase("UpdateUser")]
+    [TestCase("DeleteUser")]
+    [TestCase("ResetUserPin")]
+    [TestCase("ConnectSpotify")]
+    [TestCase("ConnectMyScrobblingService")]
+    [TestCase("GetAppleMusicDeveloperToken")]
+    [TestCase("CreateImageDownload")]
     public async Task GetOpenApiDocument_Always_AcceptsOnlyTheSessionWhereKeysAreNotAllowed(string operationId)
     {
         JsonNode document = await GetOpenApiDocumentAsync();
@@ -350,6 +356,8 @@ public class ApiIntegrationTests
 
         operation["security"]!.AsArray().Should().ContainSingle()
             .Which!["Bearer"].Should().NotBeNull();
+        // A request with a key is refused, and the document says so.
+        operation["responses"]!["403"].Should().NotBeNull();
     }
 
     [TestCase("Users", 6)]

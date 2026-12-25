@@ -7,6 +7,7 @@ using WaveMP.Core.Lyrics.Searches;
 using WaveMP.Core.Lyrics.Services;
 using WaveMP.Core.Lyrics.Uploads;
 using WaveMP.Core.Lyrics.Versions;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -28,6 +29,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/tracks/{id:guid}/lyrics")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class LyricsController(

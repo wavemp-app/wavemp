@@ -58,6 +58,7 @@ public static class ApiKeyMappingExtensions
             ApiKeyValidationCode.Required => ValidationErrorCodeDto.Required,
             ApiKeyValidationCode.MaxLength => ValidationErrorCodeDto.MaxLength,
             ApiKeyValidationCode.MinItems => ValidationErrorCodeDto.MinItems,
+            ApiKeyValidationCode.Duplicate => ValidationErrorCodeDto.Duplicate,
             ApiKeyValidationCode.InvalidFormat => ValidationErrorCodeDto.InvalidFormat,
             ApiKeyValidationCode.InvalidValue => ValidationErrorCodeDto.InvalidValue,
             _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Unknown validation code."),

@@ -18,6 +18,11 @@ public static class ApiKeyLimits
     public const int NameMaxLength = ApiKey.NameMaxLength;
 
     /// <summary>
+    /// Most permissions of a key: each permission once.
+    /// </summary>
+    public const int MaxPermissions = 5;
+
+    /// <summary>
     /// How often the last use of a key is written at most.
     /// </summary>
     public static readonly TimeSpan LastUseInterval = TimeSpan.FromMinutes(1);

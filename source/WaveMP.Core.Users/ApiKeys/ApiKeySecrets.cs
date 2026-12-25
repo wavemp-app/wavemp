@@ -56,6 +56,17 @@ public static class ApiKeySecrets
     }
 
     /// <summary>
+    /// Whether the stored hash is the hash of the key, compared in constant time: the lookup by the hash in the
+    /// database finds the key, this comparison decides.
+    /// </summary>
+    public static bool Matches(string key, string storedHash)
+    {
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(Hash(key)),
+            Encoding.ASCII.GetBytes(storedHash));
+    }
+
+    /// <summary>
     /// The start of the key that is shown to recognize it.
     /// </summary>
     public static string VisiblePart(string key)

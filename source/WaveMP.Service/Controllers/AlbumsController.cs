@@ -8,6 +8,7 @@ using WaveMP.Core.Library.Groups;
 using WaveMP.Core.Library.Tracks;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Queries;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -20,6 +21,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/albums")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class AlbumsController(

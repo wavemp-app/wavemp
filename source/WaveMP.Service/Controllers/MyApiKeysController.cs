@@ -105,7 +105,8 @@ public sealed class MyApiKeysController(IApiKeyService apiKeys, DeviceHubSession
     /// <response code="400">The request is invalid (code <c>request.invalid</c>): a <c>name</c> that is empty after
     /// removing the spaces at its ends (<c>required</c>), longer than 100 characters (<c>max_length</c>) or with
     /// control characters (<c>invalid_format</c>); <c>permissions</c> missing (<c>required</c>), empty
-    /// (<c>min_items</c>) or with a permission the profile may not grant (<c>invalid_value</c>).</response>
+    /// (<c>min_items</c>), with more than 5 entries (<c>max_items</c>), with a permission more than once
+    /// (<c>duplicate</c>) or with a permission the profile may not grant (<c>invalid_value</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">The profile already has 50 keys (code <c>apikey.limit_reached</c>).</response>
     [HttpPost(Name = "CreateMyApiKey")]

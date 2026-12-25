@@ -15,9 +15,11 @@ public class ApiKeyEndpointsTests
     [TestCase("PUT", ApiKeyPermission.ManageCollection)]
     [TestCase("PATCH", ApiKeyPermission.ManageCollection)]
     [TestCase("DELETE", ApiKeyPermission.ManageCollection)]
-    public void RequiredPermission_EndpointOfTheProfile_DependsOnTheMethod(string method, ApiKeyPermission expected)
+    public void RequiredPermission_EndpointOfTheLibrary_DependsOnTheMethod(string method, ApiKeyPermission expected)
     {
-        ApiKeyPermission? permission = ApiKeyEndpoints.RequiredPermission([new AuthorizeAttribute()], method);
+        ApiKeyPermission? permission = ApiKeyEndpoints.RequiredPermission(
+            [new AuthorizeAttribute(), new ApiKeyByMethodAttribute()],
+            method);
 
         permission.Should().Be(expected);
     }

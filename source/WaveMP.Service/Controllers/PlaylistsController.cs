@@ -5,6 +5,7 @@ using WaveMP.Core.Playlists.Names;
 using WaveMP.Core.Playlists.Playlists;
 using WaveMP.Data.Queries;
 using WaveMP.Data.Repositories;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -17,6 +18,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/playlists")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class PlaylistsController(IPlaylistService playlists) : ControllerBase

@@ -4,6 +4,7 @@ using WaveMP.Core.ServiceKeys.Services;
 using WaveMP.Core.ServiceKeys.States;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Data.Entities;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -18,6 +19,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/service-keys")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed class MyServiceKeysController(
@@ -50,6 +52,7 @@ public sealed class MyServiceKeysController(
     /// <c>invalid_format</c>, <c>max_length</c> with <c>max</c>, <c>invalid_value</c> for a value the service does not
     /// have; <c>invalid_value</c> for <c>service</c> if it is a service of the server).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
+    [NoApiKey]
     [HttpPut("{service}", Name = "SaveMyServiceKey")]
     [Consumes("application/json")]
     [ProducesResponseType<ServiceKeyDto>(StatusCodes.Status200OK, "application/json")]
@@ -83,6 +86,7 @@ public sealed class MyServiceKeysController(
     /// <response code="204">The keys are removed.</response>
     /// <response code="400">An unknown service or a service of the server (code <c>request.invalid</c>).</response>
     /// <response code="404">No keys are stored (code <c>key.not_set</c>).</response>
+    [NoApiKey]
     [HttpDelete("{service}", Name = "DeleteMyServiceKey")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]

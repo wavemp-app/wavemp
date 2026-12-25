@@ -23,6 +23,7 @@ namespace WaveMP.Service.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[ApiKeyByMethod]
 [Route("api/v1/me/spotify")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 public sealed partial class SpotifyController(
@@ -49,6 +50,7 @@ public sealed partial class SpotifyController(
     /// <response code="400">The redirect address is missing or no absolute HTTP or HTTPS address (code
     /// <c>request.invalid</c>).</response>
     /// <response code="409">The profile has no developer app (code <c>streaming.not_configured</c>).</response>
+    [NoApiKey]
     [HttpGet("authorization", Name = "GetSpotifyAuthorization")]
     [ProducesResponseType<SpotifyAuthorizationDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -91,6 +93,7 @@ public sealed partial class SpotifyController(
     /// <c>streaming.authorization_invalid</c>), or Spotify did not accept the code (code
     /// <c>streaming.authorization_rejected</c>).</response>
     /// <response code="503">Spotify cannot be reached (code <c>streaming.service_unavailable</c>).</response>
+    [NoApiKey]
     [HttpPut("connection", Name = "ConnectSpotify")]
     [Consumes("application/json")]
     [ProducesResponseType<SpotifyConnectionDto>(StatusCodes.Status200OK, "application/json")]
@@ -131,6 +134,7 @@ public sealed partial class SpotifyController(
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="204">The account is disconnected.</response>
     /// <response code="404">No account is connected (code <c>streaming.not_connected</c>).</response>
+    [NoApiKey]
     [HttpDelete("connection", Name = "DisconnectSpotify")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
