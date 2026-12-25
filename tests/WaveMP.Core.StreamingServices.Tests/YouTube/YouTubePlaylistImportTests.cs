@@ -81,7 +81,11 @@ public class YouTubePlaylistImportTests
         _harness.YouTube.AddPlaylist("PLroadtrip", "Road Trip", "v1", "v2");
         _harness.YouTube.AddPlaylist("PLcalm", "Calm");
         _harness.YouTube.AddPlaylist("PLparty", "Party");
-        LinkedPlaylistRow imported = new(Guid.CreateVersion7(), "Road Trip (mine)", PlaylistSource.YouTube, "PLroadtrip");
+        LinkedPlaylistRow imported = new(
+            Guid.CreateVersion7(),
+            "Road Trip (mine)",
+            PlaylistSource.YouTube,
+            "PLroadtrip");
         _imports.ListLinkedAsync(
                 _profile,
                 PlaylistSource.YouTube,

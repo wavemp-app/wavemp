@@ -15,8 +15,8 @@ namespace WaveMP.Core.StreamingServices.YouTube;
 /// <item>Otherwise the title of the video, with the name of the channel as artist (without a <c>VEVO</c> at its
 /// end).</item>
 /// </list>
-/// Additions such as "(Official Video)", "[Lyrics]" or "(HD)" are removed from the title; parts that belong to the song,
-/// such as "(feat. ...)", "(Live)" or "(Remastered)", stay. The matching of the import then works as for a file.
+/// Additions such as "(Official Video)", "[Lyrics]" or "(HD)" are removed from the title; parts that belong to the
+/// song, such as "(feat. ...)", "(Live)" or "(Remastered)", stay. The matching of the import then works as for a file.
 /// </summary>
 public static partial class YouTubeSongs
 {

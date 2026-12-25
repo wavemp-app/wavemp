@@ -25,8 +25,8 @@ namespace WaveMP.Service.Controllers;
 public sealed class YouTubeController(IYouTubeConnectionService connections) : ControllerBase
 {
     private const string YouTubeRetryAfter = "Only with code `streaming.rate_limited`: whole seconds (rounded up) "
-        + "until YouTube may be asked again. Missing if YouTube names no wait (e.g. when the daily quota of the project "
-        + "is used up).";
+        + "until YouTube may be asked again. Missing if YouTube names no wait (e.g. when the daily quota of the "
+        + "project is used up).";
 
     /// <summary>
     /// Returns the YouTube connection of the current profile: whether the server has an OAuth client of Google and

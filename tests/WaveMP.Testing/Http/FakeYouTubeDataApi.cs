@@ -8,10 +8,11 @@ using System.Web;
 namespace WaveMP.Testing.Http;
 
 /// <summary>
-/// A fake of the official Google endpoints the import of YouTube playlists uses, on a <see cref="SimulatedWebHandler"/>:
-/// the OAuth 2.0 token and revoke endpoints of Google and the read methods of the YouTube Data API v3 (channels,
-/// playlists, playlistItems and videos), with paging by page token, the error answers of the API and checks of the
-/// access token. Holds one account with its playlists and videos; no request leaves the process.
+/// A fake of the official Google endpoints the import of YouTube playlists uses, on a
+/// <see cref="SimulatedWebHandler"/>: the OAuth 2.0 token and revoke endpoints of Google and the read methods of the
+/// YouTube Data API v3 (channels, playlists, playlistItems and videos), with paging by page token, the error answers
+/// of the API and checks of the access token. Holds one account with its playlists and videos; no request leaves the
+/// process.
 /// </summary>
 public sealed class FakeYouTubeDataApi
 {
