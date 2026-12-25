@@ -5,13 +5,16 @@ namespace WaveMP.Service.Mappings;
 
 public static class MediaSourceMappingExtensions
 {
-    public static MediaSourceDto ToDto(this MediaSourceOverview source)
+    /// <summary>
+    /// The source as the API returns it; the path only if <paramref name="withPath"/> (for admins).
+    /// </summary>
+    public static MediaSourceDto ToDto(this MediaSourceOverview source, bool withPath = true)
     {
         return new MediaSourceDto
         {
             Id = source.Id,
             Name = source.Name,
-            Path = source.Path,
+            Path = withPath ? source.Path : null,
             FollowsMediaPath = source.FollowsMediaPath,
             IsActive = source.IsActive,
             IsAvailable = source.IsAvailable,

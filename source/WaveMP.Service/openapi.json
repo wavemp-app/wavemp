@@ -10964,7 +10964,7 @@
         "tags": [
           "MediaSources"
         ],
-        "summary": "Lists the media sources, sorted by name.",
+        "summary": "Lists the media sources, sorted by name; their paths only for admins.",
         "operationId": "ListMediaSources",
         "parameters": [
           {
@@ -39583,8 +39583,11 @@
             "description": "Name of the source, unique without regard to case."
           },
           "path": {
-            "type": "string",
-            "description": "Absolute path of the folder in the container."
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Absolute path of the folder in the container; only for admins (with an API key only with the Administration permission), `null` for everybody else."
           },
           "followsMediaPath": {
             "type": "boolean",

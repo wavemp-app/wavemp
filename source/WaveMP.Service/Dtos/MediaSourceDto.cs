@@ -13,9 +13,10 @@ public sealed class MediaSourceDto
     public required string Name { get; init; }
 
     /// <summary>
-    /// Absolute path of the folder in the container.
+    /// Absolute path of the folder in the container; only for admins (with an API key only with the Administration
+    /// permission), <c>null</c> for everybody else.
     /// </summary>
-    public required string Path { get; init; }
+    public required string? Path { get; init; }
 
     /// <summary>
     /// Whether the folder comes from the environment variable MEDIA_PATH (the first source as long as no path of its

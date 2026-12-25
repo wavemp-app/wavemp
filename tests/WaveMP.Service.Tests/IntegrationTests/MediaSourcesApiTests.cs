@@ -90,13 +90,35 @@ public class MediaSourcesApiTests
         PageDto<MediaSourceDto> page = await _user.GetJsonAsync<PageDto<MediaSourceDto>>("/api/v1/sources");
 
         MediaSourceDto first = page.Items.Single(source => source.Id == MediaSource.DefaultId);
-        first.Path.Should().Be(_media.Path);
+        // Only admins see the folders of the server.
+        first.Path.Should().BeNull();
+        (await _user.GetJsonAsync<MediaSourceDto>($"/api/v1/sources/{MediaSource.DefaultId}")).Path.Should().BeNull();
         first.FollowsMediaPath.Should().BeTrue();
         first.IsActive.Should().BeTrue();
         first.IsAvailable.Should().BeTrue();
         first.TrackCount.Should().Be(1);
         first.FileCount.Should().Be(1);
         page.Total.Should().Be(page.Items.Count);
+    }
+
+    [Test]
+    public async Task ListMediaSources_AsAdmin_ShowsThePathOnlyWithTheAdministration()
+    {
+        HttpResponseMessage created = await _admin.PostAsJsonAsync(
+            "/api/v1/me/api-keys",
+            new { name = "Reader", permissions = new[] { "ReadLibrary" } },
+            HttpClientExtensions.JsonOptions);
+        CreatedApiKeyDto reader = (await created.Content.ReadFromJsonAsync<CreatedApiKeyDto>(
+            HttpClientExtensions.JsonOptions))!;
+        using HttpClient readerClient = _factory.CreateClient();
+        readerClient.DefaultRequestHeaders.Add("X-API-Key", reader.Key);
+
+        PageDto<MediaSourceDto> asAdmin = await _admin.GetJsonAsync<PageDto<MediaSourceDto>>("/api/v1/sources");
+        PageDto<MediaSourceDto> asKey = await readerClient.GetJsonAsync<PageDto<MediaSourceDto>>("/api/v1/sources");
+
+        asAdmin.Items.Single(source => source.Id == MediaSource.DefaultId).Path.Should().Be(_media.Path);
+        asKey.Items.Single(source => source.Id == MediaSource.DefaultId).Path.Should().BeNull();
+        await _admin.DeleteAsync($"/api/v1/me/api-keys/{reader.ApiKey.Id}");
     }
 
     [Test]

@@ -1567,7 +1567,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the media sources, sorted by name. */
+        /** Lists the media sources, sorted by name; their paths only for admins. */
         get: operations["ListMediaSources"];
         put?: never;
         /** Adds a media source. An active source is scanned at once, or after a running scan. */
@@ -7287,8 +7287,8 @@ export interface components {
             id: string;
             /** @description Name of the source, unique without regard to case. */
             name: string;
-            /** @description Absolute path of the folder in the container. */
-            path: string;
+            /** @description Absolute path of the folder in the container; only for admins (with an API key only with the Administration permission), `null` for everybody else. */
+            path: null | string;
             /** @description Whether the folder comes from the environment variable MEDIA_PATH (the first source as long as no path of its own was set). */
             followsMediaPath: boolean;
             /** @description Whether the source is scanned and watched. The tracks of a deactivated source stay in the library. */

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Scanning.Sources;
+using WaveMP.Data.Entities;
 using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
@@ -13,7 +14,7 @@ namespace WaveMP.Service.Controllers;
 
 /// <summary>
 /// The media sources: folders of the container whose media files the library contains. Every profile can list them
-/// (e.g. to filter the library by source); only admins add, change and remove them.
+/// (e.g. to filter the library by source); only admins see their paths and add, change and remove them.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -25,7 +26,13 @@ public sealed class MediaSourcesController(IMediaSourceService sources) : Contro
     private const string GetSourceRoute = "GetMediaSource";
 
     /// <summary>
-    /// Lists the media sources, sorted by name.
+    /// Whether the request may see the folders of the server: admins, with a key only with the Administration
+    /// permission (the role of a key without it is User).
+    /// </summary>
+    private bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
+
+    /// <summary>
+    /// Lists the media sources, sorted by name; their paths only for admins.
     /// </summary>
     /// <param name="offset">Number of sources to skip.</param>
     /// <param name="limit">Maximum number of sources of the page.</param>
@@ -43,7 +50,7 @@ public sealed class MediaSourcesController(IMediaSourceService sources) : Contro
         IReadOnlyList<MediaSourceOverview> all = await sources.ListAsync(cancellationToken);
         return Ok(new PageDto<MediaSourceDto>
         {
-            Items = [.. all.Skip(offset).Take(limit).Select(source => source.ToDto())],
+            Items = [.. all.Skip(offset).Take(limit).Select(source => source.ToDto(IsAdmin))],
             Offset = offset,
             Limit = limit,
             Total = all.Count,
@@ -65,7 +72,7 @@ public sealed class MediaSourcesController(IMediaSourceService sources) : Contro
         MediaSourceOverview? source = await sources.GetAsync(id, cancellationToken);
         return source is null
             ? this.Problem(ProblemCodeDto.SourceNotFound, StatusCodes.Status404NotFound)
-            : Ok(source.ToDto());
+            : Ok(source.ToDto(IsAdmin));
     }
 
     /// <summary>
