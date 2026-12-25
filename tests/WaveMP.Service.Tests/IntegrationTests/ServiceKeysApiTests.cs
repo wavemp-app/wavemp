@@ -77,7 +77,8 @@ public class ServiceKeysApiTests
             .Should().Equal(
                 ExternalServiceDto.LastFm,
                 ExternalServiceDto.FanartTv,
-                ExternalServiceDto.AppleMusic);
+                ExternalServiceDto.AppleMusic,
+                ExternalServiceDto.YouTube);
         keys.Services.Should().AllSatisfy(service =>
         {
             service.Status.Should().Be(ServiceKeyStatusDto.NotSet);

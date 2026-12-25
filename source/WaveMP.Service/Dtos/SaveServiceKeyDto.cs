@@ -23,14 +23,15 @@ public sealed class SaveServiceKeyDto
 
     /// <summary>
     /// The client ID of the developer app (Spotify): letters (A to Z) and digits, at most <c>maxLength</c> of the
-    /// field.
+    /// field. The client ID of the OAuth client of Google (YouTube) has the form
+    /// <c>123456789012-abc123.apps.googleusercontent.com</c>.
     /// </summary>
     [StringLength(256)]
     public string? ClientId { get; init; }
 
     /// <summary>
     /// The client secret of the developer app (Spotify): letters (A to Z) and digits, at most <c>maxLength</c> of the
-    /// field.
+    /// field. The client secret of Google (YouTube) may also contain hyphens and underscores.
     /// </summary>
     [StringLength(256)]
     public string? ClientSecret { get; init; }

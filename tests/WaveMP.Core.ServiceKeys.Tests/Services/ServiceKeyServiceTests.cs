@@ -70,7 +70,11 @@ public class ServiceKeyServiceTests
         IReadOnlyList<ServiceKeyState> states = await CreateService().ListAsync(null);
 
         states.Select(state => state.Definition.Service)
-            .Should().Equal(ExternalService.LastFm, ExternalService.FanartTv, ExternalService.AppleMusic);
+            .Should().Equal(
+                ExternalService.LastFm,
+                ExternalService.FanartTv,
+                ExternalService.AppleMusic,
+                ExternalService.YouTube);
         states.Should().AllSatisfy(state =>
         {
             state.Status.Should().Be(ServiceKeyStatus.NotSet);

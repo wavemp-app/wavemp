@@ -7,6 +7,7 @@ using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.Http;
 using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Spotify;
+using WaveMP.Core.StreamingServices.YouTube;
 
 namespace WaveMP.Core.StreamingServices.Extensions;
 
@@ -20,9 +21,10 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers the remote control of streaming services: the Spotify account of each profile (connection, access
-    /// tokens, Web API) and the developer tokens of Apple Music for MusicKit on the web, with the tests of their keys
-    /// in the settings of services, and the import of their playlists. Needs <c>AddWaveMpData</c>,
-    /// <c>AddWaveMpServiceKeys</c>, <c>AddWaveMpPlaylists</c> (for the import) and Data Protection.
+    /// tokens, Web API) and the developer tokens of Apple Music for MusicKit on the web, the Google account of each
+    /// profile for its YouTube playlists, with the tests of their keys in the settings of services, and the import of
+    /// their playlists. Needs <c>AddWaveMpData</c>, <c>AddWaveMpServiceKeys</c>, <c>AddWaveMpPlaylists</c> (for the
+    /// import) and Data Protection.
     /// </summary>
     public static IServiceCollection AddWaveMpStreamingServices(this IServiceCollection services)
     {
@@ -60,6 +62,23 @@ public static class ServiceCollectionExtensions
             HttpOf(provider),
             provider.GetRequiredService<ILogger<AppleMusicApiClient>>()));
         services.AddScoped<IAppleMusicLibrary, AppleMusicLibrary>();
+
+        // The Google account of each profile for the import of its YouTube playlists, with the OAuth client of the
+        // server.
+        services.AddSingleton<IYouTubeAccountsClient>(provider => new YouTubeAccountsClient(
+            HttpOf(provider),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<YouTubeAccountsClient>>()));
+        services.AddSingleton<IYouTubeApiClient>(provider => new YouTubeApiClient(
+            HttpOf(provider),
+            provider.GetRequiredService<ILogger<YouTubeApiClient>>()));
+        services.AddSingleton<IYouTubeCredentialProtector, YouTubeCredentialProtector>();
+        services.AddSingleton<YouTubeAuthorizationStates>();
+        services.AddSingleton<YouTubeTokenCache>();
+        services.AddScoped<YouTubeAccess>();
+        services.AddScoped<IYouTubeLibrary, YouTubeLibrary>();
+        services.AddScoped<IYouTubeConnectionService, YouTubeConnectionService>();
+        services.AddSingleton<IServiceKeyTester, YouTubeAppTester>();
 
         // The import of the playlists of the services; needs AddWaveMpPlaylists.
         services.AddScoped<IServicePlaylistImportService, ServicePlaylistImportService>();

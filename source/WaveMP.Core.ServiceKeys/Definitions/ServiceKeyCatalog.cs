@@ -35,10 +35,21 @@ public sealed partial class ServiceKeyCatalog(IReadOnlyList<ServiceKeyDefinition
     public const int MaxPrivateKeyLength = 4096;
 
     /// <summary>
+    /// Longest client ID of an OAuth client of Google that is accepted; Google's have about 72 characters.
+    /// </summary>
+    public const int MaxGoogleClientIdLength = 128;
+
+    /// <summary>
+    /// Longest client secret of an OAuth client of Google that is accepted; Google's have about 35 characters.
+    /// </summary>
+    public const int MaxGoogleClientSecretLength = 128;
+
+    /// <summary>
     /// The services of WaveMP: the API account of Last.fm, which every profile needs to connect Last.fm (also from the
     /// environment variables <see cref="LastFmApiKeyVariable"/> and <see cref="LastFmSharedSecretVariable"/>), the
-    /// personal API key of fanart.tv for the artist pictures, the MusicKit key of the server for Apple Music on the web
-    /// and the developer app of each profile at Spotify.
+    /// personal API key of fanart.tv for the artist pictures, the MusicKit key of the server for Apple Music on the
+    /// web, the OAuth client of the server at Google for the import of the playlists of YouTube Music and the
+    /// developer app of each profile at Spotify.
     /// </summary>
     public static ServiceKeyCatalog Default { get; } = new(
     [
@@ -68,6 +79,19 @@ public sealed partial class ServiceKeyCatalog(IReadOnlyList<ServiceKeyDefinition
                 new ServiceKeyFieldDefinition(ServiceKeyField.TeamId, KeyPattern(), MaxAppleIdLength),
                 new ServiceKeyFieldDefinition(ServiceKeyField.KeyId, KeyPattern(), MaxAppleIdLength),
                 new ServiceKeyFieldDefinition(ServiceKeyField.PrivateKey, PrivateKeyPattern(), MaxPrivateKeyLength),
+            ]),
+        new ServiceKeyDefinition(
+            ExternalService.YouTube,
+            ServiceKeyScope.Server,
+            [
+                new ServiceKeyFieldDefinition(
+                    ServiceKeyField.ClientId,
+                    GoogleClientIdPattern(),
+                    MaxGoogleClientIdLength),
+                new ServiceKeyFieldDefinition(
+                    ServiceKeyField.ClientSecret,
+                    GoogleClientSecretPattern(),
+                    MaxGoogleClientSecretLength),
             ]),
         new ServiceKeyDefinition(
             ExternalService.Spotify,
@@ -108,4 +132,18 @@ public sealed partial class ServiceKeyCatalog(IReadOnlyList<ServiceKeyDefinition
         @"^-----BEGIN PRIVATE KEY-----\s+[A-Za-z0-9+/=\s]+-----END PRIVATE KEY-----$",
         RegexOptions.CultureInvariant)]
     private static partial Regex PrivateKeyPattern();
+
+    /// <summary>
+    /// The client ID of an OAuth client of Google: the project number, a hyphen, letters and digits and
+    /// <c>.apps.googleusercontent.com</c>.
+    /// </summary>
+    [GeneratedRegex(@"^[0-9]+-[A-Za-z0-9]+\.apps\.googleusercontent\.com$", RegexOptions.CultureInvariant)]
+    private static partial Regex GoogleClientIdPattern();
+
+    /// <summary>
+    /// The client secret of an OAuth client of Google: letters, digits, hyphens and underscores (e.g.
+    /// <c>GOCSPX-...</c>); nothing that could change a form or a log line.
+    /// </summary>
+    [GeneratedRegex("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex GoogleClientSecretPattern();
 }

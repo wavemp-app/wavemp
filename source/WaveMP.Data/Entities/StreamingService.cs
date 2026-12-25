@@ -7,4 +7,10 @@ namespace WaveMP.Data.Entities;
 public enum StreamingService
 {
     Spotify,
+
+    /// <summary>
+    /// The Google account of a profile with read access to its YouTube playlists, for the import of the playlists of
+    /// YouTube Music. WaveMP neither controls nor plays YouTube.
+    /// </summary>
+    YouTube,
 }

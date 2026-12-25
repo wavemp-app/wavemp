@@ -9,4 +9,9 @@ public enum PlaylistSource
     Spotify,
 
     AppleMusic,
+
+    /// <summary>
+    /// A YouTube playlist, the form YouTube Music keeps its playlists in, read through the YouTube Data API.
+    /// </summary>
+    YouTube,
 }

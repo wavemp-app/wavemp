@@ -27,4 +27,11 @@ public enum ExternalService
     /// that Apple Music on the web needs. Optional: the key belongs to a paid Apple developer account.
     /// </summary>
     AppleMusic,
+
+    /// <summary>
+    /// The OAuth client of the server in a Google Cloud project with the YouTube Data API (client ID and client
+    /// secret). With it every profile connects its own Google account and imports the playlists of YouTube Music; the
+    /// daily quota of the API belongs to the project.
+    /// </summary>
+    YouTube,
 }

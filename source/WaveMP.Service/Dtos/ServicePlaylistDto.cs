@@ -6,7 +6,8 @@ namespace WaveMP.Service.Dtos;
 public sealed class ServicePlaylistDto
 {
     /// <summary>
-    /// The id of the playlist at the service; <c>liked-songs</c> for the saved songs of Spotify.
+    /// The id of the playlist at the service; <c>liked-songs</c> for the saved songs of Spotify and the liked music of
+    /// YouTube.
     /// </summary>
     public required string Id { get; init; }
 

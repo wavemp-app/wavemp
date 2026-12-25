@@ -5,13 +5,16 @@ using System.Web;
 using AwesomeAssertions;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
+using WaveMP.Testing.Http;
 
 namespace WaveMP.Service.Tests.IntegrationTests;
 
 /// <summary>
-/// The import of the playlists of Spotify and Apple Music through the API: the list of the playlists of the account,
-/// the preview of their songs and the import, which updates the playlist of an earlier import of the same playlist.
-/// The Web API of Spotify and the Apple Music API are simulated; no request leaves the process.
+/// The import of the playlists of Spotify, Apple Music and YouTube Music through the API: the list of the playlists of
+/// the account, the preview of their songs and the import, which updates the playlist of an earlier import of the same
+/// playlist.
+/// The Web API of Spotify, the Apple Music API and the YouTube Data API are simulated; no request leaves the
+/// process.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -25,6 +28,9 @@ public class ServicePlaylistImportsApiTests
     private const string ApiUrl = "https://api.spotify.com/v1/";
     private const string AppleApiUrl = "https://api.music.apple.com/v1/";
     private const string MusicUserToken = "music-user-token-of-anna";
+    private const string GoogleClientId = "123456789012-abc123def456.apps.googleusercontent.com";
+    private const string GoogleClientSecret = "GOCSPX-secret_0123-4567";
+    private const string YouTubeRedirectUri = "http://localhost:5173/settings/streaming/youtube";
 
     private WaveMpWebApplicationFactory _factory = null!;
     private HttpClient _anonymous = null!;
@@ -56,7 +62,9 @@ public class ServicePlaylistImportsApiTests
     {
         await _user.DeleteAsync("/api/v1/me/spotify/connection");
         await _user.DeleteAsync("/api/v1/me/service-keys/Spotify");
+        await _user.DeleteAsync("/api/v1/me/youtube/connection");
         await _admin.DeleteAsync("/api/v1/service-keys/AppleMusic");
+        await _admin.DeleteAsync("/api/v1/service-keys/YouTube");
         _factory.StreamingServices.Reset();
     }
 
@@ -200,6 +208,130 @@ public class ServicePlaylistImportsApiTests
             .Where(request => request.Url.Host == "api.music.apple.com")
             .Should().HaveCount(3)
             .And.OnlyContain(request => request.Headers["Music-User-Token"] == MusicUserToken);
+    }
+
+    [Test]
+    public async Task YouTubeImport_ConnectedAccount_ImportsAndUpdatesThePlaylistAndDisconnects()
+    {
+        FakeYouTubeDataApi youTube = new(_factory.StreamingServices, GoogleClientId, GoogleClientSecret);
+        youTube.AddVideo(
+            "v1",
+            "Waterloo",
+            "ABBA - Topic",
+            "Provided to YouTube by Polar\n\nWaterloo · ABBA\n\nWaterloo\n");
+        youTube.AddVideo("v2", "Daft Punk - Get Lucky (Official Video)", "DaftPunkVEVO");
+        youTube.AddVideo("v3", "Heroes", "David Bowie - Topic");
+        FakeYouTubePlaylist roadTrip = youTube.AddPlaylist("PLroadtrip", "Road Trip", "v1", "v2");
+        await SaveYouTubeClientAsync();
+        YouTubeConnectionDto before = await _user.GetJsonAsync<YouTubeConnectionDto>("/api/v1/me/youtube/connection");
+        await ConnectYouTubeAsync();
+
+        ServicePlaylistPageDto page = await _user.GetJsonAsync<ServicePlaylistPageDto>(
+            "/api/v1/me/youtube/import-playlists");
+        PlaylistImportPreviewDto preview = await PreviewYouTubeAsync("PLroadtrip");
+        PlaylistImportDto first = await ImportAsync(preview);
+        roadTrip.VideoIds.Clear();
+        roadTrip.VideoIds.AddRange(["v3", "v1"]);
+        PlaylistImportPreviewDto second = await PreviewYouTubeAsync("PLroadtrip");
+        PlaylistImportDto updated = await ImportAsync(second);
+        HttpResponseMessage disconnected = await _user.DeleteAsync("/api/v1/me/youtube/connection");
+
+        before.Status.Should().Be(YouTubeConnectionStatusDto.NotConnected);
+        page.Items.Select(item => (item.Id, item.Kind)).Should().Equal(
+            ("liked-songs", ServicePlaylistKindDto.LikedSongs),
+            ("PLroadtrip", ServicePlaylistKindDto.Playlist));
+        page.NextPageToken.Should().BeNull();
+        preview.Format.Should().Be(PlaylistFileFormatDto.YouTube);
+        preview.Playlists.Single().Source.Should().BeEquivalentTo(
+            new { Service = PlaylistSourceServiceDto.YouTube, Id = "PLroadtrip" });
+        preview.Playlists.Single().Songs.Select(song => (song.Title, song.Artists.Single(), song.Album))
+            .Should().Equal(("Waterloo", "ABBA", "Waterloo"), ("Get Lucky", "Daft Punk", null));
+        Guid playlistId = first.Playlists.Single().Playlist.Id;
+        second.Playlists.Single().ExistingPlaylistId.Should().Be(playlistId);
+        updated.Playlists.Single().Should().BeEquivalentTo(new { Updated = true });
+        PageDto<PlaylistEntryDto> entries = await _user.GetJsonAsync<PageDto<PlaylistEntryDto>>(
+            $"/api/v1/me/playlists/{playlistId}/tracks");
+        entries.Items.Select(entry => entry.WantedTrack!.Title).Should().Equal("Heroes", "Waterloo");
+        disconnected.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        youTube.Revoked.Should().ContainSingle();
+        (await _user.GetJsonAsync<YouTubeConnectionDto>("/api/v1/me/youtube/connection")).Status
+            .Should().Be(YouTubeConnectionStatusDto.NotConnected);
+    }
+
+    [Test]
+    public async Task YouTube_WithoutClientOrInvalidRequest_IsRefused()
+    {
+        YouTubeConnectionDto state = await _user.GetJsonAsync<YouTubeConnectionDto>("/api/v1/me/youtube/connection");
+        HttpResponseMessage authorization = await _user.GetAsync(
+            "/api/v1/me/youtube/authorization?redirectUri=" + Uri.EscapeDataString(YouTubeRedirectUri));
+        HttpResponseMessage invalidId = await _user.PostAsJsonAsync(
+            "/api/v1/me/youtube/playlist-import-previews",
+            new { playlistIds = new[] { "not/an/id" } });
+        HttpResponseMessage invalidToken = await _user.GetAsync(
+            "/api/v1/me/youtube/import-playlists?pageToken=" + Uri.EscapeDataString("a b"));
+        HttpResponseMessage notConfigured = await _user.GetAsync("/api/v1/me/youtube/import-playlists");
+
+        state.Status.Should().Be(YouTubeConnectionStatusDto.NotConfigured);
+        await authorization.ShouldBeProblemAsync(HttpStatusCode.Conflict, "streaming.not_configured");
+        (await invalidId.ShouldBeValidationProblemAsync()).Select(error => error.Field).Should().Equal("playlistIds");
+        (await invalidToken.ShouldBeValidationProblemAsync()).Select(error => error.Field).Should().Equal("pageToken");
+        await notConfigured.ShouldBeProblemAsync(HttpStatusCode.Conflict, "streaming.not_configured");
+    }
+
+    [Test]
+    public async Task TestServiceKey_YouTube_ChecksTheClientAtGoogle()
+    {
+        _ = new FakeYouTubeDataApi(_factory.StreamingServices, GoogleClientId, GoogleClientSecret);
+        HttpResponseMessage wrong = await _admin.PutAsJsonAsync(
+            "/api/v1/service-keys/YouTube",
+            new { clientId = GoogleClientId, clientSecret = "GOCSPX-wrong" });
+        wrong.StatusCode.Should().Be(HttpStatusCode.OK, await wrong.Content.ReadAsStringAsync());
+
+        HttpResponseMessage rejected = await _admin.PostAsync("/api/v1/service-keys/YouTube/tests", null);
+        await SaveYouTubeClientAsync();
+        HttpResponseMessage working = await _admin.PostAsync("/api/v1/service-keys/YouTube/tests", null);
+        HttpResponseMessage invalid = await _admin.PutAsJsonAsync(
+            "/api/v1/service-keys/YouTube",
+            new { clientId = "0123456789abcdef", clientSecret = GoogleClientSecret });
+
+        (await rejected.Content.ReadFromJsonAsync<ServiceKeyDto>(HttpClientExtensions.JsonOptions))!.Failure
+            .Should().Be(ServiceKeyFailureDto.Rejected);
+        (await working.Content.ReadFromJsonAsync<ServiceKeyDto>(HttpClientExtensions.JsonOptions))!.Status
+            .Should().Be(ServiceKeyStatusDto.Working);
+        (await invalid.ShouldBeValidationProblemAsync()).Select(error => error.Field).Should().Equal("clientId");
+    }
+
+    private async Task SaveYouTubeClientAsync()
+    {
+        HttpResponseMessage saved = await _admin.PutAsJsonAsync(
+            "/api/v1/service-keys/YouTube",
+            new { clientId = GoogleClientId, clientSecret = GoogleClientSecret });
+        saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+    }
+
+    private async Task ConnectYouTubeAsync()
+    {
+        YouTubeAuthorizationDto authorization = await _user.GetJsonAsync<YouTubeAuthorizationDto>(
+            "/api/v1/me/youtube/authorization?redirectUri=" + Uri.EscapeDataString(YouTubeRedirectUri));
+        HttpResponseMessage response = await _user.PutAsJsonAsync(
+            "/api/v1/me/youtube/connection",
+            new
+            {
+                code = FakeYouTubeDataApi.ValidCode,
+                state = HttpUtility.ParseQueryString(authorization.Url.Query)["state"],
+            });
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadFromJsonAsync<YouTubeConnectionDto>(HttpClientExtensions.JsonOptions))!
+            .Should().BeEquivalentTo(new { Status = YouTubeConnectionStatusDto.Connected, AccountName = "Anna" });
+    }
+
+    private async Task<PlaylistImportPreviewDto> PreviewYouTubeAsync(string id)
+    {
+        HttpResponseMessage response = await _user.PostAsJsonAsync(
+            "/api/v1/me/youtube/playlist-import-previews",
+            new { playlistIds = new[] { id } });
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<PlaylistImportPreviewDto>(HttpClientExtensions.JsonOptions))!;
     }
 
     private void AnswerPlaylist(params string[] titles)

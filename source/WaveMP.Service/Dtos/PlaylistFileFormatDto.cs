@@ -79,4 +79,9 @@ public enum PlaylistFileFormatDto
     /// Playlists of the library of the user at Apple Music.
     /// </summary>
     AppleMusic,
+
+    /// <summary>
+    /// Playlists of the connected YouTube account, the playlists of YouTube Music.
+    /// </summary>
+    YouTube,
 }

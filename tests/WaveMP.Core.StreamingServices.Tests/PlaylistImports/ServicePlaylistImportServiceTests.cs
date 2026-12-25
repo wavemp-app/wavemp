@@ -299,6 +299,7 @@ public class ServicePlaylistImportServiceTests
         return new ServicePlaylistImportService(
             _harness.Get<ISpotifyRemote>(),
             new AppleMusicLibrary(_developerTokens, _harness.Get<IAppleMusicApiClient>()),
+            _harness.Get<WaveMP.Core.StreamingServices.YouTube.IYouTubeLibrary>(),
             _imports,
             Microsoft.Extensions.Options.Options.Create(_options));
     }

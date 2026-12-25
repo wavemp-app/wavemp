@@ -6,6 +6,8 @@ using WaveMP.Core.StreamingServices.AppleMusic.Models;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Core.StreamingServices.Spotify.Models;
+using WaveMP.Core.StreamingServices.YouTube;
+using WaveMP.Core.StreamingServices.YouTube.Models;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Projections;
 
@@ -14,6 +16,7 @@ namespace WaveMP.Core.StreamingServices.PlaylistImports;
 internal sealed class ServicePlaylistImportService(
     ISpotifyRemote spotify,
     IAppleMusicLibrary appleMusic,
+    IYouTubeLibrary youTube,
     IPlaylistImportService imports,
     IOptions<PlaylistOptions> options) : IServicePlaylistImportService
 {
@@ -260,6 +263,145 @@ internal sealed class ServicePlaylistImportService(
 
         return StreamingResult<PlaylistImportPreview>.Done(
             await imports.PreviewAsync(userId, PlaylistFileFormat.AppleMusic, playlists, cancellationToken));
+    }
+
+    public async Task<StreamingResult<ServicePlaylistPage>> ListYouTubeAsync(
+        Guid userId,
+        string? pageToken,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        limit = Math.Clamp(limit, 1, IYouTubeLibrary.MaxPageSize);
+        List<ServicePlaylist> items = [];
+        if (string.IsNullOrEmpty(pageToken))
+        {
+            // The liked music comes first; YouTube names the liked videos only to the owner of the account.
+            StreamingResult<YouTubeAccount> account = await youTube.GetAccountAsync(userId, cancellationToken);
+            if (!account.IsDone)
+            {
+                return account.As<ServicePlaylistPage>();
+            }
+
+            if (account.Value.LikesPlaylistId is not null)
+            {
+                items.Add(new ServicePlaylist(
+                    IServicePlaylistImportService.LikedSongsId,
+                    ServicePlaylistKind.LikedSongs,
+                    string.Empty,
+                    null,
+                    null,
+                    null,
+                    true,
+                    null));
+            }
+        }
+
+        StreamingResult<YouTubePage<YouTubePlaylist>> page = await youTube.GetPlaylistsAsync(
+            userId,
+            pageToken,
+            limit,
+            cancellationToken);
+        if (!page.IsDone)
+        {
+            return page.As<ServicePlaylistPage>();
+        }
+
+        items.AddRange(page.Value.Items
+            .Where(playlist => playlist.Id != IServicePlaylistImportService.LikedSongsId)
+            .Select(playlist => new ServicePlaylist(
+                playlist.Id,
+                ServicePlaylistKind.Playlist,
+                playlist.Name,
+                playlist.Owner,
+                playlist.ItemCount,
+                playlist.ThumbnailUrl,
+                true,
+                null)));
+        return StreamingResult<ServicePlaylistPage>.Done(new ServicePlaylistPage(
+            await LinkAsync(userId, PlaylistSource.YouTube, items, cancellationToken),
+            null,
+            page.Value.NextPageToken));
+    }
+
+    public async Task<StreamingResult<PlaylistImportPreview>> PreviewYouTubeAsync(
+        Guid userId,
+        IReadOnlyList<string> playlistIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (TooMany(playlistIds) is { } tooMany)
+        {
+            return tooMany;
+        }
+
+        SongBudget budget = new(options.Value.MaxImportSongs);
+        List<ImportedPlaylist> playlists = [];
+        foreach (string id in playlistIds.Distinct(StringComparer.Ordinal))
+        {
+            bool liked = id == IServicePlaylistImportService.LikedSongsId;
+            string name = string.Empty;
+            string playlistId = id;
+            if (liked)
+            {
+                StreamingResult<YouTubeAccount> account = await youTube.GetAccountAsync(userId, cancellationToken);
+                if (!account.IsDone)
+                {
+                    return account.As<PlaylistImportPreview>();
+                }
+
+                if (account.Value.LikesPlaylistId is not { } likes)
+                {
+                    return StreamingResult<PlaylistImportPreview>.Failed(StreamingStatus.NotFound);
+                }
+
+                playlistId = likes;
+            }
+            else
+            {
+                StreamingResult<YouTubePlaylist> playlist = await youTube.GetPlaylistAsync(
+                    userId,
+                    id,
+                    cancellationToken);
+                if (!playlist.IsDone)
+                {
+                    return playlist.As<PlaylistImportPreview>();
+                }
+
+                name = playlist.Value.Name;
+            }
+
+            List<ImportedSong> songs = [];
+            for (string? pageToken = null; ;)
+            {
+                StreamingResult<YouTubePage<YouTubeVideo>> page = await youTube.GetPlaylistVideosAsync(
+                    userId,
+                    playlistId,
+                    pageToken,
+                    cancellationToken);
+                if (!page.IsDone)
+                {
+                    return page.As<PlaylistImportPreview>();
+                }
+
+                // The liked videos of an account are any videos; its liked music are those of the category Music.
+                YouTubeVideo[] videos = [.. page.Value.Items.Where(video => !liked || video.IsMusic)];
+                songs.AddRange(videos.Select(YouTubeSongs.SongOf));
+                if (!budget.Take(videos.Length))
+                {
+                    return TooLarge();
+                }
+
+                pageToken = page.Value.NextPageToken;
+                if (pageToken is null || !budget.TakePage())
+                {
+                    break;
+                }
+            }
+
+            playlists.Add(new ImportedPlaylist(name, songs, new ImportedPlaylistSource(PlaylistSource.YouTube, id)));
+        }
+
+        return StreamingResult<PlaylistImportPreview>.Done(
+            await imports.PreviewAsync(userId, PlaylistFileFormat.YouTube, playlists, cancellationToken));
     }
 
     private static ImportedSong SongOf(SpotifyTrack track)

@@ -16,12 +16,12 @@ public enum ServiceKeyField
     SharedSecret,
 
     /// <summary>
-    /// The client ID of a developer app (Spotify).
+    /// The client ID of a developer app (Spotify) or of an OAuth client (YouTube).
     /// </summary>
     ClientId,
 
     /// <summary>
-    /// The client secret of a developer app (Spotify).
+    /// The client secret of a developer app (Spotify) or of an OAuth client (YouTube).
     /// </summary>
     ClientSecret,
 

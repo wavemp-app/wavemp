@@ -34,4 +34,11 @@ public enum ExternalServiceDto
     /// server. Only with it can clients on the web use Apple Music (GetAppleMusicDeveloperToken).
     /// </summary>
     AppleMusic,
+
+    /// <summary>
+    /// The OAuth client of the server in a Google Cloud project with the YouTube Data API v3 (client ID and client
+    /// secret of a client of the type "Web application"), a key of the server. With it every profile connects its own
+    /// Google account (ConnectYouTube) and imports the playlists of YouTube Music.
+    /// </summary>
+    YouTube,
 }

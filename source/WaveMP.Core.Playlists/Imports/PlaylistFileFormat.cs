@@ -76,4 +76,9 @@ public enum PlaylistFileFormat
     /// Playlists of the library of the user at Apple Music, read through the Apple Music API.
     /// </summary>
     AppleMusic,
+
+    /// <summary>
+    /// Playlists of a connected YouTube account (those of YouTube Music), read through the YouTube Data API.
+    /// </summary>
+    YouTube,
 }

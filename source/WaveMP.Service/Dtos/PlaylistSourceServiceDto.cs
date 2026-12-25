@@ -12,4 +12,9 @@ public enum PlaylistSourceServiceDto
     Spotify,
 
     AppleMusic,
+
+    /// <summary>
+    /// A YouTube playlist (YouTube Music).
+    /// </summary>
+    YouTube,
 }

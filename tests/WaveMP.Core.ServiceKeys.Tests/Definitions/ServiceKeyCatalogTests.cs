@@ -53,6 +53,30 @@ public class ServiceKeyCatalogTests
         field.MaxLength.Should().Be(ServiceKeyCatalog.MaxPrivateKeyLength);
     }
 
+    [Test]
+    public void Default_YouTube_IsTheOAuthClientOfTheServer()
+    {
+        ServiceKeyDefinition youTube = ServiceKeyCatalog.Default.Find(ExternalService.YouTube)!;
+
+        youTube.Scope.Should().Be(ServiceKeyScope.Server);
+        youTube.Fields.Select(field => (field.Field, field.MaxLength)).Should().Equal(
+            (ServiceKeyField.ClientId, ServiceKeyCatalog.MaxGoogleClientIdLength),
+            (ServiceKeyField.ClientSecret, ServiceKeyCatalog.MaxGoogleClientSecretLength));
+        youTube.HasEnvironmentVariables.Should().BeFalse();
+    }
+
+    [TestCase(ServiceKeyField.ClientId, "123456789012-abc123def456ghi789.apps.googleusercontent.com", true)]
+    [TestCase(ServiceKeyField.ClientId, "abc.apps.googleusercontent.com", false)]
+    [TestCase(ServiceKeyField.ClientId, "123-abc.apps.googleusercontent.com.example.com", false)]
+    [TestCase(ServiceKeyField.ClientSecret, "GOCSPX-a1B2_c3D4-e5F6", true)]
+    [TestCase(ServiceKeyField.ClientSecret, "GOCSPX secret", false)]
+    [TestCase(ServiceKeyField.ClientSecret, "secret\r\nX-Header: 1", false)]
+    public void YouTubeKeys_Pattern_AcceptsOnlyTheFormatsOfGoogle(ServiceKeyField name, string value, bool accepted)
+    {
+        ServiceKeyCatalog.Default.Find(ExternalService.YouTube)!.Find(name)!.Pattern.IsMatch(value)
+            .Should().Be(accepted);
+    }
+
     [TestCase(ServiceKeyField.ClientId, "0123456789abcdef0123456789ABCDEF", true)]
     [TestCase(ServiceKeyField.ClientSecret, "secret with spaces", false)]
     [TestCase(ServiceKeyField.ClientSecret, "secret\r\nX-Header: 1", false)]

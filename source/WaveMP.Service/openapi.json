@@ -20526,6 +20526,259 @@
         ]
       }
     },
+    "/api/v1/me/youtube/import-playlists": {
+      "get": {
+        "tags": [
+          "ServicePlaylistImports"
+        ],
+        "summary": "Returns a page of the playlists of the YouTube account of the current profile that can be imported; those of YouTube Music are YouTube playlists. The first page starts with the liked music (kind LikedSongs, id `liked-songs`). A playlist an earlier import of it created names that playlist. Each page costs the Google Cloud project of the server 1 or 2 units of its daily quota.",
+        "operationId": "ListYouTubeImportPlaylists",
+        "parameters": [
+          {
+            "name": "pageToken",
+            "in": "query",
+            "description": "The token of the page, nextPageToken of the previous page; missing for the first.",
+            "schema": {
+              "maxLength": 256,
+              "minLength": 0,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 50 (the liked music comes on top).",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of playlists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePlaylistPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected or the connection failed (codes `streaming.not_configured`, `streaming.not_connected`, `streaming.authorization_failed`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "YouTube cannot be reached or limits the requests, e.g. the daily quota of the project is used up (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/youtube/playlist-import-previews": {
+      "post": {
+        "tags": [
+          "ServicePlaylistImports"
+        ],
+        "summary": "Reads the videos of playlists of the YouTube account (or of its liked music, id `liked-songs`, which holds the liked videos of the category Music) and derives a song from each: from the description YouTube Music writes for its songs (title, artists, album), from the channel \"Artist - Topic\", from a title \"Artist - Title\", or from the title and the channel; additions such as \"(Official Video)\" are removed. Then it tells for each song whether the library has it, like PreviewMyPlaylistImport for a file. Deleted and private videos are left out. Nothing is stored; a playlist an earlier import created is named with its name of now (ExistingPlaylistId), and the import updates it.",
+        "operationId": "PreviewYouTubePlaylistImport",
+        "requestBody": {
+          "description": "The playlists.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playlists with their songs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An id is no YouTube playlist ID (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A playlist does not exist or is not visible to the account (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not configured, not connected, the connection failed, or YouTube does not allow it for this account (code `streaming.restricted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The playlists have no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "YouTube cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/sessions": {
       "post": {
         "tags": [
@@ -31633,6 +31886,389 @@
           }
         ]
       }
+    },
+    "/api/v1/me/youtube/connection": {
+      "get": {
+        "tags": [
+          "YouTube"
+        ],
+        "summary": "Returns the YouTube connection of the current profile: whether the server has an OAuth client of Google and whether the profile connected its account.",
+        "operationId": "GetYouTubeConnection",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeConnection"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "YouTube"
+        ],
+        "summary": "Connects the Google account of the current profile with the answer of Google to GetYouTubeAuthorization and replaces an earlier connection. The server trades the code for tokens and keeps only the refresh token, encrypted.",
+        "operationId": "ConnectYouTube",
+        "requestBody": {
+          "description": "The answer of Google.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectYouTube"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectYouTube"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connected account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The server has no OAuth client of Google (code `streaming.not_configured`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The state is not one of this profile, was changed or expired (code `streaming.authorization_invalid`), or Google did not accept the code or the read access was not allowed (code `streaming.authorization_rejected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Google cannot be reached (code `streaming.service_unavailable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "YouTube"
+        ],
+        "summary": "Disconnects the Google account of the current profile, deletes its credentials and revokes the access of WaveMP at Google. Playlists imported before stay.",
+        "operationId": "DisconnectYouTube",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The account is disconnected."
+          },
+          "404": {
+            "description": "No account is connected (code `streaming.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/youtube/authorization": {
+      "get": {
+        "tags": [
+          "YouTube"
+        ],
+        "summary": "Returns the address at Google on which the user allows WaveMP to read the YouTube account. Google sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectYouTube. The redirect address must be an authorized redirect URI of the OAuth client exactly like this; Google only accepts HTTPS addresses with a domain name, and HTTP only for `localhost`.",
+        "operationId": "GetYouTubeAuthorization",
+        "parameters": [
+          {
+            "name": "redirectUri",
+            "in": "query",
+            "description": "The address Google sends the browser back to.",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeAuthorization"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The redirect address is missing or no absolute HTTP or HTTPS address (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The server has no OAuth client of Google (code `streaming.not_configured`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/youtube/connection/tests": {
+      "post": {
+        "tags": [
+          "YouTube"
+        ],
+        "summary": "Tests the connection with YouTube without changing anything there: asks for the channel of the account and records its name. A connection Google refuses becomes `AuthorizationFailed`.",
+        "operationId": "TestYouTubeConnection",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connection after the test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeConnection"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No account is connected, or the YouTube Data API is not enabled in the project of the OAuth client (codes `streaming.not_connected`, `streaming.not_configured`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "YouTube cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until YouTube may be asked again. Missing if YouTube names no wait (e.g. when the daily quota of the project is used up).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -33649,6 +34285,28 @@
         },
         "description": "The answer of Spotify to an authorization, as it arrived at the redirect address."
       },
+      "ConnectYouTube": {
+        "required": [
+          "code",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string",
+            "description": "The value of `code`."
+          },
+          "state": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string",
+            "description": "The value of `state`, unchanged."
+          }
+        },
+        "description": "The answer of Google to an authorization, as it arrived at the redirect address."
+      },
       "CreateApiKey": {
         "required": [
           "name",
@@ -34442,7 +35100,8 @@
           "LastFm",
           "FanartTv",
           "Spotify",
-          "AppleMusic"
+          "AppleMusic",
+          "YouTube"
         ],
         "type": "string",
         "description": "An external service whose keys are kept in the settings of services."
@@ -40145,7 +40804,8 @@
           "Xspf",
           "Jspf",
           "Spotify",
-          "AppleMusic"
+          "AppleMusic",
+          "YouTube"
         ],
         "type": "string",
         "description": "Kind of an imported playlist file."
@@ -40531,7 +41191,7 @@
             "maxLength": 255,
             "minLength": 1,
             "type": "string",
-            "description": "The id of the playlist at the service, as ListSpotifyImportPlaylists or ListAppleMusicImportPlaylists name it (`liked-songs` for the saved songs of Spotify)."
+            "description": "The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or ListYouTubeImportPlaylists name it (`liked-songs` for the saved songs of Spotify and the liked music of YouTube)."
           }
         },
         "description": "The playlist of a streaming service an imported playlist was read from. Another import of the same playlist updates the playlist the first one created instead of creating a second one."
@@ -40539,7 +41199,8 @@
       "PlaylistSourceService": {
         "enum": [
           "Spotify",
-          "AppleMusic"
+          "AppleMusic",
+          "YouTube"
         ],
         "type": "string",
         "description": "A streaming service playlists are imported from."
@@ -41809,7 +42470,7 @@
               "null",
               "string"
             ],
-            "description": "The client ID of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field."
+            "description": "The client ID of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field. The client ID of the OAuth client of Google (YouTube) has the form `123456789012-abc123.apps.googleusercontent.com`."
           },
           "clientSecret": {
             "maxLength": 256,
@@ -41818,7 +42479,7 @@
               "null",
               "string"
             ],
-            "description": "The client secret of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field."
+            "description": "The client secret of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field. The client secret of Google (YouTube) may also contain hyphens and underscores."
           },
           "teamId": {
             "maxLength": 256,
@@ -42578,7 +43239,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The id of the playlist at the service; `liked-songs` for the saved songs of Spotify."
+            "description": "The id of the playlist at the service; `liked-songs` for the saved songs of Spotify and the liked music of YouTube."
           },
           "kind": {
             "$ref": "#/components/schemas/ServicePlaylistKind"
@@ -42656,11 +43317,18 @@
               "null",
               "integer"
             ],
-            "description": "The offset of the next page; null on the last page.",
+            "description": "The offset of the next page (Spotify, Apple Music); null on the last page.",
             "format": "int32"
+          },
+          "nextPageToken": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The token of the next page (YouTube), passed as pageToken; null on the last page."
           }
         },
-        "description": "A page of the playlists of a streaming service."
+        "description": "A page of the playlists of a streaming service. Spotify and Apple Music page by offset (nextOffset), YouTube by token (nextPageToken); the other value is always null."
       },
       "Session": {
         "required": [
@@ -49158,6 +49826,63 @@
           }
         },
         "description": "One page of a collection."
+      },
+      "YouTubeAuthorization": {
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The address to open in the browser. Google sends the browser back to the redirect address with `code` and `state` (or `error`) in the query.",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Until when the answer of Google is accepted (ConnectYouTube).",
+            "format": "date-time"
+          }
+        },
+        "description": "The page at Google on which the user allows WaveMP to read the YouTube account."
+      },
+      "YouTubeConnection": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/YouTubeConnectionStatus"
+          },
+          "accountName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the YouTube channel of the connected account (empty for an account without a channel); null without a connection."
+          },
+          "connectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account was connected; null without a connection.",
+            "format": "date-time"
+          }
+        },
+        "description": "The YouTube connection of the profile (its Google account for the import of the playlists of YouTube Music), without credentials."
+      },
+      "YouTubeConnectionStatus": {
+        "enum": [
+          "NotConfigured",
+          "NotConnected",
+          "Connected",
+          "AuthorizationFailed"
+        ],
+        "type": "string",
+        "description": "The state of the YouTube connection of the profile."
       }
     },
     "securitySchemes": {
@@ -49439,6 +50164,9 @@
     },
     {
       "name": "Years"
+    },
+    {
+      "name": "YouTube"
     }
   ]
 }

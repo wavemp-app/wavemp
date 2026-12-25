@@ -12,8 +12,9 @@ public sealed class PlaylistSourceDto
     public required PlaylistSourceServiceDto Service { get; init; }
 
     /// <summary>
-    /// The id of the playlist at the service, as ListSpotifyImportPlaylists or ListAppleMusicImportPlaylists name it
-    /// (<c>liked-songs</c> for the saved songs of Spotify).
+    /// The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or
+    /// ListYouTubeImportPlaylists name it
+    /// (<c>liked-songs</c> for the saved songs of Spotify and the liked music of YouTube).
     /// </summary>
     [Required]
     [StringLength(255, MinimumLength = 1)]

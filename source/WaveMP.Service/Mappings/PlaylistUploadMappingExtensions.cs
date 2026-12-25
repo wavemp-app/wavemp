@@ -128,6 +128,7 @@ public static class PlaylistUploadMappingExtensions
             PlaylistFileFormat.Jspf => PlaylistFileFormatDto.Jspf,
             PlaylistFileFormat.Spotify => PlaylistFileFormatDto.Spotify,
             PlaylistFileFormat.AppleMusic => PlaylistFileFormatDto.AppleMusic,
+            PlaylistFileFormat.YouTube => PlaylistFileFormatDto.YouTube,
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown format."),
         };
     }

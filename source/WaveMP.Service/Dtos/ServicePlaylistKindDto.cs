@@ -15,8 +15,8 @@ public enum ServicePlaylistKindDto
     Playlist,
 
     /// <summary>
-    /// The saved songs of the account ("Liked Songs" at Spotify). It has no name of its own; clients name it in the
-    /// language of the user.
+    /// The saved songs of the account ("Liked Songs" at Spotify, the liked music at YouTube). It has no name of its
+    /// own; clients name it in the language of the user.
     /// </summary>
     LikedSongs,
 }

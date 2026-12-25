@@ -7,6 +7,7 @@ using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify;
+using WaveMP.Core.StreamingServices.YouTube;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -17,11 +18,12 @@ namespace WaveMP.Service.Controllers;
 /// <summary>
 /// Imports the playlists of the streaming services of the current profile: Spotify through its connected account
 /// (with the saved songs), Apple Music through the sign-in of the user in the browser (MusicKit) with the MusicKit key
-/// of the server. The server lists the playlists of the account and reads the songs of the chosen ones (title, artists,
-/// album, duration, ISRC if the service names it) for the same preview as a file; the client imports the playlists
-/// the user picked with ImportMyPlaylists, with their source, so a later import of the same playlist updates the
-/// playlist instead of creating a second one. Only metadata is read through the official APIs; no audio is downloaded
-/// or cached.
+/// of the server, YouTube Music through the connected Google account of the profile (ConnectYouTube) with the OAuth
+/// client of the server (with the liked music). The server lists the playlists of the account and reads the songs of
+/// the chosen ones (title, artists, album, duration, ISRC if the service names it) for the same preview as a file;
+/// the client imports the playlists the user picked with ImportMyPlaylists, with their source, so a later import of
+/// the same playlist updates the playlist instead of creating a second one. Only metadata is read through the
+/// official APIs; no audio or video is downloaded or cached.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -35,6 +37,11 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     public const string MusicUserTokenHeader = "Music-User-Token";
 
     private const int MaxPlaylists = 500;
+
+    /// <summary>
+    /// A page token of the YouTube Data API: letters, digits, hyphens and underscores.
+    /// </summary>
+    private const string PageTokenPattern = "^[A-Za-z0-9_-]+$";
 
     private const string RetryAfterDescription = "Only with code `streaming.rate_limited`: whole seconds (rounded up) "
         + "until the service may be asked again. Missing if the service names no wait.";
@@ -210,6 +217,96 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
         return Preview(result);
     }
 
+    /// <summary>
+    /// Returns a page of the playlists of the YouTube account of the current profile that can be imported; those of
+    /// YouTube Music are YouTube playlists. The first page starts with the liked music (kind LikedSongs, id
+    /// <c>liked-songs</c>). A playlist an earlier import of it created names that playlist. Each page costs the
+    /// Google Cloud project of the server 1 or 2 units of its daily quota.
+    /// </summary>
+    /// <param name="pageToken">The token of the page, nextPageToken of the previous page; missing for the
+    /// first.</param>
+    /// <param name="limit">Size of the page, at most 50 (the liked music comes on top).</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">One page of playlists.</response>
+    /// <response code="400">Invalid paging (code <c>request.invalid</c>).</response>
+    /// <response code="409">Not configured, not connected or the connection failed (codes
+    /// <c>streaming.not_configured</c>, <c>streaming.not_connected</c>,
+    /// <c>streaming.authorization_failed</c>).</response>
+    /// <response code="503">YouTube cannot be reached or limits the requests, e.g. the daily quota of the project is
+    /// used up (codes <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [HttpGet("youtube/import-playlists", Name = "ListYouTubeImportPlaylists")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [ProducesResponseType<ServicePlaylistPageDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<ServicePlaylistPageDto>> ListYouTubeImportPlaylistsAsync(
+        [FromQuery, StringLength(256), RegularExpression(PageTokenPattern)] string? pageToken = null,
+        [FromQuery, Range(1, IYouTubeLibrary.MaxPageSize)] int limit = IYouTubeLibrary.MaxPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        StreamingResult<ServicePlaylistPage> result = await imports.ListYouTubeAsync(
+            User.GetUserId(),
+            pageToken,
+            limit,
+            cancellationToken);
+        return result.IsDone ? Ok(result.Value.ToDto()) : this.StreamingProblem(result);
+    }
+
+    /// <summary>
+    /// Reads the videos of playlists of the YouTube account (or of its liked music, id <c>liked-songs</c>, which
+    /// holds the liked videos of the category Music) and derives a song from each: from the description YouTube
+    /// Music writes for its songs (title, artists, album), from the channel "Artist - Topic", from a title "Artist -
+    /// Title", or from the title and the channel; additions such as "(Official Video)" are removed. Then it tells for
+    /// each song whether the library has it, like PreviewMyPlaylistImport for a file. Deleted and private videos are
+    /// left out. Nothing is stored; a playlist an earlier import created is named with its name of now
+    /// (ExistingPlaylistId), and the import updates it.
+    /// </summary>
+    /// <param name="request">The playlists.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The playlists with their songs.</response>
+    /// <response code="400">An id is no YouTube playlist ID (code <c>request.invalid</c>).</response>
+    /// <response code="404">A playlist does not exist or is not visible to the account (code
+    /// <c>streaming.item_not_found</c>).</response>
+    /// <response code="409">Not configured, not connected, the connection failed, or YouTube does not allow it for
+    /// this account (code <c>streaming.restricted</c>).</response>
+    /// <response code="413">More playlists or songs than an import takes (code
+    /// <c>playlist.import_too_large</c>).</response>
+    /// <response code="422">The playlists have no song (code <c>playlist.import_empty</c>).</response>
+    /// <response code="503">YouTube cannot be reached or limits the requests (codes
+    /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    [HttpPost("youtube/playlist-import-previews", Name = "PreviewYouTubePlaylistImport")]
+    [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [Consumes("application/json")]
+    [ProducesResponseType<PlaylistImportPreviewDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<PlaylistImportPreviewDto>> PreviewYouTubePlaylistImportAsync(
+        PreviewServicePlaylistsDto request,
+        CancellationToken cancellationToken)
+    {
+        ValidateIds(request, id => id == IServicePlaylistImportService.LikedSongsId || YouTubeId().IsMatch(id));
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        StreamingResult<PlaylistImportPreview> result = await imports.PreviewYouTubeAsync(
+            User.GetUserId(),
+            request.PlaylistIds,
+            cancellationToken);
+        return Preview(result);
+    }
+
     private void ValidateIds(PreviewServicePlaylistsDto request, Func<string, bool> isValid)
     {
         if (request.PlaylistIds is { Count: > MaxPlaylists })
@@ -245,4 +342,10 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
 
     [GeneratedRegex("^[A-Za-z0-9._-]{1,128}$")]
     private static partial Regex AppleMusicId();
+
+    /// <summary>
+    /// A YouTube playlist ID: letters, digits, hyphens and underscores.
+    /// </summary>
+    [GeneratedRegex("^[A-Za-z0-9_-]{2,64}$")]
+    private static partial Regex YouTubeId();
 }

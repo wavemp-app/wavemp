@@ -153,7 +153,7 @@ public static class WantedTrackMappingExtensions
                 PossibleMatchCount = playlist.PossibleMatchCount,
                 Source = playlist.Playlist.Source?.ToDto(),
                 SourceKind = playlist.Playlist.Source is { } source
-                    ? source.Service == PlaylistSource.Spotify
+                    ? source.Service is PlaylistSource.Spotify or PlaylistSource.YouTube
                         && source.Id == IServicePlaylistImportService.LikedSongsId
                         ? ServicePlaylistKindDto.LikedSongs
                         : ServicePlaylistKindDto.Playlist
@@ -171,6 +171,7 @@ public static class WantedTrackMappingExtensions
             {
                 PlaylistSource.Spotify => PlaylistSourceServiceDto.Spotify,
                 PlaylistSource.AppleMusic => PlaylistSourceServiceDto.AppleMusic,
+                PlaylistSource.YouTube => PlaylistSourceServiceDto.YouTube,
                 _ => throw new ArgumentOutOfRangeException(nameof(source), source.Service, "Unknown service."),
             },
             Id = source.Id,
@@ -196,6 +197,7 @@ public static class WantedTrackMappingExtensions
                 ImportedPlaylistName = playlist.Imported?.Name,
             })],
             NextOffset = page.NextOffset,
+            NextPageToken = page.NextPageToken,
         };
     }
 
@@ -218,6 +220,7 @@ public static class WantedTrackMappingExtensions
                     {
                         PlaylistSourceServiceDto.Spotify => PlaylistSource.Spotify,
                         PlaylistSourceServiceDto.AppleMusic => PlaylistSource.AppleMusic,
+                        PlaylistSourceServiceDto.YouTube => PlaylistSource.YouTube,
                         _ => (PlaylistSource)(-1),
                     },
                     source.Id)

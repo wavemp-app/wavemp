@@ -9,7 +9,9 @@ using WaveMP.Core.ServiceKeys.Definitions;
 using WaveMP.Core.ServiceKeys.Services;
 using WaveMP.Core.ServiceKeys.Values;
 using WaveMP.Core.StreamingServices.Extensions;
+using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify;
+using WaveMP.Core.StreamingServices.YouTube;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Repositories;
 using WaveMP.Testing.Http;
@@ -17,8 +19,9 @@ using WaveMP.Testing.Http;
 namespace WaveMP.Core.StreamingServices.Tests.Fakes;
 
 /// <summary>
-/// The services of the streaming services as the host registers them, with simulated Spotify and Apple Music servers,
-/// connections in memory, a test clock and the keys of the settings of services the test sets.
+/// The services of the streaming services as the host registers them, with simulated Spotify and Apple Music servers
+/// and a fake of the YouTube Data API, connections in memory, a test clock and the keys of the settings of services
+/// the test sets.
 /// </summary>
 internal sealed class StreamingHarness : IDisposable
 {
@@ -26,15 +29,20 @@ internal sealed class StreamingHarness : IDisposable
     public const string ClientSecret = "secret0123456789";
     public const string TokenUrl = "https://accounts.spotify.com/api/token";
     public const string ApiUrl = "https://api.spotify.com/v1/";
+    public const string GoogleClientId = "123456789012-abc123def456.apps.googleusercontent.com";
+    public const string GoogleClientSecret = "GOCSPX-secret_0123-4567";
 
     private readonly ServiceProvider _provider;
     private readonly Dictionary<Guid, ServiceKeyValues> _profileKeys = [];
+    private ServiceKeyValues? _youTubeClient;
     private int _issued;
 
     public StreamingHarness()
     {
         Keys.GetForProfileAsync(Arg.Any<Guid>(), ExternalService.Spotify, Arg.Any<CancellationToken>())
             .Returns(call => _profileKeys.GetValueOrDefault(call.ArgAt<Guid>(0)));
+        Keys.GetAsync(ExternalService.YouTube, Arg.Any<CancellationToken>()).Returns(_ => _youTubeClient);
+        YouTube = new FakeYouTubeDataApi(Web, GoogleClientId, GoogleClientSecret);
         ServiceCollection services = new();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton<TimeProvider>(Clock);
@@ -49,6 +57,11 @@ internal sealed class StreamingHarness : IDisposable
     }
 
     public SimulatedWebHandler Web { get; } = new();
+
+    /// <summary>
+    /// The fake of the Google token endpoint and the YouTube Data API on <see cref="Web"/>.
+    /// </summary>
+    public FakeYouTubeDataApi YouTube { get; }
 
     public ManualTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));
 
@@ -163,6 +176,36 @@ internal sealed class StreamingHarness : IDisposable
             Status = status,
             ConnectedAt = Clock.GetUtcNow(),
         });
+    }
+
+    /// <summary>
+    /// Gives the server an OAuth client of Google (the service YouTube of the settings of services).
+    /// </summary>
+    public void SetYouTubeClient(string clientId = GoogleClientId, string clientSecret = GoogleClientSecret)
+    {
+        _youTubeClient = new ServiceKeyValues(new Dictionary<ServiceKeyField, string>
+        {
+            [ServiceKeyField.ClientId] = clientId,
+            [ServiceKeyField.ClientSecret] = clientSecret,
+        });
+    }
+
+    /// <summary>
+    /// Connects the Google account of the profile through the whole flow: the authorization, the answer of Google with
+    /// its code and the exchange of the code at the fake.
+    /// </summary>
+    public async Task ConnectYouTubeAsync(Guid userId, string redirectUri = "https://wavemp.example/youtube")
+    {
+        IYouTubeConnectionService service = Get<IYouTubeConnectionService>();
+        StreamingResult<YouTubeAuthorization> authorization = await service.CreateAuthorizationAsync(
+            userId,
+            redirectUri);
+        string state = System.Web.HttpUtility.ParseQueryString(authorization.Value!.Url.Query)["state"]!;
+        YouTubeConnectResult result = await service.ConnectAsync(userId, FakeYouTubeDataApi.ValidCode, state);
+        if (result.Status != YouTubeConnectStatus.Connected)
+        {
+            throw new InvalidOperationException($"The YouTube connection failed: {result.Status}");
+        }
     }
 
     public static HttpResponseMessage Json(string json, HttpStatusCode status = HttpStatusCode.OK)

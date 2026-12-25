@@ -65,6 +65,7 @@ public static class ServiceKeyMappingExtensions
             ExternalService.FanartTv => ExternalServiceDto.FanartTv,
             ExternalService.Spotify => ExternalServiceDto.Spotify,
             ExternalService.AppleMusic => ExternalServiceDto.AppleMusic,
+            ExternalService.YouTube => ExternalServiceDto.YouTube,
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Unknown service."),
         };
     }
@@ -77,6 +78,7 @@ public static class ServiceKeyMappingExtensions
             ExternalServiceDto.FanartTv => ExternalService.FanartTv,
             ExternalServiceDto.Spotify => ExternalService.Spotify,
             ExternalServiceDto.AppleMusic => ExternalService.AppleMusic,
+            ExternalServiceDto.YouTube => ExternalService.YouTube,
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Unknown service."),
         };
     }
