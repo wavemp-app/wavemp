@@ -125,7 +125,8 @@ public static class ServiceCollectionExtensions
     /// (<see cref="ApiKeyPermissionRequirement"/>). The policy <see cref="AuthorizationPolicies.Admin"/> is for admin
     /// endpoints and the policy <see cref="AuthorizationPolicies.Media"/> for media endpoints, which also accept signed
     /// media URLs (see <see cref="MediaSignatureAuthenticationHandler"/>), together with the CORS policy of these
-    /// endpoints. The signing key is loaded on start by <see cref="SigningKeyStore.InitializeAsync"/>.
+    /// endpoints. The signing key is loaded on start by <see cref="SigningKeyStore.InitializeAsync"/>. Wrong API keys
+    /// are limited per client (see <see cref="ApiKeyFailureLimiter"/> and <see cref="ApiKeyFailureLimitMiddleware"/>).
     /// </summary>
     public static IServiceCollection AddWaveMpAuthentication(this IServiceCollection services)
     {
@@ -133,6 +134,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddScoped<SessionPrincipalValidator>();
         services.AddScoped<MediaUrlFactory>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ApiKeyFailureLimiter>();
+        services.AddHostedService<ApiKeyFailureSummary>();
 
         services.AddAuthentication(ApiKeyDefaults.SelectorScheme)
             .AddPolicyScheme(

@@ -8,7 +8,8 @@ namespace WaveMP.Service.Tests.Logs;
 
 /// <summary>
 /// Requests with a wrong API key come from anybody who can reach the server, so the shipped configuration logs them
-/// like the failed session tokens of ASP.NET Core: from Warning on, and the rest of WaveMP stays at Information.
+/// like the failed session tokens of ASP.NET Core: from Warning on, and the rest of WaveMP stays at Information. The
+/// warnings of the limit of wrong keys stay visible, so the admin sees attempts to guess keys.
 /// </summary>
 [TestFixture]
 public class ApiKeyLogLevelTests
@@ -40,6 +41,17 @@ public class ApiKeyLogLevelTests
         factory.CreateLogger(typeof(ApiKeyAuthenticationHandler).FullName!).LogInformation("handler information");
 
         collector.Entries.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ShippedConfiguration_WarningsOfTheLimitOfWrongApiKeys_AreLogged()
+    {
+        LogMessageCollector collector = new();
+        using ILoggerFactory factory = CreateFactory(collector);
+
+        factory.CreateLogger(typeof(ApiKeyFailureLimiter).FullName!).LogWarning("limit warning");
+
+        collector.Entries.Should().ContainSingle(entry => entry.Contains("limit warning", StringComparison.Ordinal));
     }
 
     private static ILoggerFactory CreateFactory(

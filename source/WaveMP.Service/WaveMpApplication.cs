@@ -34,6 +34,7 @@ using WaveMP.Core.Users.Pins;
 using WaveMP.Data;
 using WaveMP.Data.Extensions;
 using WaveMP.Data.Options;
+using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Hubs;
 using WaveMP.Service.Keys;
@@ -116,6 +117,8 @@ public static class WaveMpApplication
         // Only the endpoints of signed media URLs (see SignedMediaAttribute) and the Subsonic API have a CORS policy;
         // preflight requests are answered before the authentication.
         app.UseCors();
+        // Clients that sent too many wrong API keys are refused before their keys cost a lookup in the database.
+        app.UseMiddleware<ApiKeyFailureLimitMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
 

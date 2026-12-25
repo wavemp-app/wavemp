@@ -25,7 +25,10 @@ internal sealed class ApiKeySecuritySchemeTransformer : IOpenApiDocumentTransfor
                 + "and shown once. The request acts as the profile, limited to the permissions of the key: each "
                 + "operation names the permission it needs (ApiKeyPermission) in its security requirement, and "
                 + "answers 403 (code auth.forbidden) without it. Media URLs and tickets of the real-time connection "
-                + "issued to a key end when the key is revoked.",
+                + "issued to a key end when the key is revoked. A wrong or revoked key answers 401 (code "
+                + "auth.unauthorized). After 20 wrong keys from one address (an IPv6 address: its /64 network) "
+                + "within a minute, every request with the header from there answers 429 (code "
+                + "apikey.too_many_failures) with the rest of the minute in Retry-After, also with a valid key.",
         };
 
         return Task.CompletedTask;

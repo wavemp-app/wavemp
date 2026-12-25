@@ -57,8 +57,15 @@ names the permission it needs in its security requirement `ApiKey`. Streams, cov
 accept the header as well. For live updates of the devices, a tool with **Control playback** fetches a ticket with
 `POST /api/v1/me/device-hub-tickets` and connects to the hub with it, like the web app.
 
-A key that is wrong or revoked is answered with `401`. Anyone who has a key can use it, so keep it secret, and use
-HTTPS when a tool reaches WaveMP over the internet.
+A key that is wrong or revoked is answered with `401`. After 20 wrong keys from the same address within a minute,
+WaveMP refuses every request with the header `X-API-Key` from that address with `429` (code
+`apikey.too_many_failures`) until the minute is over; the header `Retry-After` says how many seconds are left.
+This also applies to valid keys from there, so a tool with a wrong key does not lock out other tools on the same
+device for longer than that minute. Requests of the web app and the apps are not affected. Behind a reverse proxy,
+WaveMP sees the address of the proxy for every request, so all tools behind it share the limit. Each limited address
+and, once a minute, the number of wrong keys appear as warnings in the log of the container, so you notice when
+someone tries to guess keys. Anyone who has a key can use it, so keep it secret, and use HTTPS when a tool reaches
+WaveMP over the internet.
 
 ## Revoking a key
 

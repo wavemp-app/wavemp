@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Http;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Tests.IntegrationTests.Extensions;
 
@@ -275,6 +277,37 @@ public class ApiKeysApiTests
     }
 
     [Test]
+    public async Task Requests_WithTooManyWrongKeysFromOneAddress_AreRefusedForTheMinuteAndLogged()
+    {
+        CreatedApiKeyDto valid = await CreateKeyAsync(_admin, "Valid", "ReadLibrary");
+        var guesser = IPAddress.Parse("203.0.113.7");
+        var other = IPAddress.Parse("203.0.113.8");
+
+        for (int attempt = 1; attempt <= 20; attempt++)
+        {
+            HttpContext wrong = await SendWithKeyAsync(guesser, $"wmp_{attempt:D40}");
+            wrong.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized, "attempt {0}", attempt);
+        }
+
+        HttpContext limited = await SendWithKeyAsync(guesser, "wmp_" + new string('B', 40));
+        HttpContext validFromThere = await SendWithKeyAsync(guesser, valid.Key);
+        HttpContext validElsewhere = await SendWithKeyAsync(other, valid.Key);
+
+        limited.Response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+        int.Parse(limited.Response.Headers.RetryAfter.ToString(), CultureInfo.InvariantCulture)
+            .Should().BeInRange(1, 60);
+        using StreamReader reader = new(limited.Response.Body);
+        JsonNode problem = JsonNode.Parse(await reader.ReadToEndAsync())!;
+        problem["code"]!.GetValue<string>().Should().Be("apikey.too_many_failures");
+        problem["status"]!.GetValue<int>().Should().Be(StatusCodes.Status429TooManyRequests);
+        validFromThere.Response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+        validElsewhere.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        _factory.Log.Entries.Should().Contain(entry =>
+            entry.StartsWith("Warning WaveMP.Service.ApiKeys", StringComparison.Ordinal)
+            && entry.Contains("203.0.113.7", StringComparison.Ordinal));
+    }
+
+    [Test]
     public async Task Requests_WithKey_RecordTheLastUse()
     {
         CreatedApiKeyDto key = await CreateKeyAsync(_admin, "Used", "ReadLibrary");
@@ -448,6 +481,21 @@ public class ApiKeysApiTests
         using HttpClient anonymous = _factory.CreateClient();
         CreatedSessionDto session = await anonymous.CreateSessionAsync(user.Id);
         return _factory.CreateAuthorizedClient(session.Token);
+    }
+
+    /// <summary>
+    /// A request with the key from the client address, which the other tests do not use, so their wrong keys and the
+    /// ones of this request are counted apart.
+    /// </summary>
+    private Task<HttpContext> SendWithKeyAsync(IPAddress client, string key)
+    {
+        return _factory.Server.SendAsync(context =>
+        {
+            context.Request.Method = HttpMethods.Get;
+            context.Request.Path = "/api/v1/tracks";
+            context.Request.Headers[HeaderName] = key;
+            context.Connection.RemoteIpAddress = client;
+        });
     }
 
     private static async Task<CreatedApiKeyDto> CreateKeyAsync(

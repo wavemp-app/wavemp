@@ -1171,4 +1171,11 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("apikey.limit_reached")]
     ApiKeyLimitReached,
+
+    /// <summary>
+    /// Too many wrong API keys came from this address within a minute: its requests with the header X-API-Key are
+    /// refused until the minute ends; try again after Retry-After seconds (429).
+    /// </summary>
+    [JsonStringEnumMemberName("apikey.too_many_failures")]
+    ApiKeyTooManyFailures,
 }

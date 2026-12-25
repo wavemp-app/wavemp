@@ -15,13 +15,14 @@ namespace WaveMP.Service.ApiKeys;
 /// issued to it, and the role and permissions limited by the key (see <see cref="ProfileAccess"/>). Like the session
 /// token, everything comes from the database on every request, so revoking the key or changing the profile applies at
 /// once. Requests without the header are left to the other schemes; a header with more than one value or an unknown
-/// key fails.
+/// key fails and counts for the limit of wrong keys of the client (see <see cref="ApiKeyFailureLimiter"/>).
 /// </summary>
 public sealed class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    IApiKeyService apiKeys) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IApiKeyService apiKeys,
+    ApiKeyFailureLimiter failures) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -32,6 +33,7 @@ public sealed class ApiKeyAuthenticationHandler(
 
         if (values is not [{ Length: > 0 } key])
         {
+            failures.RecordFailure(Context.Connection.RemoteIpAddress);
             return AuthenticateResult.Fail("The API key header must have exactly one value.");
         }
 
@@ -49,6 +51,7 @@ public sealed class ApiKeyAuthenticationHandler(
 
         if (found is null)
         {
+            failures.RecordFailure(Context.Connection.RemoteIpAddress);
             return AuthenticateResult.Fail("The API key is not valid.");
         }
 
