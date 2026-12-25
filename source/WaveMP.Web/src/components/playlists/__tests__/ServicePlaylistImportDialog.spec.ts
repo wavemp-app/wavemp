@@ -360,7 +360,7 @@ describe('ServicePlaylistImportDialog', () => {
         )
         expect(stateOf(wrapper)).toBe('done')
         expect(wrapper.get('[data-field="statistics-result"]').text()).toBe(
-            'Taken over: ratings of 0 songs, 12 plays of 4 songs.',
+            'Taken over: 12 plays of 4 songs.',
         )
         wrapper.unmount()
     })

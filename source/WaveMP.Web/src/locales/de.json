@@ -644,6 +644,8 @@
       "noneWithoutRatings": "Es gibt keine neuen Wiedergaben dieser Songs zum Übernehmen; der Server teilt keine Bewertungen.",
       "noRatings": "{service} teilt keine Bewertungen, nur Wiedergaben.",
       "done": "Übernommen: Bewertungen von {ratings} Songs, {plays} Wiedergaben von {songs} Songs.",
+      "doneRatings": "Übernommen: Bewertungen von {ratings} Songs.",
+      "donePlays": "Übernommen: {plays} Wiedergaben von {songs} Songs.",
       "failed": "Die Playlists wurden importiert, aber die Bewertungen und Wiedergaben wurden nicht übernommen. {reason}"
     }
   },

@@ -87,6 +87,8 @@ const previewedIds = ref<string[]>([])
 const takeRatings = ref(false)
 const takePlays = ref(false)
 const statisticsResult = ref<MediaServerStatistics | null>(null)
+/** What the import of the statistics took over: ratings, plays or both. */
+const statisticsParts = ref<'ratings' | 'plays' | 'both'>('both')
 const statisticsFailure = ref<string | null>(null)
 /** The Music User Token of the sign-in to Apple Music, while the dialog is open. */
 let userToken: string | undefined
@@ -114,6 +116,27 @@ const importLabel = computed(() =>
         ? t('playlistImport.importing')
         : t('playlistImport.import', { count: format.number(chosenInPreview.value) }),
 )
+
+const statisticsMessage = computed(() => {
+    const result = statisticsResult.value
+    if (!result) {
+        return ''
+    }
+
+    const values = {
+        ratings: format.number(result.newRatingCount),
+        plays: format.number(result.playCount),
+        songs: format.number(result.playedSongCount),
+    }
+    switch (statisticsParts.value) {
+        case 'ratings':
+            return t('playlistImport.statistics.doneRatings', values)
+        case 'plays':
+            return t('playlistImport.statistics.donePlays', values)
+        default:
+            return t('playlistImport.statistics.done', values)
+    }
+})
 
 function failed(error: unknown): string {
     return statusOf(error) === 413
@@ -313,6 +336,7 @@ async function takeOverStatistics(current: number): Promise<void> {
         const taken = await importMediaServerStatistics(kind, ids, { ratings, playCounts })
         if (current === generation) {
             statisticsResult.value = taken ?? null
+            statisticsParts.value = ratings && playCounts ? 'both' : ratings ? 'ratings' : 'plays'
         }
     } catch (error) {
         if (current === generation) {
@@ -487,13 +511,7 @@ onBeforeUnmount(() => {
                     v-if="statisticsResult"
                     data-field="statistics-result"
                     tone="success"
-                    :message="
-                        t('playlistImport.statistics.done', {
-                            ratings: format.number(statisticsResult.newRatingCount),
-                            plays: format.number(statisticsResult.playCount),
-                            songs: format.number(statisticsResult.playedSongCount),
-                        })
-                    "
+                    :message="statisticsMessage"
                 />
                 <BaseAlert
                     v-if="statisticsFailure"

@@ -286,7 +286,7 @@ test('imports a playlist of a Navidrome server and takes over its plays', async 
         'created',
     )
     await expect(dialog.locator("[data-field='statistics-result']")).toHaveText(
-        'Taken over: ratings of 0 songs, 7 plays of 2 songs.',
+        'Taken over: 7 plays of 2 songs.',
     )
     expect(statistics).toEqual([
         { playlistIds: [`e2e${suffix}`], ratings: false, playCounts: true },

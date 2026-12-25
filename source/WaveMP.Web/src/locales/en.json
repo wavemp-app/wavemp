@@ -644,6 +644,8 @@
       "noneWithoutRatings": "There are no new plays of these songs to take over; the server shares no ratings.",
       "noRatings": "{service} shares no ratings, only play counts.",
       "done": "Taken over: ratings of {ratings} songs, {plays} plays of {songs} songs.",
+      "doneRatings": "Taken over: ratings of {ratings} songs.",
+      "donePlays": "Taken over: {plays} plays of {songs} songs.",
       "failed": "The playlists were imported, but the ratings and plays were not taken over. {reason}"
     }
   },
