@@ -95,6 +95,12 @@ test('creates a key that tools use within its permissions and revokes it', async
     expect(await statusWithKey(request, key, 'POST', '/api/v1/me/playlists')).toBe(403)
     expect(await statusWithKey(request, key, 'GET', '/api/v1/me/api-keys')).toBe(403)
 
+    // Hide key removes the key from the page at once, with its buttons.
+    await section.locator("button[data-item='hide-api-key']").click()
+    await expect(section.locator("[data-field='api-key-secret']")).toHaveCount(0)
+    await expect(section.locator("button[data-item='copy-api-key']")).toHaveCount(0)
+    await expect(section.locator("button[data-item='hide-api-key']")).toHaveCount(0)
+
     // After a reload the key is gone from the page for good; its last use shows.
     await page.reload()
     await expect(section.locator("[data-field='api-key-secret']")).toHaveCount(0)
