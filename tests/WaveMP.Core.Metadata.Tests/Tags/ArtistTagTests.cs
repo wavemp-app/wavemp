@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using WaveMP.Core.Metadata.Artists;
 using WaveMP.Core.Metadata.Tags;
 using WaveMP.Data.Entities;
@@ -32,7 +33,7 @@ public class ArtistTagTests
     {
         _directory = new TemporaryDirectory();
         _reader = new TagLibTagReader();
-        _writer = new TagLibTagWriter();
+        _writer = new TagLibTagWriter(NullLogger<TagLibTagWriter>.Instance);
     }
 
     [TearDown]

@@ -36,7 +36,7 @@ public class MoodTagTests
     {
         _directory = new TemporaryDirectory();
         _reader = new MediaMetadataReader(new TagLibTagReader(), CreateProber(), new FileWriteAccess());
-        _writer = new TagLibTagWriter();
+        _writer = new TagLibTagWriter(NullLogger<TagLibTagWriter>.Instance);
     }
 
     [TearDown]

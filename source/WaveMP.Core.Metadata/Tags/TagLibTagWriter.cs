@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using WaveMP.Core.Metadata.Artists;
 using WaveMP.Data.Entities;
 using WaveMP.Data.Texts;
@@ -9,7 +10,7 @@ namespace WaveMP.Core.Metadata.Tags;
 /// pictures stay. Kinds of tags the file does not have are not added (TagLib# would add e.g. an ID3v1 tag to every
 /// MP3 file), except the native tag of the format if the file has none. The file is closed before the method returns.
 /// </summary>
-internal sealed class TagLibTagWriter : ITagWriter
+internal sealed class TagLibTagWriter(ILogger<TagLibTagWriter> logger) : ITagWriter
 {
     public TagSnapshotResult ReadSnapshot(string path)
     {
@@ -62,7 +63,7 @@ internal sealed class TagLibTagWriter : ITagWriter
         try
         {
             // Pictures are read completely (no PictureLazy), so they are written back unchanged.
-            using var file = TagLib.File.Create(path);
+            using var file = TagLib.File.Create(new SharedTagFile(path), TagLib.ReadStyle.Average);
             PrepareTags(file);
             Apply(file, changes);
             file.Save();
@@ -83,6 +84,8 @@ internal sealed class TagLibTagWriter : ITagWriter
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            // The reason tells a file without write permission from one that another program keeps open.
+            logger.LogWarning("The file {Path} cannot be written: {Reason}", path, exception.Message);
             return TagWriteStatus.NotWritable;
         }
     }

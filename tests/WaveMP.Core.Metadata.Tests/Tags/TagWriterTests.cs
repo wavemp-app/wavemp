@@ -55,7 +55,7 @@ public class TagWriterTests
     public void SetUp()
     {
         _directory = new TemporaryDirectory();
-        _writer = new TagLibTagWriter();
+        _writer = new TagLibTagWriter(NullLogger<TagLibTagWriter>.Instance);
         _reader = new MediaMetadataReader(new TagLibTagReader(), CreateProber(), new FileWriteAccess());
     }
 
@@ -287,6 +287,26 @@ public class TagWriterTests
 
         status.Should().Be(TagWriteStatus.NotWritable);
         Hash(path).Should().Equal(hash);
+    }
+
+    [TestCase(AudioFormat.Flac, "flac")]
+    [TestCase(AudioFormat.Mp3, "mp3")]
+    public async Task Write_FileBeingStreamed_WritesTheTags(AudioFormat format, string extension)
+    {
+        // The server opens a file it streams for reading and lets others read and write it (as the media endpoints
+        // do); a song that is playing somewhere can still be edited.
+        string path = _directory.Combine($"playing.{extension}");
+        await TestMediaGenerator.CreateAudioAsync(path, format, _tags);
+
+        TagWriteStatus status;
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            status = _writer.Write(path, MediaFileKind.Audio, _allFields);
+        }
+
+        status.Should().Be(TagWriteStatus.Written);
+        MediaFileMetadata after = await _reader.ReadAsync(path, MediaFileKind.Audio);
+        after.Tags.Title.Should().Be("New Title");
     }
 
     [Test]
