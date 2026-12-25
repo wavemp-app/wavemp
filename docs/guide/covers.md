@@ -54,10 +54,12 @@ its file). While the picture of its album hides it, its own cover is shown besid
 A new picture comes from:
 
 - **A file or an address.** Choose a picture, drop one onto the field, paste one or type its address and press
-  **Load**. WaveMP accepts JPEG, PNG and WebP pictures of up to 10 MB. Addresses in your local network work, but
-  WaveMP never loads a picture from the server it runs on (`localhost`, `127.0.0.1`) or from link-local addresses
-  such as `169.254.169.254`, also not after a redirect or through an IPv6 address that stands for one of them
-  (for example `64:ff9b::7f00:1`).
+  **Load**. WaveMP accepts JPEG, PNG and WebP pictures of up to 10 MB. Addresses on the internet work. Addresses in
+  your local network (for example `192.168.1.20` or a NAS at home) only work if the admin of the server sets the
+  environment variable `ImageDownloads__AllowLocalNetwork=true`; without it, no profile can reach the devices of
+  your network or the database container through WaveMP. WaveMP never loads a picture from the server it runs on
+  (`localhost`, `127.0.0.1`) or from link-local addresses such as `169.254.169.254`, also not after a redirect,
+  through a proxy or through an IPv6 address that stands for one of them (for example `64:ff9b::7f00:1`).
 - **The picture search.** **Search pictures online** looks the album or song up on MusicBrainz and lists the releases
   it may be on, the best first, each with the preview of its front cover from the Cover Art Archive, its title, artist,
   year, country and format. Choose one; a release without a cover cannot be chosen. The search needs **Search album

@@ -242,11 +242,11 @@ public class LibraryImagesApiTests
     [Test]
     public async Task CreateImageDownload_AsAdmin_ReturnsThePictureOfTheAddress()
     {
-        _factory.ImageDownloads.On("http://192.168.1.20/cover.png", _png, "image/png");
+        _factory.ImageDownloads.On("https://covers.example.org/cover.png", _png, "image/png");
 
         HttpResponseMessage response = await _admin.PostAsJsonAsync(
             DownloadsPath,
-            new { url = "http://192.168.1.20/cover.png" });
+            new { url = "https://covers.example.org/cover.png" });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         response.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
@@ -303,8 +303,12 @@ public class LibraryImagesApiTests
                 return redirect;
             });
         _factory.ImageDownloads.On(
-            url => url.Host == "10.0.0.9",
+            url => url.Host == "b.test",
             _ => throw new HttpRequestException("Connection refused"));
+        // The local network is off by default, e.g. the database in the Docker network of the server.
+        _factory.ImageDownloads.On(
+            url => url.Host is "10.0.0.9" or "172.18.0.2",
+            _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(_png) });
         string[] addresses =
         [
             "http://a.test/missing",
@@ -312,7 +316,9 @@ public class LibraryImagesApiTests
             "http://a.test/broken",
             "http://a.test/error",
             "http://a.test/loop",
+            "http://b.test/cover.png",
             "http://10.0.0.9/cover.png",
+            "http://172.18.0.2:5432/",
             "http://127.0.0.1:8080/api/v1/health",
             "http://169.254.169.254/latest/meta-data",
             "ftp://a.test/cover.png",
@@ -334,7 +340,9 @@ public class LibraryImagesApiTests
         bodies.Distinct().Should().ContainSingle("no failure tells more than another");
         _factory.ImageDownloads.Requests.Should().NotContain(request => request.Url.Scheme != "http");
         _factory.ImageDownloads.Requests.Should().NotContain(request => request.Url.IsLoopback
-            || request.Url.Host == "169.254.169.254");
+            || request.Url.Host == "169.254.169.254"
+            || request.Url.Host == "10.0.0.9"
+            || request.Url.Host == "172.18.0.2");
     }
 
     [Test]

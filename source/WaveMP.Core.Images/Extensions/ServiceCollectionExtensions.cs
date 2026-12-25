@@ -1,8 +1,8 @@
-using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using WaveMP.Core.Images.Covers;
 using WaveMP.Core.Images.Downloads;
 using WaveMP.Core.Images.Encodings;
@@ -45,19 +45,14 @@ public static class ServiceCollectionExtensions
         services.AddOptions<ImageDownloadOptions>().BindConfiguration(ImageDownloadOptions.SectionName);
 
         // Redirects are followed by the downloader itself, so it counts them and checks every address; every connection
-        // is checked once more after the name was resolved, so neither a redirect nor a name reaches the server itself.
+        // is checked once more after the name was resolved, and the target of a request through the proxy of the
+        // system before it goes there, so neither a redirect nor a name reaches the server itself or, unless allowed,
+        // the local network.
         services.TryAddKeyedSingleton<HttpMessageHandler>(
             ImageDownloader.HandlerKey,
-            (_, _) => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                Credentials = null,
-                UseProxy = true,
-                ConnectCallback = ImageDownloadTargets.ConnectAsync,
-            });
+            (provider, _) => ImageDownloadTargets.CreateHandler(
+                provider.GetRequiredService<IOptions<ImageDownloadOptions>>().Value,
+                HttpClient.DefaultProxy));
 
         services.AddSingleton<IImageNormalizer, ImageNormalizer>();
         services.AddSingleton<IImageDownloader, ImageDownloader>();

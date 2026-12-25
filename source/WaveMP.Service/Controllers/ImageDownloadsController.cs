@@ -24,8 +24,9 @@ public sealed class ImageDownloadsController(IImageDownloader downloader, IPlayl
     : ControllerBase
 {
     /// <summary>
-    /// Loads a picture once from an http or https address (also in the local network, but never from the server itself
-    /// or from link-local addresses) and returns it unchanged. Only admins, or the owner of the playlist named in
+    /// Loads a picture once from an http or https address on the internet (from the local network only if the server
+    /// allows it with <c>ImageDownloads__AllowLocalNetwork</c>; never from the server itself or from link-local
+    /// addresses) and returns it unchanged. Only admins, or the owner of the playlist named in
     /// <c>playlistId</c>; never with an API key. The server follows at most 3 redirects, waits at most 20 seconds,
     /// loads at most 10 MiB and accepts only JPEG, PNG and WebP pictures that can be decoded, recognized by their
     /// content. No cookies or credentials are sent. Whatever fails, the answer is the same (code

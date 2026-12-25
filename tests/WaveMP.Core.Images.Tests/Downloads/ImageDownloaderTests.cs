@@ -57,9 +57,9 @@ public class ImageDownloaderTests
     [Test]
     public async Task DownloadAsync_Picture_IsLoadedUnchanged()
     {
-        _web.On("http://192.168.1.20/cover.png", _png, "image/png");
+        _web.On("https://covers.example.org/cover.png", _png, "image/png");
 
-        ImageDownloadResult result = await _downloader.DownloadAsync("http://192.168.1.20/cover.png");
+        ImageDownloadResult result = await _downloader.DownloadAsync("https://covers.example.org/cover.png");
 
         result.Succeeded.Should().BeTrue();
         result.Content.Should().Equal(_png);
@@ -130,12 +130,35 @@ public class ImageDownloaderTests
 
     [TestCase("http://10.1.2.3/cover.png")]
     [TestCase("http://172.16.0.5/cover.png")]
+    [TestCase("http://192.168.1.20/cover.png")]
     [TestCase("http://[fd12:3456::7]/cover.png")]
-    public async Task DownloadAsync_AddressInTheLocalNetwork_IsLoaded(string address)
+    public async Task DownloadAsync_AddressInTheLocalNetwork_FailsWithoutARequestByDefault(string address)
     {
         _web.On(address, _png, "image/png");
 
+        (await _downloader.DownloadAsync(address)).Should().Be(ImageDownloadResult.Failed);
+        _web.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("http://10.1.2.3/cover.png")]
+    [TestCase("http://192.168.1.20/cover.png")]
+    [TestCase("http://[fd12:3456::7]/cover.png")]
+    public async Task DownloadAsync_AddressInTheLocalNetworkWhenAllowed_IsLoaded(string address)
+    {
+        _limits.AllowLocalNetwork = true;
+        _web.On(address, _png, "image/png");
+
         (await _downloader.DownloadAsync(address)).Succeeded.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task DownloadAsync_RedirectIntoTheLocalNetwork_FailsByDefault()
+    {
+        Redirect("http://a.test/1", "http://192.168.1.1/cover.png");
+        _web.On("http://192.168.1.1/cover.png", _png, "image/png");
+
+        (await _downloader.DownloadAsync("http://a.test/1")).Should().Be(ImageDownloadResult.Failed);
+        _web.Requests.Should().ContainSingle();
     }
 
     [Test]
@@ -249,7 +272,7 @@ public class ImageDownloaderTests
     {
         _web.On(_ => true, _ => throw new HttpRequestException("Connection refused"));
 
-        (await _downloader.DownloadAsync("http://10.0.0.1/cover.png")).Should().Be(ImageDownloadResult.Failed);
+        (await _downloader.DownloadAsync("http://a.test/cover.png")).Should().Be(ImageDownloadResult.Failed);
     }
 
     private void Redirect(string from, string to)

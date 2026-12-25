@@ -1,16 +1,18 @@
 using System.Net;
 using System.Net.Sockets;
 using AwesomeAssertions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using WaveMP.Core.Images.Downloads;
 using WaveMP.Core.Images.Extensions;
+using WaveMP.Core.Images.Options;
 
 namespace WaveMP.Core.Images.Tests.Downloads;
 
 /// <summary>
 /// The connections of the downloads of pictures from addresses: the server never connects to itself or to the
-/// link-local network (e.g. the metadata service of cloud servers), whatever the address names or a redirect leads to;
-/// the local network stays allowed.
+/// link-local network (e.g. the metadata service of cloud servers), whatever the address names or a redirect leads to,
+/// also not through a proxy; the local network only if the admin allows it.
 /// </summary>
 [TestFixture]
 public class ImageDownloadTargetsTests
@@ -24,7 +26,10 @@ public class ImageDownloadTargetsTests
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         using TcpListener? listenerV6 = TryListen(IPAddress.IPv6Loopback, port);
-        await using ServiceProvider services = new ServiceCollection().AddWaveMpLibraryImages().BuildServiceProvider();
+        await using ServiceProvider services = new ServiceCollection()
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddWaveMpLibraryImages()
+            .BuildServiceProvider();
         HttpMessageHandler handler = services.GetRequiredKeyedService<HttpMessageHandler>(
             ServiceCollectionExtensions.ImageDownloadHandlerKey);
         using HttpClient client = new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(2) };
@@ -60,16 +65,92 @@ public class ImageDownloadTargetsTests
     }
 
     [TestCase("8.8.8.8")]
-    [TestCase("192.168.1.10")]
-    [TestCase("10.0.0.5")]
-    [TestCase("::ffff:192.168.1.10")]
+    [TestCase("1.1.1.1")]
+    [TestCase("172.32.0.1")]
+    [TestCase("100.128.0.1")]
     [TestCase("2001:db8::1")]
-    [TestCase("fd12:3456::1")]
     [TestCase("64:ff9b::808:808")]
     [TestCase("2002:808:808::1")]
-    public void IsAllowed_AddressOnTheInternetOrInTheLocalNetwork_IsAllowed(string address)
+    public void IsAllowed_AddressOnTheInternet_IsAllowed(string address)
     {
         ImageDownloadTargets.IsAllowed(IPAddress.Parse(address)).Should().BeTrue();
+    }
+
+    // The private ranges (also of the Docker network of WaveMP and its database), the shared addresses of carriers
+    // and VPNs, the benchmark range and the local IPv6 ranges, also when an IPv6 address carries such an address.
+    [TestCase("10.0.0.5")]
+    [TestCase("172.16.0.1")]
+    [TestCase("172.31.255.254")]
+    [TestCase("192.168.1.10")]
+    [TestCase("100.64.0.1")]
+    [TestCase("198.18.0.1")]
+    [TestCase("fd12:3456::1")]
+    [TestCase("fc00::1")]
+    [TestCase("fec0::1")]
+    [TestCase("::ffff:192.168.1.10")]
+    [TestCase("64:ff9b::a00:5")]
+    [TestCase("2002:c0a8:10a::1")]
+    public void IsAllowed_AddressInTheLocalNetwork_IsRefusedByDefault(string address)
+    {
+        ImageDownloadTargets.IsAllowed(IPAddress.Parse(address)).Should().BeFalse();
+    }
+
+    [TestCase("10.0.0.5")]
+    [TestCase("172.16.0.1")]
+    [TestCase("192.168.1.10")]
+    [TestCase("100.64.0.1")]
+    [TestCase("fd12:3456::1")]
+    [TestCase("::ffff:192.168.1.10")]
+    public void IsAllowed_AddressInTheLocalNetworkWhenAllowed_IsAllowed(string address)
+    {
+        ImageDownloadTargets.IsAllowed(IPAddress.Parse(address), allowLocalNetwork: true).Should().BeTrue();
+    }
+
+    [TestCase("127.0.0.1")]
+    [TestCase("::1")]
+    [TestCase("169.254.169.254")]
+    [TestCase("fd00:ec2::254")]
+    [TestCase("fe80::1")]
+    [TestCase("0.0.0.0")]
+    public void IsAllowed_AddressOfTheServerOrLinkLocalWhenTheLocalNetworkIsAllowed_IsRefused(string address)
+    {
+        ImageDownloadTargets.IsAllowed(IPAddress.Parse(address), allowLocalNetwork: true).Should().BeFalse();
+    }
+
+    [TestCase("localhost")]
+    [TestCase("127.0.0.1")]
+    [TestCase("10.0.0.5")]
+    [TestCase("192.168.1.10")]
+    [TestCase("169.254.169.254")]
+    public async Task HandlerThroughAProxy_TargetOfTheServerOrTheLocalNetwork_NeverReachesTheProxy(string host)
+    {
+        await using var proxy = FakeProxy.Start();
+        using HttpMessageHandler handler = ImageDownloadTargets.CreateHandler(
+            new ImageDownloadOptions(),
+            new WebProxy(proxy.Address));
+        using HttpClient client = new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(5) };
+
+        Func<Task> request = () => client.GetAsync(new Uri($"http://{host}:8080/cover.png"));
+
+        await request.Should().ThrowAsync<HttpRequestException>();
+        proxy.Requests.Should().BeEmpty("the proxy would connect to {0} for the server", host);
+    }
+
+    [TestCase("http://93.184.215.14/cover.png", false)]
+    [TestCase("http://192.168.1.10/cover.png", true)]
+    public async Task HandlerThroughAProxy_AllowedTarget_GoesThroughTheProxy(string address, bool allowLocalNetwork)
+    {
+        // The proxy itself listens on the server: the admin set it, so it may be anywhere.
+        await using var proxy = FakeProxy.Start();
+        using HttpMessageHandler handler = ImageDownloadTargets.CreateHandler(
+            new ImageDownloadOptions { AllowLocalNetwork = allowLocalNetwork },
+            new WebProxy(proxy.Address));
+        using HttpClient client = new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(5) };
+
+        using HttpResponseMessage response = await client.GetAsync(new Uri(address));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        proxy.Requests.Should().Equal($"GET {address} HTTP/1.1");
     }
 
     private static TcpListener? TryListen(IPAddress address, int port)
@@ -85,6 +166,84 @@ public class ImageDownloadTargetsTests
             // No IPv6 on this machine: then nothing connects there either.
             listener.Dispose();
             return null;
+        }
+    }
+
+    /// <summary>
+    /// A proxy on the loopback address that answers every request with 200 and records its request line.
+    /// </summary>
+    private sealed class FakeProxy : IAsyncDisposable
+    {
+        private readonly TcpListener _listener;
+        private readonly CancellationTokenSource _stop = new();
+        private readonly List<string> _requests = [];
+        private readonly Task _loop;
+
+        private FakeProxy()
+        {
+            _listener = new TcpListener(IPAddress.Loopback, 0);
+            _listener.Start();
+            _loop = AnswerAsync();
+        }
+
+        public Uri Address => new($"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}");
+
+        public IReadOnlyList<string> Requests
+        {
+            get
+            {
+                lock (_requests)
+                {
+                    return [.. _requests];
+                }
+            }
+        }
+
+        public static FakeProxy Start()
+        {
+            return new FakeProxy();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _stop.CancelAsync();
+            _listener.Stop();
+            try
+            {
+                await _loop;
+            }
+            catch (Exception exception) when (exception
+                is OperationCanceledException or SocketException or ObjectDisposedException)
+            {
+                // Stopped while waiting for the next connection.
+            }
+
+            _listener.Dispose();
+            _stop.Dispose();
+        }
+
+        private async Task AnswerAsync()
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                using TcpClient connection = await _listener.AcceptTcpClientAsync(_stop.Token);
+                await using NetworkStream stream = connection.GetStream();
+                using StreamReader reader = new(stream, leaveOpen: true);
+                string? line = await reader.ReadLineAsync(_stop.Token);
+                lock (_requests)
+                {
+                    _requests.Add(line ?? string.Empty);
+                }
+
+                while (!string.IsNullOrEmpty(await reader.ReadLineAsync(_stop.Token)))
+                {
+                    // The headers of the request.
+                }
+
+                await stream.WriteAsync(
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"u8.ToArray(),
+                    _stop.Token);
+            }
         }
     }
 }

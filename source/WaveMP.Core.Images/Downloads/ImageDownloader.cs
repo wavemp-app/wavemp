@@ -44,13 +44,13 @@ internal sealed class ImageDownloader(
         string address,
         CancellationToken cancellationToken = default)
     {
-        if (!TryParse(address, out Uri? url))
+        ImageDownloadOptions limits = options.Value;
+        if (!TryParse(address, limits.AllowLocalNetwork, out Uri? url))
         {
             logger.LogDebug("A picture was not loaded: the address is no absolute http or https address");
             return ImageDownloadResult.Failed;
         }
 
-        ImageDownloadOptions limits = options.Value;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(limits.Timeout);
         try
@@ -94,14 +94,18 @@ internal sealed class ImageDownloader(
 
     /// <summary>
     /// Whether the address is an absolute <c>http</c> or <c>https</c> address without user name or password that does
-    /// not name the server itself (see <see cref="ImageDownloadTargets"/>).
+    /// not name the server itself or, unless <paramref name="allowLocalNetwork"/>, an address of the local network (see
+    /// <see cref="ImageDownloadTargets"/>).
     /// </summary>
-    internal static bool TryParse(string? address, [NotNullWhen(true)] out Uri? url)
+    internal static bool TryParse(
+        string? address,
+        bool allowLocalNetwork,
+        [NotNullWhen(true)] out Uri? url)
     {
         url = null;
         if (string.IsNullOrWhiteSpace(address)
             || !Uri.TryCreate(address.Trim(), UriKind.Absolute, out Uri? parsed)
-            || !IsWebAddress(parsed))
+            || !IsWebAddress(parsed, allowLocalNetwork))
         {
             return false;
         }
@@ -110,12 +114,12 @@ internal sealed class ImageDownloader(
         return true;
     }
 
-    private static bool IsWebAddress(Uri url)
+    private static bool IsWebAddress(Uri url, bool allowLocalNetwork)
     {
         return (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps)
             && !string.IsNullOrEmpty(url.Host)
             && string.IsNullOrEmpty(url.UserInfo)
-            && ImageDownloadTargets.IsAllowedHost(url);
+            && ImageDownloadTargets.IsAllowedHost(url, allowLocalNetwork);
     }
 
     /// <summary>
@@ -144,7 +148,7 @@ internal sealed class ImageDownloader(
                 if (redirects >= limits.MaxRedirects
                     || response.Headers.Location is not { } location
                     || !Uri.TryCreate(current, location, out Uri? next)
-                    || !IsWebAddress(next))
+                    || !IsWebAddress(next, limits.AllowLocalNetwork))
                 {
                     logger.LogDebug("A picture was not loaded from {Host}: a redirect was refused", current.Host);
                     return null;

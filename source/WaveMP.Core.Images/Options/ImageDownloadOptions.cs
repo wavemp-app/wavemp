@@ -22,4 +22,12 @@ public sealed class ImageDownloadOptions
     /// How many redirects are followed at most.
     /// </summary>
     public int MaxRedirects { get; set; } = 3;
+
+    /// <summary>
+    /// Whether pictures may also be loaded from the local network (private IPv4 ranges, shared addresses of carriers
+    /// and VPNs, local IPv6 ranges), e.g. from other devices at home. Off by default: otherwise every profile that may
+    /// load a picture for its playlist could reach the hosts of the local network and the Docker network of the
+    /// server through it. The server itself and link-local addresses stay refused either way.
+    /// </summary>
+    public bool AllowLocalNetwork { get; set; }
 }

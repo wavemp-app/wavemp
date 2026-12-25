@@ -14,7 +14,8 @@ public sealed class ImageDownloadRequestDto
     public const int MaxUrlLength = 2048;
 
     /// <summary>
-    /// The address of the picture: an absolute http or https address, also in the local network.
+    /// The address of the picture: an absolute http or https address on the internet, in the local network only if
+    /// the server allows it.
     /// </summary>
     [Required]
     [MaxLength(MaxUrlLength)]

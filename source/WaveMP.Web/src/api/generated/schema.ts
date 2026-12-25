@@ -811,7 +811,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Loads a picture once from an http or https address (also in the local network, but never from the server itself or from link-local addresses) and returns it unchanged. Only admins, or the owner of the playlist named in `playlistId`; never with an API key. The server follows at most 3 redirects, waits at most 20 seconds, loads at most 10 MiB and accepts only JPEG, PNG and WebP pictures that can be decoded, recognized by their content. No cookies or credentials are sent. Whatever fails, the answer is the same (code `image.not_loaded`), so the server cannot be used to explore the network. */
+        /** Loads a picture once from an http or https address on the internet (from the local network only if the server allows it with `ImageDownloads__AllowLocalNetwork`; never from the server itself or from link-local addresses) and returns it unchanged. Only admins, or the owner of the playlist named in `playlistId`; never with an API key. The server follows at most 3 redirects, waits at most 20 seconds, loads at most 10 MiB and accepts only JPEG, PNG and WebP pictures that can be decoded, recognized by their content. No cookies or credentials are sent. Whatever fails, the answer is the same (code `image.not_loaded`), so the server cannot be used to explore the network. */
         post: operations["CreateImageDownload"];
         delete?: never;
         options?: never;
@@ -5994,7 +5994,7 @@ export interface components {
         };
         /** @description Asks the server to load a picture from an address once, e.g. one dragged from another browser tab, so it can be set as a picture afterwards and is never linked. */
         ImageDownloadRequest: {
-            /** @description The address of the picture: an absolute http or https address, also in the local network. */
+            /** @description The address of the picture: an absolute http or https address on the internet, in the local network only if the server allows it. */
             url: string;
             /**
              * Format: uuid
