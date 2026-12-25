@@ -3,18 +3,22 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
     ImportedPlaylist,
+    MediaServerStatistics,
     PlaylistImportPreview,
     ServicePlaylist,
 } from '@/api/generated/schema'
 import { problemCodeOf, statusOf } from '@/api/problems'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
 import PlaylistImportPlaylists from './PlaylistImportPlaylists.vue'
 import PlaylistImportResults from './PlaylistImportResults.vue'
 import ServicePlaylistList from './ServicePlaylistList.vue'
 import { useFormat } from '@/composables/useFormat'
+import { importMediaServerStatistics } from '@/mediaServers/api'
+import { mediaServerKindOf } from '@/mediaServers/presentation'
 import { importPlaylists } from '@/playlists/importApi'
 import {
     importBodyOf,
@@ -42,7 +46,9 @@ import { useStreamingStore } from '@/stores/streaming'
  * playlists of the account (on Spotify with the saved songs first), the profile picks one or more,
  * and the server reads their songs for the same preview as a file. Apple Music signs the user in
  * through MusicKit first. A playlist imported before is updated by the import instead of created
- * again: its songs and their order follow the service. Only metadata is read; no audio.
+ * again: its songs and their order follow the service. Only metadata is read; no audio. From a media
+ * server the profile can also take over the ratings and plays of the songs (statistics): the
+ * preview counts them, and the import takes them over after the playlists.
  */
 const props = defineProps<{
     service: ImportService
@@ -76,11 +82,25 @@ const failure = ref<string | null>(null)
 const showNameErrors = ref(false)
 const imported = ref<ImportedPlaylist[]>([])
 const previewKey = ref(0)
+/** The ids of the playlists of the preview, in the order of its playlists. */
+const previewedIds = ref<string[]>([])
+const takeRatings = ref(false)
+const takePlays = ref(false)
+const statisticsResult = ref<MediaServerStatistics | null>(null)
+const statisticsFailure = ref<string | null>(null)
 /** The Music User Token of the sign-in to Apple Music, while the dialog is open. */
 let userToken: string | undefined
 let generation = 0
 
 const serviceName = computed(() => t(serviceNameKey(props.service)))
+const mediaServerKind = computed(() => mediaServerKindOf(props.service))
+const statistics = computed(() => (mediaServerKind.value ? preview.value?.statistics : null))
+const offerRatings = computed(
+    () => statistics.value?.offersRatings === true && statistics.value.newRatingCount > 0,
+)
+const offerPlays = computed(
+    () => statistics.value?.offersPlayCounts === true && statistics.value.playCount > 0,
+)
 const busy = computed(
     () =>
         state.value === 'loading' ||
@@ -113,6 +133,11 @@ function reset(): void {
     failure.value = null
     showNameErrors.value = false
     imported.value = []
+    previewedIds.value = []
+    takeRatings.value = false
+    takePlays.value = false
+    statisticsResult.value = null
+    statisticsFailure.value = null
     userToken = undefined
 }
 
@@ -216,6 +241,7 @@ async function compare(): Promise<void> {
         }
 
         preview.value = result
+        previewedIds.value = ids
         choices.value = initialChoices(result, t(likedSongsNameKey(props.service)))
         previewKey.value++
         state.value = 'preview'
@@ -255,12 +281,42 @@ async function confirm(): Promise<void> {
         }
 
         imported.value = result?.playlists ?? []
-        state.value = 'done'
         emit('imported', imported.value)
+        await takeOverStatistics(current)
+        if (current !== generation) {
+            return
+        }
+
+        state.value = 'done'
     } catch (error) {
         if (current === generation) {
             failure.value = t(importFailureKey(problemCodeOf(error)))
             state.value = 'preview'
+        }
+    }
+}
+
+/**
+ * Takes over the ratings and plays of the songs of the imported playlists from the media server, if
+ * the profile chose to; a failure leaves the imported playlists and is shown with the result.
+ */
+async function takeOverStatistics(current: number): Promise<void> {
+    const kind = mediaServerKind.value
+    const ratings = takeRatings.value && offerRatings.value
+    const playCounts = takePlays.value && offerPlays.value
+    if (!kind || (!ratings && !playCounts)) {
+        return
+    }
+
+    const ids = previewedIds.value.filter((_, index) => choices.value[index]?.include === true)
+    try {
+        const taken = await importMediaServerStatistics(kind, ids, { ratings, playCounts })
+        if (current === generation) {
+            statisticsResult.value = taken ?? null
+        }
+    } catch (error) {
+        if (current === generation) {
+            statisticsFailure.value = failed(error)
         }
     }
 }
@@ -364,6 +420,62 @@ onBeforeUnmount(() => {
                     :disabled="busy"
                     :show-name-errors="showNameErrors"
                 />
+                <div
+                    v-if="statistics"
+                    data-part="import-statistics"
+                    :data-state="offerRatings || offerPlays ? 'available' : 'none'"
+                >
+                    <h3 data-part="section-title">
+                        {{ t('playlistImport.statistics.title') }}
+                    </h3>
+                    <BaseCheckbox
+                        v-if="offerRatings"
+                        v-model="takeRatings"
+                        data-field="take-ratings"
+                        :label="
+                            t('playlistImport.statistics.ratings', {
+                                count: format.number(statistics.newRatingCount),
+                            })
+                        "
+                        :hint="
+                            t('playlistImport.statistics.ratingsHint', {
+                                count: format.number(statistics.ratingCount),
+                            })
+                        "
+                        :disabled="busy"
+                    />
+                    <BaseCheckbox
+                        v-if="offerPlays"
+                        v-model="takePlays"
+                        data-field="take-plays"
+                        :label="
+                            t('playlistImport.statistics.plays', {
+                                plays: format.number(statistics.playCount),
+                                songs: format.number(statistics.playedSongCount),
+                            })
+                        "
+                        :hint="t('playlistImport.statistics.playsHint')"
+                        :disabled="busy"
+                    />
+                    <p
+                        v-if="!offerRatings && !offerPlays"
+                        data-part="form-note"
+                        data-field="no-statistics"
+                    >
+                        {{
+                            statistics.offersRatings
+                                ? t('playlistImport.statistics.none')
+                                : t('playlistImport.statistics.noneWithoutRatings')
+                        }}
+                    </p>
+                    <p
+                        v-else-if="!statistics.offersRatings"
+                        data-part="form-note"
+                        data-field="no-ratings"
+                    >
+                        {{ t('playlistImport.statistics.noRatings', { service: serviceName }) }}
+                    </p>
+                </div>
             </template>
             <template v-else>
                 <BaseAlert
@@ -371,6 +483,24 @@ onBeforeUnmount(() => {
                     :message="t('playlistImport.done', { count: format.number(imported.length) })"
                 />
                 <PlaylistImportResults :items="imported" />
+                <BaseAlert
+                    v-if="statisticsResult"
+                    data-field="statistics-result"
+                    tone="success"
+                    :message="
+                        t('playlistImport.statistics.done', {
+                            ratings: format.number(statisticsResult.newRatingCount),
+                            plays: format.number(statisticsResult.playCount),
+                            songs: format.number(statisticsResult.playedSongCount),
+                        })
+                    "
+                />
+                <BaseAlert
+                    v-if="statisticsFailure"
+                    data-field="statistics-error"
+                    tone="error"
+                    :message="t('playlistImport.statistics.failed', { reason: statisticsFailure })"
+                />
             </template>
         </div>
         <template #footer>

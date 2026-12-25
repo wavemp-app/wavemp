@@ -9078,7 +9078,7 @@
         opacity: 0.6;
     }
 
-    [data-part='library-import-parts'] {
+    :is([data-part='library-import-parts'], [data-part='import-statistics']) {
         display: grid;
         gap: var(--wmp-space-s);
         min-inline-size: 0;

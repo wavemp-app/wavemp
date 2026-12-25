@@ -3181,6 +3181,19 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                         service-name="Spotify"
                     />
                 </div>
+                <div data-part="playlist-import" data-variant="service" data-state="preview">
+                    <div data-part="import-statistics" data-state="available">
+                        <h3 data-part="section-title">
+                            {{ t('playlistImport.statistics.title') }}
+                        </h3>
+                        <BaseCheckbox
+                            v-model="checkboxOn"
+                            data-field="take-plays"
+                            :label="t('playlistImport.statistics.plays', { plays: 12, songs: 4 })"
+                            :hint="t('playlistImport.statistics.playsHint')"
+                        />
+                    </div>
+                </div>
                 <div data-part="playlist-import" data-state="mapping">
                     <PlaylistImportMapping
                         :mapping="importMapping"

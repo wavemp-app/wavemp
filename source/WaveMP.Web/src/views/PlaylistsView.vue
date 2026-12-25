@@ -12,6 +12,7 @@ import { useLibraryTiles } from '@/composables/useLibraryTiles'
 import { usePlaylistsStore } from '@/stores/playlists'
 import { useSmartPlaylistsStore } from '@/stores/smartPlaylists'
 import { useStreamingStore } from '@/stores/streaming'
+import { useMediaServersStore } from '@/stores/mediaServers'
 import { useYouTubeStore } from '@/stores/youTube'
 import { importServicesOf, serviceNameKey, type ImportService } from '@/playlists/serviceImports'
 
@@ -37,13 +38,16 @@ const playlists = usePlaylistsStore()
 const smartPlaylists = useSmartPlaylistsStore()
 const streaming = useStreamingStore()
 const youTube = useYouTubeStore()
+const mediaServers = useMediaServersStore()
 
 const creating = ref(false)
 const importing = ref(false)
 /** The service whose playlists are imported; the dialog stays mounted while it closes. */
 const importService = ref<ImportService | null>(null)
 const importingFromService = ref(false)
-const importServices = computed(() => importServicesOf(streaming.services, youTube.connection))
+const importServices = computed(() =>
+    importServicesOf(streaming.services, youTube.connection, mediaServers.servers),
+)
 /** Set once a new playlist opens, so closing the dialog does not lead back to the overview. */
 let opening = false
 
@@ -74,6 +78,7 @@ function load(): void {
     void smartPlaylists.load()
     void streaming.load()
     void youTube.load()
+    void mediaServers.load()
 }
 
 function importFrom(service: ImportService): void {

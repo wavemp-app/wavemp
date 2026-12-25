@@ -12,9 +12,11 @@ const api = vi.hoisted(() => ({
 }))
 const imports = vi.hoisted(() => ({ importPlaylists: vi.fn() }))
 const streaming = vi.hoisted(() => ({ appleMusicUserToken: vi.fn() }))
+const mediaServers = vi.hoisted(() => ({ importMediaServerStatistics: vi.fn() }))
 
 vi.mock('@/playlists/serviceImportApi', () => api)
 vi.mock('@/playlists/importApi', () => imports)
+vi.mock('@/mediaServers/api', () => mediaServers)
 vi.mock('@/stores/streaming', () => ({ useStreamingStore: () => streaming }))
 
 const ServicePlaylistImportDialog = (await import('../ServicePlaylistImportDialog.vue')).default
@@ -116,7 +118,11 @@ function rows(wrapper: Wrapper) {
 
 describe('ServicePlaylistImportDialog', () => {
     beforeEach(() => {
-        for (const mock of [...Object.values(api), ...Object.values(imports)]) {
+        for (const mock of [
+            ...Object.values(api),
+            ...Object.values(imports),
+            ...Object.values(mediaServers),
+        ]) {
             mock.mockReset()
         }
         streaming.appleMusicUserToken.mockReset()
@@ -292,6 +298,116 @@ describe('ServicePlaylistImportDialog', () => {
             'Sign in to Apple Music to import its playlists, then try again.',
         )
         expect(wrapper.find('[data-item="retry-service-playlists"]').exists()).toBe(true)
+        wrapper.unmount()
+    })
+
+    it('takes over the ratings and plays of a media server after the playlists', async () => {
+        const mix = playlist({ id: '7', name: 'Mix', owner: null })
+        const calm = playlist({ id: '8', name: 'Calm', owner: null })
+        api.listServicePlaylists.mockResolvedValue({ items: [mix, calm], nextOffset: null })
+        const fromPlex = (name: string, id: string) => ({
+            ...preview.playlists[1]!,
+            name,
+            existingPlaylistId: null,
+            source: { service: 'Plex' as const, id: `0123456789abcdef:${id}` },
+        })
+        api.previewServicePlaylists.mockResolvedValue({
+            format: 'Plex',
+            playlists: [fromPlex('Mix', '7'), fromPlex('Calm', '8')],
+            statistics: {
+                offersRatings: true,
+                offersPlayCounts: true,
+                ratingCount: 3,
+                newRatingCount: 2,
+                playedSongCount: 4,
+                playCount: 12,
+            },
+        } satisfies PlaylistImportPreview)
+        imports.importPlaylists.mockResolvedValue({ playlists: [] })
+        mediaServers.importMediaServerStatistics.mockResolvedValue({
+            offersRatings: true,
+            offersPlayCounts: true,
+            ratingCount: 0,
+            newRatingCount: 0,
+            playedSongCount: 4,
+            playCount: 12,
+        })
+        const wrapper = await mountDialog('plex')
+
+        expect(api.listServicePlaylists).toHaveBeenCalledWith(
+            'plex',
+            { offset: 0, limit: 100 },
+            undefined,
+        )
+        await rows(wrapper)[0]!.get('input').setValue(true)
+        await rows(wrapper)[1]!.get('input').setValue(true)
+        await footerButton(wrapper, 'continue-import').trigger('click')
+        await flushPromises()
+
+        const statistics = wrapper.get('[data-part="import-statistics"]')
+        expect(statistics.attributes('data-state')).toBe('available')
+        expect(statistics.get('[data-field="take-ratings"]').text()).toContain('new: 2')
+        expect(statistics.get('[data-field="take-plays"]').text()).toContain('12 plays of 4 songs')
+        await statistics.get('[data-field="take-plays"] input').setValue(true)
+        await wrapper.findAll('[data-field="import-playlist"] input')[1]!.setValue(false)
+        await footerButton(wrapper, 'import-playlists').trigger('click')
+        await flushPromises()
+
+        expect(mediaServers.importMediaServerStatistics).toHaveBeenCalledExactlyOnceWith(
+            'Plex',
+            ['7'],
+            { ratings: false, playCounts: true },
+        )
+        expect(stateOf(wrapper)).toBe('done')
+        expect(wrapper.get('[data-field="statistics-result"]').text()).toBe(
+            'Taken over: ratings of 0 songs, 12 plays of 4 songs.',
+        )
+        wrapper.unmount()
+    })
+
+    it('imports from a media server without taking over statistics unless asked', async () => {
+        api.listServicePlaylists.mockResolvedValue({ items: [roadTrip], nextOffset: null })
+        api.previewServicePlaylists.mockResolvedValue({
+            ...preview,
+            format: 'Jellyfin',
+            statistics: {
+                offersRatings: false,
+                offersPlayCounts: true,
+                ratingCount: 0,
+                newRatingCount: 0,
+                playedSongCount: 0,
+                playCount: 0,
+            },
+        } satisfies PlaylistImportPreview)
+        imports.importPlaylists.mockResolvedValue({ playlists: [] })
+        const wrapper = await mountDialog('jellyfin')
+
+        await rows(wrapper)[0]!.get('input').setValue(true)
+        await footerButton(wrapper, 'continue-import').trigger('click')
+        await flushPromises()
+
+        const statistics = wrapper.get('[data-part="import-statistics"]')
+        expect(statistics.attributes('data-state')).toBe('none')
+        expect(statistics.get('[data-field="no-statistics"]').text()).toContain('no ratings')
+        expect(statistics.find('[data-field="take-plays"]').exists()).toBe(false)
+        await footerButton(wrapper, 'import-playlists').trigger('click')
+        await flushPromises()
+
+        expect(stateOf(wrapper)).toBe('done')
+        expect(mediaServers.importMediaServerStatistics).not.toHaveBeenCalled()
+        wrapper.unmount()
+    })
+
+    it('shows no statistics for a streaming service', async () => {
+        api.listServicePlaylists.mockResolvedValue({ items: [roadTrip], nextOffset: null })
+        api.previewServicePlaylists.mockResolvedValue(preview)
+        const wrapper = await mountDialog()
+
+        await rows(wrapper)[0]!.get('input').setValue(true)
+        await footerButton(wrapper, 'continue-import').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('[data-part="import-statistics"]').exists()).toBe(false)
         wrapper.unmount()
     })
 

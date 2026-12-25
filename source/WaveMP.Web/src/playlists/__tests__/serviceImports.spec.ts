@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ServicePlaylist, StreamingServices } from '@/api/generated/schema'
+import type { MediaServer, ServicePlaylist, StreamingServices } from '@/api/generated/schema'
 import en from '@/locales/en.json'
 import de from '@/locales/de.json'
 import {
@@ -66,6 +66,33 @@ describe('import from streaming services', () => {
             expect(messageOf(lang, likedSongsNameKey('youtube'))).toBeTruthy()
         }
         expect(likedSongsNameKey('spotify')).toBe('playlistImport.likedSongs')
+    })
+
+    it('offers every connected media server after the streaming services', () => {
+        const server = (kind: MediaServer['kind'], status: MediaServer['status']): MediaServer => ({
+            kind,
+            status,
+            offersRatings: kind === 'Plex' || kind === 'Subsonic',
+            offersPlayCounts: true,
+        })
+
+        expect(
+            importServicesOf(
+                { spotify: { status: 'Connected' }, appleMusic: { available: false } },
+                null,
+                [
+                    server('Plex', 'Connected'),
+                    server('Jellyfin', 'AuthorizationFailed'),
+                    server('Emby', 'NotConnected'),
+                    server('Subsonic', 'Connected'),
+                ],
+            ),
+        ).toEqual(['spotify', 'plex', 'subsonic'])
+        for (const service of ['plex', 'jellyfin', 'emby', 'subsonic'] as const) {
+            for (const lang of [en, de]) {
+                expect(messageOf(lang, serviceNameKey(service)), service).toBeTruthy()
+            }
+        }
     })
 
     it('pages Spotify and Apple Music by offset and YouTube by the token of the page', () => {

@@ -1,29 +1,42 @@
-// Logic of the import of playlists from streaming services: which services the profile can import
-// from, how a playlist of a service is shown and picked, and the messages of failures. The server
-// lists the playlists and reads their songs; the web app only shows them and passes the choice on.
+// Logic of the import of playlists from streaming services and media servers: which services the
+// profile can import from, how a playlist of a service is shown and picked, and the messages of
+// failures. The server lists the playlists and reads their songs; the web app only shows them and
+// passes the choice on.
 
 import type {
+    MediaServer,
     ServicePlaylist,
     ServicePlaylistPage,
     StreamingServices,
     YouTubeConnection,
 } from '@/api/generated/schema'
+import {
+    mediaServerConnectionState,
+    mediaServerKindOf,
+    mediaServerNameKey,
+    mediaServerServiceOf,
+    type MediaServerService,
+} from '@/mediaServers/presentation'
 import { spotifyConnectionState } from '@/streaming/presentation'
 import { youTubeConnectionState } from '@/youtube/presentation'
 
-/** A service playlists are imported from. */
-export type ImportService = 'spotify' | 'apple-music' | 'youtube'
+/** A streaming service or media server playlists are imported from. */
+export type ImportService = 'spotify' | 'apple-music' | 'youtube' | MediaServerService
 
 /** Playlists of a service per page. */
 export const servicePageSize: Record<ImportService, number> = {
     spotify: 50,
     'apple-music': 100,
     youtube: 50,
+    plex: 100,
+    jellyfin: 100,
+    emby: 100,
+    subsonic: 100,
 }
 
 /**
- * Where the next page of playlists starts: Spotify and Apple Music page by offset, YouTube by the
- * token of the previous page.
+ * Where the next page of playlists starts: Spotify, Apple Music and the media servers page by
+ * offset, YouTube by the token of the previous page.
  */
 export type ServicePageCursor =
     | { readonly offset: number; readonly pageToken?: undefined }
@@ -46,11 +59,13 @@ export function nextServicePage(
 /**
  * The services the profile can import from: Spotify once its account is connected, Apple Music
  * once the server has a MusicKit key (the user signs in when importing), YouTube Music once the
- * Google account of the profile is connected.
+ * Google account of the profile is connected, and every connected media server in the order of the
+ * server.
  */
 export function importServicesOf(
     services: StreamingServices | null | undefined,
     youTube?: YouTubeConnection | null,
+    mediaServers: readonly MediaServer[] = [],
 ): ImportService[] {
     const result: ImportService[] = []
     if (spotifyConnectionState(services?.spotify) === 'connected') {
@@ -65,11 +80,22 @@ export function importServicesOf(
         result.push('youtube')
     }
 
+    for (const server of mediaServers) {
+        if (mediaServerConnectionState(server) === 'connected') {
+            result.push(mediaServerServiceOf(server.kind))
+        }
+    }
+
     return result
 }
 
 /** Message key of the name of a service, e.g. in "From Spotify". */
 export function serviceNameKey(service: ImportService): string {
+    const kind = mediaServerKindOf(service)
+    if (kind) {
+        return mediaServerNameKey(kind)
+    }
+
     switch (service) {
         case 'spotify':
             return 'playlistImport.services.spotify'

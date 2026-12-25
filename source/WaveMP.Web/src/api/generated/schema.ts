@@ -1457,6 +1457,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the connection of the current profile to every kind of media server. */
+        get: operations["ListMyMediaServers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media-servers/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connects a media server to the current profile, or replaces its connection of the same kind. The WaveMP server signs in at the media server with what the user entered (Plex: the token; Jellyfin and Emby: an API key and the user whose playlists are read; Subsonic: user name and password) and stores the address and the credentials encrypted; a Subsonic password is not stored, only a token of it with a random salt. Redirects of the media server are not followed. Personal API keys cannot connect servers. */
+        put: operations["ConnectMyMediaServer"];
+        post?: never;
+        /** Disconnects the media server of this kind from the current profile and deletes its stored address and credentials. Imported playlists stay; a Plex token or a Jellyfin or Emby key can additionally be removed on the server. */
+        delete: operations["DisconnectMyMediaServer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media-servers/{kind}/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks the media server whether it still accepts the connection of the current profile. A refused connection (or another server at the address) becomes `AuthorizationFailed`; an accepted one works again and takes over the names the server reports now. */
+        post: operations["TestMyMediaServer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media-servers/{kind}/import-playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns a page of the playlists of songs of the connected media server that can be imported, as the account sees them. A playlist an earlier import of it created names that playlist. */
+        get: operations["ListMediaServerImportPlaylists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media-servers/{kind}/playlist-import-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reads the songs of playlists of the connected media server and tells for each song whether the library has it, like PreviewMyPlaylistImport for a file: by the path of its file on the media server first (the end of the path with folder and file name), then by title, artist, album and duration. Videos and other items that are no songs are left out. Also counts the ratings and plays of their songs that ImportMediaServerStatistics would take over (statistics). Nothing is stored; a playlist an earlier import created is named with its name of now (ExistingPlaylistId), and the import updates it. */
+        post: operations["PreviewMediaServerPlaylistImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media-servers/{kind}/statistics-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes over the ratings and plays the media server counts for the songs of playlists, for the songs the library has (found as in PreviewMediaServerPlaylistImport): a rating only for a song the current profile has not rated (Plex rates in half stars, rounded to whole stars), the plays so the profile has as many imported plays of a song as the server counts, never fewer than before, all at the time of the last play. Imported plays count in the statistics and are never scrobbled. Usually called after ImportMyPlaylists with the same playlists. */
+        post: operations["ImportMediaServerStatistics"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources": {
         parameters: {
             query?: never;
@@ -5301,6 +5404,15 @@ export interface components {
             column: string;
             field: components["schemas"]["PlaylistField"];
         };
+        /** @description What the user enters to connect a media server. The server checks it at the media server and stores it only encrypted; a Subsonic password is not stored at all, only a token of it with a random salt. */
+        ConnectMediaServer: {
+            /** @description The address of the server as the WaveMP server reaches it, e.g. `http://192.168.1.10:32400` (Plex), `http://jellyfin:8096` or `https://music.example.com/navidrome`; without scheme, HTTP is used. No user, query or fragment. */
+            address: string;
+            /** @description Jellyfin and Emby: the name of the user whose playlists are read. Subsonic: the user name. Plex: not used. */
+            userName?: null | string;
+            /** @description Plex: the token of the account (X-Plex-Token). Jellyfin and Emby: an API key of the server (Dashboard, API keys). Subsonic: the password of the user. */
+            secret: string;
+        };
         /** @description Connects a scrobbling service to the current profile. */
         ConnectScrobblingService: {
             /** @description Last.fm: the token Last.fm appended to the callback URL after the user allowed access. ListenBrainz: the personal user token from the settings of ListenBrainz. 1 to 256 characters. */
@@ -6031,6 +6143,15 @@ export interface components {
          * @enum {string}
          */
         ImportLookupStatus: "Matched" | "NoMatch" | "Skipped" | "Failed";
+        /** @description The playlists of a media server whose ratings and plays are taken over, and which of them. */
+        ImportMediaServerStatistics: {
+            /** @description Their ids at the server, as ListMediaServerImportPlaylists names them; at least one. */
+            playlistIds: string[];
+            /** @description Whether the ratings are taken over (for the songs the profile has not rated). */
+            ratings?: boolean;
+            /** @description Whether the plays are taken over. */
+            playCounts?: boolean;
+        };
         /**
          * @description Where a file of the import pipeline came from.
          * @enum {string}
@@ -7100,6 +7221,66 @@ export interface components {
         };
         /** @enum {string} */
         MediaFileSort: "Kind" | "Name" | "Size";
+        /** @description The connection of the profile to a kind of media server. Its address, token, key and password are never returned. */
+        MediaServer: {
+            kind: components["schemas"]["MediaServerKind"];
+            status: components["schemas"]["MediaServerConnectionStatus"];
+            /** @description The name of the server as it names itself; null without a connection. */
+            serverName?: null | string;
+            /** @description The user at the server; null for Plex and without a connection. */
+            accountName?: null | string;
+            /**
+             * Format: date-time
+             * @description When the server was connected; null without a connection.
+             */
+            connectedAt?: null | string;
+            /** @description Whether the server names the ratings of its songs (Plex, Subsonic), which ImportMediaServerStatistics takes over. */
+            offersRatings: boolean;
+            /** @description Whether the server names how often the songs were played. */
+            offersPlayCounts: boolean;
+        };
+        /**
+         * @description The state of the connection of the profile to a kind of media server.
+         * @enum {string}
+         */
+        MediaServerConnectionStatus: "NotConnected" | "Connected" | "AuthorizationFailed";
+        /**
+         * @description A kind of self-hosted media server whose playlists a profile imports.
+         * @enum {string}
+         */
+        MediaServerKind: "Plex" | "Jellyfin" | "Emby" | "Subsonic";
+        /** @description The connections of the profile to its media servers, one per kind. */
+        MediaServers: {
+            /** @description Every kind of server in a fixed order: Plex, Jellyfin, Emby, Subsonic. */
+            servers: components["schemas"]["MediaServer"][];
+        };
+        /** @description The ratings and plays of the songs of the chosen playlists of a media server that ImportMediaServerStatistics takes over (in a preview) or took over, as the server counted them. Only songs the library has count, each once. */
+        MediaServerStatistics: {
+            /** @description Whether the media server names ratings of songs (Plex, Subsonic). */
+            offersRatings: boolean;
+            /** @description Whether the media server names plays. */
+            offersPlayCounts: boolean;
+            /**
+             * Format: int32
+             * @description Number of songs of the library that are rated on the media server.
+             */
+            ratingCount: number;
+            /**
+             * Format: int32
+             * @description Number of them the profile has not rated yet: they get (got) the rating of the media server. A rating of the profile is never replaced.
+             */
+            newRatingCount: number;
+            /**
+             * Format: int32
+             * @description Number of songs of the library the media server counts more plays for than earlier imports took over.
+             */
+            playedSongCount: number;
+            /**
+             * Format: int32
+             * @description Number of plays the import adds (added) for them, at the time of their last play; imported plays are never scrobbled.
+             */
+            playCount: number;
+        };
         /** @description A media source: a folder of the container whose media files the library contains. */
         MediaSource: {
             /** Format: uuid */
@@ -8085,7 +8266,7 @@ export interface components {
          * @description Kind of an imported playlist file.
          * @enum {string}
          */
-        PlaylistFileFormat: "M3u" | "Csv" | "AppleMusicLibrary" | "Tsv" | "Json" | "Wpl" | "Asx" | "Pls" | "B4s" | "Zpl" | "Xspf" | "Jspf" | "Spotify" | "AppleMusic" | "YouTube";
+        PlaylistFileFormat: "M3u" | "Csv" | "AppleMusicLibrary" | "Tsv" | "Json" | "Wpl" | "Asx" | "Pls" | "B4s" | "Zpl" | "Xspf" | "Jspf" | "Spotify" | "AppleMusic" | "YouTube" | "Plex" | "Jellyfin" | "Emby" | "Subsonic";
         /** @description The result of an import of playlists. */
         PlaylistImport: {
             /** @description The new and updated playlists in the order of the import. */
@@ -8148,6 +8329,7 @@ export interface components {
         PlaylistImportPreview: {
             format: components["schemas"]["PlaylistFileFormat"];
             playlists: components["schemas"]["PreviewedPlaylist"][];
+            statistics?: null | components["schemas"]["MediaServerStatistics"];
         };
         /** @description The table of an uploaded file read with a mapping: its columns with samples and the field each fills, and the first songs the mapping gives, for a live preview. */
         PlaylistMapping: {
@@ -8226,14 +8408,14 @@ export interface components {
         /** @description The playlist of a streaming service an imported playlist was read from. Another import of the same playlist updates the playlist the first one created instead of creating a second one. */
         PlaylistSource: {
             service: components["schemas"]["PlaylistSourceService"];
-            /** @description The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or ListYouTubeImportPlaylists name it (`liked-songs` for the saved songs of Spotify and the liked music of YouTube). */
+            /** @description The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or ListYouTubeImportPlaylists name it (`liked-songs` for the saved songs of Spotify and the liked music of YouTube); for a media server, as PreviewMediaServerPlaylistImport names it (the key of the server, a colon and the id of the playlist at the server). */
             id: string;
         };
         /**
-         * @description A streaming service playlists are imported from.
+         * @description A streaming service or media server playlists are imported from.
          * @enum {string}
          */
-        PlaylistSourceService: "Spotify" | "AppleMusic" | "YouTube";
+        PlaylistSourceService: "Spotify" | "AppleMusic" | "YouTube" | "Plex" | "Jellyfin" | "Emby" | "Subsonic";
         /** @description A column of an imported table. */
         PlaylistTableColumn: {
             /** @description What a mapping names the column by: its number from 1 in a delimited table, its path in a JSON file (e.g. track.artists[].name; ../name for a field of the object around the songs). */
@@ -8349,7 +8531,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "playlist.import_mapping_invalid" | "playlist.upload_not_found" | "playlist.upload_not_a_table" | "playlist.import_preset_not_found" | "playlist.import_preset_limit_reached" | "libraryimport.unrecognized" | "libraryimport.empty" | "libraryimport.too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "playlist.import_mapping_invalid" | "playlist.upload_not_found" | "playlist.upload_not_a_table" | "playlist.import_preset_not_found" | "playlist.import_preset_limit_reached" | "libraryimport.unrecognized" | "libraryimport.empty" | "libraryimport.too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "streaming.credentials_rejected" | "streaming.user_not_found" | "streaming.sign_in_unsupported" | "streaming.server_unreachable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -9007,7 +9189,10 @@ export interface components {
             /** @description The name of that playlist now. */
             importedPlaylistName?: null | string;
         };
-        /** @enum {string} */
+        /**
+         * @description What a list of songs of a streaming service is.
+         * @enum {string}
+         */
         ServicePlaylistKind: "Playlist" | "LikedSongs";
         /** @description A page of the playlists of a streaming service. Spotify and Apple Music page by offset (nextOffset), YouTube by token (nextPageToken); the other value is always null. */
         ServicePlaylistPage: {
@@ -11839,6 +12024,7 @@ export type CdText = components['schemas']['CdText'];
 export type CdTextTrack = components['schemas']['CdTextTrack'];
 export type ChooseLyricsOnlineMatch = components['schemas']['ChooseLyricsOnlineMatch'];
 export type ColumnMapping = components['schemas']['ColumnMapping'];
+export type ConnectMediaServer = components['schemas']['ConnectMediaServer'];
 export type ConnectScrobblingService = components['schemas']['ConnectScrobblingService'];
 export type ConnectSpotify = components['schemas']['ConnectSpotify'];
 export type ConnectYouTube = components['schemas']['ConnectYouTube'];
@@ -11905,6 +12091,7 @@ export type ImportFolderState = components['schemas']['ImportFolderState'];
 export type ImportFolderStatus = components['schemas']['ImportFolderStatus'];
 export type ImportLookup = components['schemas']['ImportLookup'];
 export type ImportLookupStatus = components['schemas']['ImportLookupStatus'];
+export type ImportMediaServerStatistics = components['schemas']['ImportMediaServerStatistics'];
 export type ImportOrigin = components['schemas']['ImportOrigin'];
 export type ImportPage = components['schemas']['ImportPage'];
 export type ImportPlaylist = components['schemas']['ImportPlaylist'];
@@ -11981,6 +12168,11 @@ export type MediaFile = components['schemas']['MediaFile'];
 export type MediaFileKind = components['schemas']['MediaFileKind'];
 export type MediaFilePage = components['schemas']['MediaFilePage'];
 export type MediaFileSort = components['schemas']['MediaFileSort'];
+export type MediaServer = components['schemas']['MediaServer'];
+export type MediaServerConnectionStatus = components['schemas']['MediaServerConnectionStatus'];
+export type MediaServerKind = components['schemas']['MediaServerKind'];
+export type MediaServers = components['schemas']['MediaServers'];
+export type MediaServerStatistics = components['schemas']['MediaServerStatistics'];
 export type MediaSource = components['schemas']['MediaSource'];
 export type MediaSourcePage = components['schemas']['MediaSourcePage'];
 export type MergeTracks = components['schemas']['MergeTracks'];
@@ -18813,6 +19005,526 @@ export interface operations {
             /** @description The PIN is set by ADMIN_PIN (code `pin.managed_by_environment`). */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListMyMediaServers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The kinds of servers in a fixed order with their connections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaServers"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ConnectMyMediaServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The kind of server. */
+                kind: components["schemas"]["MediaServerKind"];
+            };
+            cookie?: never;
+        };
+        /** @description Address and credentials. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectMediaServer"];
+                "application/*+json": components["schemas"]["ConnectMediaServer"];
+            };
+        };
+        responses: {
+            /** @description The connected server. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaServer"];
+                };
+            };
+            /** @description The request is invalid, e.g. an unknown kind, an address that is no HTTP or HTTPS address or a missing user name for Jellyfin, Emby or Subsonic (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The request uses a personal API key (code `auth.forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The profile was deleted in the meantime (code `user.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server refused the credentials, has no user of this name or does not support the sign-in with a token (codes `streaming.credentials_rejected`, `streaming.user_not_found`, `streaming.sign_in_unsupported`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server cannot be reached at the address or is no server of this kind (code `streaming.server_unreachable`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DisconnectMyMediaServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The kind of server. */
+                kind: components["schemas"]["MediaServerKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The server is disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unknown kind (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No server of this kind is connected (code `streaming.not_connected`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TestMyMediaServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The kind of server. */
+                kind: components["schemas"]["MediaServerKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection after the test. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaServer"];
+                };
+            };
+            /** @description An unknown kind (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No server of this kind is connected (code `streaming.not_connected`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListMediaServerImportPlaylists: {
+        parameters: {
+            query?: {
+                /** @description Number of playlists to skip; the offset of the next page is in the answer. */
+                offset?: number;
+                /** @description Size of the page, at most 100. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The kind of server. */
+                kind: components["schemas"]["MediaServerKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of playlists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePlaylistPage"];
+                };
+            };
+            /** @description An unknown kind or invalid paging (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No server of this kind is connected, or the server refused the connection (codes `streaming.not_connected`, `streaming.authorization_failed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewMediaServerPlaylistImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The kind of server. */
+                kind: components["schemas"]["MediaServerKind"];
+            };
+            cookie?: never;
+        };
+        /** @description The playlists. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewServicePlaylists"];
+                "application/*+json": components["schemas"]["PreviewServicePlaylists"];
+            };
+        };
+        responses: {
+            /** @description The playlists with their songs and the statistics. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistImportPreview"];
+                };
+            };
+            /** @description An unknown kind, or an id is no id of a playlist (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A playlist does not exist or is no playlist of songs (code `streaming.item_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not connected, the connection failed, or the account may not read a playlist (codes `streaming.not_connected`, `streaming.authorization_failed`, `streaming.restricted`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description More playlists or songs than an import takes (code `playlist.import_too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The playlists have no song (code `playlist.import_empty`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportMediaServerStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The kind of server. */
+                kind: components["schemas"]["MediaServerKind"];
+            };
+            cookie?: never;
+        };
+        /** @description The playlists and what to take over. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMediaServerStatistics"];
+                "application/*+json": components["schemas"]["ImportMediaServerStatistics"];
+            };
+        };
+        responses: {
+            /** @description What was taken over. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaServerStatistics"];
+                };
+            };
+            /** @description An unknown kind, or an id is no id of a playlist (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A playlist does not exist (code `streaming.item_not_found`), or the profile was deleted in the meantime (code `user.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not connected, the connection failed, or the account may not read a playlist (codes `streaming.not_connected`, `streaming.authorization_failed`, `streaming.restricted`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description More playlists, songs or plays than an import takes (code `playlist.import_too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -33446,6 +34158,8 @@ export const lyricsVersionOriginValues: ReadonlyArray<FlattenedDeepRequired<comp
 export const mappingProblemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MappingProblemCode"]> = ["TitleRequired", "DuplicateField", "NoSongs"];
 export const mediaFileKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaFileKind"]> = ["Audio", "Video", "Image", "Lyrics"];
 export const mediaFileSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaFileSort"]> = ["Kind", "Name", "Size"];
+export const mediaServerConnectionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaServerConnectionStatus"]> = ["NotConnected", "Connected", "AuthorizationFailed"];
+export const mediaServerKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MediaServerKind"]> = ["Plex", "Jellyfin", "Emby", "Subsonic"];
 export const metadataTagValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MetadataTag"]> = ["Title", "Artist", "Album", "Year", "TrackNumber", "Genre"];
 export const metadataValueStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MetadataValueState"]> = ["Same", "Different"];
 export const moodSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MoodSort"]> = ["Name", "TrackCount"];
@@ -33473,12 +34187,12 @@ export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlayerViewMode"]> = ["Cover", "Video", "Visualization", "Lyrics"];
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistField"]> = ["Ignore", "Title", "Artists", "Album", "AlbumArtist", "Duration", "TrackNumber", "Year", "Isrc", "Path", "Position", "Playlist"];
-export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary", "Tsv", "Json", "Wpl", "Asx", "Pls", "B4s", "Zpl", "Xspf", "Jspf", "Spotify", "AppleMusic", "YouTube"];
+export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary", "Tsv", "Json", "Wpl", "Asx", "Pls", "B4s", "Zpl", "Xspf", "Jspf", "Spotify", "AppleMusic", "YouTube", "Plex", "Jellyfin", "Emby", "Subsonic"];
 export const playlistImportPresetKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistImportPresetKind"]> = ["Shipped", "Personal"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const playlistSourceServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSourceService"]> = ["Spotify", "AppleMusic", "YouTube"];
+export const playlistSourceServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSourceService"]> = ["Spotify", "AppleMusic", "YouTube", "Plex", "Jellyfin", "Emby", "Subsonic"];
 export const playlistTableKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistTableKind"]> = ["Delimited", "Json"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "streaming.credentials_rejected", "streaming.user_not_found", "streaming.sign_in_unsupported", "streaming.server_unreachable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];

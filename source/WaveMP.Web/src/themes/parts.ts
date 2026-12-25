@@ -209,6 +209,7 @@ export const parts = [
     'mapping-table-cell',
     'mapping-save',
     'mapping-preview',
+    'import-statistics',
     'library-import-parts',
     'library-import-playlists',
     'library-import-playlist',

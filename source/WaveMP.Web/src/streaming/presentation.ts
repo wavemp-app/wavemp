@@ -12,6 +12,7 @@ import {
 } from '@/api/generated/schema'
 import { problemCodeOf, retryAfterSecondsOf } from '@/api/problems'
 import type { PlaybackState } from '@/components/shell/transport'
+import { mediaServerErrorKey } from '@/mediaServers/presentation'
 import type { IconSlotName } from '@/themes/iconSlots'
 
 /** A streaming service as the route and data-item name it. */
@@ -109,6 +110,11 @@ export function streamingErrorKey(error: unknown): string {
             return 'streaming.errors.restricted'
         case 'streaming.rate_limited':
             return 'streaming.errors.rateLimited'
+        case 'streaming.credentials_rejected':
+        case 'streaming.user_not_found':
+        case 'streaming.sign_in_unsupported':
+        case 'streaming.server_unreachable':
+            return mediaServerErrorKey(error)
         default:
             return 'streaming.errors.unavailable'
     }

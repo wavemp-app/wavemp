@@ -14,6 +14,7 @@ import ProfileSummary from '@/components/profiles/ProfileSummary.vue'
 import DeviceSettings from '@/components/profiles/DeviceSettings.vue'
 import DeviceThemes from '@/components/profiles/DeviceThemes.vue'
 import ScrobblingServices from '@/components/profiles/ScrobblingServices.vue'
+import MediaServers from '@/components/profiles/MediaServers.vue'
 import StreamingServices from '@/components/profiles/StreamingServices.vue'
 import ApiKeys from '@/components/profiles/ApiKeys.vue'
 import SubsonicAccess from '@/components/profiles/SubsonicAccess.vue'
@@ -82,6 +83,7 @@ const resumeTitleId = useId()
 const devicesTitleId = useId()
 const scrobblingTitleId = useId()
 const streamingTitleId = useId()
+const mediaServersTitleId = useId()
 const subsonicTitleId = useId()
 const apiKeysTitleId = useId()
 const developerTitleId = useId()
@@ -805,6 +807,18 @@ async function changeSleepTimerFade(value: string): Promise<void> {
             </h2>
             <p data-part="form-note">{{ t('streaming.settingsHint') }}</p>
             <StreamingServices />
+        </section>
+        <section
+            id="media-servers"
+            data-part="section"
+            data-item="media-servers"
+            :aria-labelledby="mediaServersTitleId"
+        >
+            <h2 :id="mediaServersTitleId" data-part="section-title">
+                {{ t('mediaServers.title') }}
+            </h2>
+            <p data-part="form-note">{{ t('mediaServers.hint') }}</p>
+            <MediaServers />
         </section>
         <section data-part="section" data-item="subsonic" :aria-labelledby="subsonicTitleId">
             <h2 :id="subsonicTitleId" data-part="section-title">{{ t('subsonic.title') }}</h2>

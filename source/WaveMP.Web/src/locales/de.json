@@ -633,7 +633,19 @@
       "tooLarge": "Diese Playlists haben mehr Titel, als ein Import aufnimmt.",
       "unavailable": "{service} ist gerade nicht erreichbar. Versuche es später noch einmal."
     },
-    "likedMusic": "Mag ich"
+    "likedMusic": "Mag ich",
+    "statistics": {
+      "title": "Bewertungen und Wiedergaben",
+      "ratings": "Auch Bewertungen übernehmen (neu: {count})",
+      "ratingsHint": "Bewertete Songs dieser Playlists in der Mediathek: {count}. Songs, die du in WaveMP schon bewertet hast, behalten deine Bewertung.",
+      "plays": "Auch Wiedergaben übernehmen ({plays} Wiedergaben von {songs} Songs)",
+      "playsHint": "Die Wiedergaben zählen in deiner Statistik zum Zeitpunkt der letzten Wiedergabe auf dem Server und werden nicht gescrobbelt. Ein weiterer Import fügt nur die Wiedergaben hinzu, die der Server seitdem gezählt hat.",
+      "none": "Es gibt keine neuen Bewertungen oder Wiedergaben dieser Songs zum Übernehmen.",
+      "noneWithoutRatings": "Es gibt keine neuen Wiedergaben dieser Songs zum Übernehmen; der Server teilt keine Bewertungen.",
+      "noRatings": "{service} teilt keine Bewertungen, nur Wiedergaben.",
+      "done": "Übernommen: Bewertungen von {ratings} Songs, {plays} Wiedergaben von {songs} Songs.",
+      "failed": "Die Playlists wurden importiert, aber die Bewertungen und Wiedergaben wurden nicht übernommen. {reason}"
+    }
   },
   "libraryImport": {
     "title": "Mediathek importieren",
@@ -4301,6 +4313,67 @@
       "canceled": "Das Google-Konto wurde nicht verbunden: Der Zugriff wurde abgelehnt oder abgebrochen.",
       "unavailable": "Google ist gerade nicht erreichbar. Versuche es später erneut.",
       "failed": "Die Verbindung konnte nicht geändert werden. Versuche es später erneut."
+    }
+  },
+  "mediaServers": {
+    "title": "Medienserver",
+    "hint": "Verbinde deinen Plex-, Jellyfin-, Emby- oder Navidrome-Server, um seine Playlists in WaveMP zu importieren. WaveMP liest nur die Playlists und ihre Songs und auf Wunsch die Bewertungen und Wiedergaben; es ändert nichts auf dem Server und spielt nichts davon ab.",
+    "server": "Server: {name}",
+    "account": "Benutzer: {name}",
+    "connectedAt": "Verbunden {time}",
+    "connect": "Verbinden",
+    "reconnect": "Verbindung ändern",
+    "test": "Verbindung testen",
+    "testWorking": "Der Server hat die Verbindung akzeptiert.",
+    "disconnect": "Trennen",
+    "disconnected": "Der Server wurde getrennt. Importierte Playlists bleiben erhalten.",
+    "connected": "Der Server ist verbunden.",
+    "authorizationFailedHint": "Der Server akzeptiert die Verbindung nicht mehr, zum Beispiel weil sich das Token, der API-Schlüssel oder das Passwort geändert hat. Ändere die Verbindung mit den neuen Daten.",
+    "importHint": "Importiere seine Playlists auf der Seite Playlists.",
+    "kinds": {
+      "plex": {
+        "name": "Plex",
+        "hint": "Gib die Adresse deines Plex Media Servers ein, meist mit dem Port 32400, und ein Plex-Token deines Kontos. Der Support-Artikel von Plex \"Finding an authentication token\" zeigt, wo du es findest.",
+        "secret": "Plex-Token",
+        "address": "http://192.168.1.10:32400"
+      },
+      "jellyfin": {
+        "name": "Jellyfin",
+        "hint": "Gib die Adresse deines Jellyfin-Servers ein, einen API-Schlüssel (Dashboard, API-Schlüssel) und den Namen des Benutzers, dessen Playlists du importierst.",
+        "secret": "API-Schlüssel",
+        "address": "http://192.168.1.10:8096"
+      },
+      "emby": {
+        "name": "Emby",
+        "hint": "Gib die Adresse deines Emby-Servers ein, einen API-Schlüssel (Einstellungen, Erweitert, API-Schlüssel) und den Namen des Benutzers, dessen Playlists du importierst.",
+        "secret": "API-Schlüssel",
+        "address": "http://192.168.1.10:8096"
+      },
+      "subsonic": {
+        "name": "Navidrome (Subsonic)",
+        "hint": "Gib die Adresse deines Navidrome-Servers oder eines anderen Servers mit der Subsonic-API ein, deinen Benutzernamen und dein Passwort. WaveMP behält nicht das Passwort, nur einen daraus abgeleiteten Schlüssel.",
+        "secret": "Passwort",
+        "address": "http://192.168.1.10:4533"
+      }
+    },
+    "dialog": {
+      "title": "{server} verbinden",
+      "address": "Serveradresse",
+      "addressHint": "Die Adresse, unter der der WaveMP-Server den Medienserver erreicht, z. B. in deinem Heimnetz. Ohne http:// oder https:// nutzt WaveMP http://.",
+      "userName": "Benutzername",
+      "stored": "WaveMP speichert die Adresse und die Zugangsdaten verschlüsselt und zeigt sie nie wieder an.",
+      "connecting": "Wird verbunden…"
+    },
+    "errors": {
+      "credentialsRejected": "Der Server hat die Zugangsdaten nicht akzeptiert. Prüfe sie und versuche es erneut.",
+      "userNotFound": "Der Server hat keinen Benutzer mit diesem Namen.",
+      "signInUnsupported": "Der Server erlaubt diesem Benutzer keine Anmeldung mit einem Token, zum Beispiel bei LDAP-Konten. Nutze einen lokalen Benutzer des Servers.",
+      "unreachable": "Unter dieser Adresse gibt es keinen {server}-Server, oder der WaveMP-Server erreicht ihn nicht. Prüfe die Adresse.",
+      "notConnected": "Der Server ist nicht mehr verbunden. Verbinde ihn erneut.",
+      "rateLimited": "Der Server bittet um eine kurze Pause. Versuche es gleich noch einmal.",
+      "invalid": "Prüfe deine Eingaben.",
+      "unavailable": "{server} ist gerade nicht erreichbar. Versuche es später erneut.",
+      "loadFailed": "Die Medienserver konnten nicht geladen werden."
     }
   }
 }
