@@ -130,6 +130,33 @@ public class PlaylistImportServiceTests
     }
 
     [Test]
+    public async Task FindLibraryTracksAsync_Songs_NamesTheTrackOfEachSongByPathOrTagsInTheirOrder()
+    {
+        _wantedTracks.ListTrackFilesByNamesAsync(
+                Arg.Is<IReadOnlyCollection<string>>(names => names.Contains("01 - other name.mp3")),
+                Arg.Any<CancellationToken>())
+            .Returns([new LibraryFileRow(_highEnough.TrackId, "K.Flay/Solutions/01 - Other Name.mp3")]);
+
+        IReadOnlyList<Guid?> tracks = await _service.FindLibraryTracksAsync([
+            new ImportedSong("Blood in the Cut", ["K.Flay"], "Solutions", TimeSpan.FromSeconds(215)),
+            new ImportedSong("  ", ["Nobody"]),
+            new ImportedSong("Unknown", ["Nobody"], null, null, "/data/music/Nobody/Unknown.mp3"),
+            new ImportedSong("Wrong Tags", ["Someone"], null, null, "/srv/K.Flay/Solutions/01 - Other Name.mp3"),
+        ]);
+
+        tracks.Should().Equal(_blood.TrackId, null, null, _highEnough.TrackId);
+    }
+
+    [Test]
+    public async Task FindLibraryTracksAsync_NoUsableSong_ReadsNothing()
+    {
+        IReadOnlyList<Guid?> tracks = await _service.FindLibraryTracksAsync([new ImportedSong("", [])]);
+
+        tracks.Should().Equal((Guid?)null);
+        await _wantedTracks.DidNotReceiveWithAnyArgs().ListLibrarySongsAsync(default!, default!, default);
+    }
+
+    [Test]
     public async Task PreviewAsync_DamagedFile_ReturnsItsStatusAndReadsNothingElse()
     {
         PlaylistImportPreview preview = await _service.PreviewAsync([0x00, 0x01, 0x02], "x.bin");

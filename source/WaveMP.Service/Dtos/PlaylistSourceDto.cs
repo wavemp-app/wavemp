@@ -13,8 +13,9 @@ public sealed class PlaylistSourceDto
 
     /// <summary>
     /// The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or
-    /// ListYouTubeImportPlaylists name it
-    /// (<c>liked-songs</c> for the saved songs of Spotify and the liked music of YouTube).
+    /// ListYouTubeImportPlaylists name it (<c>liked-songs</c> for the saved songs of Spotify and the liked music of
+    /// YouTube); for a media server, as PreviewMediaServerPlaylistImport names it (the key of the server, a colon and
+    /// the id of the playlist at the server).
     /// </summary>
     [Required]
     [StringLength(255, MinimumLength = 1)]

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using WaveMP.Core.ServiceKeys.Testers;
 using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.Http;
+using WaveMP.Core.StreamingServices.MediaServers;
 using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Core.StreamingServices.YouTube;
@@ -20,11 +21,18 @@ public static class ServiceCollectionExtensions
     public const string StreamingServicesHandlerKey = "streaming-services";
 
     /// <summary>
+    /// The key of the <see cref="HttpMessageHandler"/> of the requests to the media servers of the profiles (a keyed
+    /// singleton), which follows no redirects; e.g. for tests that replace it with simulated servers.
+    /// </summary>
+    public const string MediaServersHandlerKey = "media-servers";
+
+    /// <summary>
     /// Registers the remote control of streaming services: the Spotify account of each profile (connection, access
     /// tokens, Web API) and the developer tokens of Apple Music for MusicKit on the web, the Google account of each
-    /// profile for its YouTube playlists, with the tests of their keys in the settings of services, and the import of
-    /// their playlists. Needs <c>AddWaveMpData</c>, <c>AddWaveMpServiceKeys</c>, <c>AddWaveMpPlaylists</c> (for the
-    /// import) and Data Protection.
+    /// profile for its YouTube playlists, with the tests of their keys in the settings of services, the media servers
+    /// of each profile (Plex, Jellyfin, Emby, Subsonic), and the import of their playlists. Needs
+    /// <c>AddWaveMpData</c>, <c>AddWaveMpServiceKeys</c>, <c>AddWaveMpPlaylists</c> (for the import) and Data
+    /// Protection.
     /// </summary>
     public static IServiceCollection AddWaveMpStreamingServices(this IServiceCollection services)
     {
@@ -80,8 +88,38 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IYouTubeConnectionService, YouTubeConnectionService>();
         services.AddSingleton<IServiceKeyTester, YouTubeAppTester>();
 
-        // The import of the playlists of the services; needs AddWaveMpPlaylists.
+        // The media servers of each profile. Their addresses are those the user entered, often in the home network;
+        // redirects are not followed, so a token never goes to another address.
+        services.TryAddKeyedSingleton<HttpMessageHandler>(
+            MediaServersHandlerKey,
+            (_, _) => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(15),
+                ConnectTimeout = TimeSpan.FromSeconds(10),
+                AutomaticDecompression = DecompressionMethods.All,
+                AllowAutoRedirect = false,
+                UseCookies = false,
+            });
+        services.AddSingleton(provider => new MediaServerHttp(
+            MediaServerHttp.CreateClient(provider.GetRequiredKeyedService<HttpMessageHandler>(MediaServersHandlerKey)),
+            provider.GetRequiredService<ILogger<MediaServerHttp>>()));
+        services.AddSingleton<IMediaServerClient>(provider => new PlexClient(
+            provider.GetRequiredService<MediaServerHttp>()));
+        services.AddSingleton<IMediaServerClient>(provider => new JellyfinClient(
+            provider.GetRequiredService<MediaServerHttp>(),
+            MediaServerKind.Jellyfin));
+        services.AddSingleton<IMediaServerClient>(provider => new JellyfinClient(
+            provider.GetRequiredService<MediaServerHttp>(),
+            MediaServerKind.Emby));
+        services.AddSingleton<IMediaServerClient>(provider => new SubsonicClient(
+            provider.GetRequiredService<MediaServerHttp>()));
+        services.AddSingleton<IMediaServerCredentialProtector, MediaServerCredentialProtector>();
+        services.AddScoped<MediaServerAccess>();
+        services.AddScoped<IMediaServerConnectionService, MediaServerConnectionService>();
+
+        // The import of the playlists of the services and media servers; needs AddWaveMpPlaylists.
         services.AddScoped<IServicePlaylistImportService, ServicePlaylistImportService>();
+        services.AddScoped<IMediaServerPlaylistImportService, MediaServerPlaylistImportService>();
         return services;
     }
 

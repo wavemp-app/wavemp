@@ -1010,6 +1010,32 @@ public enum ProblemCodeDto
     StreamingServiceUnavailable,
 
     /// <summary>
+    /// The media server did not accept the token, API key, user name or password (422).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.credentials_rejected")]
+    StreamingCredentialsRejected,
+
+    /// <summary>
+    /// The Jellyfin or Emby server has no user of this name (422).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.user_not_found")]
+    StreamingUserNotFound,
+
+    /// <summary>
+    /// The Subsonic server does not support the sign-in with a token, e.g. because its users sign in through LDAP
+    /// (422).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.sign_in_unsupported")]
+    StreamingSignInUnsupported,
+
+    /// <summary>
+    /// The media server cannot be reached at the address, or does not answer like a server of the chosen kind; check
+    /// the address and that the server runs (503).
+    /// </summary>
+    [JsonStringEnumMemberName("streaming.server_unreachable")]
+    StreamingServerUnreachable,
+
+    /// <summary>
     /// There is no file in the trash with this id (404).
     /// </summary>
     [JsonStringEnumMemberName("trash.file_not_found")]

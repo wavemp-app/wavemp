@@ -84,4 +84,24 @@ public enum PlaylistFileFormatDto
     /// Playlists of the connected YouTube account, the playlists of YouTube Music.
     /// </summary>
     YouTube,
+
+    /// <summary>
+    /// Playlists of the connected Plex Media Server.
+    /// </summary>
+    Plex,
+
+    /// <summary>
+    /// Playlists of the connected Jellyfin server.
+    /// </summary>
+    Jellyfin,
+
+    /// <summary>
+    /// Playlists of the connected Emby server.
+    /// </summary>
+    Emby,
+
+    /// <summary>
+    /// Playlists of the connected server with the Subsonic or OpenSubsonic API (e.g. Navidrome).
+    /// </summary>
+    Subsonic,
 }

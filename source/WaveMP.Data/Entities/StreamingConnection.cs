@@ -1,9 +1,10 @@
 namespace WaveMP.Data.Entities;
 
 /// <summary>
-/// The account of a profile at a streaming service whose playback WaveMP controls, at most one per profile and
-/// service. Removed with its profile. Holds no audio and no library of the service, only what is needed to act for the
-/// profile: the encrypted credentials and the name of the account.
+/// The account of a profile at a streaming service whose playback WaveMP controls or whose playlists it imports, or at
+/// a media server whose playlists it imports; at most one per profile and service. Removed with its profile. Holds no
+/// audio and no library of the service, only what is needed to act for the profile: the encrypted credentials and the
+/// name of the account.
 /// </summary>
 public class StreamingConnection
 {
@@ -27,8 +28,8 @@ public class StreamingConnection
     public required bool Premium { get; set; }
 
     /// <summary>
-    /// The credentials (the refresh token of Spotify and the client ID it belongs to), encrypted with ASP.NET Core
-    /// Data Protection; never stored in plain text.
+    /// The credentials (e.g. the refresh token of Spotify and the client ID it belongs to, or the address and the token
+    /// of a media server), encrypted with ASP.NET Core Data Protection; never stored in plain text.
     /// </summary>
     public required string ProtectedCredential { get; set; }
 

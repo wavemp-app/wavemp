@@ -179,9 +179,10 @@ public class ApiIntegrationTests
         // setting the cover of a release as their picture (4), MusicBrainz matches, picture candidates, their
         // preview, the take-over, the alias import, the three lyrics endpoints of LRCLIB, the nine endpoints that
         // ask Spotify (the test of the connection, the player, the devices, the commands and the five lists), the
-        // four of the import of playlists from Spotify and Apple Music (the lists and the previews) and the three
-        // that ask YouTube (the test of the connection, the list and the preview).
-        responses.Should().HaveCount(33);
+        // four of the import of playlists from Spotify and Apple Music (the lists and the previews), the three
+        // that ask YouTube (the test of the connection, the list and the preview) and the four that ask a media
+        // server (the test of the connection, the list, the preview and the import of the statistics).
+        responses.Should().HaveCount(37);
         responses.Should().AllSatisfy(response =>
         {
             JsonNode retryAfter = response["headers"]!["Retry-After"]!;

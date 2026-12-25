@@ -10188,6 +10188,757 @@
         ]
       }
     },
+    "/api/v1/me/media-servers": {
+      "get": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Returns the connection of the current profile to every kind of media server.",
+        "operationId": "ListMyMediaServers",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The kinds of servers in a fixed order with their connections.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServers"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/media-servers/{kind}": {
+      "put": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Connects a media server to the current profile, or replaces its connection of the same kind. The WaveMP server signs in at the media server with what the user entered (Plex: the token; Jellyfin and Emby: an API key and the user whose playlists are read; Subsonic: user name and password) and stores the address and the credentials encrypted; a Subsonic password is not stored, only a token of it with a random salt. Redirects of the media server are not followed. Personal API keys cannot connect servers.",
+        "operationId": "ConnectMyMediaServer",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "The kind of server.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaServerKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Address and credentials.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectMediaServer"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectMediaServer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connected server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, e.g. an unknown kind, an address that is no HTTP or HTTPS address or a missing user name for Jellyfin, Emby or Subsonic (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request uses a personal API key (code `auth.forbidden`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The server refused the credentials, has no user of this name or does not support the sign-in with a token (codes `streaming.credentials_rejected`, `streaming.user_not_found`, `streaming.sign_in_unsupported`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server cannot be reached at the address or is no server of this kind (code `streaming.server_unreachable`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Disconnects the media server of this kind from the current profile and deletes its stored address and credentials. Imported playlists stay; a Plex token or a Jellyfin or Emby key can additionally be removed on the server.",
+        "operationId": "DisconnectMyMediaServer",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "The kind of server.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaServerKind"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The server is disconnected."
+          },
+          "400": {
+            "description": "An unknown kind (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No server of this kind is connected (code `streaming.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/media-servers/{kind}/tests": {
+      "post": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Asks the media server whether it still accepts the connection of the current profile. A refused connection (or another server at the address) becomes `AuthorizationFailed`; an accepted one works again and takes over the names the server reports now.",
+        "operationId": "TestMyMediaServer",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "The kind of server.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaServerKind"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The connection after the test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown kind (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No server of this kind is connected (code `streaming.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/media-servers/{kind}/import-playlists": {
+      "get": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Returns a page of the playlists of songs of the connected media server that can be imported, as the account sees them. A playlist an earlier import of it created names that playlist.",
+        "operationId": "ListMediaServerImportPlaylists",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "The kind of server.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaServerKind"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of playlists to skip; the offset of the next page is in the answer.",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Size of the page, at most 100.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "One page of playlists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePlaylistPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown kind or invalid paging (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No server of this kind is connected, or the server refused the connection (codes `streaming.not_connected`, `streaming.authorization_failed`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/media-servers/{kind}/playlist-import-previews": {
+      "post": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Reads the songs of playlists of the connected media server and tells for each song whether the library has it, like PreviewMyPlaylistImport for a file: by the path of its file on the media server first (the end of the path with folder and file name), then by title, artist, album and duration. Videos and other items that are no songs are left out. Also counts the ratings and plays of their songs that ImportMediaServerStatistics would take over (statistics). Nothing is stored; a playlist an earlier import created is named with its name of now (ExistingPlaylistId), and the import updates it.",
+        "operationId": "PreviewMediaServerPlaylistImport",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "The kind of server.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaServerKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The playlists.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewServicePlaylists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The playlists with their songs and the statistics.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown kind, or an id is no id of a playlist (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A playlist does not exist or is no playlist of songs (code `streaming.item_not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not connected, the connection failed, or the account may not read a playlist (codes `streaming.not_connected`, `streaming.authorization_failed`, `streaming.restricted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists or songs than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The playlists have no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/media-servers/{kind}/statistics-imports": {
+      "post": {
+        "tags": [
+          "MediaServers"
+        ],
+        "summary": "Takes over the ratings and plays the media server counts for the songs of playlists, for the songs the library has (found as in PreviewMediaServerPlaylistImport): a rating only for a song the current profile has not rated (Plex rates in half stars, rounded to whole stars), the plays so the profile has as many imported plays of a song as the server counts, never fewer than before, all at the time of the last play. Imported plays count in the statistics and are never scrobbled. Usually called after ImportMyPlaylists with the same playlists.",
+        "operationId": "ImportMediaServerStatistics",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "The kind of server.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaServerKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The playlists and what to take over.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportMediaServerStatistics"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportMediaServerStatistics"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What was taken over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerStatistics"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown kind, or an id is no id of a playlist (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A playlist does not exist (code `streaming.item_not_found`), or the profile was deleted in the meantime (code `user.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not connected, the connection failed, or the account may not read a playlist (codes `streaming.not_connected`, `streaming.authorization_failed`, `streaming.restricted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More playlists, songs or plays than an import takes (code `playlist.import_too_large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Only with code `streaming.rate_limited`: whole seconds (rounded up) until the media server may be asked again. Missing if the server names no wait.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ManageCollection"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/sources": {
       "get": {
         "tags": [
@@ -34248,6 +34999,37 @@
         },
         "description": "The field a column of an imported table fills."
       },
+      "ConnectMediaServer": {
+        "required": [
+          "address",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string",
+            "description": "The address of the server as the WaveMP server reaches it, e.g. `http://192.168.1.10:32400` (Plex), `http://jellyfin:8096` or `https://music.example.com/navidrome`; without scheme, HTTP is used. No user, query or fragment."
+          },
+          "userName": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Jellyfin and Emby: the name of the user whose playlists are read. Subsonic: the user name. Plex: not used."
+          },
+          "secret": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "description": "Plex: the token of the account (X-Plex-Token). Jellyfin and Emby: an API key of the server (Dashboard, API keys). Subsonic: the password of the user."
+          }
+        },
+        "description": "What the user enters to connect a media server. The server checks it at the media server and stores it only encrypted; a Subsonic password is not stored at all, only a token of it with a random salt."
+      },
       "ConnectScrobblingService": {
         "required": [
           "token"
@@ -36000,6 +36782,32 @@
         ],
         "type": "string",
         "description": "The result of the lookup of the metadata of an imported song in the online services."
+      },
+      "ImportMediaServerStatistics": {
+        "required": [
+          "playlistIds"
+        ],
+        "type": "object",
+        "properties": {
+          "playlistIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Their ids at the server, as ListMediaServerImportPlaylists names them; at least one."
+          },
+          "ratings": {
+            "type": "boolean",
+            "description": "Whether the ratings are taken over (for the songs the profile has not rated)."
+          },
+          "playCounts": {
+            "type": "boolean",
+            "description": "Whether the plays are taken over."
+          }
+        },
+        "description": "The playlists of a media server whose ratings and plays are taken over, and which of them."
       },
       "ImportOrigin": {
         "enum": [
@@ -38569,6 +39377,131 @@
         ],
         "type": "string"
       },
+      "MediaServer": {
+        "required": [
+          "kind",
+          "status",
+          "offersRatings",
+          "offersPlayCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MediaServerKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MediaServerConnectionStatus"
+          },
+          "serverName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the server as it names itself; null without a connection."
+          },
+          "accountName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user at the server; null for Plex and without a connection."
+          },
+          "connectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the server was connected; null without a connection.",
+            "format": "date-time"
+          },
+          "offersRatings": {
+            "type": "boolean",
+            "description": "Whether the server names the ratings of its songs (Plex, Subsonic), which ImportMediaServerStatistics takes over."
+          },
+          "offersPlayCounts": {
+            "type": "boolean",
+            "description": "Whether the server names how often the songs were played."
+          }
+        },
+        "description": "The connection of the profile to a kind of media server. Its address, token, key and password are never returned."
+      },
+      "MediaServerConnectionStatus": {
+        "enum": [
+          "NotConnected",
+          "Connected",
+          "AuthorizationFailed"
+        ],
+        "type": "string",
+        "description": "The state of the connection of the profile to a kind of media server."
+      },
+      "MediaServerKind": {
+        "enum": [
+          "Plex",
+          "Jellyfin",
+          "Emby",
+          "Subsonic"
+        ],
+        "type": "string",
+        "description": "A kind of self-hosted media server whose playlists a profile imports."
+      },
+      "MediaServers": {
+        "required": [
+          "servers"
+        ],
+        "type": "object",
+        "properties": {
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaServer"
+            },
+            "description": "Every kind of server in a fixed order: Plex, Jellyfin, Emby, Subsonic."
+          }
+        },
+        "description": "The connections of the profile to its media servers, one per kind."
+      },
+      "MediaServerStatistics": {
+        "required": [
+          "offersRatings",
+          "offersPlayCounts",
+          "ratingCount",
+          "newRatingCount",
+          "playedSongCount",
+          "playCount"
+        ],
+        "type": "object",
+        "properties": {
+          "offersRatings": {
+            "type": "boolean",
+            "description": "Whether the media server names ratings of songs (Plex, Subsonic)."
+          },
+          "offersPlayCounts": {
+            "type": "boolean",
+            "description": "Whether the media server names plays."
+          },
+          "ratingCount": {
+            "type": "integer",
+            "description": "Number of songs of the library that are rated on the media server.",
+            "format": "int32"
+          },
+          "newRatingCount": {
+            "type": "integer",
+            "description": "Number of them the profile has not rated yet: they get (got) the rating of the media server. A rating of the profile is never replaced.",
+            "format": "int32"
+          },
+          "playedSongCount": {
+            "type": "integer",
+            "description": "Number of songs of the library the media server counts more plays for than earlier imports took over.",
+            "format": "int32"
+          },
+          "playCount": {
+            "type": "integer",
+            "description": "Number of plays the import adds (added) for them, at the time of their last play; imported plays are never scrobbled.",
+            "format": "int32"
+          }
+        },
+        "description": "The ratings and plays of the songs of the chosen playlists of a media server that ImportMediaServerStatistics takes over (in a preview) or took over, as the server counted them. Only songs the library has count, each once."
+      },
       "MediaSource": {
         "required": [
           "id",
@@ -40805,7 +41738,11 @@
           "Jspf",
           "Spotify",
           "AppleMusic",
-          "YouTube"
+          "YouTube",
+          "Plex",
+          "Jellyfin",
+          "Emby",
+          "Subsonic"
         ],
         "type": "string",
         "description": "Kind of an imported playlist file."
@@ -40983,6 +41920,17 @@
             "items": {
               "$ref": "#/components/schemas/PreviewedPlaylist"
             }
+          },
+          "statistics": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only for the playlists of a media server: the ratings and plays of their songs that ImportMediaServerStatistics would take over. Null for files and streaming services.",
+                "$ref": "#/components/schemas/MediaServerStatistics"
+              }
+            ]
           }
         },
         "description": "The playlists of a file and what an import would do with their songs. Nothing is stored; the client sends the playlists the user picked to the import."
@@ -41191,7 +42139,7 @@
             "maxLength": 255,
             "minLength": 1,
             "type": "string",
-            "description": "The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or ListYouTubeImportPlaylists name it (`liked-songs` for the saved songs of Spotify and the liked music of YouTube)."
+            "description": "The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or ListYouTubeImportPlaylists name it (`liked-songs` for the saved songs of Spotify and the liked music of YouTube); for a media server, as PreviewMediaServerPlaylistImport names it (the key of the server, a colon and the id of the playlist at the server)."
           }
         },
         "description": "The playlist of a streaming service an imported playlist was read from. Another import of the same playlist updates the playlist the first one created instead of creating a second one."
@@ -41200,10 +42148,14 @@
         "enum": [
           "Spotify",
           "AppleMusic",
-          "YouTube"
+          "YouTube",
+          "Plex",
+          "Jellyfin",
+          "Emby",
+          "Subsonic"
         ],
         "type": "string",
-        "description": "A streaming service playlists are imported from."
+        "description": "A streaming service or media server playlists are imported from."
       },
       "PlaylistTableColumn": {
         "required": [
@@ -41681,6 +42633,10 @@
           "streaming.restricted",
           "streaming.rate_limited",
           "streaming.service_unavailable",
+          "streaming.credentials_rejected",
+          "streaming.user_not_found",
+          "streaming.sign_in_unsupported",
+          "streaming.server_unreachable",
           "trash.file_not_found",
           "trash.source_unavailable",
           "trash.file_missing",
@@ -43298,7 +44254,8 @@
           "Playlist",
           "LikedSongs"
         ],
-        "type": "string"
+        "type": "string",
+        "description": "What a list of songs of a streaming service is."
       },
       "ServicePlaylistPage": {
         "required": [
@@ -49999,6 +50956,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "MediaServers"
     },
     {
       "name": "MediaSources"

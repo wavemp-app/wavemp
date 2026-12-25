@@ -129,6 +129,10 @@ public static class PlaylistUploadMappingExtensions
             PlaylistFileFormat.Spotify => PlaylistFileFormatDto.Spotify,
             PlaylistFileFormat.AppleMusic => PlaylistFileFormatDto.AppleMusic,
             PlaylistFileFormat.YouTube => PlaylistFileFormatDto.YouTube,
+            PlaylistFileFormat.Plex => PlaylistFileFormatDto.Plex,
+            PlaylistFileFormat.Jellyfin => PlaylistFileFormatDto.Jellyfin,
+            PlaylistFileFormat.Emby => PlaylistFileFormatDto.Emby,
+            PlaylistFileFormat.Subsonic => PlaylistFileFormatDto.Subsonic,
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown format."),
         };
     }

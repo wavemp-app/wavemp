@@ -81,4 +81,24 @@ public enum PlaylistFileFormat
     /// Playlists of a connected YouTube account (those of YouTube Music), read through the YouTube Data API.
     /// </summary>
     YouTube,
+
+    /// <summary>
+    /// Playlists of a connected Plex Media Server, read through its API.
+    /// </summary>
+    Plex,
+
+    /// <summary>
+    /// Playlists of a connected Jellyfin server, read through its API.
+    /// </summary>
+    Jellyfin,
+
+    /// <summary>
+    /// Playlists of a connected Emby server, read through its API.
+    /// </summary>
+    Emby,
+
+    /// <summary>
+    /// Playlists of a connected server with the Subsonic or OpenSubsonic API (e.g. Navidrome).
+    /// </summary>
+    Subsonic,
 }

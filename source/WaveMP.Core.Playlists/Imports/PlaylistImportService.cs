@@ -90,6 +90,41 @@ internal sealed class PlaylistImportService(
         return playlists.ListLinkedAsync(userId, source, sourceIds, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid?>> FindLibraryTracksAsync(
+        IReadOnlyList<ImportedSong> songs,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(songs);
+        List<(int Index, ImportedSong Song)> cleaned = [];
+        for (int index = 0; index < songs.Count; index++)
+        {
+            if (ImportedPlaylistStore.Clean(songs[index]) is { } song)
+            {
+                cleaned.Add((index, song));
+            }
+        }
+
+        var result = new Guid?[songs.Count];
+        if (cleaned.Count == 0)
+        {
+            return result;
+        }
+
+        IReadOnlyList<SongResolution> resolved = await _resolver.ResolveAsync(
+            [.. cleaned.Select(item => item.Song)],
+            true,
+            cancellationToken);
+        for (int position = 0; position < cleaned.Count; position++)
+        {
+            if (resolved[position] is { Status: SongImportStatus.InLibrary, TrackId: { } trackId })
+            {
+                result[cleaned[position].Index] = trackId;
+            }
+        }
+
+        return result;
+    }
+
     public async Task<PlaylistImportResult> ImportAsync(
         Guid userId,
         IReadOnlyList<ImportedPlaylist> imported,

@@ -146,6 +146,12 @@ public sealed class WaveMpWebApplicationFactory(
     public SimulatedWebHandler StreamingServices { get; } = new();
 
     /// <summary>
+    /// The simulated media servers (Plex, Jellyfin, Emby, Subsonic servers): it replaces the HTTP handler of the
+    /// media servers, so no test reaches a network. Answers 404 until a test registers answers.
+    /// </summary>
+    public SimulatedWebHandler MediaServers { get; } = new();
+
+    /// <summary>
     /// Every entry the service logged: of WaveMP itself of every level, of the frameworks from the configured level.
     /// </summary>
     public LogMessageCollector Log { get; } = new();
@@ -232,6 +238,10 @@ public sealed class WaveMpWebApplicationFactory(
             services.AddKeyedSingleton<HttpMessageHandler>(
                 StreamingServicesExtensions.StreamingServicesHandlerKey,
                 StreamingServices);
+            services.RemoveAllKeyed<HttpMessageHandler>(StreamingServicesExtensions.MediaServersHandlerKey);
+            services.AddKeyedSingleton<HttpMessageHandler>(
+                StreamingServicesExtensions.MediaServersHandlerKey,
+                MediaServers);
         });
     }
 

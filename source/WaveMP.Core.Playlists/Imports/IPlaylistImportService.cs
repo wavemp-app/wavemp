@@ -52,6 +52,15 @@ public interface IPlaylistImportService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The track of the library for each song, in their order, as the preview of an import finds it (by the path of its
+    /// file, else by title, artist, album and duration); <c>null</c> for a song the library does not have or without a
+    /// usable title. Nothing is stored.
+    /// </summary>
+    Task<IReadOnlyList<Guid?>> FindLibraryTracksAsync(
+        IReadOnlyList<ImportedSong> songs,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Creates the playlists for the profile, all or none. A playlist with a source
     /// (<see cref="ImportedPlaylist.Source"/>) whose earlier import created a playlist of the profile updates that
     /// playlist instead: its name, and its songs and their order as the source has them now.
