@@ -100,6 +100,9 @@ export default defineConfig({
             },
             workbox: {
                 globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
+                // The app is one main chunk of a little over 2 MiB (the default limit of Workbox);
+                // it has to be precached, or the installed app does not start offline.
+                maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
                 navigateFallback: '/index.html',
                 // The API, the OpenAPI document and paths that look like files (as on the server)
                 // always come from the network.
