@@ -60,6 +60,8 @@ A new picture comes from:
   your network or the database container through WaveMP. WaveMP never loads a picture from the server it runs on
   (`localhost`, `127.0.0.1`) or from link-local addresses such as `169.254.169.254`, also not after a redirect,
   through a proxy or through an IPv6 address that stands for one of them (for example `64:ff9b::7f00:1`).
+  An address whose name is refused or unknown is answered after 5 seconds, all of them alike, so nobody can tell
+  from the answer which names exist in your network (`ImageDownloads__NameResolutionTime` changes the wait).
 - **The picture search.** **Search pictures online** looks the album or song up on MusicBrainz and lists the releases
   it may be on, the best first, each with the preview of its front cover from the Cover Art Archive, its title, artist,
   year, country and format. Choose one; a release without a cover cannot be chosen. The search needs **Search album

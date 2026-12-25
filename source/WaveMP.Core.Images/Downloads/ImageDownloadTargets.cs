@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using WaveMP.Core.Images.Options;
@@ -12,7 +13,9 @@ namespace WaveMP.Core.Images.Downloads;
 /// <see cref="ImageDownloadOptions.AllowLocalNetwork"/>. IPv6 addresses that carry an IPv4 address (NAT64, 6to4 and
 /// others) are judged by that address. Checked for every connection after the name was resolved, so redirects and
 /// names that point to such an address are refused as well; through a proxy, the name of the target is resolved and
-/// checked before the request goes to the proxy.
+/// checked before the request goes to the proxy. A name that is refused, unknown or not resolved within
+/// <see cref="ImageDownloadOptions.NameResolutionTime"/> fails once that time is over, so the time does not tell
+/// whether a name exists in the network of the server.
 /// </summary>
 internal static class ImageDownloadTargets
 {
@@ -35,6 +38,7 @@ internal static class ImageDownloadTargets
     public static HttpMessageHandler CreateHandler(ImageDownloadOptions options, IWebProxy? proxy)
     {
         bool allowLocalNetwork = options.AllowLocalNetwork;
+        TimeSpan resolutionTime = options.NameResolutionTime;
         SocketsHttpHandler connections = new()
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
@@ -45,9 +49,9 @@ internal static class ImageDownloadTargets
             UseProxy = proxy is not null,
             Proxy = proxy,
             ConnectCallback = (context, cancellationToken) =>
-                ConnectAsync(context, allowLocalNetwork, proxy, cancellationToken),
+                ConnectAsync(context, allowLocalNetwork, resolutionTime, proxy, cancellationToken),
         };
-        return new ProxiedTargetCheck(proxy, allowLocalNetwork) { InnerHandler = connections };
+        return new ProxiedTargetCheck(proxy, allowLocalNetwork, resolutionTime) { InnerHandler = connections };
     }
 
     /// <summary>
@@ -103,20 +107,49 @@ internal static class ImageDownloadTargets
     }
 
     /// <summary>
-    /// The addresses of a host, if <see cref="IsAllowed"/> allows all of them; otherwise the download fails.
+    /// The addresses of a host that <paramref name="resolve"/> finds, if <see cref="IsAllowed"/> allows all of them.
+    /// Otherwise, and if the name is unknown or not resolved within <paramref name="resolutionTime"/>, the download
+    /// fails with an <see cref="HttpRequestException"/>, but only once <paramref name="resolutionTime"/> is over since
+    /// the lookup started: a name of the local network is refused within milliseconds, while an unknown name may take
+    /// seconds, so failing at once would tell which names exist there.
     /// </summary>
-    private static async Task<IPAddress[]> ResolveAllowedAsync(
+    internal static async Task<IPAddress[]> ResolveAllowedAsync(
         string host,
         bool allowLocalNetwork,
+        TimeSpan resolutionTime,
+        Func<string, CancellationToken, Task<IPAddress[]>> resolve,
         CancellationToken cancellationToken)
     {
-        IPAddress[] addresses = await Dns.GetHostAddressesAsync(host, cancellationToken);
-        if (addresses.Length == 0 || !addresses.All(address => IsAllowed(address, allowLocalNetwork)))
+        long started = Stopwatch.GetTimestamp();
+        using (var bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
-            throw new HttpRequestException("The address is not allowed for downloads of pictures.");
+            bound.CancelAfter(resolutionTime);
+            try
+            {
+                // WaitAsync: a lookup that ignores the cancellation (e.g. of the system resolver) is not waited for.
+                IPAddress[] addresses = await resolve(host, bound.Token).WaitAsync(bound.Token);
+                if (addresses.Length > 0 && addresses.All(address => IsAllowed(address, allowLocalNetwork)))
+                {
+                    return addresses;
+                }
+            }
+            catch (SocketException)
+            {
+                // An unknown name fails like a refused one.
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // A lookup that takes too long fails like a refused one.
+            }
         }
 
-        return addresses;
+        TimeSpan rest = resolutionTime - Stopwatch.GetElapsedTime(started);
+        if (rest > TimeSpan.Zero)
+        {
+            await Task.Delay(rest, cancellationToken);
+        }
+
+        throw new HttpRequestException("The address is not allowed for downloads of pictures or cannot be resolved.");
     }
 
     /// <summary>
@@ -126,13 +159,19 @@ internal static class ImageDownloadTargets
     private static async ValueTask<Stream> ConnectAsync(
         SocketsHttpConnectionContext context,
         bool allowLocalNetwork,
+        TimeSpan resolutionTime,
         IWebProxy? proxy,
         CancellationToken cancellationToken)
     {
         DnsEndPoint endPoint = context.DnsEndPoint;
         IPAddress[] addresses = IsProxy(context, proxy)
             ? await Dns.GetHostAddressesAsync(endPoint.Host, cancellationToken)
-            : await ResolveAllowedAsync(endPoint.Host, allowLocalNetwork, cancellationToken);
+            : await ResolveAllowedAsync(
+                endPoint.Host,
+                allowLocalNetwork,
+                resolutionTime,
+                Dns.GetHostAddressesAsync,
+                cancellationToken);
         Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
@@ -225,7 +264,8 @@ internal static class ImageDownloadTargets
     /// proxy resolves the name once more; a name that changes its address in between is the residual risk of
     /// downloads through a proxy.
     /// </summary>
-    private sealed class ProxiedTargetCheck(IWebProxy? proxy, bool allowLocalNetwork) : DelegatingHandler
+    private sealed class ProxiedTargetCheck(IWebProxy? proxy, bool allowLocalNetwork, TimeSpan resolutionTime)
+        : DelegatingHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
@@ -239,7 +279,12 @@ internal static class ImageDownloadTargets
                     throw new HttpRequestException("The address is not allowed for downloads of pictures.");
                 }
 
-                await ResolveAllowedAsync(url.DnsSafeHost, allowLocalNetwork, cancellationToken);
+                await ResolveAllowedAsync(
+                    url.DnsSafeHost,
+                    allowLocalNetwork,
+                    resolutionTime,
+                    Dns.GetHostAddressesAsync,
+                    cancellationToken);
             }
 
             return await base.SendAsync(request, cancellationToken);

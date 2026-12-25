@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using AwesomeAssertions;
@@ -12,11 +13,29 @@ namespace WaveMP.Core.Images.Tests.Downloads;
 /// <summary>
 /// The connections of the downloads of pictures from addresses: the server never connects to itself or to the
 /// link-local network (e.g. the metadata service of cloud servers), whatever the address names or a redirect leads to,
-/// also not through a proxy; the local network only if the admin allows it.
+/// also not through a proxy; the local network only if the admin allows it. Names that are refused, unknown or slow
+/// fail after the same time, so the time does not tell which names exist in the network of the server.
 /// </summary>
 [TestFixture]
 public class ImageDownloadTargetsTests
 {
+    private static readonly TimeSpan _resolutionTime = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// How much earlier than planned a timer of the system may fire.
+    /// </summary>
+    private static readonly TimeSpan _timerTolerance = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    /// The longest a failed lookup may take beyond <see cref="_resolutionTime"/>, also on a busy machine.
+    /// </summary>
+    private static readonly TimeSpan _lateTolerance = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// A host name that no resolver knows: the top-level domain <c>invalid</c> is reserved for that (RFC 2606).
+    /// </summary>
+    private const string UnknownHost = "wavemp-unknown-host.invalid";
+
     [TestCase("localhost")]
     [TestCase("127.0.0.1")]
     public async Task Handler_AddressOfTheServerItself_NeverConnects(string host)
@@ -151,6 +170,98 @@ public class ImageDownloadTargetsTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         proxy.Requests.Should().Equal($"GET {address} HTTP/1.1");
+    }
+
+    [TestCase("localhost")]
+    [TestCase(UnknownHost)]
+    public async Task Handler_NameThatIsRefusedOrUnknown_FailsOnceTheResolutionTimeIsOver(string host)
+    {
+        using HttpMessageHandler handler = ImageDownloadTargets.CreateHandler(
+            new ImageDownloadOptions { NameResolutionTime = _resolutionTime },
+            proxy: null);
+        using HttpClient client = new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(30) };
+        var stopwatch = Stopwatch.StartNew();
+
+        Func<Task> request = () => client.GetAsync(new Uri($"http://{host}:8080/cover.png"));
+
+        await request.Should().ThrowAsync<HttpRequestException>();
+        stopwatch.Elapsed.Should().BeGreaterThanOrEqualTo(_resolutionTime - _timerTolerance)
+            .And.BeLessThan(_resolutionTime + _lateTolerance);
+    }
+
+    [Test]
+    public async Task HandlerThroughAProxy_UnknownName_FailsOnceTheResolutionTimeIsOverWithoutReachingTheProxy()
+    {
+        await using var proxy = FakeProxy.Start();
+        using HttpMessageHandler handler = ImageDownloadTargets.CreateHandler(
+            new ImageDownloadOptions { NameResolutionTime = _resolutionTime },
+            new WebProxy(proxy.Address));
+        using HttpClient client = new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(30) };
+        var stopwatch = Stopwatch.StartNew();
+
+        Func<Task> request = () => client.GetAsync(new Uri($"http://{UnknownHost}/cover.png"));
+
+        await request.Should().ThrowAsync<HttpRequestException>();
+        stopwatch.Elapsed.Should().BeGreaterThanOrEqualTo(_resolutionTime - _timerTolerance)
+            .And.BeLessThan(_resolutionTime + _lateTolerance);
+        proxy.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("10.0.0.5")]
+    [TestCase("127.0.0.1")]
+    public async Task ResolveAllowed_NameOfARefusedAddress_FailsOnceTheResolutionTimeIsOver(string address)
+    {
+        await ShouldFailOnceTheResolutionTimeIsOverAsync((_, _) => Task.FromResult(new[] { IPAddress.Parse(address) }));
+    }
+
+    [Test]
+    public async Task ResolveAllowed_UnknownName_FailsOnceTheResolutionTimeIsOver()
+    {
+        await ShouldFailOnceTheResolutionTimeIsOverAsync((_, _) =>
+            Task.FromException<IPAddress[]>(new SocketException((int)SocketError.HostNotFound)));
+    }
+
+    [Test]
+    public async Task ResolveAllowed_LookupThatNeverEnds_FailsOnceTheResolutionTimeIsOver()
+    {
+        // Like a resolver that ignores the cancellation, e.g. one that waits for a server that does not answer.
+        TaskCompletionSource<IPAddress[]> never = new();
+
+        await ShouldFailOnceTheResolutionTimeIsOverAsync((_, _) => never.Task);
+    }
+
+    [Test]
+    public async Task ResolveAllowed_NameOnTheInternet_GoesOnAtOnce()
+    {
+        IPAddress[] internet = [IPAddress.Parse("93.184.215.14")];
+        var stopwatch = Stopwatch.StartNew();
+
+        IPAddress[] addresses = await ImageDownloadTargets.ResolveAllowedAsync(
+            "pictures.example",
+            allowLocalNetwork: false,
+            _resolutionTime,
+            (_, _) => Task.FromResult(internet),
+            CancellationToken.None);
+
+        addresses.Should().Equal(internet);
+        stopwatch.Elapsed.Should().BeLessThan(_resolutionTime / 2);
+    }
+
+    private static async Task ShouldFailOnceTheResolutionTimeIsOverAsync(
+        Func<string, CancellationToken, Task<IPAddress[]>> resolve)
+    {
+        var stopwatch = Stopwatch.StartNew();
+
+        Func<Task> lookup = () => ImageDownloadTargets.ResolveAllowedAsync(
+            "pictures.example",
+            allowLocalNetwork: false,
+            _resolutionTime,
+            resolve,
+            CancellationToken.None);
+
+        await lookup.Should().ThrowAsync<HttpRequestException>();
+        stopwatch.Elapsed.Should().BeGreaterThanOrEqualTo(_resolutionTime - _timerTolerance)
+            .And.BeLessThan(_resolutionTime + _lateTolerance);
     }
 
     private static TcpListener? TryListen(IPAddress address, int port)
