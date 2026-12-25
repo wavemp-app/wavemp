@@ -1,8 +1,8 @@
 # Builds and tests everything: .NET with unit, media and integration tests, the web app, the types
 # of the E2E tests, the line length of the code, the names of the test databases, the ports of the
-# development setup, the license check, the templates of the app catalogs (deploy/), the Docker Hub
-# description, the text of the releases and the Docker image with the E2E tests. Called by
-# pull-request.yml and main.yml.
+# development setup, the health checks of the containers, the license check, the templates of the
+# app catalogs (deploy/), the Docker Hub description, the text of the releases and the Docker image
+# with the E2E tests. Called by pull-request.yml and main.yml.
 #
 # All Docker images are pinned by the digest of their multi-arch index (image:tag@sha256:...); the
 # tag only documents the version. Resolve a new digest with docker buildx imagetools inspect.
@@ -45,7 +45,11 @@ jobs:
           POSTGRES_DB: wavemp
         ports:
           - 5432:5432
+        # --health-cmd always runs in a shell. When a check times out, Docker kills the shell and
+        # its pg_isready would be left to PID 1, which in this image is the postmaster: it takes
+        # that for a crash and restarts all connections. With --init, the init process takes it.
         options: >-
+          --init
           --health-cmd "pg_isready -U wavemp -d wavemp"
           --health-interval 5s
           --health-timeout 5s
@@ -275,6 +279,30 @@ jobs:
 
       - name: Test the check of the ports
         run: node --test .github/scripts/check-local-ports.test.mjs
+
+  health-checks:
+    name: Health checks of the containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # A health check in a shell that times out leaves its command to PID 1 of the container; in
+      # the image of PostgreSQL the postmaster then restarts all connections. The compose files use
+      # the exec form, the service containers start with --init (see the script).
+      - name: Check the health checks of the compose files and the workflows
+        run: node .github/scripts/check-health-checks.mjs
+
+      - name: Test the check of the health checks
+        run: node --test .github/scripts/check-health-checks.test.mjs
 
   licenses:
     name: License check
