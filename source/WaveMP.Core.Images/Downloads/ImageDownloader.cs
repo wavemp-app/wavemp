@@ -93,7 +93,8 @@ internal sealed class ImageDownloader(
     }
 
     /// <summary>
-    /// Whether the address is an absolute <c>http</c> or <c>https</c> address without user name or password.
+    /// Whether the address is an absolute <c>http</c> or <c>https</c> address without user name or password that does
+    /// not name the server itself (see <see cref="ImageDownloadTargets"/>).
     /// </summary>
     internal static bool TryParse(string? address, [NotNullWhen(true)] out Uri? url)
     {
@@ -113,7 +114,8 @@ internal sealed class ImageDownloader(
     {
         return (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps)
             && !string.IsNullOrEmpty(url.Host)
-            && string.IsNullOrEmpty(url.UserInfo);
+            && string.IsNullOrEmpty(url.UserInfo)
+            && ImageDownloadTargets.IsAllowedHost(url);
     }
 
     /// <summary>

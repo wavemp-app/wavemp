@@ -107,6 +107,47 @@ public class ImageDownloaderTests
         _web.Requests.Should().BeEmpty();
     }
 
+    [TestCase("http://127.0.0.1/cover.png")]
+    [TestCase("http://127.8.9.10/cover.png")]
+    [TestCase("http://localhost/cover.png")]
+    [TestCase("http://[::1]/cover.png")]
+    [TestCase("http://[::ffff:127.0.0.1]/cover.png")]
+    [TestCase("http://0.0.0.0/cover.png")]
+    [TestCase("http://169.254.169.254/latest/meta-data")]
+    [TestCase("http://[fe80::1]/cover.png")]
+    [TestCase("http://[fd00:ec2::254]/latest/meta-data")]
+    [TestCase("http://224.0.0.1/cover.png")]
+    [TestCase("http://255.255.255.255/cover.png")]
+    public async Task DownloadAsync_AddressOfTheServerOrTheLinkLocalNetwork_FailsWithoutARequest(string address)
+    {
+        _web.On(_ => true, _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(_png) });
+
+        ImageDownloadResult result = await _downloader.DownloadAsync(address);
+
+        result.Should().Be(ImageDownloadResult.Failed);
+        _web.Requests.Should().BeEmpty();
+    }
+
+    [TestCase("http://10.1.2.3/cover.png")]
+    [TestCase("http://172.16.0.5/cover.png")]
+    [TestCase("http://[fd12:3456::7]/cover.png")]
+    public async Task DownloadAsync_AddressInTheLocalNetwork_IsLoaded(string address)
+    {
+        _web.On(address, _png, "image/png");
+
+        (await _downloader.DownloadAsync(address)).Succeeded.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task DownloadAsync_RedirectToTheServerItself_Fails()
+    {
+        Redirect("http://a.test/1", "http://127.0.0.1:8080/api/v1/health");
+        _web.On("http://127.0.0.1:8080/api/v1/health", _png, "image/png");
+
+        (await _downloader.DownloadAsync("http://a.test/1")).Should().Be(ImageDownloadResult.Failed);
+        _web.Requests.Should().ContainSingle();
+    }
+
     [Test]
     public async Task DownloadAsync_ThreeRedirects_AreFollowed()
     {

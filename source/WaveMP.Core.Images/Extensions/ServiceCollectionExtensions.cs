@@ -44,7 +44,8 @@ public static class ServiceCollectionExtensions
                     LibraryImageOptions.FolderName));
         services.AddOptions<ImageDownloadOptions>().BindConfiguration(ImageDownloadOptions.SectionName);
 
-        // Redirects are followed by the downloader itself, so it counts them and checks every address.
+        // Redirects are followed by the downloader itself, so it counts them and checks every address; every connection
+        // is checked once more after the name was resolved, so neither a redirect nor a name reaches the server itself.
         services.TryAddKeyedSingleton<HttpMessageHandler>(
             ImageDownloader.HandlerKey,
             (_, _) => new SocketsHttpHandler
@@ -55,6 +56,7 @@ public static class ServiceCollectionExtensions
                 UseCookies = false,
                 Credentials = null,
                 UseProxy = true,
+                ConnectCallback = ImageDownloadTargets.ConnectAsync,
             });
 
         services.AddSingleton<IImageNormalizer, ImageNormalizer>();

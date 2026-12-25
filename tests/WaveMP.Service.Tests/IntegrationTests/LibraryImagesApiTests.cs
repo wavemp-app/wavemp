@@ -313,6 +313,8 @@ public class LibraryImagesApiTests
             "http://a.test/error",
             "http://a.test/loop",
             "http://10.0.0.9/cover.png",
+            "http://127.0.0.1:8080/api/v1/health",
+            "http://169.254.169.254/latest/meta-data",
             "ftp://a.test/cover.png",
             "file:///etc/passwd",
             "not an address",
@@ -331,6 +333,8 @@ public class LibraryImagesApiTests
 
         bodies.Distinct().Should().ContainSingle("no failure tells more than another");
         _factory.ImageDownloads.Requests.Should().NotContain(request => request.Url.Scheme != "http");
+        _factory.ImageDownloads.Requests.Should().NotContain(request => request.Url.IsLoopback
+            || request.Url.Host == "169.254.169.254");
     }
 
     [Test]
