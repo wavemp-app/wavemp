@@ -232,6 +232,57 @@ describe('ServicePlaylistImportDialog', () => {
         wrapper.unmount()
     })
 
+    it('pages YouTube Music by token and names its liked music', async () => {
+        api.listServicePlaylists
+            .mockResolvedValueOnce({
+                items: [liked, playlist({ id: 'PLroad', name: 'Road Trip', songCount: null })],
+                nextOffset: null,
+                nextPageToken: 'page1',
+            })
+            .mockResolvedValueOnce({ items: [later], nextOffset: null, nextPageToken: null })
+        api.previewServicePlaylists.mockResolvedValue({
+            ...preview,
+            format: 'YouTube',
+            playlists: [
+                { ...preview.playlists[0]!, source: { service: 'YouTube', id: 'liked-songs' } },
+            ],
+        })
+        const wrapper = await mountDialog('youtube')
+
+        expect(api.listServicePlaylists).toHaveBeenCalledWith(
+            'youtube',
+            { offset: 0, limit: 50 },
+            undefined,
+        )
+        expect(rows(wrapper)[0]!.get('[data-part="label"]').text()).toBe('Liked music')
+        expect(rows(wrapper)[1]!.find('[data-field="song-count"]').exists()).toBe(false)
+        await wrapper.get('[data-item="more-service-playlists"]').trigger('click')
+        await flushPromises()
+        expect(api.listServicePlaylists).toHaveBeenLastCalledWith(
+            'youtube',
+            { pageToken: 'page1', limit: 50 },
+            undefined,
+        )
+        expect(rows(wrapper)).toHaveLength(3)
+        expect(wrapper.find('[data-item="more-service-playlists"]').exists()).toBe(false)
+
+        await rows(wrapper)[0]!.get('input').setValue(true)
+        await footerButton(wrapper, 'continue-import').trigger('click')
+        await flushPromises()
+
+        expect(api.previewServicePlaylists).toHaveBeenCalledWith(
+            'youtube',
+            ['liked-songs'],
+            undefined,
+        )
+        expect(streaming.appleMusicUserToken).not.toHaveBeenCalled()
+        const names = wrapper.findAll('[data-field="import-playlist-name"] input')
+        expect(names.map((input) => (input.element as HTMLInputElement).value)).toEqual([
+            'Liked music',
+        ])
+        wrapper.unmount()
+    })
+
     it('says when the sign-in to Apple Music did not finish', async () => {
         streaming.appleMusicUserToken.mockResolvedValue(null)
         const wrapper = await mountDialog('apple-music')

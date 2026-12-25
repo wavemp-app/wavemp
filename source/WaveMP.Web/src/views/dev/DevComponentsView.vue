@@ -1344,6 +1344,7 @@ const sampleServiceKeys: ServiceKey[] = [
 const sampleGuideValues = {
     'last-fm-callback': 'https://music.example/settings/scrobbling/last-fm',
     'spotify-redirect': 'https://music.example/settings/streaming/spotify',
+    'youtube-redirect': 'https://music.example/settings/streaming/youtube',
 }
 
 const sampleStreamingNow: StreamingNowPlaying = {

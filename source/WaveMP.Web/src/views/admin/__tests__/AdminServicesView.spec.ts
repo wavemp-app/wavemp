@@ -69,9 +69,11 @@ describe('AdminServicesView', () => {
             'fanart-tv',
             'last-fm',
             'apple-music',
+            'youtube',
         ])
         expect(items.map((item) => item.attributes('data-state'))).toEqual([
             'working',
+            'not-set',
             'not-set',
             'not-set',
         ])
@@ -79,6 +81,10 @@ describe('AdminServicesView', () => {
         expect(items[2]!.find('[data-field="private-key"] textarea').exists()).toBe(true)
         expect(items[1]!.get('[data-part="guide-value-text"]').text()).toBe(
             `${window.location.origin}/settings/scrobbling/last-fm`,
+        )
+        // The OAuth client of Google needs the address Google sends a profile back to.
+        expect(items[3]!.get('[data-part="guide-value-text"]').text()).toBe(
+            `${window.location.origin}/settings/streaming/youtube`,
         )
         wrapper.unmount()
     })
@@ -138,7 +144,7 @@ describe('AdminServicesView', () => {
         await wrapper.get('button[data-item="retry"]').trigger('click')
         await flushPromises()
 
-        expect(wrapper.findAll('[data-part="service-item"]')).toHaveLength(3)
+        expect(wrapper.findAll('[data-part="service-item"]')).toHaveLength(4)
         wrapper.unmount()
     })
 })

@@ -5,39 +5,49 @@
 
 import { apiClient } from '@/api/client'
 import type { PlaylistImportPreview, ServicePlaylistPage } from '@/api/generated/schema'
-import type { ImportService } from './serviceImports'
+import type { ImportService, ServicePageCursor } from './serviceImports'
 
-/** One page of the playlists of a service. */
-export interface ServicePageRequest {
-    readonly offset: number
-    readonly limit: number
-}
+/** One page of the playlists of a service: where it starts and how many it holds. */
+export type ServicePageRequest = ServicePageCursor & { readonly limit: number }
 
 /**
  * A page of the playlists of the service that can be imported. Apple Music needs the Music User
- * Token of the sign-in through MusicKit; the server neither stores nor logs it.
+ * Token of the sign-in through MusicKit; the server neither stores nor logs it. YouTube pages by
+ * the token of the previous page.
  */
 export async function listServicePlaylists(
     service: ImportService,
     page: ServicePageRequest,
     musicUserToken?: string,
 ): Promise<ServicePlaylistPage | undefined> {
-    if (service === 'spotify') {
-        return (
-            await apiClient.GET('/api/v1/me/spotify/import-playlists', {
-                params: { query: { ...page } },
-            })
-        ).data
+    switch (service) {
+        case 'spotify':
+            return (
+                await apiClient.GET('/api/v1/me/spotify/import-playlists', {
+                    params: { query: { offset: page.offset ?? 0, limit: page.limit } },
+                })
+            ).data
+        case 'youtube':
+            return (
+                await apiClient.GET('/api/v1/me/youtube/import-playlists', {
+                    params: {
+                        query: {
+                            limit: page.limit,
+                            ...(page.pageToken ? { pageToken: page.pageToken } : {}),
+                        },
+                    },
+                })
+            ).data
+        default:
+            return (
+                await apiClient.GET('/api/v1/me/apple-music/import-playlists', {
+                    params: {
+                        header: { 'Music-User-Token': musicUserToken ?? '' },
+                        query: { offset: page.offset ?? 0, limit: page.limit },
+                    },
+                })
+            ).data
     }
-
-    return (
-        await apiClient.GET('/api/v1/me/apple-music/import-playlists', {
-            params: {
-                header: { 'Music-User-Token': musicUserToken ?? '' },
-                query: { ...page },
-            },
-        })
-    ).data
 }
 
 /** The songs of the chosen playlists of the service compared with the library; stores nothing. */
@@ -47,14 +57,19 @@ export async function previewServicePlaylists(
     musicUserToken?: string,
 ): Promise<PlaylistImportPreview | undefined> {
     const body = { playlistIds: [...playlistIds] }
-    if (service === 'spotify') {
-        return (await apiClient.POST('/api/v1/me/spotify/playlist-import-previews', { body })).data
+    switch (service) {
+        case 'spotify':
+            return (await apiClient.POST('/api/v1/me/spotify/playlist-import-previews', { body }))
+                .data
+        case 'youtube':
+            return (await apiClient.POST('/api/v1/me/youtube/playlist-import-previews', { body }))
+                .data
+        default:
+            return (
+                await apiClient.POST('/api/v1/me/apple-music/playlist-import-previews', {
+                    params: { header: { 'Music-User-Token': musicUserToken ?? '' } },
+                    body,
+                })
+            ).data
     }
-
-    return (
-        await apiClient.POST('/api/v1/me/apple-music/playlist-import-previews', {
-            params: { header: { 'Music-User-Token': musicUserToken ?? '' } },
-            body,
-        })
-    ).data
 }

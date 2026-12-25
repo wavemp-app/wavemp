@@ -12,11 +12,13 @@ import { isLikedSongs, servicePlaylistStateOf } from '@/playlists/serviceImports
  * owner and number of songs, whether an earlier import created a playlist of it and whether the
  * service shares its songs at all. The server decides what can be imported.
  */
-defineProps<{
+const props = defineProps<{
     playlists: readonly ServicePlaylist[]
     chosen: ReadonlySet<string>
     /** Name of the service, e.g. "Spotify". */
     serviceName: string
+    /** Name of the saved songs in the language of the user, e.g. "Liked Songs". */
+    likedName?: string
     disabled?: boolean
 }>()
 
@@ -28,7 +30,9 @@ const { t } = useI18n()
 const format = useFormat()
 
 function nameOf(playlist: ServicePlaylist): string {
-    return isLikedSongs(playlist) ? t('playlistImport.likedSongs') : playlist.name
+    return isLikedSongs(playlist)
+        ? (props.likedName ?? t('playlistImport.likedSongs'))
+        : playlist.name
 }
 </script>
 

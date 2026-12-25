@@ -174,6 +174,10 @@ export function buildBreadcrumb(route: RouteInfo, detailTitle?: string | null): 
                 labelKey: 'streaming.spotifyCallbackTitle',
             })
             break
+        case 'settings-streaming-youtube':
+            crumbs.push({ id: 'settings', labelKey: 'settings.title', to: { name: 'settings' } })
+            crumbs.push({ id: 'settings-streaming-youtube', labelKey: 'youtube.callbackTitle' })
+            break
         case 'streaming': {
             crumbs.push({ id: 'streaming', labelKey: 'streaming.title' })
             const service = streamingServices.find((entry) => entry.id === route.params.service)

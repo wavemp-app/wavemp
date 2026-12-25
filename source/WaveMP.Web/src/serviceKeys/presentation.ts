@@ -6,7 +6,7 @@ import { type ExternalService, type ServiceKey, type ServiceKeyField } from '@/a
 import { problemCodeOf } from '@/api/problems'
 
 /** A value of this server that a guide asks to enter at a service, e.g. a callback address. */
-export type GuideValueName = 'last-fm-callback' | 'spotify-redirect'
+export type GuideValueName = 'last-fm-callback' | 'spotify-redirect' | 'youtube-redirect'
 
 /** A link of a guide to the official page of a service. */
 export interface GuideLink {
@@ -36,6 +36,12 @@ export const keyPattern = /^[A-Za-z0-9]+$/
 /** A private key in PEM format (PKCS #8), as Apple delivers it in the .p8 file. */
 export const privateKeyPattern =
     /^-----BEGIN PRIVATE KEY-----\s+[A-Za-z0-9+/=\s]+-----END PRIVATE KEY-----$/
+
+/** The client ID of an OAuth client of Google, e.g. 123-abc.apps.googleusercontent.com. */
+export const googleClientIdPattern = /^[0-9]+-[A-Za-z0-9]+\.apps\.googleusercontent\.com$/
+
+/** The client secret of an OAuth client of Google: letters, digits, hyphens and underscores. */
+export const googleClientSecretPattern = /^[A-Za-z0-9_-]+$/
 
 export interface ServiceFieldPresentation {
     readonly field: ServiceKeyField
@@ -140,6 +146,37 @@ const privateKeyField: ServiceFieldPresentation = {
     multiline: true,
     formatKey: 'services.errors.privateKeyFormat',
 }
+
+const googleClientIdField: ServiceFieldPresentation = {
+    ...clientIdField,
+    pattern: googleClientIdPattern,
+    formatKey: 'services.errors.googleClientIdFormat',
+}
+
+const googleClientSecretField: ServiceFieldPresentation = {
+    ...clientSecretField,
+    pattern: googleClientSecretPattern,
+    formatKey: 'services.errors.googleClientSecretFormat',
+}
+
+/** Page of the Google Cloud console where a new project is created. */
+export const googleCloudProjectUrl = 'https://console.cloud.google.com/projectcreate'
+
+/** Page of the YouTube Data API v3 in the library of APIs of the Google Cloud console. */
+export const youTubeDataApiUrl =
+    'https://console.cloud.google.com/apis/library/youtube.googleapis.com'
+
+/** Page of the Google Auth Platform where the consent screen (branding) is set up. */
+export const googleConsentScreenUrl = 'https://console.cloud.google.com/auth/branding'
+
+/** Page of the Google Auth Platform with the audience: publishing status and test users. */
+export const googleAudienceUrl = 'https://console.cloud.google.com/auth/audience'
+
+/** Page of the Google Auth Platform where OAuth clients are created. */
+export const googleClientsUrl = 'https://console.cloud.google.com/auth/clients'
+
+/** Page of Google about the quota of the YouTube Data API. */
+export const youTubeQuotaUrl = 'https://developers.google.com/youtube/v3/getting-started#quota'
 
 /** Page of Spotify where developers create apps. */
 export const spotifyDashboardUrl = 'https://developer.spotify.com/dashboard'
@@ -268,10 +305,82 @@ const presentations: Record<ExternalService, ServiceKeyPresentation> = {
         ],
         fields: [clientIdField, clientSecretField],
     },
+    YouTube: {
+        token: 'youtube',
+        nameKey: 'services.youTube.name',
+        enablesKey: 'services.youTube.enables',
+        withoutKey: 'services.youTube.without',
+        limitKeys: [
+            'services.youTube.limits.quota',
+            'services.youTube.limits.testing',
+            'services.youTube.limits.address',
+        ],
+        steps: [
+            {
+                textKey: 'services.youTube.steps.project',
+                link: {
+                    item: 'google-cloud-project',
+                    url: googleCloudProjectUrl,
+                    labelKey: 'services.youTube.links.project',
+                },
+            },
+            {
+                textKey: 'services.youTube.steps.api',
+                link: {
+                    item: 'youtube-data-api',
+                    url: youTubeDataApiUrl,
+                    labelKey: 'services.youTube.links.api',
+                },
+            },
+            {
+                textKey: 'services.youTube.steps.consent',
+                link: {
+                    item: 'google-consent-screen',
+                    url: googleConsentScreenUrl,
+                    labelKey: 'services.youTube.links.consent',
+                },
+            },
+            {
+                textKey: 'services.youTube.steps.audience',
+                link: {
+                    item: 'google-audience',
+                    url: googleAudienceUrl,
+                    labelKey: 'services.youTube.links.audience',
+                },
+            },
+            {
+                textKey: 'services.youTube.steps.client',
+                link: {
+                    item: 'google-clients',
+                    url: googleClientsUrl,
+                    labelKey: 'services.youTube.links.clients',
+                },
+            },
+            {
+                textKey: 'services.youTube.steps.redirect',
+                value: { name: 'youtube-redirect', labelKey: 'services.youTube.redirect' },
+            },
+            { textKey: 'services.youTube.steps.copy' },
+            {
+                textKey: 'services.youTube.steps.connect',
+                link: {
+                    item: 'youtube-quota',
+                    url: youTubeQuotaUrl,
+                    labelKey: 'services.youTube.links.quota',
+                },
+            },
+        ],
+        fields: [googleClientIdField, googleClientSecretField],
+    },
 }
 
 /** The services of the server in the order of the page, also those the server did not list. */
-export const externalServices: readonly ExternalService[] = ['FanartTv', 'LastFm', 'AppleMusic']
+export const externalServices: readonly ExternalService[] = [
+    'FanartTv',
+    'LastFm',
+    'AppleMusic',
+    'YouTube',
+]
 
 /** The services whose keys every profile enters for itself, in the order of the settings. */
 export const profileServices: readonly ExternalService[] = ['Spotify']

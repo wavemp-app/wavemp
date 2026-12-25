@@ -25,11 +25,15 @@ import {
 } from '@/playlists/imports'
 import { listServicePlaylists, previewServicePlaylists } from '@/playlists/serviceImportApi'
 import {
+    firstServicePage,
+    likedSongsNameKey,
     mergePages,
+    nextServicePage,
     serviceImportFailureKey,
     serviceNameKey,
     servicePageSize,
     type ImportService,
+    type ServicePageCursor,
 } from '@/playlists/serviceImports'
 import { useStreamingStore } from '@/stores/streaming'
 
@@ -63,7 +67,7 @@ type ServiceImportState = 'loading' | 'choose' | 'previewing' | 'preview' | 'imp
 
 const state = ref<ServiceImportState>('loading')
 const playlists = ref<ServicePlaylist[]>([])
-const nextOffset = ref<number | null>(null)
+const nextPage = ref<ServicePageCursor | null>(null)
 const loadingMore = ref(false)
 const chosen = reactive(new Set<string>())
 const preview = ref<PlaylistImportPreview | null>(null)
@@ -101,7 +105,7 @@ function reset(): void {
     generation++
     state.value = 'loading'
     playlists.value = []
-    nextOffset.value = null
+    nextPage.value = null
     loadingMore.value = false
     chosen.clear()
     preview.value = null
@@ -112,9 +116,9 @@ function reset(): void {
     userToken = undefined
 }
 
-/** The Music User Token of Apple Music; undefined for Spotify, null if the sign-in failed. */
+/** The Music User Token of Apple Music; undefined for the other services, null if the sign-in failed. */
 async function tokenOf(): Promise<string | undefined | null> {
-    if (props.service === 'spotify') {
+    if (props.service !== 'apple-music') {
         return undefined
     }
 
@@ -122,7 +126,7 @@ async function tokenOf(): Promise<string | undefined | null> {
     return userToken ?? null
 }
 
-async function loadPage(offset: number): Promise<void> {
+async function loadPage(cursor: ServicePageCursor): Promise<void> {
     const current = generation
     try {
         const token = await tokenOf()
@@ -137,7 +141,7 @@ async function loadPage(offset: number): Promise<void> {
 
         const page = await listServicePlaylists(
             props.service,
-            { offset, limit: servicePageSize[props.service] },
+            { ...cursor, limit: servicePageSize[props.service] },
             token,
         )
         if (current !== generation) {
@@ -145,7 +149,7 @@ async function loadPage(offset: number): Promise<void> {
         }
 
         playlists.value = mergePages(playlists.value, page?.items ?? [])
-        nextOffset.value = page?.nextOffset ?? null
+        nextPage.value = nextServicePage(page)
         failure.value = null
     } catch (error) {
         if (current === generation) {
@@ -157,20 +161,20 @@ async function loadPage(offset: number): Promise<void> {
 async function start(): Promise<void> {
     reset()
     const current = generation
-    await loadPage(0)
+    await loadPage(firstServicePage)
     if (current === generation && state.value === 'loading') {
         state.value = 'choose'
     }
 }
 
 async function loadMore(): Promise<void> {
-    if (nextOffset.value === null || loadingMore.value) {
+    if (nextPage.value === null || loadingMore.value) {
         return
     }
 
     loadingMore.value = true
     try {
-        await loadPage(nextOffset.value)
+        await loadPage(nextPage.value)
     } finally {
         loadingMore.value = false
     }
@@ -212,7 +216,7 @@ async function compare(): Promise<void> {
         }
 
         preview.value = result
-        choices.value = initialChoices(result, t('playlistImport.likedSongs'))
+        choices.value = initialChoices(result, t(likedSongsNameKey(props.service)))
         previewKey.value++
         state.value = 'preview'
     } catch (error) {
@@ -320,6 +324,7 @@ onBeforeUnmount(() => {
                     :playlists="playlists"
                     :chosen="chosen"
                     :service-name="serviceName"
+                    :liked-name="t(likedSongsNameKey(service))"
                     :disabled="busy"
                     @toggle="toggle"
                 />
@@ -330,7 +335,7 @@ onBeforeUnmount(() => {
                 >
                     {{ t('playlistImport.noServicePlaylists') }}
                 </p>
-                <div v-if="nextOffset !== null" data-part="view-actions">
+                <div v-if="nextPage !== null" data-part="view-actions">
                     <BaseButton
                         data-item="more-service-playlists"
                         :label="t('playlistImport.moreServicePlaylists')"

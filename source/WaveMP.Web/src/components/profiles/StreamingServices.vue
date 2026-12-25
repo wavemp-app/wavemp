@@ -7,6 +7,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import ServiceKeyItem from '@/components/services/ServiceKeyItem.vue'
+import YouTubeConnection from '@/components/profiles/YouTubeConnection.vue'
 import { useFormat } from '@/composables/useFormat'
 import { getServiceKeys } from '@/serviceKeys/serviceKeyApi'
 import { useStreamingStore } from '@/stores/streaming'
@@ -23,7 +24,8 @@ import {
 /**
  * The streaming services of the current profile: the Spotify app of the profile (its own
  * developer app with a guide) and the connection to the Spotify account, and whether Apple Music
- * is offered on this server. WaveMP remote-controls these accounts; their music never passes it.
+ * is offered on this server, and the Google account for the import of playlists of YouTube Music.
+ * WaveMP remote-controls these accounts; their music never passes it.
  */
 const { t } = useI18n()
 const router = useRouter()
@@ -261,4 +263,5 @@ onMounted(() => {
         </p>
     </div>
     <p data-part="form-note" data-field="terms">{{ t('streaming.terms') }}</p>
+    <YouTubeConnection />
 </template>

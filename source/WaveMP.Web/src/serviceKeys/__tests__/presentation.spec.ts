@@ -24,7 +24,7 @@ const i18n = createWaveMpI18n('en').global
 
 describe('presentation of the settings of services', () => {
     it('shows fanart.tv before Last.fm, each with its fields', () => {
-        expect(externalServices).toEqual(['FanartTv', 'LastFm', 'AppleMusic'])
+        expect(externalServices).toEqual(['FanartTv', 'LastFm', 'AppleMusic', 'YouTube'])
         expect(serviceKeyPresentation('FanartTv').fields.map((field) => field.member)).toEqual([
             'apiKey',
         ])
@@ -67,6 +67,28 @@ describe('presentation of the settings of services', () => {
                 (step) => step.value?.name === 'spotify-redirect',
             ),
         ).toBe(true)
+    })
+
+    it('keeps the OAuth client of Google on the server with the formats of Google', () => {
+        const presentation = serviceKeyPresentation('YouTube')
+        const [clientId, clientSecret] = presentation.fields
+
+        expect(presentation.token).toBe('youtube')
+        expect(presentation.fields.map((field) => field.member)).toEqual([
+            'clientId',
+            'clientSecret',
+        ])
+        expect(clientId?.pattern.test('123456789012-abc123.apps.googleusercontent.com')).toBe(true)
+        expect(clientId?.pattern.test('0123456789abcdef')).toBe(false)
+        expect(clientId?.formatKey).toBe('services.errors.googleClientIdFormat')
+        expect(clientSecret?.pattern.test('GOCSPX-a1B2_c3D4')).toBe(true)
+        expect(clientSecret?.pattern.test('GOCSPX a1B2')).toBe(false)
+        expect(i18n.te('services.errors.googleClientIdFormat', 'de')).toBe(true)
+        expect(i18n.te('services.errors.googleClientSecretFormat', 'de')).toBe(true)
+        expect(presentation.steps.some((step) => step.value?.name === 'youtube-redirect')).toBe(
+            true,
+        )
+        expect(presentation.limitKeys).toHaveLength(3)
     })
 
     it('enters the private key of Apple as a whole .p8 file over several lines', () => {
@@ -120,6 +142,12 @@ describe('presentation of the settings of services', () => {
             'www.last.fm',
             'developer.apple.com',
             'developer.apple.com',
+            'console.cloud.google.com',
+            'console.cloud.google.com',
+            'console.cloud.google.com',
+            'console.cloud.google.com',
+            'console.cloud.google.com',
+            'developers.google.com',
             'developer.spotify.com',
             'developer.spotify.com',
         ])

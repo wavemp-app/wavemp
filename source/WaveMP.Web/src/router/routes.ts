@@ -5,6 +5,7 @@ import HomeView from '@/views/HomeView.vue'
 import ImportView from '@/views/ImportView.vue'
 import LastFmCallbackView from '@/views/LastFmCallbackView.vue'
 import SpotifyCallbackView from '@/views/SpotifyCallbackView.vue'
+import YouTubeCallbackView from '@/views/YouTubeCallbackView.vue'
 import StreamingView from '@/views/StreamingView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import NowPlayingView from '@/views/NowPlayingView.vue'
@@ -57,6 +58,7 @@ import {
     streamingRoute,
     streamingServicePattern,
 } from '@/streaming/presentation'
+import { youTubeCallbackRoute } from '@/youtube/presentation'
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -264,6 +266,11 @@ export function createRoutes(extra: readonly RouteRecordRaw[] = []): RouteRecord
             path: '/settings/streaming/spotify',
             name: spotifyCallbackRoute,
             component: SpotifyCallbackView,
+        },
+        {
+            path: '/settings/streaming/youtube',
+            name: youTubeCallbackRoute,
+            component: YouTubeCallbackView,
         },
         {
             path: `/streaming/:service(${streamingServicePattern})`,

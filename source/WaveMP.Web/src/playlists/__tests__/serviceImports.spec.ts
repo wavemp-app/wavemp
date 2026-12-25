@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { ServicePlaylist } from '@/api/generated/schema'
+import type { ServicePlaylist, StreamingServices } from '@/api/generated/schema'
 import en from '@/locales/en.json'
 import de from '@/locales/de.json'
 import {
     importServicesOf,
+    likedSongsNameKey,
     mergePages,
+    nextServicePage,
     serviceImportFailureKey,
+    serviceNameKey,
     servicePlaylistStateOf,
 } from '../serviceImports'
 import { fixture } from '@/api/__tests__/fixtures'
@@ -44,6 +47,34 @@ describe('import from streaming services', () => {
                 appleMusic: { available: true },
             }),
         ).toEqual(['apple-music'])
+    })
+
+    it('offers YouTube Music once the Google account of the profile is connected', () => {
+        const services: StreamingServices = {
+            spotify: { status: 'NotConnected' },
+            appleMusic: { available: false },
+        }
+
+        expect(importServicesOf(services, { status: 'Connected', accountName: 'Anna' })).toEqual([
+            'youtube',
+        ])
+        expect(importServicesOf(services, { status: 'AuthorizationFailed' })).toEqual([])
+        expect(importServicesOf(services, { status: 'NotConfigured' })).toEqual([])
+        expect(importServicesOf(null, null)).toEqual([])
+        for (const lang of [en, de]) {
+            expect(messageOf(lang, serviceNameKey('youtube'))).toBeTruthy()
+            expect(messageOf(lang, likedSongsNameKey('youtube'))).toBeTruthy()
+        }
+        expect(likedSongsNameKey('spotify')).toBe('playlistImport.likedSongs')
+    })
+
+    it('pages Spotify and Apple Music by offset and YouTube by the token of the page', () => {
+        expect(nextServicePage({ nextOffset: 50 })).toEqual({ offset: 50 })
+        expect(nextServicePage({ nextOffset: null, nextPageToken: 'page1' })).toEqual({
+            pageToken: 'page1',
+        })
+        expect(nextServicePage({ nextOffset: null, nextPageToken: null })).toBeNull()
+        expect(nextServicePage(undefined)).toBeNull()
     })
 
     it('tells which playlists can be picked and never repeats one of an earlier page', () => {

@@ -2818,6 +2818,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/youtube/import-playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns a page of the playlists of the YouTube account of the current profile that can be imported; those of YouTube Music are YouTube playlists. The first page starts with the liked music (kind LikedSongs, id `liked-songs`). A playlist an earlier import of it created names that playlist. Each page costs the Google Cloud project of the server 1 or 2 units of its daily quota. */
+        get: operations["ListYouTubeImportPlaylists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/youtube/playlist-import-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reads the videos of playlists of the YouTube account (or of its liked music, id `liked-songs`, which holds the liked videos of the category Music) and derives a song from each: from the description YouTube Music writes for its songs (title, artists, album), from the channel "Artist - Topic", from a title "Artist - Title", or from the title and the channel; additions such as "(Official Video)" are removed. Then it tells for each song whether the library has it, like PreviewMyPlaylistImport for a file. Deleted and private videos are left out. Nothing is stored; a playlist an earlier import created is named with its name of now (ExistingPlaylistId), and the import updates it. */
+        post: operations["PreviewYouTubePlaylistImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions": {
         parameters: {
             query?: never;
@@ -4365,6 +4399,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/youtube/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the YouTube connection of the current profile: whether the server has an OAuth client of Google and whether the profile connected its account. */
+        get: operations["GetYouTubeConnection"];
+        /** Connects the Google account of the current profile with the answer of Google to GetYouTubeAuthorization and replaces an earlier connection. The server trades the code for tokens and keeps only the refresh token, encrypted. */
+        put: operations["ConnectYouTube"];
+        post?: never;
+        /** Disconnects the Google account of the current profile, deletes its credentials and revokes the access of WaveMP at Google. Playlists imported before stay. */
+        delete: operations["DisconnectYouTube"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/youtube/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the address at Google on which the user allows WaveMP to read the YouTube account. Google sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectYouTube. The redirect address must be an authorized redirect URI of the OAuth client exactly like this; Google only accepts HTTPS addresses with a domain name, and HTTP only for `localhost`. */
+        get: operations["GetYouTubeAuthorization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/youtube/connection/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests the connection with YouTube without changing anything there: asks for the channel of the account and records its name. A connection Google refuses becomes `AuthorizationFailed`. */
+        post: operations["TestYouTubeConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5226,6 +5313,13 @@ export interface components {
             /** @description The value of `state`, unchanged. */
             state: string;
         };
+        /** @description The answer of Google to an authorization, as it arrived at the redirect address. */
+        ConnectYouTube: {
+            /** @description The value of `code`. */
+            code: string;
+            /** @description The value of `state`, unchanged. */
+            state: string;
+        };
         /** @description Creates a personal API key for the current profile. */
         CreateApiKey: {
             /** @description Name of the key, e.g. the tool that uses it: 1 to 100 characters without control characters; spaces at the ends are removed. */
@@ -5540,7 +5634,7 @@ export interface components {
          * @description An external service whose keys are kept in the settings of services.
          * @enum {string}
          */
-        ExternalService: "LastFm" | "FanartTv" | "Spotify" | "AppleMusic";
+        ExternalService: "LastFm" | "FanartTv" | "Spotify" | "AppleMusic" | "YouTube";
         /** @description A favorite of the current profile: a track, an album or an artist. Exactly the member of its type is set. */
         Favorite: {
             type: components["schemas"]["FavoriteType"];
@@ -7991,7 +8085,7 @@ export interface components {
          * @description Kind of an imported playlist file.
          * @enum {string}
          */
-        PlaylistFileFormat: "M3u" | "Csv" | "AppleMusicLibrary" | "Tsv" | "Json" | "Wpl" | "Asx" | "Pls" | "B4s" | "Zpl" | "Xspf" | "Jspf" | "Spotify" | "AppleMusic";
+        PlaylistFileFormat: "M3u" | "Csv" | "AppleMusicLibrary" | "Tsv" | "Json" | "Wpl" | "Asx" | "Pls" | "B4s" | "Zpl" | "Xspf" | "Jspf" | "Spotify" | "AppleMusic" | "YouTube";
         /** @description The result of an import of playlists. */
         PlaylistImport: {
             /** @description The new and updated playlists in the order of the import. */
@@ -8132,14 +8226,14 @@ export interface components {
         /** @description The playlist of a streaming service an imported playlist was read from. Another import of the same playlist updates the playlist the first one created instead of creating a second one. */
         PlaylistSource: {
             service: components["schemas"]["PlaylistSourceService"];
-            /** @description The id of the playlist at the service, as ListSpotifyImportPlaylists or ListAppleMusicImportPlaylists name it (`liked-songs` for the saved songs of Spotify). */
+            /** @description The id of the playlist at the service, as ListSpotifyImportPlaylists, ListAppleMusicImportPlaylists or ListYouTubeImportPlaylists name it (`liked-songs` for the saved songs of Spotify and the liked music of YouTube). */
             id: string;
         };
         /**
          * @description A streaming service playlists are imported from.
          * @enum {string}
          */
-        PlaylistSourceService: "Spotify" | "AppleMusic";
+        PlaylistSourceService: "Spotify" | "AppleMusic" | "YouTube";
         /** @description A column of an imported table. */
         PlaylistTableColumn: {
             /** @description What a mapping names the column by: its number from 1 in a delimited table, its path in a JSON file (e.g. track.artists[].name; ../name for a field of the object around the songs). */
@@ -8593,9 +8687,9 @@ export interface components {
             apiKey?: null | string;
             /** @description The shared secret (Last.fm): letters (A to Z) and digits, at most `maxLength` of the field. */
             sharedSecret?: null | string;
-            /** @description The client ID of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field. */
+            /** @description The client ID of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field. The client ID of the OAuth client of Google (YouTube) has the form `123456789012-abc123.apps.googleusercontent.com`. */
             clientId?: null | string;
-            /** @description The client secret of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field. */
+            /** @description The client secret of the developer app (Spotify): letters (A to Z) and digits, at most `maxLength` of the field. The client secret of Google (YouTube) may also contain hyphens and underscores. */
             clientSecret?: null | string;
             /** @description The team ID of the developer account (Apple Music): letters (A to Z) and digits. */
             teamId?: null | string;
@@ -8886,7 +8980,7 @@ export interface components {
         ServiceKeyStatus: "NotSet" | "NotTested" | "Working" | "Failed";
         /** @description A playlist of a streaming service that can be imported. */
         ServicePlaylist: {
-            /** @description The id of the playlist at the service; `liked-songs` for the saved songs of Spotify. */
+            /** @description The id of the playlist at the service; `liked-songs` for the saved songs of Spotify and the liked music of YouTube. */
             id: string;
             kind: components["schemas"]["ServicePlaylistKind"];
             /** @description The name at the service; empty for the saved songs (kind LikedSongs). */
@@ -8915,14 +9009,16 @@ export interface components {
         };
         /** @enum {string} */
         ServicePlaylistKind: "Playlist" | "LikedSongs";
-        /** @description A page of the playlists of a streaming service. */
+        /** @description A page of the playlists of a streaming service. Spotify and Apple Music page by offset (nextOffset), YouTube by token (nextPageToken); the other value is always null. */
         ServicePlaylistPage: {
             items: components["schemas"]["ServicePlaylist"][];
             /**
              * Format: int32
-             * @description The offset of the next page; null on the last page.
+             * @description The offset of the next page (Spotify, Apple Music); null on the last page.
              */
             nextOffset?: null | number;
+            /** @description The token of the next page (YouTube), passed as pageToken; null on the last page. */
+            nextPageToken?: null | string;
         };
         /** @description A session of a profile. */
         Session: {
@@ -11635,6 +11731,35 @@ export interface components {
              */
             total: number;
         };
+        /** @description The page at Google on which the user allows WaveMP to read the YouTube account. */
+        YouTubeAuthorization: {
+            /**
+             * Format: uri
+             * @description The address to open in the browser. Google sends the browser back to the redirect address with `code` and `state` (or `error`) in the query.
+             */
+            url: string;
+            /**
+             * Format: date-time
+             * @description Until when the answer of Google is accepted (ConnectYouTube).
+             */
+            expiresAt: string;
+        };
+        /** @description The YouTube connection of the profile (its Google account for the import of the playlists of YouTube Music), without credentials. */
+        YouTubeConnection: {
+            status: components["schemas"]["YouTubeConnectionStatus"];
+            /** @description The name of the YouTube channel of the connected account (empty for an account without a channel); null without a connection. */
+            accountName?: null | string;
+            /**
+             * Format: date-time
+             * @description When the account was connected; null without a connection.
+             */
+            connectedAt?: null | string;
+        };
+        /**
+         * @description The state of the YouTube connection of the profile.
+         * @enum {string}
+         */
+        YouTubeConnectionStatus: "NotConfigured" | "NotConnected" | "Connected" | "AuthorizationFailed";
     };
     responses: never;
     parameters: never;
@@ -11716,6 +11841,7 @@ export type ChooseLyricsOnlineMatch = components['schemas']['ChooseLyricsOnlineM
 export type ColumnMapping = components['schemas']['ColumnMapping'];
 export type ConnectScrobblingService = components['schemas']['ConnectScrobblingService'];
 export type ConnectSpotify = components['schemas']['ConnectSpotify'];
+export type ConnectYouTube = components['schemas']['ConnectYouTube'];
 export type CreateApiKey = components['schemas']['CreateApiKey'];
 export type CreateArtistAlias = components['schemas']['CreateArtistAlias'];
 export type CreateCdRip = components['schemas']['CreateCdRip'];
@@ -12201,6 +12327,9 @@ export type WantedTrackSummary = components['schemas']['WantedTrackSummary'];
 export type WantedTrackWish = components['schemas']['WantedTrackWish'];
 export type Year = components['schemas']['Year'];
 export type YearPage = components['schemas']['YearPage'];
+export type YouTubeAuthorization = components['schemas']['YouTubeAuthorization'];
+export type YouTubeConnection = components['schemas']['YouTubeConnection'];
+export type YouTubeConnectionStatus = components['schemas']['YouTubeConnectionStatus'];
 export type $defs = Record<string, never>;
 export interface operations {
     ListAlbums: {
@@ -25601,6 +25730,178 @@ export interface operations {
             };
         };
     };
+    ListYouTubeImportPlaylists: {
+        parameters: {
+            query?: {
+                /** @description The token of the page, nextPageToken of the previous page; missing for the first. */
+                pageToken?: string;
+                /** @description Size of the page, at most 50 (the liked music comes on top). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of playlists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePlaylistPage"];
+                };
+            };
+            /** @description Invalid paging (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not configured, not connected or the connection failed (codes `streaming.not_configured`, `streaming.not_connected`, `streaming.authorization_failed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description YouTube cannot be reached or limits the requests, e.g. the daily quota of the project is used up (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewYouTubePlaylistImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The playlists. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewServicePlaylists"];
+                "application/*+json": components["schemas"]["PreviewServicePlaylists"];
+            };
+        };
+        responses: {
+            /** @description The playlists with their songs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistImportPreview"];
+                };
+            };
+            /** @description An id is no YouTube playlist ID (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A playlist does not exist or is not visible to the account (code `streaming.item_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not configured, not connected, the connection failed, or YouTube does not allow it for this account (code `streaming.restricted`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description More playlists or songs than an import takes (code `playlist.import_too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The playlists have no song (code `playlist.import_empty`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description YouTube cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until the service may be asked again. Missing if the service names no wait. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     CreateSession: {
         parameters: {
             query?: never;
@@ -32781,6 +33082,295 @@ export interface operations {
             };
         };
     };
+    GetYouTubeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YouTubeConnection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ConnectYouTube: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The answer of Google. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectYouTube"];
+                "application/*+json": components["schemas"]["ConnectYouTube"];
+            };
+        };
+        responses: {
+            /** @description The connected account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YouTubeConnection"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The profile was deleted in the meantime (code `user.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server has no OAuth client of Google (code `streaming.not_configured`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The state is not one of this profile, was changed or expired (code `streaming.authorization_invalid`), or Google did not accept the code or the read access was not allowed (code `streaming.authorization_rejected`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Google cannot be reached (code `streaming.service_unavailable`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DisconnectYouTube: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account is disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No account is connected (code `streaming.not_connected`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetYouTubeAuthorization: {
+        parameters: {
+            query: {
+                /** @description The address Google sends the browser back to. */
+                redirectUri: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YouTubeAuthorization"];
+                };
+            };
+            /** @description The redirect address is missing or no absolute HTTP or HTTPS address (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The server has no OAuth client of Google (code `streaming.not_configured`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TestYouTubeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection after the test. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YouTubeConnection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No account is connected, or the YouTube Data API is not enabled in the project of the OAuth client (codes `streaming.not_connected`, `streaming.not_configured`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description YouTube cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
+            503: {
+                headers: {
+                    /** @description Only with code `streaming.rate_limited`: whole seconds (rounded up) until YouTube may be asked again. Missing if YouTube names no wait (e.g. when the daily quota of the project is used up). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
 }
 type FlattenedDeepRequired<T> = {
     [K in keyof T]-?: FlattenedDeepRequired<T[K] extends unknown[] | undefined | null ? Extract<T[K], unknown[]>[number] : T[K]>;
@@ -32812,7 +33402,7 @@ export const deviceThemeScopeValues: ReadonlyArray<FlattenedDeepRequired<compone
 export const deviceTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceType"]> = ["Desktop", "Phone", "Tablet", "Tv", "Watch", "Other"];
 export const equalizerFilterTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerFilterType"]> = ["LowShelf", "Peaking", "HighShelf"];
 export const equalizerPresetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerPreset"]> = ["Flat", "Rock", "Pop", "Jazz", "Classical", "Dance", "Bass", "Treble", "Vocal", "Custom"];
-export const externalServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ExternalService"]> = ["LastFm", "FanartTv", "Spotify", "AppleMusic"];
+export const externalServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ExternalService"]> = ["LastFm", "FanartTv", "Spotify", "AppleMusic", "YouTube"];
 export const favoriteTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FavoriteType"]> = ["Track", "Album", "Artist"];
 export const fieldAgreementValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FieldAgreement"]> = ["Unknown", "Same", "Different"];
 export const fileSelectionFilterValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FileSelectionFilter"]> = ["All", "SeveralAudio", "SeveralVideo", "Choices", "Selected", "Missing"];
@@ -32883,10 +33473,10 @@ export const playbackTargetValues: ReadonlyArray<FlattenedDeepRequired<component
 export const playerViewModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlayerViewMode"]> = ["Cover", "Video", "Visualization", "Lyrics"];
 export const playlistCoverKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistCoverKind"]> = ["Custom", "Tracks", "None"];
 export const playlistFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistField"]> = ["Ignore", "Title", "Artists", "Album", "AlbumArtist", "Duration", "TrackNumber", "Year", "Isrc", "Path", "Position", "Playlist"];
-export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary", "Tsv", "Json", "Wpl", "Asx", "Pls", "B4s", "Zpl", "Xspf", "Jspf", "Spotify", "AppleMusic"];
+export const playlistFileFormatValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistFileFormat"]> = ["M3u", "Csv", "AppleMusicLibrary", "Tsv", "Json", "Wpl", "Asx", "Pls", "B4s", "Zpl", "Xspf", "Jspf", "Spotify", "AppleMusic", "YouTube"];
 export const playlistImportPresetKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistImportPresetKind"]> = ["Shipped", "Personal"];
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
-export const playlistSourceServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSourceService"]> = ["Spotify", "AppleMusic"];
+export const playlistSourceServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSourceService"]> = ["Spotify", "AppleMusic", "YouTube"];
 export const playlistTableKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistTableKind"]> = ["Delimited", "Json"];
 export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
@@ -32952,3 +33542,4 @@ export const visualizationModuleValues: ReadonlyArray<FlattenedDeepRequired<comp
 export const visualizationQualityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VisualizationQuality"]> = ["Auto", "Low", "Medium", "High"];
 export const wantedTrackSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WantedTrackSort"]> = ["CreatedAt", "Title", "Artist", "Wishes"];
 export const wantedTrackStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["WantedTrackState"]> = ["Wanted", "Declined", "PossibleMatches"];
+export const youTubeConnectionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["YouTubeConnectionStatus"]> = ["NotConfigured", "NotConnected", "Connected", "AuthorizationFailed"];

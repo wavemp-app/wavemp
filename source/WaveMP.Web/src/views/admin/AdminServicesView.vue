@@ -10,6 +10,7 @@ import ServiceKeyItem from '@/components/services/ServiceKeyItem.vue'
 import { lastFmCallbackRoute } from '@/scrobbling/presentation'
 import { externalServices } from '@/serviceKeys/presentation'
 import { getServiceKeys } from '@/serviceKeys/serviceKeyApi'
+import { youTubeCallbackRoute } from '@/youtube/presentation'
 
 /**
  * Admin page of the keys of the server for external services: one entry per service with what it
@@ -23,10 +24,14 @@ const status = ref<'loading' | 'ready' | 'error'>('loading')
 const keys = ref<ServiceKey[]>([])
 const titleId = useId()
 
-/** The address Last.fm sends a profile back to after it allowed WaveMP. */
+/** The addresses Last.fm and Google send a profile back to after it allowed WaveMP. */
 const values = computed(() => ({
     'last-fm-callback': new URL(
         router.resolve({ name: lastFmCallbackRoute }).href,
+        window.location.origin,
+    ).toString(),
+    'youtube-redirect': new URL(
+        router.resolve({ name: youTubeCallbackRoute }).href,
         window.location.origin,
     ).toString(),
 }))

@@ -18,9 +18,17 @@ const keys = vi.hoisted(() => ({
     deleteServiceKey: vi.fn(),
     testServiceKey: vi.fn(),
 }))
+const youTube = vi.hoisted(() => ({
+    getYouTubeConnection: vi.fn(),
+    getYouTubeAuthorization: vi.fn(),
+    connectYouTube: vi.fn(),
+    disconnectYouTube: vi.fn(),
+    testYouTube: vi.fn(),
+}))
 
 vi.mock('@/streaming/api', () => api)
 vi.mock('@/serviceKeys/serviceKeyApi', () => keys)
+vi.mock('@/youtube/api', () => youTube)
 
 const { default: StreamingServices } = await import('../StreamingServices.vue')
 
@@ -48,10 +56,15 @@ async function mountSection() {
 describe('StreamingServices', () => {
     beforeEach(() => {
         setActivePinia(createPinia())
-        for (const mock of [...Object.values(api), ...Object.values(keys)]) {
+        for (const mock of [
+            ...Object.values(api),
+            ...Object.values(keys),
+            ...Object.values(youTube),
+        ]) {
             mock.mockReset()
         }
         keys.getServiceKeys.mockResolvedValue({ services: [spotifyApp] })
+        youTube.getYouTubeConnection.mockResolvedValue({ status: 'NotConfigured' })
     })
 
     it('loads the Spotify app of the profile and guides to the redirect address', async () => {

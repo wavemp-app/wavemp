@@ -2,23 +2,56 @@
 // from, how a playlist of a service is shown and picked, and the messages of failures. The server
 // lists the playlists and reads their songs; the web app only shows them and passes the choice on.
 
-import type { ServicePlaylist, StreamingServices } from '@/api/generated/schema'
+import type {
+    ServicePlaylist,
+    ServicePlaylistPage,
+    StreamingServices,
+    YouTubeConnection,
+} from '@/api/generated/schema'
 import { spotifyConnectionState } from '@/streaming/presentation'
+import { youTubeConnectionState } from '@/youtube/presentation'
 
 /** A service playlists are imported from. */
-export type ImportService = 'spotify' | 'apple-music'
+export type ImportService = 'spotify' | 'apple-music' | 'youtube'
 
 /** Playlists of a service per page. */
 export const servicePageSize: Record<ImportService, number> = {
     spotify: 50,
     'apple-music': 100,
+    youtube: 50,
+}
+
+/**
+ * Where the next page of playlists starts: Spotify and Apple Music page by offset, YouTube by the
+ * token of the previous page.
+ */
+export type ServicePageCursor =
+    | { readonly offset: number; readonly pageToken?: undefined }
+    | { readonly pageToken: string; readonly offset?: undefined }
+
+/** The first page of every service. */
+export const firstServicePage: ServicePageCursor = { offset: 0 }
+
+/** The cursor of the page after this one; null on the last page. */
+export function nextServicePage(
+    page: Pick<ServicePlaylistPage, 'nextOffset' | 'nextPageToken'> | null | undefined,
+): ServicePageCursor | null {
+    if (page?.nextPageToken) {
+        return { pageToken: page.nextPageToken }
+    }
+
+    return typeof page?.nextOffset === 'number' ? { offset: page.nextOffset } : null
 }
 
 /**
  * The services the profile can import from: Spotify once its account is connected, Apple Music
- * once the server has a MusicKit key (the user signs in when importing).
+ * once the server has a MusicKit key (the user signs in when importing), YouTube Music once the
+ * Google account of the profile is connected.
  */
-export function importServicesOf(services: StreamingServices | null | undefined): ImportService[] {
+export function importServicesOf(
+    services: StreamingServices | null | undefined,
+    youTube?: YouTubeConnection | null,
+): ImportService[] {
     const result: ImportService[] = []
     if (spotifyConnectionState(services?.spotify) === 'connected') {
         result.push('spotify')
@@ -28,14 +61,28 @@ export function importServicesOf(services: StreamingServices | null | undefined)
         result.push('apple-music')
     }
 
+    if (youTubeConnectionState(youTube) === 'connected') {
+        result.push('youtube')
+    }
+
     return result
 }
 
 /** Message key of the name of a service, e.g. in "From Spotify". */
 export function serviceNameKey(service: ImportService): string {
-    return service === 'spotify'
-        ? 'playlistImport.services.spotify'
-        : 'playlistImport.services.appleMusic'
+    switch (service) {
+        case 'spotify':
+            return 'playlistImport.services.spotify'
+        case 'youtube':
+            return 'playlistImport.services.youTubeMusic'
+        default:
+            return 'playlistImport.services.appleMusic'
+    }
+}
+
+/** Message key of the name of the saved songs of a service, which have no name of their own. */
+export function likedSongsNameKey(service: ImportService): string {
+    return service === 'youtube' ? 'playlistImport.likedMusic' : 'playlistImport.likedSongs'
 }
 
 /** Whether a playlist is the saved songs of the account, which has no name of its own. */

@@ -12,6 +12,7 @@ import { useLibraryTiles } from '@/composables/useLibraryTiles'
 import { usePlaylistsStore } from '@/stores/playlists'
 import { useSmartPlaylistsStore } from '@/stores/smartPlaylists'
 import { useStreamingStore } from '@/stores/streaming'
+import { useYouTubeStore } from '@/stores/youTube'
 import { importServicesOf, serviceNameKey, type ImportService } from '@/playlists/serviceImports'
 
 /**
@@ -19,7 +20,8 @@ import { importServicesOf, serviceNameKey, type ImportService } from '@/playlist
  * led by the automatic list "Recently played". Creates new playlists (the route /playlists/new
  * opens the dialog at once, sidebar), leads to the editor of a new smart playlist and imports
  * playlists from files, and from the streaming services the profile set up (Spotify once its
- * account is connected, Apple Music once the server has a MusicKit key).
+ * account is connected, Apple Music once the server has a MusicKit key, YouTube Music once the
+ * Google account of the profile is connected).
  */
 const props = withDefaults(
     defineProps<{
@@ -34,13 +36,14 @@ const router = useRouter()
 const playlists = usePlaylistsStore()
 const smartPlaylists = useSmartPlaylistsStore()
 const streaming = useStreamingStore()
+const youTube = useYouTubeStore()
 
 const creating = ref(false)
 const importing = ref(false)
 /** The service whose playlists are imported; the dialog stays mounted while it closes. */
 const importService = ref<ImportService | null>(null)
 const importingFromService = ref(false)
-const importServices = computed(() => importServicesOf(streaming.services))
+const importServices = computed(() => importServicesOf(streaming.services, youTube.connection))
 /** Set once a new playlist opens, so closing the dialog does not lead back to the overview. */
 let opening = false
 
@@ -70,6 +73,7 @@ function load(): void {
     void playlists.load()
     void smartPlaylists.load()
     void streaming.load()
+    void youTube.load()
 }
 
 function importFrom(service: ImportService): void {

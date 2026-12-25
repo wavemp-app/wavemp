@@ -605,7 +605,8 @@
     },
     "services": {
       "spotify": "Spotify",
-      "appleMusic": "Apple Music"
+      "appleMusic": "Apple Music",
+      "youTubeMusic": "YouTube Music"
     },
     "fromService": "Aus {service}",
     "serviceHint": "Wähle die Playlists deines {service}-Kontos, die importiert werden sollen. Gelesen wird nur die Liste der Titel; es wird keine Musik heruntergeladen. Eine Playlist, die du schon importiert hast, wird aktualisiert: Neue Titel kommen hinzu, entfernte werden entfernt und die Reihenfolge wird übernommen.",
@@ -631,7 +632,8 @@
       "empty": "Diese Playlists haben keine Titel.",
       "tooLarge": "Diese Playlists haben mehr Titel, als ein Import aufnimmt.",
       "unavailable": "{service} ist gerade nicht erreichbar. Versuche es später noch einmal."
-    }
+    },
+    "likedMusic": "Mag ich"
   },
   "libraryImport": {
     "title": "Mediathek importieren",
@@ -1387,7 +1389,9 @@
       "saveFailed": "Der Schlüssel konnte nicht gespeichert werden.",
       "removeFailed": "Der Schlüssel konnte nicht entfernt werden.",
       "testFailed": "Der Schlüssel konnte nicht getestet werden.",
-      "privateKeyFormat": "Füge den ganzen Inhalt der .p8-Datei ein, von -----BEGIN PRIVATE KEY----- bis -----END PRIVATE KEY-----."
+      "privateKeyFormat": "Füge den ganzen Inhalt der .p8-Datei ein, von -----BEGIN PRIVATE KEY----- bis -----END PRIVATE KEY-----.",
+      "googleClientIdFormat": "Gib die Client-ID von Google ein, die mit .apps.googleusercontent.com endet.",
+      "googleClientSecretFormat": "Gib das Client-Secret von Google ein: Buchstaben, Ziffern, Bindestriche und Unterstriche."
     },
     "fanartTv": {
       "name": "fanart.tv",
@@ -1460,6 +1464,35 @@
       "links": {
         "dashboard": "Developer-Dashboard von Spotify",
         "quota": "Zu den Grenzen von Spotify-Apps"
+      }
+    },
+    "youTube": {
+      "name": "YouTube Music",
+      "enables": "Jedes Profil kann in seinen Einstellungen sein eigenes Google-Konto verbinden und seine Playlists und Lieblingsmusik von YouTube Music importieren. WaveMP liest nur die Titellisten; es lädt nichts von YouTube herunter und spielt nichts davon ab.",
+      "without": "Ohne OAuth-Client von Google wird der Import von YouTube Music nicht angeboten.",
+      "redirect": "Autorisierter Weiterleitungs-URI",
+      "limits": {
+        "quota": "Dein Google-Cloud-Projekt hat ein kostenloses Kontingent von 10.000 Einheiten pro Tag für alle Profile dieses Servers zusammen. Eine Seite mit 50 Playlists oder Titeln kostet etwa eine Einheit, auch große Importe bleiben also weit darunter.",
+        "testing": "Solange die App deines Projekts im Test ist, können sich nur die Google-Konten verbinden, die du als Testnutzer einträgst, höchstens 100, und Google beendet ihre Verbindung nach 7 Tagen. Veröffentliche die App (für die eigene Nutzung ist keine Überprüfung nötig), damit die Verbindungen bestehen bleiben.",
+        "address": "Google akzeptiert Weiterleitungsadressen mit HTTPS und einem Domainnamen oder auf localhost. Adressen mit einer IP-Adresse wie 192.168.1.10 werden nicht akzeptiert."
+      },
+      "steps": {
+        "project": "Melde dich mit deinem Google-Konto in der Google Cloud Console an und lege ein Projekt an, zum Beispiel \"WaveMP zu Hause\". Es kostet nichts.",
+        "api": "Öffne die YouTube Data API v3 in der API-Bibliothek und wähle Aktivieren.",
+        "consent": "Öffne die Google Auth Platform und richte das Branding ein: einen App-Namen und deine E-Mail-Adresse für Support und Kontakt. Wähle als Zielgruppe Extern.",
+        "audience": "Trage unter Zielgruppe die Google-Konten deiner Profile als Testnutzer ein oder veröffentliche die App, damit sich jedes Google-Konto länger als 7 Tage verbinden kann.",
+        "client": "Lege unter Clients einen OAuth-Client vom Typ Webanwendung an.",
+        "redirect": "Trage diese Adresse unter Autorisierte Weiterleitungs-URIs ein und speichere den Client. Google schickt ein Profil dorthin zurück, nachdem es WaveMP erlaubt hat.",
+        "copy": "Kopiere die Client-ID und das Client-Secret des neuen Clients in die Felder unten und wähle Speichern.",
+        "connect": "Wähle Testen. Danach kann jedes Profil sein Google-Konto in seinen Einstellungen verbinden."
+      },
+      "links": {
+        "project": "Projekt in der Google Cloud Console anlegen",
+        "api": "Die YouTube Data API v3",
+        "consent": "Branding der Google Auth Platform",
+        "audience": "Zielgruppe und Testnutzer",
+        "clients": "OAuth-Clients deines Projekts",
+        "quota": "Zum Kontingent der YouTube Data API"
       }
     }
   },
@@ -4143,7 +4176,7 @@
   "streaming": {
     "title": "Streamingdienste",
     "settingsTitle": "Streamingdienste",
-    "settingsHint": "Verbinde deine eigenen Konten bei Spotify und Apple Music und steuere sie aus WaveMP fern. Sie bleiben getrennt von deiner eigenen Musik: Nichts wird deiner Bibliothek hinzugefügt, heruntergeladen oder von WaveMP gespeichert.",
+    "settingsHint": "Verbinde deine eigenen Konten bei Spotify und Apple Music und steuere sie aus WaveMP fern, und importiere deine Playlists von YouTube Music. Sie bleiben getrennt von deiner eigenen Musik: Nichts wird deiner Bibliothek hinzugefügt, heruntergeladen oder von WaveMP gespeichert.",
     "settingsList": "Streamingdienste dieses Profils",
     "notice": "Diese Seite steuert dein Konto bei {service} fern. Die Musik läuft bei {service} und gehört nicht zu deiner Bibliothek.",
     "terms": "Es gelten die Bedingungen der Dienste: WaveMP steuert deine Konten nur fern. Es lädt ihre Musik nicht herunter, speichert sie nicht und mischt sie nie mit deiner eigenen Musik. Startet einer der Player, pausiert der andere.",
@@ -4239,6 +4272,35 @@
       "availableHint": "Melde dich auf der Seite von Apple Music mit deinem Abo an. Die Anmeldung bleibt in diesem Browser.",
       "unavailableHint": "Der Admin dieses Servers hat keinen MusicKit-Schlüssel eingerichtet.",
       "open": "Apple Music öffnen"
+    }
+  },
+  "youtube": {
+    "title": "YouTube Music",
+    "hint": "Verbinde dein Google-Konto, um deine Playlists und deine Lieblingsmusik von YouTube Music in WaveMP zu importieren. WaveMP liest nur die Listen; es lädt nichts von YouTube herunter und spielt nichts davon ab.",
+    "notConfigured": "Nicht eingerichtet",
+    "notConfiguredHint": "Der Admin hat YouTube Music auf diesem Server noch nicht eingerichtet. Die Admin-Einstellungen unter Dienste und Schlüssel zeigen, wie es geht.",
+    "authorizationFailedHint": "Google akzeptiert die Verbindung nicht mehr, zum Beispiel nach 7 Tagen, solange die App des Servers im Test ist, oder nachdem der Zugriff bei Google entfernt wurde. Verbinde erneut.",
+    "account": "Kanal: {name}",
+    "connectedAt": "Verbunden {time}",
+    "connect": "Google-Konto verbinden",
+    "reconnect": "Erneut verbinden",
+    "test": "Verbindung testen",
+    "testWorking": "YouTube hat die Verbindung akzeptiert.",
+    "disconnect": "Trennen",
+    "disconnected": "Das Google-Konto wurde getrennt.",
+    "revokeHint": "Trennen entfernt auch den Zugriff von WaveMP bei Google. Die Apps mit Zugriff listet Google auf der Seite deines Kontos:",
+    "revokeLink": "Apps mit Zugriff auf dein Google-Konto",
+    "redirectWarning": "Google akzeptiert diese Adresse nur mit HTTPS und einem Domainnamen oder auf localhost. Öffne WaveMP unter einer solchen Adresse, um dein Google-Konto zu verbinden.",
+    "callbackTitle": "YouTube Music verbinden",
+    "connecting": "Dein Google-Konto wird verbunden …",
+    "importHint": "Importiere deine Playlists auf der Seite Playlists.",
+    "errors": {
+      "notConfigured": "YouTube Music ist auf diesem Server nicht eingerichtet. Bitte den Admin, einen OAuth-Client von Google einzutragen.",
+      "authorizationInvalid": "Die Antwort von Google gehört nicht zu diesem Profil oder ist zu alt. Wähle erneut Google-Konto verbinden.",
+      "authorizationRejected": "Google hat die Verbindung nicht akzeptiert. Prüfe den OAuth-Client und seinen Weiterleitungs-URI und ob dein Google-Konto ein Testnutzer der App ist.",
+      "canceled": "Das Google-Konto wurde nicht verbunden: Der Zugriff wurde abgelehnt oder abgebrochen.",
+      "unavailable": "Google ist gerade nicht erreichbar. Versuche es später erneut.",
+      "failed": "Die Verbindung konnte nicht geändert werden. Versuche es später erneut."
     }
   }
 }

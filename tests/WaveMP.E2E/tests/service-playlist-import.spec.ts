@@ -64,7 +64,7 @@ interface SimulatedSong {
 
 /** The preview of one playlist of a service, as the server would answer it. */
 function previewOf(
-    format: "Spotify" | "AppleMusic",
+    format: "Spotify" | "AppleMusic" | "YouTube",
     playlist: { id: string; name: string; existingPlaylistId?: string | null },
     songs: readonly SimulatedSong[],
 ) {
@@ -77,7 +77,8 @@ function previewOf(
             {
                 name: playlist.name,
                 source: { service: format, id: playlist.id },
-                sourceKind: "Playlist",
+                sourceKind:
+                    playlist.id === "liked-songs" ? "LikedSongs" : "Playlist",
                 existingPlaylistId: playlist.existingPlaylistId ?? null,
                 songs: songs.map((song) => ({
                     title: song.title,
@@ -427,4 +428,194 @@ test("signs in to Apple Music and reads the playlists of the library with its to
     );
     expect(tokens).toEqual(["e2e-music-user-token", "e2e-music-user-token"]);
     await expectNoHorizontalScroll(page);
+});
+
+test("imports the liked music of YouTube Music, page by page", async ({
+    page,
+}, testInfo) => {
+    const listed: string[] = [];
+    const previews: unknown[] = [];
+    await page.route("**/api/v1/me/youtube/connection", (route) =>
+        route.fulfill({
+            json: {
+                status: "Connected",
+                accountName: "E2E Channel",
+                connectedAt: "2026-12-01T10:00:00Z",
+            },
+        }),
+    );
+    await page.route("**/api/v1/me/youtube/import-playlists?**", (route) => {
+        const pageToken =
+            new URL(route.request().url()).searchParams.get("pageToken") ?? "";
+        listed.push(pageToken);
+        const playlist = (id: string, name: string) => ({
+            id,
+            kind: "Playlist",
+            name,
+            owner: "E2E Channel",
+            songCount: 4,
+            imageUrl: null,
+            canImport: true,
+            importedPlaylistId: null,
+            importedPlaylistName: null,
+        });
+        return route.fulfill({
+            json:
+                pageToken === ""
+                    ? {
+                          items: [
+                              {
+                                  ...playlist("liked-songs", ""),
+                                  kind: "LikedSongs",
+                                  owner: null,
+                                  songCount: null,
+                              },
+                              playlist("PLroad", "Road Trip"),
+                          ],
+                          nextOffset: null,
+                          nextPageToken: "CAIQAA",
+                      }
+                    : {
+                          items: [playlist("PLwinter", "Winter")],
+                          nextOffset: null,
+                          nextPageToken: null,
+                      },
+        });
+    });
+    await page.route(
+        "**/api/v1/me/youtube/playlist-import-previews",
+        async (route) => {
+            previews.push(route.request().postDataJSON());
+            await route.fulfill({
+                json: previewOf("YouTube", { id: "liked-songs", name: "" }, [
+                    {
+                        title: "Waterloo",
+                        artist: "ABBA",
+                        status: "Missing",
+                    },
+                ]),
+            });
+        },
+    );
+    await page.goto("/playlists");
+    await page
+        .locator("[data-part='app'] [data-item='import-youtube-playlists']")
+        .click();
+
+    const dialog = openDialog(page);
+    await expect(dialog).toHaveAttribute("data-service", "youtube");
+    const rows = dialog.locator("[data-part='service-playlist']");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveAttribute("data-kind", "liked-songs");
+    await expect(
+        rows.nth(0).locator("[data-field='service-playlist']"),
+    ).toContainText("Liked music");
+    await dialog.locator("[data-item='more-service-playlists']").click();
+    await expect(rows).toHaveCount(3);
+    expect(listed).toEqual(["", "CAIQAA"]);
+    await expect(
+        dialog.locator("[data-item='more-service-playlists']"),
+    ).toHaveCount(0);
+    await rows.nth(0).locator("[data-field='service-playlist'] input").check();
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({
+        path: testInfo.outputPath("youtube-playlists.png"),
+        fullPage: true,
+    });
+    await footerButton(dialog, "continue-import").click();
+
+    await expect(
+        dialog.locator("[data-part='playlist-import']"),
+    ).toHaveAttribute("data-state", "preview");
+    expect(previews).toEqual([{ playlistIds: ["liked-songs"] }]);
+    await expect(dialog.locator("[data-item='service-summary']")).toHaveText(
+        "YouTube Music, playlists: 1",
+    );
+    await expect(
+        dialog.locator("[data-field='import-playlist-name'] input"),
+    ).toHaveValue("Liked music");
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({
+        path: testInfo.outputPath("youtube-preview.png"),
+        fullPage: true,
+    });
+});
+
+test("connects the Google account in the settings and shows its channel", async ({
+    page,
+}, testInfo) => {
+    const connection = { current: { status: "NotConnected" } as object };
+    const redirects: string[] = [];
+    await page.route("**/api/v1/me/youtube/connection", async (route) => {
+        if (route.request().method() === "PUT") {
+            expect(route.request().postDataJSON()).toEqual({
+                code: "e2e-code",
+                state: "e2e-state",
+            });
+            connection.current = {
+                status: "Connected",
+                accountName: "E2E Channel",
+                connectedAt: "2026-12-01T10:00:00Z",
+            };
+        }
+        await route.fulfill({ json: connection.current });
+    });
+    await page.route("**/api/v1/me/youtube/authorization?**", (route) => {
+        redirects.push(
+            new URL(route.request().url()).searchParams.get("redirectUri") ??
+                "",
+        );
+        return route.fulfill({
+            json: {
+                url: "/settings/streaming/youtube?code=e2e-code&state=e2e-state",
+                expiresAt: "2026-12-31T00:00:00Z",
+            },
+        });
+    });
+    await page.goto("/settings#streaming");
+
+    const section = page.locator(
+        "[data-part='app'] [data-part='streaming-connection'][data-item='youtube']",
+    );
+    await expect(section).toHaveAttribute("data-state", "not-connected");
+    await section.scrollIntoViewIfNeeded();
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({
+        path: testInfo.outputPath("youtube-settings.png"),
+        fullPage: true,
+    });
+    const origin = new URL(page.url()).origin;
+    const accepted = /^https:|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(
+        origin + "/",
+    );
+    if (!accepted) {
+        await expect(
+            section.locator("[data-field='redirect-warning']"),
+        ).toBeVisible();
+        await expect(section.locator("[data-item='connect']")).toBeDisabled();
+        return;
+    }
+
+    await section.locator("[data-item='connect']").click();
+    await expect(page).toHaveURL(/\/playlists$/);
+    expect(redirects).toEqual([`${origin}/settings/streaming/youtube`]);
+    await expect(
+        page.locator(
+            "[data-part='app'] [data-item='import-youtube-playlists']",
+        ),
+    ).toBeVisible();
+
+    await page.goto("/settings#streaming");
+    await expect(section).toHaveAttribute("data-state", "connected");
+    await expect(section.locator("[data-field='account']")).toHaveText(
+        "Channel: E2E Channel",
+    );
+    await expect(
+        section.locator("[data-item='google-connections']"),
+    ).toBeVisible();
+    await section.scrollIntoViewIfNeeded();
+    await expectNoHorizontalScroll(page);
+    await section.screenshot({
+        path: testInfo.outputPath("youtube-connected.png"),
+    });
 });
