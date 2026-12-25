@@ -7,8 +7,9 @@ namespace WaveMP.Core.Images.Downloads;
 /// Where the downloads of pictures from addresses may connect to: everywhere, also into the local network (pictures
 /// from other devices at home), except the server itself and addresses no picture is served from: loopback,
 /// unspecified, link-local (e.g. the metadata service of cloud servers at 169.254.169.254), multicast, broadcast and
-/// reserved addresses. Checked for every connection after the name was resolved, so redirects and names that point to
-/// such an address are refused as well.
+/// reserved addresses. IPv6 addresses that carry an IPv4 address (NAT64, 6to4 and others) are judged by that address.
+/// Checked for every connection after the name was resolved, so redirects and names that point to such an address
+/// are refused as well.
 /// </summary>
 internal static class ImageDownloadTargets
 {
@@ -18,13 +19,18 @@ internal static class ImageDownloadTargets
     private static readonly IPAddress _cloudMetadataV6 = IPAddress.Parse("fd00:ec2::254");
 
     /// <summary>
+    /// The first four bytes of the well-known prefix of NAT64, 64:ff9b::/96.
+    /// </summary>
+    private static readonly byte[] _nat64Prefix = [0x00, 0x64, 0xff, 0x9b];
+
+    /// <summary>
     /// Whether a download may connect to the address.
     /// </summary>
     public static bool IsAllowed(IPAddress address)
     {
-        if (address.IsIPv4MappedToIPv6)
+        if (EmbeddedIPv4(address) is { } embedded)
         {
-            address = address.MapToIPv4();
+            address = embedded;
         }
 
         if (IPAddress.IsLoopback(address))
@@ -51,6 +57,34 @@ internal static class ImageDownloadTargets
             && !address.IsIPv6LinkLocal
             && !address.IsIPv6Multicast
             && !address.Equals(_cloudMetadataV6);
+    }
+
+    /// <summary>
+    /// The IPv4 address an IPv6 address carries, which the network may translate it to: IPv4-mapped (::ffff:0:0/96),
+    /// NAT64 (64:ff9b::/96), IPv4-compatible (::/96; :: and ::1 become 0.0.0.0 and 0.0.0.1, which are refused as
+    /// well) and 6to4 (2002::/16).
+    /// </summary>
+    private static IPAddress? EmbeddedIPv4(IPAddress address)
+    {
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return null;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            return address.MapToIPv4();
+        }
+
+        ReadOnlySpan<byte> bytes = address.GetAddressBytes();
+        if (bytes[0] == 0x20 && bytes[1] == 0x02)
+        {
+            return new IPAddress(bytes[2..6]);
+        }
+
+        bool isNat64 = bytes[..4].SequenceEqual(_nat64Prefix) && !bytes[4..12].ContainsAnyExcept((byte)0);
+        bool isCompatible = !bytes[..12].ContainsAnyExcept((byte)0);
+        return isNat64 || isCompatible ? new IPAddress(bytes[12..]) : null;
     }
 
     /// <summary>
