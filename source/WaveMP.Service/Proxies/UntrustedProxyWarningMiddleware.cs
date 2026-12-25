@@ -27,8 +27,8 @@ public sealed class UntrustedProxyWarningMiddleware(
             && Interlocked.Exchange(ref _warned, 1) == 0)
         {
             logger.LogWarning(
-                "A request with X-Forwarded-For came from {Address}, which is no trusted proxy, so its clients count as "
-                    + "this address. If WaveMP runs behind a reverse proxy at this address, set "
+                "A request with X-Forwarded-For came from {Address}, which is no trusted proxy, so its clients count "
+                    + "as this address. If WaveMP runs behind a reverse proxy at this address, set "
                     + "ReverseProxy__TrustedProxies to it",
                 address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
         }
