@@ -13,7 +13,7 @@ import { useApiKeysStore } from '@/stores/apiKeys'
 /**
  * The personal API keys of the current profile on the settings page: external tools use the API
  * with a key instead of a profile selection. A new key is shown once after it is created, with a
- * button that copies it; keys can be revoked after a confirmation.
+ * button that copies it and one that hides it for good; keys can be revoked after a confirmation.
  */
 const { t } = useI18n()
 const apiKeys = useApiKeysStore()
@@ -42,6 +42,12 @@ function openCreate(): void {
 
 function onCreated(key: string): void {
     newKey.value = key
+    copied.value = false
+}
+
+/** Removes the new key from the page; it cannot be shown again. */
+function hideKey(): void {
+    newKey.value = null
     copied.value = false
 }
 
@@ -113,6 +119,12 @@ onMounted(() => {
                 data-item="copy-api-key"
                 :label="t('apiKeys.copy')"
                 @click="copyKey"
+            />
+            <BaseButton
+                v-if="newKey"
+                data-item="hide-api-key"
+                :label="t('apiKeys.hide')"
+                @click="hideKey"
             />
             <BaseButton
                 data-item="create-api-key"

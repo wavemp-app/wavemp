@@ -5436,7 +5436,7 @@ export interface components {
         CreateApiKey: {
             /** @description Name of the key, e.g. the tool that uses it: 1 to 100 characters without control characters; spaces at the ends are removed. */
             name: string;
-            /** @description What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions); repeated permissions count once. */
+            /** @description What the key allows: at least one permission the profile may grant (see ListMyApiKeyPermissions), each at most once. */
             permissions: components["schemas"]["ApiKeyPermission"][];
         };
         /** @description Adds an alias to an artist. */
@@ -18895,6 +18895,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description The profile was deleted in the meantime (code `user.not_found`). */
             404: {
                 headers: {
@@ -18948,6 +18957,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description The profile was deleted in the meantime (code `user.not_found`). */
             404: {
                 headers: {
@@ -18986,6 +19004,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19171,7 +19198,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20009,6 +20036,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CreateMyApiKey: {
@@ -20037,7 +20073,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedApiKey"];
                 };
             };
-            /** @description The request is invalid (code `request.invalid`): a `name` that is empty after removing the spaces at its ends (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`); `permissions` missing (`required`), empty (`min_items`) or with a permission the profile may not grant (`invalid_value`). */
+            /** @description The request is invalid (code `request.invalid`): a `name` that is empty after removing the spaces at its ends (`required`), longer than 100 characters (`max_length`) or with control characters (`invalid_format`); `permissions` missing (`required`), empty (`min_items`), with more than 5 entries (`max_items`), with a permission more than once (`duplicate`) or with a permission the profile may not grant (`invalid_value`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -20048,6 +20084,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20102,6 +20147,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description The profile was deleted in the meantime (code `user.not_found`). */
             404: {
                 headers: {
@@ -20143,6 +20197,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description The current profile has no key with this id (code `apikey.not_found`). */
             404: {
                 headers: {
@@ -20175,6 +20238,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21268,7 +21340,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21325,7 +21397,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25589,7 +25661,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25673,7 +25745,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -26707,6 +26779,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     DeleteCurrentSession: {
@@ -26727,6 +26808,15 @@ export interface operations {
             };
             /** @description No valid token, or the session has ended (code `auth.unauthorized`). */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28125,7 +28215,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -28187,7 +28277,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -28259,7 +28349,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -29040,7 +29130,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -29080,6 +29170,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29131,6 +29230,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description The profile was deleted in the meantime (code `user.not_found`). */
             404: {
                 headers: {
@@ -29171,6 +29279,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description The profile was deleted in the meantime (code `user.not_found`). */
             404: {
                 headers: {
@@ -29200,6 +29317,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33874,7 +34000,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -33946,7 +34072,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34005,7 +34131,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            /** @description The operation does not accept API keys, and the request has one (code auth.forbidden). */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -10,8 +10,9 @@ each key allows only what you give it.
 2. Choose **Create API key**, enter a name that says where the key is used (for example `n8n`) and choose its
    permissions.
 3. Choose **Create key**. WaveMP shows the key once, right there; copy it with **Copy key** and enter it in the tool
-   right away. WaveMP keeps only a fingerprint of the key and cannot show it again. If you lose it, revoke it and
-   create a new one.
+   right away. **Hide key** removes it from the page once the tool has it; leaving the page removes it as well.
+   WaveMP keeps only a fingerprint of the key and cannot show it again. If you lose it, revoke it and create a new
+   one.
 
 The list shows every key of the profile with its name, the first characters of the key (to recognize it), its
 permissions, when it was created and when a tool last used it (updated at most once a minute). A profile can have up
@@ -23,16 +24,25 @@ to 50 keys.
 |---|---|
 | **Read the library** | Read songs, albums, artists, playlists, covers, statistics and the other data of the profile, and stream songs and videos. |
 | **Control playback** | Devices and remote control, the playback state, played songs, skips, the radio and autoplay. |
-| **Change the own collection** | Playlists and smart playlists, favorites, thumbs down, ratings, connected services and the settings of the profile. |
+| **Change the own collection** | Playlists and smart playlists, favorites, thumbs down, ratings, imports of playlists and the settings of the profile. |
 | **Upload files** | Add files to the import folder. Offered only to profiles that may import files. |
-| **Administration** | Everything the profile may do as admin, for example scans, editing songs and the settings of the server. Offered only to admins. |
+| **Administration** | What the profile may do as admin, for example scans, editing songs and the settings of the server, except managing profiles (see below). Offered only to admins. |
 
 A key never allows more than its profile: if an admin takes the admin role or the import of files away from the
 profile, its keys lose those permissions at once. A request the key has no permission for is answered with `403`
 (code `auth.forbidden`).
 
-Some things always need the profile itself in the web app or a native app and never accept a key: managing API keys,
-the PIN of the profile, the sign-in of the profile (sessions) and the access of Subsonic apps.
+Some things always need the profile itself in the web app or a native app and never accept a key, whatever its
+permissions, so a key can never give itself more than it was given:
+
+- managing API keys, the PIN of the profile, the sign-in of the profile (sessions) and the access of Subsonic apps;
+- managing profiles: creating, changing and deleting them and resetting their PINs (listing them works with
+  **Administration**);
+- connecting, replacing and disconnecting the accounts of other services: scrobbling, the own keys of services,
+  Spotify, YouTube Music and media servers, and the token the web app needs for Apple Music;
+- letting the server load a picture from an address.
+
+An endpoint that does not name a permission for keys in the OpenAPI document never accepts them.
 
 ## Using a key
 

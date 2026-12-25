@@ -1555,17 +1555,18 @@
     "newKeyHint": "Trage diesen Schlüssel jetzt im Werkzeug ein. Er wird nur dieses eine Mal angezeigt; geht er verloren, erstelle einen neuen.",
     "copy": "Schlüssel kopieren",
     "copied": "Der Schlüssel wurde kopiert. Er wird nur dieses eine Mal angezeigt.",
+    "hide": "Schlüssel ausblenden",
     "permissions": {
       "readLibrary": "Bibliothek lesen",
       "readLibraryHint": "Songs, Alben, Interpreten, Playlists, Cover, Statistiken und das Streaming der Medien.",
       "controlPlayback": "Wiedergabe steuern",
       "controlPlaybackHint": "Geräte und Fernsteuerung, Wiedergabestand, gespielte Songs, Radio und Autoplay.",
       "manageCollection": "Eigene Sammlung ändern",
-      "manageCollectionHint": "Playlists, Favoriten, Bewertungen, verbundene Dienste und die Einstellungen des Profils.",
+      "manageCollectionHint": "Playlists, Favoriten, Bewertungen, Importe und die Einstellungen des Profils.",
       "upload": "Dateien hochladen",
       "uploadHint": "Dateien in den Import-Ordner legen; nur für Profile, die Dateien importieren dürfen.",
       "admin": "Verwaltung",
-      "adminHint": "Alles, was dieses Profil als Admin darf, z. B. Scans, Bearbeiten und die Einstellungen des Servers."
+      "adminHint": "Was dieses Profil als Admin darf, z. B. Scans, Bearbeiten und die Einstellungen des Servers; Profile, PINs und Schlüssel werden nur in WaveMP selbst verwaltet."
     },
     "createDialog": {
       "title": "Neuer API-Schlüssel",

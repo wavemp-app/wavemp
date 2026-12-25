@@ -1555,17 +1555,18 @@
     "newKeyHint": "Enter this key in the tool now. It is only shown this once; if you lose it, create a new one.",
     "copy": "Copy key",
     "copied": "The key was copied. It is only shown this once.",
+    "hide": "Hide key",
     "permissions": {
       "readLibrary": "Read the library",
       "readLibraryHint": "Songs, albums, artists, playlists, covers, statistics and streaming of the media.",
       "controlPlayback": "Control playback",
       "controlPlaybackHint": "Devices and remote control, playback state, played songs, radio and autoplay.",
       "manageCollection": "Change the own collection",
-      "manageCollectionHint": "Playlists, favorites, ratings, connected services and the settings of the profile.",
+      "manageCollectionHint": "Playlists, favorites, ratings, imports and the settings of the profile.",
       "upload": "Upload files",
       "uploadHint": "Add files to the import folder; only for profiles that may import files.",
       "admin": "Administration",
-      "adminHint": "Everything this profile may do as admin, e.g. scans, editing and the server settings."
+      "adminHint": "What this profile may do as admin, e.g. scans, editing and the server settings; profiles, PINs and keys are managed only in WaveMP itself."
     },
     "createDialog": {
       "title": "New API key",

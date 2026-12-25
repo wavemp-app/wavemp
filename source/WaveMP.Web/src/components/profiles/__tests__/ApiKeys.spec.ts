@@ -156,6 +156,26 @@ describe('ApiKeys', () => {
         wrapper.unmount()
     })
 
+    it('hides the new key for good', async () => {
+        api.list.mockResolvedValueOnce(page([]))
+        api.create.mockResolvedValue({ key: 'wmp_secret', apiKey: key('new', { name: 'n8n' }) })
+        api.list.mockResolvedValueOnce(page([key('new', { name: 'n8n' })]))
+        const wrapper = await mountKeys()
+        const dialog = await openCreate(wrapper)
+        await dialog.get('[data-field="api-key-name"] input').setValue('n8n')
+        await dialog.get('form').trigger('submit')
+        await flushPromises()
+
+        await wrapper.get('button[data-item="hide-api-key"]').trigger('click')
+
+        expect(wrapper.find('[data-field="api-key-secret"]').exists()).toBe(false)
+        expect(wrapper.find('button[data-item="copy-api-key"]').exists()).toBe(false)
+        expect(wrapper.find('button[data-item="hide-api-key"]').exists()).toBe(false)
+        expect(wrapper.html()).not.toContain('wmp_secret')
+        expect(rows(wrapper)).toHaveLength(1)
+        wrapper.unmount()
+    })
+
     it('shows the errors of the server at their fields', async () => {
         api.list.mockResolvedValue(page([]))
         api.create.mockRejectedValue(
