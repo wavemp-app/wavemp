@@ -129,7 +129,8 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
     }
 
     /// <summary>
-    /// Changes a user. Missing or null values stay unchanged.
+    /// Changes a user. Missing or null values stay unchanged. If its role or the import of files changes, the real-time
+    /// connections of its devices are closed, so they connect again with the new rights.
     /// </summary>
     /// <param name="id">Id of the user.</param>
     /// <param name="request">The changes.</param>
@@ -157,7 +158,19 @@ public sealed class UsersController(IUserService users, IPinService pins, Device
             request.Role?.ToEntity(),
             request.CanImportFiles);
         UserResult result = await users.UpdateAsync(id, command, cancellationToken);
-        return result.IsSuccess ? Ok(result.User.ToUserDto()) : Failure(result.Error!.Value);
+        if (!result.IsSuccess)
+        {
+            return Failure(result.Error!.Value);
+        }
+
+        if (result.AccessChanged)
+        {
+            // Open connections keep the rights of the moment they connected, e.g. for the notices of the
+            // administration; they reconnect with the new ones.
+            await deviceHub.CloseUserAsync(id, cancellationToken);
+        }
+
+        return Ok(result.User.ToUserDto());
     }
 
     /// <summary>

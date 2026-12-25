@@ -29,8 +29,8 @@ to 50 keys.
 | **Administration** | What the profile may do as admin, for example scans, editing songs and the settings of the server, except managing profiles (see below). Offered only to admins. |
 
 A key never allows more than its profile: if an admin takes the admin role or the import of files away from the
-profile, its keys lose those permissions at once. A request the key has no permission for is answered with `403`
-(code `auth.forbidden`).
+profile, its keys lose those permissions at once. Live connections of the profile are closed then and connect again
+with the new rights. A request the key has no permission for is answered with `403` (code `auth.forbidden`).
 
 Some things always need the profile itself in the web app or a native app and never accept a key, whatever its
 permissions, so a key can never give itself more than it was given:

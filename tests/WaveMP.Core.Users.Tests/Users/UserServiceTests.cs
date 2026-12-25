@@ -191,6 +191,22 @@ public class UserServiceTests
     }
 
     [Test]
+    public async Task UpdateAsync_NewRoleOrImportPermission_ReportsThatTheAccessChanged()
+    {
+        User user = Given(CreateUser("Anna Bell"));
+
+        UserResult role = await _service.UpdateAsync(user.Id, new UpdateUserCommand(Role: UserRole.Admin));
+        UserResult sameRole = await _service.UpdateAsync(user.Id, new UpdateUserCommand(Role: UserRole.Admin));
+        UserResult import = await _service.UpdateAsync(user.Id, new UpdateUserCommand(CanImportFiles: true));
+        UserResult name = await _service.UpdateAsync(user.Id, new UpdateUserCommand(Name: "Carla Diaz"));
+
+        role.AccessChanged.Should().BeTrue();
+        sameRole.AccessChanged.Should().BeFalse();
+        import.AccessChanged.Should().BeTrue();
+        name.AccessChanged.Should().BeFalse();
+    }
+
+    [Test]
     public async Task UpdateAsync_WithNewName_LetsDerivedInitialsFollow()
     {
         User user = Given(CreateUser("Anna Bell"));

@@ -4395,7 +4395,7 @@ export interface paths {
         delete: operations["DeleteUser"];
         options?: never;
         head?: never;
-        /** Changes a user. Missing or null values stay unchanged. */
+        /** Changes a user. Missing or null values stay unchanged. If its role or the import of files changes, the real-time connections of its devices are closed, so they connect again with the new rights. */
         patch: operations["UpdateUser"];
         trace?: never;
     };

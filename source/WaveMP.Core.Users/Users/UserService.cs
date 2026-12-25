@@ -150,6 +150,9 @@ internal sealed class UserService(IUserRepository users, IAvatarStore avatars, T
             user.Color = ProfileColors.Normalize(command.Color);
         }
 
+        // What the profile may do changes with its role and the import of files.
+        bool accessChanged = (command.Role.HasValue && command.Role.Value != user.Role)
+            || (command.CanImportFiles.HasValue && command.CanImportFiles.Value != user.CanImportFiles);
         if (command.Role is { } newRole)
         {
             user.Role = newRole;
@@ -169,7 +172,7 @@ internal sealed class UserService(IUserRepository users, IAvatarStore avatars, T
             return UserResult.Failure(UserError.NameTaken);
         }
 
-        return UserResult.Success(user);
+        return UserResult.Success(user, accessChanged);
     }
 
     public async Task<UserError?> DeleteAsync(Guid id, CancellationToken cancellationToken = default)

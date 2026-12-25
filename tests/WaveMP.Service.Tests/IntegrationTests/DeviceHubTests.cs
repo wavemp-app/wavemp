@@ -1027,6 +1027,40 @@ public class DeviceHubTests
         await device.WaitClosedAsync();
     }
 
+    /// <summary>
+    /// The rights of a connection are those of the moment it connected, e.g. which connections get the notices of the
+    /// administration; a profile whose role or import permission changes reconnects with the new rights.
+    /// </summary>
+    [TestCase("{\"role\":\"Admin\"}")]
+    [TestCase("{\"canImportFiles\":true}")]
+    public async Task ChangingTheRightsOfTheProfile_Always_ClosesItsConnectionsAtOnce(string change)
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient device = await ConnectAsync(profile);
+        await device.RegisterAsync("phone");
+
+        (await _admin.SendJsonAsync("PATCH", $"/api/v1/users/{profile.Id}", change)).StatusCode
+            .Should().Be(HttpStatusCode.OK);
+
+        await device.WaitClosedAsync();
+    }
+
+    [Test]
+    public async Task ChangingTheNameOfTheProfile_Always_KeepsItsConnections()
+    {
+        Profile profile = await CreateProfileAsync();
+        await using DeviceHubClient device = await ConnectAsync(profile);
+        await device.RegisterAsync("phone");
+
+        (await _admin.SendJsonAsync(
+            "PATCH",
+            $"/api/v1/users/{profile.Id}",
+            $"{{\"name\":\"Renamed {HttpClientExtensions.Unique()}\",\"role\":\"User\"}}")).StatusCode
+            .Should().Be(HttpStatusCode.OK);
+
+        (await device.GetQueueAsync()).Status.Should().Be(CommandStatusDto.Accepted);
+    }
+
     [Test]
     public async Task SessionEndedElsewhere_NextCall_FailsAndClosesTheConnection()
     {

@@ -103,6 +103,8 @@ info:
       deleting the profile closes it at once; a session that ended otherwise (expired, or a PIN was set on the
       profile) is closed with the next call, at the latest after 60 seconds. A call of an ended session answers
       with the error `auth.unauthorized`.
+    - When an admin changes the role of a profile or whether it may import files, its connections are closed at
+      once; the client connects again and gets the new rights (e.g. the notices of the import folder for admins).
     - The live state is kept in the memory of the server; WaveMP runs as a single instance. After a restart,
       clients reconnect and register again, and the active device publishes its state at once.
     - Mobile systems close the connections of apps and pages in the background (iOS and iPadOS reliably, Android
