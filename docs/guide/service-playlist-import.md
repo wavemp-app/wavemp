@@ -16,7 +16,8 @@ music is downloaded, stored or cached.
 | Amazon Music | Amazon Music has no open interface for other apps. Export the playlists as a CSV file and import the file (see below). |
 
 The buttons **From Spotify**, **From Apple Music** and **From YouTube Music** show on the **Playlists** page as soon as
-the service is set up for your profile.
+the service is set up for your profile. Playlists of a Plex, Jellyfin, Emby or Navidrome server are imported the same
+way, see [Importing playlists from media servers](media-server-playlist-import.md).
 
 ## Importing
 
