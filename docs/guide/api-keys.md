@@ -61,11 +61,18 @@ A key that is wrong or revoked is answered with `401`. After 20 wrong keys from 
 WaveMP refuses every request with the header `X-API-Key` from that address with `429` (code
 `apikey.too_many_failures`) until the minute is over; the header `Retry-After` says how many seconds are left.
 This also applies to valid keys from there, so a tool with a wrong key does not lock out other tools on the same
-device for longer than that minute. Requests of the web app and the apps are not affected. Behind a reverse proxy,
-WaveMP sees the address of the proxy for every request, so all tools behind it share the limit. Each limited address
+device for longer than that minute. Requests of the web app and the apps are not affected. Each limited address
 and, once a minute, the number of wrong keys appear as warnings in the log of the container, so you notice when
-someone tries to guess keys. Anyone who has a key can use it, so keep it secret, and use HTTPS when a tool reaches
-WaveMP over the internet.
+someone tries to guess keys.
+
+Behind a reverse proxy, every request comes from the address of the proxy. Name the proxy in the setting
+`ReverseProxy__TrustedProxies` (see [Reverse proxy](../../README.md#reverse-proxy)), so WaveMP takes the address of
+each client from the header `X-Forwarded-For` of the proxy and the limit applies to that client only. Without it,
+all tools behind the proxy share one limit, so wrong keys from anyone lock out every tool for the minute; the log
+then warns once that a request with `X-Forwarded-For` came from an address that is not trusted, and names that
+address.
+
+Anyone who has a key can use it, so keep it secret, and use HTTPS when a tool reaches WaveMP over the internet.
 
 ## Revoking a key
 

@@ -21,6 +21,11 @@ public class ApiKeysApiTests
     private const string AdminPath = "/api/v1/api-keys";
     private const string HeaderName = "X-API-Key";
 
+    /// <summary>
+    /// The reverse proxy the service trusts in these tests; its requests name their client in X-Forwarded-For.
+    /// </summary>
+    private static readonly IPAddress _trustedProxy = IPAddress.Parse("192.0.2.10");
+
     private WaveMpWebApplicationFactory _factory = null!;
     private HttpClient _admin = null!;
 
@@ -29,7 +34,8 @@ public class ApiKeysApiTests
     {
         _factory = new WaveMpWebApplicationFactory(
             "wavemp_tests_service_api_keys",
-            freshDatabase: true);
+            freshDatabase: true,
+            settings: new Dictionary<string, string?> { ["ReverseProxy:TrustedProxies"] = _trustedProxy.ToString() });
         _admin = await _factory.CreateAdminClientAsync();
     }
 
@@ -308,6 +314,57 @@ public class ApiKeysApiTests
     }
 
     [Test]
+    public async Task Requests_WithTooManyWrongKeysBehindATrustedProxy_LimitOnlyTheClientThatSentThem()
+    {
+        CreatedApiKeyDto valid = await CreateKeyAsync(_admin, "Behind the proxy", "ReadLibrary");
+        const string Guesser = "203.0.113.20";
+
+        for (int attempt = 1; attempt <= 20; attempt++)
+        {
+            HttpContext wrong = await SendWithKeyAsync(_trustedProxy, $"wmp_{attempt:D40}", forwardedFor: Guesser);
+            wrong.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized, "attempt {0}", attempt);
+        }
+
+        HttpContext limited = await SendWithKeyAsync(_trustedProxy, valid.Key, forwardedFor: Guesser);
+        HttpContext otherClient = await SendWithKeyAsync(_trustedProxy, valid.Key, forwardedFor: "203.0.113.21");
+        HttpContext chain = await SendWithKeyAsync(
+            _trustedProxy,
+            valid.Key,
+            forwardedFor: $"{Guesser}, 203.0.113.22");
+
+        limited.Response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+        otherClient.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        // The proxy appends the address it got the request from; what the client wrote before it is not taken over.
+        chain.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        _factory.Log.Entries.Should().Contain(entry =>
+            entry.StartsWith("Warning WaveMP.Service.ApiKeys", StringComparison.Ordinal)
+            && entry.Contains(Guesser, StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task Requests_WithForwardedForFromAnUntrustedAddress_CountAsThatAddressAndAreLogged()
+    {
+        CreatedApiKeyDto valid = await CreateKeyAsync(_admin, "Not behind the proxy", "ReadLibrary");
+        var untrusted = IPAddress.Parse("203.0.113.30");
+
+        for (int attempt = 1; attempt <= 20; attempt++)
+        {
+            HttpContext wrong = await SendWithKeyAsync(
+                untrusted,
+                $"wmp_{attempt:D40}",
+                forwardedFor: $"203.0.113.{100 + attempt}");
+            wrong.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized, "attempt {0}", attempt);
+        }
+
+        HttpContext limited = await SendWithKeyAsync(untrusted, valid.Key, forwardedFor: "203.0.113.31");
+
+        limited.Response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+        _factory.Log.Entries.Should().ContainSingle(entry =>
+            entry.StartsWith("Warning WaveMP.Service.Proxies", StringComparison.Ordinal))
+            .Which.Should().Contain("203.0.113.30").And.Contain("ReverseProxy__TrustedProxies");
+    }
+
+    [Test]
     public async Task Requests_WithKey_RecordTheLastUse()
     {
         CreatedApiKeyDto key = await CreateKeyAsync(_admin, "Used", "ReadLibrary");
@@ -485,15 +542,20 @@ public class ApiKeysApiTests
 
     /// <summary>
     /// A request with the key from the client address, which the other tests do not use, so their wrong keys and the
-    /// ones of this request are counted apart.
+    /// ones of this request are counted apart; with <paramref name="forwardedFor"/> as the header X-Forwarded-For.
     /// </summary>
-    private Task<HttpContext> SendWithKeyAsync(IPAddress client, string key)
+    private Task<HttpContext> SendWithKeyAsync(IPAddress client, string key, string? forwardedFor = null)
     {
         return _factory.Server.SendAsync(context =>
         {
             context.Request.Method = HttpMethods.Get;
             context.Request.Path = "/api/v1/tracks";
             context.Request.Headers[HeaderName] = key;
+            if (forwardedFor is not null)
+            {
+                context.Request.Headers["X-Forwarded-For"] = forwardedFor;
+            }
+
             context.Connection.RemoteIpAddress = client;
         });
     }

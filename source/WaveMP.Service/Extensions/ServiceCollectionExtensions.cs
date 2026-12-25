@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.DataProtection.XmlEncryption;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.AspNetCore.OpenApi;
@@ -31,9 +32,11 @@ using WaveMP.Service.Keys;
 using WaveMP.Service.Logs;
 using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Problems;
+using WaveMP.Service.Proxies;
 using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
 using WaveMP.Service.Validators;
+using IPNetwork = System.Net.IPNetwork;
 
 namespace WaveMP.Service.Extensions;
 
@@ -114,6 +117,39 @@ public static class ServiceCollectionExtensions
             }
         });
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the reverse proxies in front of WaveMP (<see cref="ReverseProxyOptions"/>, validated when the options
+    /// are first resolved): a request from a trusted proxy takes the address of its client from
+    /// <c>X-Forwarded-For</c>, through a chain of trusted proxies as well; every other request keeps the address it
+    /// came from. Only the address is taken over, not the scheme or the host, so the addresses the server builds stay
+    /// as they are. The address tells the clients apart, e.g. for the limit of wrong API keys
+    /// (<see cref="ApiKeyFailureLimiter"/>).
+    /// </summary>
+    public static IServiceCollection AddWaveMpReverseProxy(this IServiceCollection services)
+    {
+        services.AddOptions<ReverseProxyOptions>()
+            .BindConfiguration(ReverseProxyOptions.SectionName)
+            .Validate(
+                options => TrustedProxyNetworks.TryParse(options.TrustedProxies, out _),
+                TrustedProxyNetworks.InvalidMessage);
+        services.AddOptions<ForwardedHeadersOptions>()
+            .Configure<IOptions<ReverseProxyOptions>>((options, proxies) =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+                // Every trusted proxy of a chain hands on the address it got; the first one that is not trusted is
+                // the client, so addresses a client wrote into the header itself are never taken over.
+                options.ForwardLimit = null;
+                if (TrustedProxyNetworks.TryParse(proxies.Value.TrustedProxies, out IReadOnlyList<IPNetwork>? trusted))
+                {
+                    foreach (IPNetwork network in trusted)
+                    {
+                        options.KnownIPNetworks.Add(network);
+                    }
+                }
+            });
         return services;
     }
 

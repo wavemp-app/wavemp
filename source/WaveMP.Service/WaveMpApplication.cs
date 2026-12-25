@@ -38,6 +38,7 @@ using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Hubs;
 using WaveMP.Service.Keys;
+using WaveMP.Service.Proxies;
 using WaveMP.Service.Tokens;
 
 namespace WaveMP.Service;
@@ -102,11 +103,17 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpThemes();
         builder.Services.AddWaveMpSubsonicApi();
         builder.Services.AddWaveMpDataProtection();
+        builder.Services.AddWaveMpReverseProxy();
         builder.Services.AddWaveMpAuthentication();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<WaveMpDbContext>("database");
 
         WebApplication app = builder.Build();
+
+        // Before everything else, so that every part of the pipeline sees the address of the client behind a trusted
+        // reverse proxy; the warning sees the request as it came.
+        app.UseMiddleware<UntrustedProxyWarningMiddleware>();
+        app.UseForwardedHeaders();
 
         // First, so that every response outside the API carries the policy, also error pages.
         app.UseWaveMpContentSecurityPolicy();
@@ -168,6 +175,18 @@ public static class WaveMpApplication
         {
             // An admin PIN that cannot be applied must not leave the admin profile unprotected.
             app.Logger.LogCritical("Invalid PIN configuration: {Errors}", string.Join(" ", exception.Failures));
+            return false;
+        }
+
+        try
+        {
+            _ = app.Services.GetRequiredService<IOptions<ReverseProxyOptions>>().Value;
+        }
+        catch (OptionsValidationException exception)
+        {
+            app.Logger.LogCritical(
+                "Invalid reverse proxy configuration: {Errors}",
+                string.Join(" ", exception.Failures));
             return false;
         }
 

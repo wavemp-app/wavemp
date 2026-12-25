@@ -198,6 +198,7 @@ The running version is shown under **Settings** and reported by `GET /api/v1/hea
 | `ArtistPictures__MaxJsonBytes` | Largest answer in bytes of MusicBrainz, Wikidata, Wikimedia Commons or fanart.tv that the online lookup of artist pictures reads | `2097152` (2 MB) |
 | `ArtistPictures__LookupCacheDuration` | How long the online lookup of artist pictures reuses the answers of the services and its previews before it asks again | `7.00:00:00` |
 | `ArtistPictures__RequestTimeout` | How long a single request of the online lookup of artist pictures may take | `00:00:20` |
+| `ReverseProxy__TrustedProxies` | The addresses or networks of your reverse proxies, separated by commas, for example `172.18.0.0/16`; requests from them take the address of their client from `X-Forwarded-For`, see [Reverse proxy](#reverse-proxy). WaveMP does not start with an entry that is no address or network | *(none)* |
 | `ImageDownloads__AllowLocalNetwork` | `true` also loads pictures that admins and the owners of playlists enter as an address from your local network (private addresses such as `192.168.x.x`, `10.x.x.x` and `172.16.x.x` to `172.31.x.x`, the shared addresses `100.64.x.x` of VPNs and the local IPv6 addresses), for example from a NAS at home. Off by default, so no profile can reach the devices of your network or the database container through the server; the server itself and link-local addresses are never loaded | `false` |
 | `Themes__MaxUploadBytes` | Largest theme package (ZIP file) in bytes that admins can upload; `Themes__MaxUnpackedBytes`, `Themes__MaxFileBytes`, `Themes__MaxStylesheetBytes`, `Themes__MaxFontBytes` and `Themes__MaxEntries` limit its content, see [THEMING.md](THEMING.md#uploaded-themes) | `10485760` (10 MB) |
 | `Lyrics__RequestInterval` | Shortest time between two requests to LRCLIB while lyrics are downloaded | `00:00:01` |
@@ -352,6 +353,7 @@ WaveMP runs behind any reverse proxy that forwards HTTP to port 8080 of the cont
 - **Access logs:** browsers cannot send headers with WebSockets and Server-Sent Events, so the address of the connection carries `access_token=` with a ticket: it is valid for 60 seconds, accepted by nothing but this connection and only while the session of the profile is active. The session token of the profile never appears in an address, and WaveMP itself does not log these addresses.
 - **Uploads:** the import of audio and video files sends them in parts of up to 64 MiB (8 MiB from the web app). Allow such request bodies in the proxy; nginx allows only 1 MB by default, so add `client_max_body_size 64m;` (see the [import guide](docs/guide/import.md#behind-a-reverse-proxy)).
 - **One instance:** the live state of the devices is kept in the memory of the server. Run a single WaveMP container; there is nothing to configure for sticky sessions.
+- **Address of the client:** behind a proxy, every request comes from the address of the proxy. Set `ReverseProxy__TrustedProxies` to the address or network of the proxy as WaveMP sees it (for example `172.18.0.0/16` for a proxy in a container of the same Docker network, or the address of the Docker network's gateway for a proxy on the host), and let the proxy send `X-Forwarded-For` (Caddy and Traefik do by default; nginx needs the line below). WaveMP then tells the clients apart, for example for the limit of wrong API keys (see the [API keys guide](docs/guide/api-keys.md#using-a-key)). Only the address of the client is taken from the header, and only from a trusted proxy. While it is not set, the log warns once with the address of the first request with `X-Forwarded-For` from an address that is not trusted.
 
 For nginx, in a `server` block with your TLS settings (`map` belongs to the `http` block):
 
@@ -370,6 +372,7 @@ server {
         proxy_set_header Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
     location /api/v1/hubs/ {
@@ -378,6 +381,7 @@ server {
         proxy_set_header Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_buffering off;
         proxy_read_timeout 120s;
     }
