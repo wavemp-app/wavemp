@@ -258,6 +258,24 @@ public class ServicePlaylistImportsApiTests
             .Should().Be(YouTubeConnectionStatusDto.NotConnected);
     }
 
+    [TestCase(".")]
+    [TestCase("..")]
+    [TestCase("...")]
+    public async Task AppleMusicPreview_IdOfDotsOnly_IsInvalidAndAsksAppleNothing(string id)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, "/api/v1/me/apple-music/playlist-import-previews")
+        {
+            Content = JsonContent.Create(new { playlistIds = new[] { id } }),
+        };
+        request.Headers.Add("Music-User-Token", MusicUserToken);
+
+        HttpResponseMessage response = await _user.SendAsync(request);
+
+        (await response.ShouldBeValidationProblemAsync()).Select(error => (error.Field, error.Code))
+            .Should().Equal(("playlistIds", ValidationErrorCodeDto.InvalidFormat));
+        _factory.StreamingServices.Requests.Should().BeEmpty();
+    }
+
     [Test]
     public async Task YouTube_WithoutClientOrInvalidRequest_IsRefused()
     {

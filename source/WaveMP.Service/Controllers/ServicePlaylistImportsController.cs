@@ -342,7 +342,11 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     [GeneratedRegex("^[A-Za-z0-9]{1,64}$")]
     private static partial Regex SpotifyId();
 
-    [GeneratedRegex("^[A-Za-z0-9._-]{1,128}$")]
+    /// <summary>
+    /// A library ID of Apple Music (for example <c>p.AbCd</c>): letters, digits, dots, hyphens and underscores, but not
+    /// only dots, so <c>.</c> and <c>..</c> never become a path segment of the request to Apple Music.
+    /// </summary>
+    [GeneratedRegex(@"^(?!\.+$)[A-Za-z0-9._-]{1,128}$")]
     private static partial Regex AppleMusicId();
 
     /// <summary>
