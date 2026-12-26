@@ -9,12 +9,14 @@ namespace WaveMP.Core.StreamingServices.YouTube;
 public interface IYouTubeAccountsClient
 {
     /// <summary>
-    /// Trades the code of an authorization for an access and a refresh token (authorization code flow).
+    /// Trades the code of an authorization for an access and a refresh token (authorization code flow with PKCE:
+    /// <paramref name="codeVerifier"/> is the verifier of the challenge of the authorization).
     /// </summary>
     Task<YouTubeTokenResult> ExchangeCodeAsync(
         YouTubeApp app,
         string code,
         string redirectUri,
+        string codeVerifier,
         CancellationToken cancellationToken = default);
 
     /// <summary>

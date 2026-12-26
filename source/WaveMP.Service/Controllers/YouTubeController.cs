@@ -47,14 +47,18 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
     /// <summary>
     /// Returns the address at Google on which the user allows WaveMP to read the YouTube account. Google sends the
     /// browser back to <paramref name="redirectUri"/> with <c>code</c> and <c>state</c>, which the client passes to
-    /// ConnectYouTube. The redirect address must be an authorized redirect URI of the OAuth client exactly like this;
-    /// Google only accepts HTTPS addresses with a domain name, and HTTP only for <c>localhost</c>.
+    /// ConnectYouTube. Its path is fixed: <c>/settings/streaming/youtube</c>, the callback page of the web app; only
+    /// its origin, the address at which the user opened WaveMP, comes from the client. It must be an authorized
+    /// redirect URI of the OAuth client exactly like this; Google only accepts HTTPS addresses with a domain name, and
+    /// HTTP only for <c>localhost</c>. The authorization uses PKCE (S256), and its <c>state</c> works only once, within
+    /// 15 minutes and only on this server until it restarts.
     /// </summary>
-    /// <param name="redirectUri">The address Google sends the browser back to.</param>
+    /// <param name="redirectUri">The address Google sends the browser back to: the origin of WaveMP and the path
+    /// <c>/settings/streaming/youtube</c>, without user info, query or fragment.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The address.</response>
-    /// <response code="400">The redirect address is missing or no absolute HTTP or HTTPS address (code
-    /// <c>request.invalid</c>).</response>
+    /// <response code="400">The redirect address is missing, no absolute HTTP or HTTPS address, has user info, a query
+    /// or a fragment, or (with an OAuth client) another path (code <c>request.invalid</c>).</response>
     /// <response code="409">The server has no OAuth client of Google (code <c>streaming.not_configured</c>).</response>
     [NoApiKey]
     [HttpGet("authorization", Name = "GetYouTubeAuthorization")]
@@ -79,6 +83,12 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
             User.GetUserId(),
             redirectUri,
             cancellationToken);
+        if (result.Status == StreamingStatus.InvalidReturnAddress)
+        {
+            ModelState.AddValidationError(nameof(redirectUri), ValidationErrorCodeDto.InvalidFormat);
+            return ValidationProblem();
+        }
+
         return result.IsDone
             ? Ok(new YouTubeAuthorizationDto { Url = result.Value.Url, ExpiresAt = result.Value.ExpiresAt })
             : this.StreamingProblem(result);
@@ -95,7 +105,7 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
     /// <response code="400">The request is invalid (code <c>request.invalid</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">The server has no OAuth client of Google (code <c>streaming.not_configured</c>).</response>
-    /// <response code="422">The state is not one of this profile, was changed or expired (code
+    /// <response code="422">The state is not one of this profile, was changed, expired or used already (code
     /// <c>streaming.authorization_invalid</c>), or Google did not accept the code or the read access was not allowed
     /// (code <c>streaming.authorization_rejected</c>).</response>
     /// <response code="503">Google cannot be reached (code <c>streaming.service_unavailable</c>).</response>
@@ -179,7 +189,8 @@ public sealed class YouTubeController(IYouTubeConnectionService connections) : C
     {
         return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)
             && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-            && string.IsNullOrEmpty(uri.Fragment)
+            && !value.Contains('#', StringComparison.Ordinal)
+            && !value.Contains('?', StringComparison.Ordinal)
             && string.IsNullOrEmpty(uri.UserInfo);
     }
 }

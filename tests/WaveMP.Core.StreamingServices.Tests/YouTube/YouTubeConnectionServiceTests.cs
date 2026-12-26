@@ -66,6 +66,9 @@ public class YouTubeConnectionServiceTests
         query["access_type"].Should().Be("offline");
         query["prompt"].Should().Be("consent");
         query["state"].Should().NotBeNullOrEmpty();
+        query["code_challenge_method"].Should().Be("S256");
+        query["code_challenge"].Should().MatchRegex("^[A-Za-z0-9_-]{43}$");
+        query["code_verifier"].Should().BeNull();
         result.Value.ExpiresAt.Should().Be(_harness.Clock.GetUtcNow() + YouTubeAuthorizationStates.Lifetime);
         _harness.Web.Requests.Should().BeEmpty();
         (await Service().GetStateAsync(_profile)).Status.Should().Be(YouTubeConnectionStatus.NotConnected);
@@ -93,6 +96,8 @@ public class YouTubeConnectionServiceTests
         NameValueCollection form = _harness.YouTube.TokenForms.Single();
         form["grant_type"].Should().Be("authorization_code");
         form["redirect_uri"].Should().Be(RedirectUri);
+        form["code_verifier"].Should().MatchRegex("^[A-Za-z0-9._~-]{43,128}$");
+        form["client_secret"].Should().Be(StreamingHarness.GoogleClientSecret);
         (await _harness.Connections.FindAsync(_profile, StreamingService.Spotify)).Should().BeNull();
     }
 
@@ -185,6 +190,198 @@ public class YouTubeConnectionServiceTests
     }
 
     [Test]
+    public async Task ConnectAsync_CodeWithoutTheVerifierOfItsChallenge_IsRejected()
+    {
+        _harness.SetYouTubeClient();
+        string first = await StateAsync(_profile);
+        string second = await StateAsync(_profile);
+
+        // Google sent the code to the second authorization, the answer comes with the state of the first one.
+        YouTubeConnectResult result = await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, first);
+
+        result.Status.Should().Be(YouTubeConnectStatus.Rejected);
+        second.Should().NotBe(first);
+        (await _harness.Connections.FindAsync(_profile, StreamingService.YouTube)).Should().BeNull();
+    }
+
+    [Test]
+    public async Task ConnectAsync_StateUsedAlready_IsInvalidAndAsksGoogleNothing()
+    {
+        _harness.SetYouTubeClient();
+        string state = await StateAsync(_profile);
+        (await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, state)).Status
+            .Should().Be(YouTubeConnectStatus.Connected);
+        int requests = _harness.Web.Requests.Count;
+
+        YouTubeConnectResult again = await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, state);
+
+        again.Status.Should().Be(YouTubeConnectStatus.InvalidState);
+        _harness.Web.Requests.Count.Should().Be(requests);
+        _harness.YouTube.TokenForms.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task ConnectAsync_StateRefusedOnce_IsUsedUpAsWell()
+    {
+        _harness.SetYouTubeClient();
+        string state = await StateAsync(_profile);
+        (await Service().ConnectAsync(_profile, "used-code", state)).Status
+            .Should().Be(YouTubeConnectStatus.Rejected);
+
+        YouTubeConnectResult again = await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, state);
+
+        again.Status.Should().Be(YouTubeConnectStatus.InvalidState);
+    }
+
+    [Test]
+    public async Task ConnectAsync_ExpiredState_IsInvalidAndAsksGoogleNothing()
+    {
+        _harness.SetYouTubeClient();
+        string state = await StateAsync(_profile);
+
+        _harness.Clock.Advance(YouTubeAuthorizationStates.Lifetime + TimeSpan.FromSeconds(1));
+        YouTubeConnectResult result = await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, state);
+
+        result.Status.Should().Be(YouTubeConnectStatus.InvalidState);
+        _harness.Web.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ConnectAsync_StateOfAnotherProfile_StaysValidForThatProfile()
+    {
+        _harness.SetYouTubeClient();
+        string state = await StateAsync(_other);
+
+        YouTubeConnectResult foreign = await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, state);
+        YouTubeConnectResult own = await Service().ConnectAsync(_other, FakeYouTubeDataApi.ValidCode, state);
+
+        foreign.Status.Should().Be(YouTubeConnectStatus.InvalidState);
+        own.Status.Should().Be(YouTubeConnectStatus.Connected);
+    }
+
+    [Test]
+    public async Task Take_StateOfTheServerBeforeItsRestart_IsInvalid()
+    {
+        _harness.SetYouTubeClient();
+        string state = await StateAsync(_profile);
+
+        // The same keys of Data Protection, but the sign-ins the server remembered are gone.
+        YouTubeAuthorizationStates restarted = new(
+            _harness.Get<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+            _harness.Clock);
+
+        restarted.Take(_profile, state).Should().BeNull();
+        (await Service().ConnectAsync(_profile, FakeYouTubeDataApi.ValidCode, state)).Status
+            .Should().Be(YouTubeConnectStatus.Connected);
+    }
+
+    [TestCase("https://wavemp.example/youtube")]
+    [TestCase("https://wavemp.example/settings/streaming/youtube/")]
+    [TestCase("https://wavemp.example/settings/streaming/spotify")]
+    [TestCase("https://wavemp.example/settings/streaming/youtube?next=/admin")]
+    [TestCase("https://wavemp.example/settings/streaming/youtube?")]
+    [TestCase("https://wavemp.example/settings/streaming/youtube#done")]
+    [TestCase("https://anna@wavemp.example/settings/streaming/youtube")]
+    [TestCase("ftp://wavemp.example/settings/streaming/youtube")]
+    [TestCase("/settings/streaming/youtube")]
+    public async Task CreateAuthorizationAsync_ReturnAddressWithAnotherPathOrParts_IsInvalid(string redirectUri)
+    {
+        _harness.SetYouTubeClient();
+
+        StreamingResult<YouTubeAuthorization> result = await Service().CreateAuthorizationAsync(
+            _profile,
+            redirectUri);
+
+        result.Status.Should().Be(StreamingStatus.InvalidReturnAddress);
+    }
+
+    [TestCase(
+        "https://WaveMP.Example:443/settings/streaming/youtube",
+        "https://wavemp.example/settings/streaming/youtube")]
+    [TestCase(
+        "http://localhost:5173/settings/streaming/youtube",
+        "http://localhost:5173/settings/streaming/youtube")]
+    public async Task CreateAuthorizationAsync_ReturnAddress_KeepsItsOriginWithTheFixedPath(
+        string redirectUri,
+        string expected)
+    {
+        _harness.SetYouTubeClient();
+
+        StreamingResult<YouTubeAuthorization> result = await Service().CreateAuthorizationAsync(
+            _profile,
+            redirectUri);
+
+        HttpUtility.ParseQueryString(result.Value!.Url.Query)["redirect_uri"].Should().Be(expected);
+    }
+
+    [Test]
+    public async Task ConnectAsync_SameAccountAgain_RevokesNothingAndTheNewConnectionWorks()
+    {
+        _harness.SetYouTubeClient();
+        await _harness.ConnectYouTubeAsync(_profile);
+
+        await _harness.ConnectYouTubeAsync(_profile);
+        _harness.YouTube.ExpireAccessTokens();
+
+        _harness.YouTube.Revoked.Should().BeEmpty();
+        (await Service().TestAsync(_profile)).Value!.Status.Should().Be(YouTubeConnectionStatus.Connected);
+    }
+
+    [Test]
+    public async Task ConnectAsync_AnotherChannel_RevokesTheReplacedTokenAndTheNewConnectionWorks()
+    {
+        _harness.SetYouTubeClient();
+        await _harness.ConnectYouTubeAsync(_profile);
+        _harness.YouTube.ChannelId = "UCbert";
+        _harness.YouTube.ChannelTitle = "Bert";
+
+        await _harness.ConnectYouTubeAsync(_profile);
+        _harness.YouTube.ExpireAccessTokens();
+
+        _harness.YouTube.Revoked.Should().Equal("google-refresh-1");
+        (await Service().TestAsync(_profile)).Value.Should().BeEquivalentTo(new
+        {
+            Status = YouTubeConnectionStatus.Connected,
+            AccountName = "Bert",
+        });
+    }
+
+    [Test]
+    public async Task ConnectAsync_ClientOfTheServerChanged_RevokesTheTokenOfTheOldClient()
+    {
+        const string OtherClient = "999999999999-other.apps.googleusercontent.com";
+        _harness.SetYouTubeClient();
+        await _harness.ConnectYouTubeAsync(_profile);
+        _harness.SetYouTubeClient(OtherClient);
+        _harness.YouTube.ClientId = OtherClient;
+
+        await _harness.ConnectYouTubeAsync(_profile);
+
+        _harness.YouTube.Revoked.Should().Equal("google-refresh-1");
+    }
+
+    [Test]
+    public async Task ConnectAsync_AccountWithoutAChannelAgain_RevokesNothing()
+    {
+        _harness.SetYouTubeClient();
+        _harness.YouTube.ChannelTitle = null;
+        await _harness.ConnectYouTubeAsync(_profile);
+        _harness.YouTube.ChannelId = "UCbert";
+
+        await _harness.ConnectYouTubeAsync(_profile);
+
+        _harness.YouTube.Revoked.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ToString_AnswerOfAnAuthorization_HidesTheVerifier()
+    {
+        YouTubeAuthorizationAnswer answer = new(RedirectUri, "verifier-0123456789-0123456789-0123456789-0123");
+
+        answer.ToString().Should().NotContain("verifier-0123456789").And.Contain(RedirectUri);
+    }
+
+    [Test]
     public async Task CheckAppAsync_ClientOfGoogle_IsWorkingOnlyWithTheRightSecret()
     {
         IYouTubeAccountsClient accounts = _harness.Get<IYouTubeAccountsClient>();
@@ -234,7 +431,7 @@ public class YouTubeConnectionServiceTests
         StreamingResult<YouTubeAuthorization> authorization = await Service().CreateAuthorizationAsync(
             userId,
             RedirectUri);
-        return HttpUtility.ParseQueryString(authorization.Value!.Url.Query)["state"]!;
+        return _harness.YouTube.Authorize(authorization.Value!.Url);
     }
 
     private IYouTubeConnectionService Service()

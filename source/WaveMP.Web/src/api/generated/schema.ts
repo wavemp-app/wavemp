@@ -4528,7 +4528,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Returns the address at Google on which the user allows WaveMP to read the YouTube account. Google sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectYouTube. The redirect address must be an authorized redirect URI of the OAuth client exactly like this; Google only accepts HTTPS addresses with a domain name, and HTTP only for `localhost`. */
+        /** Returns the address at Google on which the user allows WaveMP to read the YouTube account. Google sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectYouTube. Its path is fixed: `/settings/streaming/youtube`, the callback page of the web app; only its origin, the address at which the user opened WaveMP, comes from the client. It must be an authorized redirect URI of the OAuth client exactly like this; Google only accepts HTTPS addresses with a domain name, and HTTP only for `localhost`. The authorization uses PKCE (S256), and its `state` works only once, within 15 minutes and only on this server until it restarts. */
         get: operations["GetYouTubeAuthorization"];
         put?: never;
         post?: never;
@@ -34027,7 +34027,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The state is not one of this profile, was changed or expired (code `streaming.authorization_invalid`), or Google did not accept the code or the read access was not allowed (code `streaming.authorization_rejected`). */
+            /** @description The state is not one of this profile, was changed, expired or used already (code `streaming.authorization_invalid`), or Google did not accept the code or the read access was not allowed (code `streaming.authorization_rejected`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -34095,7 +34095,7 @@ export interface operations {
     GetYouTubeAuthorization: {
         parameters: {
             query: {
-                /** @description The address Google sends the browser back to. */
+                /** @description The address Google sends the browser back to: the origin of WaveMP and the path `/settings/streaming/youtube`, without user info, query or fragment. */
                 redirectUri: string;
             };
             header?: never;
@@ -34113,7 +34113,7 @@ export interface operations {
                     "application/json": components["schemas"]["YouTubeAuthorization"];
                 };
             };
-            /** @description The redirect address is missing or no absolute HTTP or HTTPS address (code `request.invalid`). */
+            /** @description The redirect address is missing, no absolute HTTP or HTTPS address, has user info, a query or a fragment, or (with an OAuth client) another path (code `request.invalid`). */
             400: {
                 headers: {
                     [name: string]: unknown;

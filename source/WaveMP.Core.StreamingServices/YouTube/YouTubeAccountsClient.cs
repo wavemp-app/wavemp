@@ -21,6 +21,7 @@ internal sealed class YouTubeAccountsClient(
         YouTubeApp app,
         string code,
         string redirectUri,
+        string codeVerifier,
         CancellationToken cancellationToken = default)
     {
         return RequestAsync(
@@ -29,6 +30,7 @@ internal sealed class YouTubeAccountsClient(
                 new("grant_type", "authorization_code"),
                 new("code", code),
                 new("redirect_uri", redirectUri),
+                new("code_verifier", codeVerifier),
             ],
             cancellationToken);
     }

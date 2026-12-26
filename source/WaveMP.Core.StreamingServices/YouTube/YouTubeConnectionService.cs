@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using WaveMP.Core.StreamingServices.Authorizations;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.YouTube.Models;
 using WaveMP.Data.Entities;
@@ -54,6 +55,12 @@ internal sealed class YouTubeConnectionService(
             return StreamingResult<YouTubeAuthorization>.Failed(StreamingStatus.NotConfigured);
         }
 
+        if (ReturnAddresses.Of(redirectUri, YouTubeEndpoints.ReturnPath) is not { } returnAddress)
+        {
+            return StreamingResult<YouTubeAuthorization>.Failed(StreamingStatus.InvalidReturnAddress);
+        }
+
+        YouTubeAuthorizationStart start = states.Create(userId, returnAddress);
         string query = string.Join(
             '&',
             new Dictionary<string, string>
@@ -61,8 +68,10 @@ internal sealed class YouTubeConnectionService(
                 ["response_type"] = "code",
                 ["client_id"] = app.ClientId,
                 ["scope"] = YouTubeEndpoints.Scope,
-                ["redirect_uri"] = redirectUri,
-                ["state"] = states.Create(userId, redirectUri),
+                ["redirect_uri"] = returnAddress,
+                ["state"] = start.State,
+                ["code_challenge"] = start.CodeChallenge,
+                ["code_challenge_method"] = PkceCodes.Method,
 
                 // A refresh token, also when the account allowed WaveMP before.
                 ["access_type"] = "offline",
@@ -78,7 +87,7 @@ internal sealed class YouTubeConnectionService(
         string state,
         CancellationToken cancellationToken = default)
     {
-        if (states.Read(userId, state) is not { } redirectUri)
+        if (states.Take(userId, state) is not { } answer)
         {
             return new YouTubeConnectResult(YouTubeConnectStatus.InvalidState);
         }
@@ -88,7 +97,12 @@ internal sealed class YouTubeConnectionService(
             return new YouTubeConnectResult(YouTubeConnectStatus.NotConfigured);
         }
 
-        YouTubeTokenResult token = await accounts.ExchangeCodeAsync(app, code, redirectUri, cancellationToken);
+        YouTubeTokenResult token = await accounts.ExchangeCodeAsync(
+            app,
+            code,
+            answer.RedirectUri,
+            answer.CodeVerifier,
+            cancellationToken);
         if (token.Status == YouTubeTokenStatus.Rejected)
         {
             return new YouTubeConnectResult(YouTubeConnectStatus.Rejected);
@@ -111,6 +125,10 @@ internal sealed class YouTubeConnectionService(
         }
 
         access.Forget(userId);
+        StreamingConnection? replaced = await connections.FindAsync(
+            userId,
+            StreamingService.YouTube,
+            cancellationToken);
         StreamingConnection saved = await connections.SaveAsync(
             new StreamingConnection
             {
@@ -126,7 +144,52 @@ internal sealed class YouTubeConnectionService(
             cancellationToken);
         access.Keep(saved, accessToken, token.ExpiresAt);
         logger.LogInformation("YouTube connected for profile {UserId}", userId);
+        if (replaced is not null && protector.Unprotect(replaced.ProtectedCredential) is { } old
+            && old.RefreshToken != refresh)
+        {
+            await RevokeReplacedAsync(app, old, account, cancellationToken);
+        }
+
         return new YouTubeConnectResult(YouTubeConnectStatus.Connected, StateOf(saved));
+    }
+
+    /// <summary>
+    /// Revokes the refresh token of the connection a new one replaced, best effort, so the old access disappears from
+    /// its Google account. Google revokes the whole grant of a token, so a token of the same client and the same
+    /// account is left alone: revoking it would end the new connection as well. A token of another client is always
+    /// revoked; one of the same client only if it still works and belongs to another channel. Without a channel the
+    /// accounts cannot be told apart, so nothing is revoked then.
+    /// </summary>
+    private async Task RevokeReplacedAsync(
+        YouTubeApp app,
+        YouTubeCredential old,
+        YouTubeAccount account,
+        CancellationToken cancellationToken)
+    {
+        if (old.ClientId == app.ClientId)
+        {
+            if (account.ChannelId is null)
+            {
+                return;
+            }
+
+            YouTubeTokenResult refreshed = await accounts.RefreshAsync(app, old.RefreshToken, cancellationToken);
+            if (refreshed is not { Status: YouTubeTokenStatus.Issued, AccessToken: { } oldAccess })
+            {
+                // Google no longer accepts it (or cannot be reached): nothing to revoke, or nothing known.
+                return;
+            }
+
+            YouTubeApiResponse channel = await api.GetAsync(oldAccess, AccountRequest, cancellationToken);
+            if (channel.Outcome != YouTubeApiOutcome.Ok
+                || YouTubeJson.ReadAccount(channel.Body)?.ChannelId is not { } oldChannel
+                || oldChannel == account.ChannelId)
+            {
+                return;
+            }
+        }
+
+        await accounts.RevokeAsync(old.RefreshToken, cancellationToken);
     }
 
     public async Task<bool> DisconnectAsync(Guid userId, CancellationToken cancellationToken = default)

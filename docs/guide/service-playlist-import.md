@@ -92,6 +92,16 @@ the service asked for a break; it works again the next day.
 2. Sign in at Google and allow WaveMP to see your YouTube account. WaveMP asks only for read access.
 3. Google sends you back to WaveMP, which opens **Playlists**. The settings show the name of your channel.
 
+Google always sends you back to `/settings/streaming/youtube` at the address you opened WaveMP with; that is why the
+OAuth client needs exactly this redirect URI. A sign-in works only once and only within 15 minutes, and WaveMP protects
+it with PKCE, so a code Google sent for one sign-in cannot be used for another. WaveMP remembers the sign-ins it
+started only until the server restarts: if it restarted while you were at Google, or the sign-in took longer, the
+settings say that the answer of Google was used already or is too old. Choose **Connect Google account** again.
+
+Connecting again replaces the earlier connection. If you connect another channel than before, or the OAuth client of
+the server changed in the meantime, WaveMP also withdraws the access of the earlier connection at Google. For the same
+Google account it does not, as that would end the new connection too.
+
 **Test connection** checks the connection. **Disconnect** removes it from WaveMP and also withdraws the access at
 Google; the apps with access are listed under [your Google account](https://myaccount.google.com/connections).
 

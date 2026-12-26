@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Specialized;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Web;
@@ -11,8 +12,9 @@ namespace WaveMP.Testing.Http;
 /// A fake of the official Google endpoints the import of YouTube playlists uses, on a
 /// <see cref="SimulatedWebHandler"/>: the OAuth 2.0 token and revoke endpoints of Google and the read methods of the
 /// YouTube Data API v3 (channels, playlists, playlistItems and videos), with paging by page token, the error answers
-/// of the API and checks of the access token. Holds one account with its playlists and videos; no request leaves the
-/// process.
+/// of the API and checks of the access token and of the PKCE verifier. Holds one account with its playlists and videos;
+/// every token belongs to the channel the account had when it was issued, and revoking a token ends every token of that
+/// channel (the whole grant), as at Google. No request leaves the process.
 /// </summary>
 public sealed class FakeYouTubeDataApi
 {
@@ -25,8 +27,8 @@ public sealed class FakeYouTubeDataApi
     /// </summary>
     public const string ValidCode = "google-code";
 
-    private readonly ConcurrentDictionary<string, bool> _accessTokens = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, bool> _refreshTokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _accessTokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _refreshTokens = new(StringComparer.Ordinal);
     private int _issued;
 
     public FakeYouTubeDataApi(SimulatedWebHandler web, string clientId, string clientSecret)
@@ -47,6 +49,17 @@ public sealed class FakeYouTubeDataApi
     /// The name of the channel of the account; <c>null</c> for an account without a channel.
     /// </summary>
     public string? ChannelTitle { get; set; } = "Anna";
+
+    /// <summary>
+    /// The id of the channel of the account; tokens issued from now on belong to it.
+    /// </summary>
+    public string ChannelId { get; set; } = "UCanna";
+
+    /// <summary>
+    /// The PKCE challenge (S256) of the authorization the valid code belongs to; set, the code is only traded with its
+    /// verifier. <c>null</c>: the code is traded without one.
+    /// </summary>
+    public string? CodeChallenge { get; set; }
 
     /// <summary>
     /// The playlist of the liked videos, as YouTube names it to the owner.
@@ -100,6 +113,21 @@ public sealed class FakeYouTubeDataApi
         _accessTokens.Clear();
     }
 
+    /// <summary>
+    /// The user allows the access on the page of the authorization address: from now on <see cref="ValidCode"/>
+    /// belongs to it and is only traded with the verifier of its PKCE challenge; without a challenge with the method
+    /// S256 it is not traded at all, as Google requires PKCE of this client. Returns the state of the address.
+    /// </summary>
+    public string Authorize(Uri authorizationUrl)
+    {
+        ArgumentNullException.ThrowIfNull(authorizationUrl);
+        NameValueCollection query = HttpUtility.ParseQueryString(authorizationUrl.Query);
+        CodeChallenge = query["code_challenge_method"] == "S256" && query["code_challenge"] is { Length: 43 } challenge
+            ? challenge
+            : "no PKCE challenge";
+        return query["state"] ?? string.Empty;
+    }
+
     public FakeYouTubePlaylist AddPlaylist(string id, string title, params string[] videoIds)
     {
         FakeYouTubePlaylist playlist = new(id, title, [.. videoIds]);
@@ -134,13 +162,14 @@ public sealed class FakeYouTubeDataApi
 
         switch (form["grant_type"])
         {
-            case "authorization_code" when form["code"] == ValidCode:
+            case "authorization_code"
+                when form["code"] == ValidCode && IsVerifierOfTheChallenge(form["code_verifier"]):
                 string refresh = $"google-refresh-{Interlocked.Increment(ref _issued)}";
-                _refreshTokens[refresh] = true;
-                return Issue(refresh);
+                _refreshTokens[refresh] = ChannelId;
+                return Issue(refresh, ChannelId);
             case "refresh_token" when !RefuseRefresh && form["refresh_token"] is { } token
-                && _refreshTokens.ContainsKey(token):
-                return Issue(null);
+                && _refreshTokens.TryGetValue(token, out string? channel):
+                return Issue(null, channel);
             default:
                 return Json(
                     """{"error": "invalid_grant", "error_description": "Bad Request"}""",
@@ -148,10 +177,18 @@ public sealed class FakeYouTubeDataApi
         }
     }
 
-    private HttpResponseMessage Issue(string? refreshToken)
+    private bool IsVerifierOfTheChallenge(string? verifier)
+    {
+        return CodeChallenge is null
+            || (verifier is { Length: >= 43 and <= 128 }
+                && Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_') == CodeChallenge);
+    }
+
+    private HttpResponseMessage Issue(string? refreshToken, string channel)
     {
         string access = $"google-access-{Interlocked.Increment(ref _issued)}";
-        _accessTokens[access] = true;
+        _accessTokens[access] = channel;
         Dictionary<string, object> body = new()
         {
             ["access_token"] = access,
@@ -174,7 +211,16 @@ public sealed class FakeYouTubeDataApi
         if (form["token"] is { } token)
         {
             Revoked.Enqueue(token);
-            _refreshTokens.TryRemove(token, out _);
+            string? channel = _refreshTokens.TryGetValue(token, out string? ofRefresh) ? ofRefresh
+                : _accessTokens.TryGetValue(token, out string? ofAccess) ? ofAccess
+                : null;
+            foreach (ConcurrentDictionary<string, string> tokens in new[] { _refreshTokens, _accessTokens })
+            {
+                foreach (string ofGrant in tokens.Where(entry => entry.Value == channel).Select(entry => entry.Key))
+                {
+                    tokens.TryRemove(ofGrant, out _);
+                }
+            }
         }
 
         return Json("{}");
@@ -190,7 +236,7 @@ public sealed class FakeYouTubeDataApi
         }
 
         if (request.Headers.Authorization is not { Scheme: "Bearer", Parameter: { } token }
-            || !_accessTokens.ContainsKey(token))
+            || !_accessTokens.TryGetValue(token, out string? channel))
         {
             return Error(HttpStatusCode.Unauthorized, "authError");
         }
@@ -203,7 +249,7 @@ public sealed class FakeYouTubeDataApi
         NameValueCollection query = HttpUtility.ParseQueryString(url.Query);
         return url.AbsolutePath switch
         {
-            "/youtube/v3/channels" when query["mine"] == "true" => Channels(),
+            "/youtube/v3/channels" when query["mine"] == "true" => Channels(channel),
             "/youtube/v3/playlists" when query["mine"] == "true" => MyPlaylists(query),
             "/youtube/v3/playlists" when query["id"] is { } id => PlaylistsById(id),
             "/youtube/v3/playlistItems" when query["playlistId"] is { } id => PlaylistItems(id, query),
@@ -212,7 +258,7 @@ public sealed class FakeYouTubeDataApi
         };
     }
 
-    private HttpResponseMessage Channels()
+    private HttpResponseMessage Channels(string channel)
     {
         object[] items = ChannelTitle is null
             ? []
@@ -221,7 +267,7 @@ public sealed class FakeYouTubeDataApi
                 new
                 {
                     kind = "youtube#channel",
-                    id = "UCanna",
+                    id = channel,
                     snippet = new { title = ChannelTitle },
                     contentDetails = new { relatedPlaylists = new { likes = LikesPlaylistId, uploads = "UUanna" } },
                 },

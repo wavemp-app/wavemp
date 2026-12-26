@@ -35,7 +35,8 @@ internal static class YouTubeJson
         string? likes = Text(related, "likes");
         return new YouTubeAccount(
             Text(Property(channel, "snippet"), "title") ?? string.Empty,
-            string.IsNullOrWhiteSpace(likes) ? null : likes);
+            string.IsNullOrWhiteSpace(likes) ? null : likes,
+            Text(channel, "id"));
     }
 
     public static YouTubePage<YouTubePlaylist>? ReadPlaylists(JsonElement root)

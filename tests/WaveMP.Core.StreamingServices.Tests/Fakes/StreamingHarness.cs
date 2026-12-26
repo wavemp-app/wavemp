@@ -194,13 +194,15 @@ internal sealed class StreamingHarness : IDisposable
     /// Connects the Google account of the profile through the whole flow: the authorization, the answer of Google with
     /// its code and the exchange of the code at the fake.
     /// </summary>
-    public async Task ConnectYouTubeAsync(Guid userId, string redirectUri = "https://wavemp.example/youtube")
+    public async Task ConnectYouTubeAsync(
+        Guid userId,
+        string redirectUri = "https://wavemp.example/settings/streaming/youtube")
     {
         IYouTubeConnectionService service = Get<IYouTubeConnectionService>();
         StreamingResult<YouTubeAuthorization> authorization = await service.CreateAuthorizationAsync(
             userId,
             redirectUri);
-        string state = System.Web.HttpUtility.ParseQueryString(authorization.Value!.Url.Query)["state"]!;
+        string state = YouTube.Authorize(authorization.Value!.Url);
         YouTubeConnectResult result = await service.ConnectAsync(userId, FakeYouTubeDataApi.ValidCode, state);
         if (result.Status != YouTubeConnectStatus.Connected)
         {

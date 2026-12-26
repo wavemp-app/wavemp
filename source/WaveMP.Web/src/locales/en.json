@@ -4311,7 +4311,7 @@
     "importHint": "Import your playlists on the Playlists page.",
     "errors": {
       "notConfigured": "YouTube Music is not set up on this server. Ask the admin to add an OAuth client of Google.",
-      "authorizationInvalid": "The answer of Google does not belong to this profile or is too old. Select Connect Google account again.",
+      "authorizationInvalid": "The answer of Google does not belong to this profile, was used already or is too old (also after a restart of the server). Select Connect Google account again.",
       "authorizationRejected": "Google did not accept the connection. Check the OAuth client and its redirect URI, and whether your Google account is a test user of the app.",
       "canceled": "The Google account was not connected: the access was refused or canceled.",
       "unavailable": "Google cannot be reached right now. Try again later.",

@@ -224,7 +224,7 @@ public class ServicePlaylistImportsApiTests
         FakeYouTubePlaylist roadTrip = youTube.AddPlaylist("PLroadtrip", "Road Trip", "v1", "v2");
         await SaveYouTubeClientAsync();
         YouTubeConnectionDto before = await _user.GetJsonAsync<YouTubeConnectionDto>("/api/v1/me/youtube/connection");
-        await ConnectYouTubeAsync();
+        await ConnectYouTubeAsync(youTube);
 
         ServicePlaylistPageDto page = await _user.GetJsonAsync<ServicePlaylistPageDto>(
             "/api/v1/me/youtube/import-playlists");
@@ -274,6 +274,44 @@ public class ServicePlaylistImportsApiTests
         (await response.ShouldBeValidationProblemAsync()).Select(error => (error.Field, error.Code))
             .Should().Equal(("playlistIds", ValidationErrorCodeDto.InvalidFormat));
         _factory.StreamingServices.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ConnectYouTube_StateUsedAlready_IsInvalid()
+    {
+        FakeYouTubeDataApi youTube = new(_factory.StreamingServices, GoogleClientId, GoogleClientSecret);
+        await SaveYouTubeClientAsync();
+        YouTubeAuthorizationDto authorization = await _user.GetJsonAsync<YouTubeAuthorizationDto>(
+            "/api/v1/me/youtube/authorization?redirectUri=" + Uri.EscapeDataString(YouTubeRedirectUri));
+        string state = youTube.Authorize(authorization.Url);
+        HttpResponseMessage first = await _user.PutAsJsonAsync(
+            "/api/v1/me/youtube/connection",
+            new { code = FakeYouTubeDataApi.ValidCode, state });
+
+        HttpResponseMessage again = await _user.PutAsJsonAsync(
+            "/api/v1/me/youtube/connection",
+            new { code = FakeYouTubeDataApi.ValidCode, state });
+
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+        await again.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "streaming.authorization_invalid");
+        youTube.TokenForms.Should().ContainSingle().Which["code_verifier"].Should().NotBeNullOrEmpty();
+    }
+
+    [TestCase("http://localhost:5173/youtube")]
+    [TestCase("http://localhost:5173/settings/streaming/youtube/")]
+    [TestCase("http://localhost:5173/settings/streaming/youtube?next=/admin")]
+    [TestCase("http://anna@localhost:5173/settings/streaming/youtube")]
+    [TestCase("http://localhost:5173/settings/streaming/youtube#done")]
+    public async Task GetYouTubeAuthorization_ReturnAddressWithAnotherPathOrParts_IsInvalid(string redirectUri)
+    {
+        _ = new FakeYouTubeDataApi(_factory.StreamingServices, GoogleClientId, GoogleClientSecret);
+        await SaveYouTubeClientAsync();
+
+        HttpResponseMessage response = await _user.GetAsync(
+            "/api/v1/me/youtube/authorization?redirectUri=" + Uri.EscapeDataString(redirectUri));
+
+        (await response.ShouldBeValidationProblemAsync()).Select(error => (error.Field, error.Code))
+            .Should().Equal(("redirectUri", ValidationErrorCodeDto.InvalidFormat));
     }
 
     [Test]
@@ -327,17 +365,13 @@ public class ServicePlaylistImportsApiTests
         saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
     }
 
-    private async Task ConnectYouTubeAsync()
+    private async Task ConnectYouTubeAsync(FakeYouTubeDataApi youTube)
     {
         YouTubeAuthorizationDto authorization = await _user.GetJsonAsync<YouTubeAuthorizationDto>(
             "/api/v1/me/youtube/authorization?redirectUri=" + Uri.EscapeDataString(YouTubeRedirectUri));
         HttpResponseMessage response = await _user.PutAsJsonAsync(
             "/api/v1/me/youtube/connection",
-            new
-            {
-                code = FakeYouTubeDataApi.ValidCode,
-                state = HttpUtility.ParseQueryString(authorization.Url.Query)["state"],
-            });
+            new { code = FakeYouTubeDataApi.ValidCode, state = youTube.Authorize(authorization.Url) });
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         (await response.Content.ReadFromJsonAsync<YouTubeConnectionDto>(HttpClientExtensions.JsonOptions))!
             .Should().BeEquivalentTo(new { Status = YouTubeConnectionStatusDto.Connected, AccountName = "Anna" });

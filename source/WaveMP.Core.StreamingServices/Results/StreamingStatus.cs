@@ -57,4 +57,10 @@ public enum StreamingStatus
     /// The service cannot be reached or gave no usable answer.
     /// </summary>
     Unavailable,
+
+    /// <summary>
+    /// The return address of a sign-in is not one of the server: another path than the callback page of the service,
+    /// user info, a query or a fragment, or no HTTP or HTTPS address.
+    /// </summary>
+    InvalidReturnAddress,
 }

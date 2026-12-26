@@ -31,4 +31,10 @@ public static class YouTubeEndpoints
     /// Nothing is changed at YouTube.
     /// </summary>
     public const string Scope = "https://www.googleapis.com/auth/youtube.readonly";
+
+    /// <summary>
+    /// The path of the redirect address: the callback page of the web app for YouTube. Only the origin of the
+    /// redirect address comes from the client (see <see cref="Authorizations.ReturnAddresses"/>).
+    /// </summary>
+    public const string ReturnPath = "/settings/streaming/youtube";
 }
