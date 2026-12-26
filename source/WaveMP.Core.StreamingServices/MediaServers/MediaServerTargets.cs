@@ -15,8 +15,8 @@ namespace WaveMP.Core.StreamingServices.MediaServers;
 /// <c>DB_HOST</c>), both read at the time of the check. IPv6 addresses that carry an IPv4 address are judged by that
 /// address. Every connection resolves the name of the server, checks every address it resolves to and connects to
 /// exactly those addresses, so a name that resolves to another address later is checked again; TLS still checks the
-/// name of the server. No proxy and no redirect is used, so nothing goes around the check. A refused target fails like a
-/// server that cannot be reached.
+/// name of the server. No proxy and no redirect is used, so nothing goes around the check. A refused target fails like
+/// a server that cannot be reached.
 /// </summary>
 /// <param name="resolve">Resolves a host name to its addresses (literal addresses as they are).</param>
 /// <param name="ownAddresses">The addresses of the network interfaces of the server.</param>

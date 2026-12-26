@@ -34,7 +34,9 @@ public class MediaServerHandlerTests
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         using TcpListener? listenerV6 = TryListen(IPAddress.IPv6Loopback, port);
-        await using ServiceProvider services = new ServiceCollection().AddWaveMpStreamingServices().BuildServiceProvider();
+        await using ServiceProvider services = new ServiceCollection()
+            .AddWaveMpStreamingServices()
+            .BuildServiceProvider();
         using HttpClient client = new(Handler(services), disposeHandler: false) { Timeout = TimeSpan.FromSeconds(2) };
 
         Func<Task> request = () => client.GetAsync(new Uri($"http://{host}:{port}/identity"));

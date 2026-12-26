@@ -86,7 +86,8 @@ public class MediaServerTargetsTests
     [TestCase("8.8.8.8")]
     [TestCase("2001:db8::1")]
     [TestCase("2a00:1450:4001:80b::200e")]
-    public async Task ConnectAsync_NameResolvesToTheHomeNetworkOrTheInternet_ConnectsToExactlyThatAddress(string address)
+    public async Task ConnectAsync_NameResolvesToTheHomeNetworkOrTheInternet_ConnectsToExactlyThatAddress(
+        string address)
     {
         _answer = Resolving(ServerHost, IPAddress.Parse(address));
 
