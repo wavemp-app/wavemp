@@ -6,6 +6,8 @@ namespace WaveMP.Core.StreamingServices.MediaServers;
 /// <summary>
 /// The addresses of media servers: absolute HTTP or HTTPS addresses without user, query or fragment, also below a path
 /// (e.g. behind a reverse proxy). A missing scheme means HTTP, as most servers in a home network have no certificate.
+/// Names of the server itself (<c>localhost</c>) and literal addresses that are never a target are no usable address
+/// (see <see cref="MediaServerTargets"/>, which checks every connection).
 /// </summary>
 public static class MediaServerAddresses
 {
@@ -35,7 +37,8 @@ public static class MediaServerAddresses
             || uri.UserInfo.Length > 0
             || uri.Query.Length > 0
             || uri.Fragment.Length > 0
-            || uri.Host.Length == 0)
+            || uri.Host.Length == 0
+            || !MediaServerTargets.IsAllowedHost(uri))
         {
             return null;
         }

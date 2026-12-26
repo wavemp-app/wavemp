@@ -1482,7 +1482,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Connects a media server to the current profile, or replaces its connection of the same kind. The WaveMP server signs in at the media server with what the user entered (Plex: the token; Jellyfin and Emby: an API key and the user whose playlists are read; Subsonic: user name and password) and stores the address and the credentials encrypted; a Subsonic password is not stored, only a token of it with a random salt. Redirects of the media server are not followed. Personal API keys cannot connect servers. */
+        /** Connects a media server to the current profile, or replaces its connection of the same kind. The WaveMP server signs in at the media server with what the user entered (Plex: the token; Jellyfin and Emby: an API key and the user whose playlists are read; Subsonic: user name and password) and stores the address and the credentials encrypted; a Subsonic password is not stored, only a token of it with a random salt. Every request to the media server checks the addresses its name resolves to (see the address of ConnectMediaServerDto); no proxy is used and redirects of the media server are not followed. Personal API keys cannot connect servers. */
         put: operations["ConnectMyMediaServer"];
         post?: never;
         /** Disconnects the media server of this kind from the current profile and deletes its stored address and credentials. Imported playlists stay; a Plex token or a Jellyfin or Emby key can additionally be removed on the server. */
@@ -5406,7 +5406,7 @@ export interface components {
         };
         /** @description What the user enters to connect a media server. The server checks it at the media server and stores it only encrypted; a Subsonic password is not stored at all, only a token of it with a random salt. */
         ConnectMediaServer: {
-            /** @description The address of the server as the WaveMP server reaches it, e.g. `http://192.168.1.10:32400` (Plex), `http://jellyfin:8096` or `https://music.example.com/navidrome`; without scheme, HTTP is used. No user, query or fragment. */
+            /** @description The address of the server as the WaveMP server reaches it, e.g. `http://192.168.1.10:32400` (Plex), `http://jellyfin:8096` or `https://music.example.com/navidrome`; without scheme, HTTP is used. No user, query or fragment. Addresses of the home network and the internet are allowed, also other containers in the Docker network; refused are the server itself (`localhost`, loopback), link-local addresses (with the metadata services of clouds), unspecified, multicast, broadcast and reserved addresses, the addresses of the WaveMP server and of its database. `localhost` and such literal addresses (e.g. `127.0.0.1` or `169.254.169.254`) are invalid addresses; every other refused target answers like a server that cannot be reached. */
             address: string;
             /** @description Jellyfin and Emby: the name of the user whose playlists are read. Subsonic: the user name. Plex: not used. */
             userName?: null | string;
@@ -19105,7 +19105,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaServer"];
                 };
             };
-            /** @description The request is invalid, e.g. an unknown kind, an address that is no HTTP or HTTPS address or a missing user name for Jellyfin, Emby or Subsonic (code `request.invalid`). */
+            /** @description The request is invalid, e.g. an unknown kind, an address that is no HTTP or HTTPS address or names the server itself, or a missing user name for Jellyfin, Emby or Subsonic (code `request.invalid`). */
             400: {
                 headers: {
                     [name: string]: unknown;

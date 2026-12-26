@@ -259,6 +259,65 @@ public class MediaServersApiTests
         (await invalidId.ShouldBeValidationProblemAsync()).Select(error => error.Field).Should().Equal("playlistIds");
     }
 
+    [TestCase("http://localhost:32400")]
+    [TestCase("127.0.0.1:32400")]
+    [TestCase("http://[::1]:4533")]
+    [TestCase("http://2130706433:32400")]
+    [TestCase("http://[::ffff:127.0.0.1]:32400")]
+    [TestCase("http://169.254.169.254")]
+    public async Task ConnectMyMediaServer_AddressOfTheServerItself_IsInvalidAndSendsNothing(string address)
+    {
+        using HttpClient user = await CreateListenerAsync();
+
+        HttpResponseMessage response = await user.PutAsJsonAsync(
+            Path + "/Plex",
+            new { address, secret = PlexToken });
+
+        (await response.ShouldBeValidationProblemAsync()).Select(error => (error.Field, error.Code))
+            .Should().Equal(("address", ValidationErrorCodeDto.InvalidFormat));
+        _factory.MediaServers.Requests.Should().BeEmpty();
+    }
+
+    [TestCase(".")]
+    [TestCase("..")]
+    [TestCase("...")]
+    public async Task PreviewAndStatistics_IdOfDotsOnly_IsInvalid(string id)
+    {
+        using HttpClient user = await CreateListenerAsync();
+        await ConnectAsync(user, "Plex", new { address = PlexUrl, secret = PlexToken });
+        int before = _factory.MediaServers.Requests.Count;
+
+        HttpResponseMessage preview = await user.PostAsJsonAsync(
+            Path + "/Plex/playlist-import-previews",
+            new { playlistIds = new[] { id } });
+        HttpResponseMessage statistics = await user.PostAsJsonAsync(
+            Path + "/Plex/statistics-imports",
+            new { playlistIds = new[] { id } });
+
+        (await preview.ShouldBeValidationProblemAsync()).Select(error => (error.Field, error.Code))
+            .Should().Equal(("playlistIds", ValidationErrorCodeDto.InvalidFormat));
+        (await statistics.ShouldBeValidationProblemAsync()).Select(error => (error.Field, error.Code))
+            .Should().Equal(("playlistIds", ValidationErrorCodeDto.InvalidFormat));
+        _factory.MediaServers.Requests.Count.Should().Be(before);
+    }
+
+    [Test]
+    public async Task Preview_MoreThan500Ids_IsRefusedWithTheirLimit()
+    {
+        using HttpClient user = await CreateListenerAsync();
+        await ConnectAsync(user, "Plex", new { address = PlexUrl, secret = PlexToken });
+        int before = _factory.MediaServers.Requests.Count;
+        string[] ids = [.. Enumerable.Range(0, 501).Select(index => index == 0 ? ".." : $"{index}")];
+
+        HttpResponseMessage response = await user.PostAsJsonAsync(
+            Path + "/Plex/playlist-import-previews",
+            new { playlistIds = ids });
+
+        (await response.ShouldBeValidationProblemAsync()).Should().Contain(error =>
+            error.Field == "playlistIds" && error.Code == ValidationErrorCodeDto.MaxItems && error.Max == 500);
+        _factory.MediaServers.Requests.Count.Should().Be(before);
+    }
+
     [Test]
     public async Task Requests_WithAnApiKey_MayListButNotConnect()
     {

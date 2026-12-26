@@ -202,6 +202,14 @@ public class MediaServerConnectionServiceTests
 
     [TestCase("ftp://server")]
     [TestCase("http://user:secret@server")]
+    [TestCase("localhost:32400")]
+    [TestCase("http://localhost.:32400")]
+    [TestCase("http://127.0.0.1:32400")]
+    [TestCase("http://2130706433:32400")]
+    [TestCase("http://[::1]:32400")]
+    [TestCase("http://[::ffff:127.0.0.1]:32400")]
+    [TestCase("http://169.254.169.254")]
+    [TestCase("http://0.0.0.0:32400")]
     public async Task ConnectAsync_InvalidAddress_SendsNothing(string address)
     {
         MediaServerConnectResult result = await Service.ConnectAsync(
@@ -211,6 +219,38 @@ public class MediaServerConnectionServiceTests
 
         result.Status.Should().Be(MediaServerConnectStatus.InvalidAddress);
         _harness.Web.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ConnectAsync_NamesOfTheServerWithControlCharactersAndTooLong_AreCleanedAndShortened()
+    {
+        _harness.Plex.FriendlyName = "\u001b[31mLiving\u0000 Room\r\n" + new string('x', 300);
+
+        MediaServerConnectResult result = await Service.ConnectAsync(
+            _profile,
+            MediaServerKind.Plex,
+            MediaServerHarness.LoginOf(MediaServerKind.Plex));
+        StreamingConnection stored = (await _harness.Connections.FindAsync(_profile, StreamingService.Plex))!;
+        MediaServerConnectionState state = (await Service.GetStatesAsync(_profile))[0];
+
+        string expected = ("[31mLiving Room" + new string('x', 300))[..200];
+        result.State!.ServerName.Should().Be(expected);
+        state.ServerName.Should().Be(expected);
+        stored.AccountName.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task ConnectAsync_NameOfJellyfinWithAControlCharacter_IsCleaned()
+    {
+        _harness.Jellyfin.ServerName = "Home\u0007";
+
+        MediaServerConnectResult result = await Service.ConnectAsync(
+            _profile,
+            MediaServerKind.Jellyfin,
+            MediaServerHarness.LoginOf(MediaServerKind.Jellyfin));
+
+        result.State!.ServerName.Should().Be("Home");
+        result.State.AccountName.Should().Be("Anna");
     }
 
     [Test]

@@ -125,10 +125,10 @@ internal sealed class SubsonicClient(MediaServerHttp http) : IMediaServerClient
             return StreamingResult<MediaServerPlaylistSongs>.Failed(StreamingStatus.NotFound);
         }
 
-        List<MediaServerSong> songs = [.. MediaServerJson.Items(playlist, "entry")
-            .Select(SongOf)
-            .OfType<MediaServerSong>()];
-        return StreamingResult<MediaServerPlaylistSongs>.Done(songs.Count > maxSongs
+        JsonElement[] entries = [.. MediaServerJson.Items(playlist, "entry")];
+        List<MediaServerSong> songs = [.. entries.Select(SongOf).OfType<MediaServerSong>()];
+        bool tooLarge = songs.Count > maxSongs || entries.Length > MediaServerLimits.MaxPlaylistEntries;
+        return StreamingResult<MediaServerPlaylistSongs>.Done(tooLarge
             ? new MediaServerPlaylistSongs(string.Empty, [], true)
             : new MediaServerPlaylistSongs(MediaServerJson.Text(playlist, "name") ?? string.Empty, songs, false));
     }

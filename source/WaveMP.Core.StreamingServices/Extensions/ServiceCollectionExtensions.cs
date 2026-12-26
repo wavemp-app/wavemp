@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using WaveMP.Core.ServiceKeys.Testers;
 using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.Http;
@@ -9,6 +10,7 @@ using WaveMP.Core.StreamingServices.MediaServers;
 using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Core.StreamingServices.YouTube;
+using WaveMP.Data.Options;
 
 namespace WaveMP.Core.StreamingServices.Extensions;
 
@@ -89,17 +91,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IServiceKeyTester, YouTubeAppTester>();
 
         // The media servers of each profile. Their addresses are those the user entered, often in the home network;
-        // redirects are not followed, so a token never goes to another address.
+        // every connection is checked against the addresses of the server, its database and the system
+        // (MediaServerTargets), and redirects are not followed, so a token never goes to another address.
         services.TryAddKeyedSingleton<HttpMessageHandler>(
             MediaServersHandlerKey,
-            (_, _) => new SocketsHttpHandler
-            {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(15),
-                ConnectTimeout = TimeSpan.FromSeconds(10),
-                AutomaticDecompression = DecompressionMethods.All,
-                AllowAutoRedirect = false,
-                UseCookies = false,
-            });
+            (provider, _) => MediaServerTargets.Of(() => DatabaseHostsOf(provider)).CreateHandler());
         services.AddSingleton(provider => new MediaServerHttp(
             MediaServerHttp.CreateClient(provider.GetRequiredKeyedService<HttpMessageHandler>(MediaServersHandlerKey)),
             provider.GetRequiredService<ILogger<MediaServerHttp>>()));
@@ -121,6 +117,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IServicePlaylistImportService, ServicePlaylistImportService>();
         services.AddScoped<IMediaServerPlaylistImportService, MediaServerPlaylistImportService>();
         return services;
+    }
+
+    /// <summary>
+    /// The host names of the database (<c>DB_HOST</c>), read at the time of a check; none without the database.
+    /// </summary>
+    private static IEnumerable<string> DatabaseHostsOf(IServiceProvider provider)
+    {
+        return MediaServerTargets.HostsOf(provider.GetService<IOptions<DatabaseOptions>>()?.Value.Host);
     }
 
     private static HttpClient HttpOf(IServiceProvider provider)

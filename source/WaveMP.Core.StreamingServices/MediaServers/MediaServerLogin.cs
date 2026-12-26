@@ -10,4 +10,10 @@ namespace WaveMP.Core.StreamingServices.MediaServers;
 /// <param name="Secret">
 /// The token of the account (Plex), an API key (Jellyfin, Emby) or the password (Subsonic).
 /// </param>
-public sealed record MediaServerLogin(string Address, string? UserName, string Secret);
+public sealed record MediaServerLogin(string Address, string? UserName, string Secret)
+{
+    public override string ToString()
+    {
+        return $"{nameof(MediaServerLogin)} (address, user and secret hidden)";
+    }
+}

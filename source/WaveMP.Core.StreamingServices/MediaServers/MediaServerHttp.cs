@@ -14,7 +14,8 @@ namespace WaveMP.Core.StreamingServices.MediaServers;
 internal sealed class MediaServerHttp(HttpClient http, ILogger<MediaServerHttp> logger)
 {
     /// <summary>
-    /// The longest a request may take; a large playlist may take a while on a small server.
+    /// The longest a request may take, with reading the whole answer; a large playlist may take a while on a small
+    /// server.
     /// </summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
@@ -59,12 +60,16 @@ internal sealed class MediaServerHttp(HttpClient http, ILogger<MediaServerHttp> 
             request.Headers.TryAddWithoutValidation(name, value);
         }
 
+        // The time limit of the client ends at the headers of the answer; this one also covers reading its body, so a
+        // server that sends it slowly cannot keep the request open.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(http.Timeout);
         try
         {
             using HttpResponseMessage response = await http.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
+                limit.Token);
             MediaServerOutcome outcome = OutcomeOf(response.StatusCode);
             if (outcome != MediaServerOutcome.Ok)
             {
@@ -89,11 +94,11 @@ internal sealed class MediaServerHttp(HttpClient http, ILogger<MediaServerHttp> 
                 return MediaServerResponse.Of(MediaServerOutcome.Unavailable);
             }
 
-            await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            await using Stream stream = await response.Content.ReadAsStreamAsync(limit.Token);
             await using LimitedStream limited = new(stream, MaxResponseBytes);
             using JsonDocument document = await JsonDocument.ParseAsync(
                 limited,
-                cancellationToken: cancellationToken);
+                cancellationToken: limit.Token);
             return new MediaServerResponse(MediaServerOutcome.Ok, document.RootElement.Clone());
         }
         catch (JsonException)

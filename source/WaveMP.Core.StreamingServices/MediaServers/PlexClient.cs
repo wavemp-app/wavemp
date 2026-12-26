@@ -119,13 +119,13 @@ internal sealed class PlexClient(MediaServerHttp http) : IMediaServerClient
             JsonElement container = ContainerOf(page.Body);
             JsonElement[] items = [.. MediaServerJson.Items(container, "Metadata")];
             songs.AddRange(items.Select(SongOf).OfType<MediaServerSong>());
-            if (songs.Count > maxSongs)
+            start += items.Length;
+            if (songs.Count > maxSongs || start > MediaServerLimits.MaxPlaylistEntries)
             {
                 return StreamingResult<MediaServerPlaylistSongs>.Done(
                     new MediaServerPlaylistSongs(string.Empty, [], true));
             }
 
-            start += items.Length;
             int? total = MediaServerJson.Count(container, "totalSize");
 
             // A server that ignores the paging sends all items at once.

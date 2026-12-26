@@ -58,15 +58,17 @@ public sealed partial class MediaServersController(
     /// Connects a media server to the current profile, or replaces its connection of the same kind. The WaveMP server
     /// signs in at the media server with what the user entered (Plex: the token; Jellyfin and Emby: an API key and the
     /// user whose playlists are read; Subsonic: user name and password) and stores the address and the credentials
-    /// encrypted; a Subsonic password is not stored, only a token of it with a random salt. Redirects of the media
-    /// server are not followed. Personal API keys cannot connect servers.
+    /// encrypted; a Subsonic password is not stored, only a token of it with a random salt. Every request to the media
+    /// server checks the addresses its name resolves to (see the address of ConnectMediaServerDto); no proxy is used
+    /// and redirects of the media server are not followed. Personal API keys cannot connect servers.
     /// </summary>
     /// <param name="kind">The kind of server.</param>
     /// <param name="request">Address and credentials.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The connected server.</response>
     /// <response code="400">The request is invalid, e.g. an unknown kind, an address that is no HTTP or HTTPS address
-    /// or a missing user name for Jellyfin, Emby or Subsonic (code <c>request.invalid</c>).</response>
+    /// or names the server itself, or a missing user name for Jellyfin, Emby or Subsonic (code
+    /// <c>request.invalid</c>).</response>
     /// <response code="403">The request uses a personal API key (code <c>auth.forbidden</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="422">The server refused the credentials, has no user of this name or does not support the
@@ -376,6 +378,8 @@ public sealed partial class MediaServersController(
     {
         if (ids is { Count: > MaxPlaylists })
         {
+            // Also refused by the limit of the request; checked here so the ids are never used unchecked.
+            ModelState.AddValidationError("playlistIds", ValidationErrorCodeDto.MaxItems, max: MaxPlaylists);
             return;
         }
 
@@ -387,8 +391,9 @@ public sealed partial class MediaServersController(
 
     /// <summary>
     /// The id of a playlist at a media server: letters, digits, dots, hyphens and underscores (Plex: a number,
-    /// Jellyfin and Emby: hexadecimal, Subsonic: a number or a text id).
+    /// Jellyfin and Emby: hexadecimal, Subsonic: a number or a text id), but not only dots: <c>.</c> and <c>..</c>
+    /// would name another path of the server.
     /// </summary>
-    [GeneratedRegex("^[A-Za-z0-9._-]{1,128}$")]
+    [GeneratedRegex(@"^(?!\.+$)[A-Za-z0-9._-]{1,128}$")]
     private static partial Regex PlaylistId();
 }

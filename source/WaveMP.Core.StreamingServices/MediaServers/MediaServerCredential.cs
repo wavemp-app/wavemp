@@ -21,4 +21,10 @@ public sealed record MediaServerCredential(
     string? UserName,
     string? UserId,
     string ServerName,
-    string ServerKey);
+    string ServerKey)
+{
+    public override string ToString()
+    {
+        return $"{nameof(MediaServerCredential)} ({Kind}, {ServerKey}; address, user and secrets hidden)";
+    }
+}

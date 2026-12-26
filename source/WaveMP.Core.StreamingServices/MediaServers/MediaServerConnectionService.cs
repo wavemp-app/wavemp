@@ -14,9 +14,9 @@ internal sealed class MediaServerConnectionService(
     ILogger<MediaServerConnectionService> logger) : IMediaServerConnectionService
 {
     /// <summary>
-    /// Longest name of an account or server that is stored, the length of the column.
+    /// Longest name of an account or server that is stored and shown, far above the names of real servers.
     /// </summary>
-    private const int MaxNameLength = 512;
+    private const int MaxNameLength = 200;
 
     public async Task<IReadOnlyList<MediaServerConnectionState>> GetStatesAsync(
         Guid userId,
@@ -71,9 +71,9 @@ internal sealed class MediaServerConnectionService(
             address,
             identity.Secret,
             identity.Salt,
-            identity.UserName,
+            UserNameOf(kind, identity.UserName),
             identity.UserId,
-            Shorten(identity.ServerName),
+            Display(identity.ServerName),
             MediaServerAddresses.KeyOf(kind, identity.ServerId));
         StreamingConnection saved = await connections.SaveAsync(
             new StreamingConnection
@@ -81,7 +81,7 @@ internal sealed class MediaServerConnectionService(
                 Id = Guid.CreateVersion7(),
                 UserId = userId,
                 Service = MediaServerKinds.ServiceOf(kind),
-                AccountName = Shorten(identity.UserName ?? identity.ServerName),
+                AccountName = Display(identity.UserName ?? identity.ServerName),
                 Premium = false,
                 ProtectedCredential = protector.Protect(credential),
                 Status = StreamingConnectionStatus.Active,
@@ -134,10 +134,10 @@ internal sealed class MediaServerConnectionService(
 
         MediaServerCredential updated = credential with
         {
-            ServerName = Shorten(identity.ServerName),
-            UserName = identity.UserName ?? credential.UserName,
+            ServerName = Display(identity.ServerName),
+            UserName = UserNameOf(kind, identity.UserName) ?? credential.UserName,
         };
-        string accountName = Shorten(updated.UserName ?? updated.ServerName);
+        string accountName = Display(updated.UserName ?? updated.ServerName);
         if (updated != credential)
         {
             await connections.SetCredentialAsync(connection.Id, protector.Protect(updated), cancellationToken);
@@ -193,13 +193,34 @@ internal sealed class MediaServerConnectionService(
             connection.Status == StreamingConnectionStatus.Active && readable
                 ? MediaServerConnectionStatus.Connected
                 : MediaServerConnectionStatus.AuthorizationFailed,
-            readable ? credential!.ServerName : null,
-            readable ? credential!.UserName : null,
+            readable ? Display(credential!.ServerName) : null,
+            readable && credential!.UserName is { } userName ? Display(userName) : null,
             connection.ConnectedAt);
     }
 
-    private static string Shorten(string name)
+    /// <summary>
+    /// A name of a server or an account as the called server sent it, for storing and showing: without control
+    /// characters and white space at the ends, at most <see cref="MaxNameLength"/> characters.
+    /// </summary>
+    private static string Display(string name)
     {
-        return name.Length <= MaxNameLength ? name : name[..MaxNameLength];
+        string cleaned = string.Concat(name.Where(character => !char.IsControl(character))).Trim();
+        if (cleaned.Length <= MaxNameLength)
+        {
+            return cleaned;
+        }
+
+        // A character outside the basic plane is not cut in half.
+        int length = char.IsHighSurrogate(cleaned[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength;
+        return cleaned[..length].TrimEnd();
+    }
+
+    /// <summary>
+    /// The user name to store: the one of a Subsonic server as it is, since every request sends it; the one Jellyfin
+    /// and Emby name, which is only shown, cleaned (see <see cref="Display"/>).
+    /// </summary>
+    private static string? UserNameOf(MediaServerKind kind, string? userName)
+    {
+        return kind == MediaServerKind.Subsonic || userName is null ? userName : Display(userName);
     }
 }

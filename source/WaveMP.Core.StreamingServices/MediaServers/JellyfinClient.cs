@@ -199,13 +199,13 @@ internal sealed class JellyfinClient(MediaServerHttp http, MediaServerKind kind)
 
             JsonElement[] items = [.. MediaServerJson.Items(page.Body, "Items")];
             songs.AddRange(items.Select(SongOf).OfType<MediaServerSong>());
-            if (songs.Count > maxSongs)
+            start += items.Length;
+            if (songs.Count > maxSongs || start > MediaServerLimits.MaxPlaylistEntries)
             {
                 return StreamingResult<MediaServerPlaylistSongs>.Done(
                     new MediaServerPlaylistSongs(string.Empty, [], true));
             }
 
-            start += items.Length;
             int? total = MediaServerJson.Count(page.Body, "TotalRecordCount");
             bool last = total is { } all ? start >= all : items.Length < PageSize;
             if (items.Length == 0 || items.Length > PageSize || last)

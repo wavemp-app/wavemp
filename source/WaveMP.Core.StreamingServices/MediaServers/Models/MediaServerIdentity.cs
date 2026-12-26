@@ -16,4 +16,10 @@ public sealed record MediaServerIdentity(
     string? UserName,
     string? UserId,
     string Secret,
-    string? Salt = null);
+    string? Salt = null)
+{
+    public override string ToString()
+    {
+        return $"{nameof(MediaServerIdentity)} (server, user and secrets hidden)";
+    }
+}
