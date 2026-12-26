@@ -48,6 +48,7 @@ COPY source/WaveMP.Core.Library/WaveMP.Core.Library.csproj source/WaveMP.Core.Li
 COPY source/WaveMP.Core.Lyrics/WaveMP.Core.Lyrics.csproj source/WaveMP.Core.Lyrics/
 COPY source/WaveMP.Core.Merging/WaveMP.Core.Merging.csproj source/WaveMP.Core.Merging/
 COPY source/WaveMP.Core.Metadata/WaveMP.Core.Metadata.csproj source/WaveMP.Core.Metadata/
+COPY source/WaveMP.Core.Networking/WaveMP.Core.Networking.csproj source/WaveMP.Core.Networking/
 COPY source/WaveMP.Core.OnlineMetadata/WaveMP.Core.OnlineMetadata.csproj source/WaveMP.Core.OnlineMetadata/
 COPY source/WaveMP.Core.Organizing/WaveMP.Core.Organizing.csproj source/WaveMP.Core.Organizing/
 COPY source/WaveMP.Core.Playlists/WaveMP.Core.Playlists.csproj source/WaveMP.Core.Playlists/
@@ -83,6 +84,7 @@ COPY source/WaveMP.Core.Library/ source/WaveMP.Core.Library/
 COPY source/WaveMP.Core.Lyrics/ source/WaveMP.Core.Lyrics/
 COPY source/WaveMP.Core.Merging/ source/WaveMP.Core.Merging/
 COPY source/WaveMP.Core.Metadata/ source/WaveMP.Core.Metadata/
+COPY source/WaveMP.Core.Networking/ source/WaveMP.Core.Networking/
 COPY source/WaveMP.Core.OnlineMetadata/ source/WaveMP.Core.OnlineMetadata/
 COPY source/WaveMP.Core.Organizing/ source/WaveMP.Core.Organizing/
 COPY source/WaveMP.Core.Playlists/ source/WaveMP.Core.Playlists/

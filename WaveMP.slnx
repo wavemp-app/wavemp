@@ -16,6 +16,7 @@
     <Project Path="source/WaveMP.Core.Lyrics/WaveMP.Core.Lyrics.csproj" />
     <Project Path="source/WaveMP.Core.Merging/WaveMP.Core.Merging.csproj" />
     <Project Path="source/WaveMP.Core.Metadata/WaveMP.Core.Metadata.csproj" />
+    <Project Path="source/WaveMP.Core.Networking/WaveMP.Core.Networking.csproj" />
     <Project Path="source/WaveMP.Core.OnlineMetadata/WaveMP.Core.OnlineMetadata.csproj" />
     <Project Path="source/WaveMP.Core.Organizing/WaveMP.Core.Organizing.csproj" />
     <Project Path="source/WaveMP.Core.Playlists/WaveMP.Core.Playlists.csproj" />
@@ -52,6 +53,7 @@
     <Project Path="tests/WaveMP.Core.Lyrics.Tests/WaveMP.Core.Lyrics.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Merging.Tests/WaveMP.Core.Merging.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Metadata.Tests/WaveMP.Core.Metadata.Tests.csproj" />
+    <Project Path="tests/WaveMP.Core.Networking.Tests/WaveMP.Core.Networking.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.OnlineMetadata.Tests/WaveMP.Core.OnlineMetadata.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Organizing.Tests/WaveMP.Core.Organizing.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Playlists.Tests/WaveMP.Core.Playlists.Tests.csproj" />

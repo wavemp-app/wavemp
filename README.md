@@ -887,6 +887,7 @@ and add it when you start the development setup: `docker compose -f docker-compo
 | `source/WaveMP.Core.Settings` | Server settings, stored as JSON per group (for example the library settings) |
 | `source/WaveMP.Core.Jobs` | Background jobs with Quartz.NET (in memory) and their run history |
 | `source/WaveMP.Core.Metadata` | Reading and writing tags (TagLib#), technical information (ffprobe) and metadata from folder and file names; the checked copies and temporary files that every writer of files in the media folder shares (pictures and lyrics) |
+| `source/WaveMP.Core.Networking` | The rules of the IP addresses that requests of the server to entered addresses may connect to (internet, local network, addresses that are never a target), shared by the downloads of pictures and the media servers |
 | `source/WaveMP.Core.Scanning` | Library scan, grouping of files, the scan job, the file watcher and the metadata editor |
 | `source/WaveMP.Core.Library` | Library queries: artists, albums, tracks, genres, years, the search and the covers |
 | `source/WaveMP.Core.OnlineMetadata` | Online search for album info: MusicBrainz and Cover Art Archive clients with their request queue, the matching of songs and albums, applying tags through the metadata editor and saving covers; the clients of the online lookup of artist pictures (MusicBrainz artists, Wikidata, Wikimedia Commons, fanart.tv) with their own HTTP client, host allowlist and checked redirects |
