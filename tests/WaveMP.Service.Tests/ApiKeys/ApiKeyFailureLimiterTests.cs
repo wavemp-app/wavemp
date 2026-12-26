@@ -90,17 +90,41 @@ public class ApiKeyFailureLimiterTests
     }
 
     [Test]
-    public void RetryAfter_MoreClientsThanCounted_SharesOneCountForTheRest()
+    public void RetryAfter_MoreClientsThanCounted_NeverLimitsTheClientsBeyondThem()
     {
-        for (int client = 0; client < ApiKeyFailureLimiter.MaxClients; client++)
-        {
-            _limiter.RecordFailure(new IPAddress(BitConverter.GetBytes(0x0A000000 + client)));
-        }
+        FillCountedClients();
 
-        Fail(IPAddress.Parse("198.51.100.1"), ApiKeyFailureLimiter.MaxFailures / 2);
-        Fail(IPAddress.Parse("198.51.100.2"), ApiKeyFailureLimiter.MaxFailures / 2);
+        Fail(IPAddress.Parse("198.51.100.1"), ApiKeyFailureLimiter.MaxFailures);
+        Fail(IPAddress.Parse("198.51.100.2"), ApiKeyFailureLimiter.MaxFailures);
 
-        _limiter.RetryAfter(IPAddress.Parse("198.51.100.3")).Should().NotBeNull();
+        _limiter.RetryAfter(IPAddress.Parse("198.51.100.1")).Should().BeNull();
+        _limiter.RetryAfter(IPAddress.Parse("198.51.100.3")).Should().BeNull();
+        _limiter.RetryAfter(null).Should().BeNull();
+    }
+
+    [Test]
+    public void RetryAfter_MoreClientsThanCounted_StillLimitsTheCountedClients()
+    {
+        IPAddress counted = new(BitConverter.GetBytes(0x0A000000));
+        FillCountedClients();
+
+        Fail(counted, ApiKeyFailureLimiter.MaxFailures - 1);
+        Fail(IPAddress.Parse("198.51.100.1"), ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(counted).Should().NotBeNull();
+    }
+
+    [Test]
+    public void WriteSummary_MoreClientsThanCounted_CountsTheWrongKeysOfTheClientsBeyondThem()
+    {
+        FillCountedClients();
+        Fail(IPAddress.Parse("198.51.100.1"), 3);
+
+        _limiter.WriteSummary();
+
+        _log.Entries.Last().Should().Contain(
+            $"{ApiKeyFailureLimiter.MaxClients + 3} requests with a wrong API key from "
+                + $"{ApiKeyFailureLimiter.MaxClients} clients");
     }
 
     [Test]
@@ -140,6 +164,14 @@ public class ApiKeyFailureLimiterTests
         IPAddress? client = address is null ? null : IPAddress.Parse(address);
 
         ApiKeyFailureLimiter.Partition(client).Should().Be(IPAddress.Parse(expected));
+    }
+
+    private void FillCountedClients()
+    {
+        for (int client = 0; client < ApiKeyFailureLimiter.MaxClients; client++)
+        {
+            _limiter.RecordFailure(new IPAddress(BitConverter.GetBytes(0x0A000000 + client)));
+        }
     }
 
     private void Fail(IPAddress client, int count)

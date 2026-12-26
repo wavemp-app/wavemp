@@ -21,8 +21,9 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
     public const int MaxFailures = 20;
 
     /// <summary>
-    /// Most clients that are counted on their own; further clients share one count until the windows of the others
-    /// end, so many addresses cannot fill the memory.
+    /// Most clients that are counted on their own, so many addresses cannot fill the memory. Wrong keys of further
+    /// clients only go into the summary until the windows of the others end; those clients are never limited, so
+    /// wrong keys from many addresses cannot lock out the clients that are not counted.
     /// </summary>
     internal const int MaxClients = 10_000;
 
@@ -48,14 +49,7 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
         DateTimeOffset now = timeProvider.GetUtcNow();
         lock (_lock)
         {
-            if (!_clients.TryGetValue(key, out Attempts? attempts) && _clients.Count >= MaxClients)
-            {
-                // A client beyond the clients counted on their own shares the count of the others.
-                key = IPAddress.None;
-                _clients.TryGetValue(key, out attempts);
-            }
-
-            if (attempts is null || attempts.Failures < MaxFailures)
+            if (!_clients.TryGetValue(key, out Attempts? attempts) || attempts.Failures < MaxFailures)
             {
                 return null;
             }
@@ -93,7 +87,8 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
                 RemoveEnded(now);
                 if (_clients.Count >= MaxClients)
                 {
-                    key = IPAddress.None;
+                    // A client beyond the clients counted on their own only goes into the summary.
+                    return;
                 }
             }
 
@@ -185,7 +180,7 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
     {
         if (key.Equals(IPAddress.None))
         {
-            return "clients without a known address or beyond the clients counted on their own";
+            return "clients without a known address";
         }
 
         return key.AddressFamily == AddressFamily.InterNetworkV6
