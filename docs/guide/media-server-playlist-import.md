@@ -12,7 +12,9 @@ WaveMP only reads from the media server. It changes nothing there and plays noth
 ## Connecting a server
 
 Open **Settings > Media servers** and choose **Connect** at the kind of your server. Every profile connects its own
-servers, at most one of each kind.
+servers in its own settings, at most one of each kind, and nobody else sees or uses that connection. Personal
+[API keys](api-keys.md) cannot connect or change a server; with the right permissions they can only list and read the
+playlists of a server the profile connected.
 
 | Server | What it needs |
 |---|---|
@@ -24,7 +26,30 @@ servers, at most one of each kind.
 The address is the one at which the **WaveMP server** reaches the media server, for example
 `http://192.168.1.10:32400` in your home network or `https://music.example.com` behind a reverse proxy. Without
 `http://` or `https://` WaveMP uses `http://`. When both run with docker compose on the same machine, the name of the
-container of the media server also works.
+container of the media server also works, as long as it is not the name of the database or of WaveMP itself.
+
+### Addresses WaveMP does not connect to
+
+The WaveMP server sends the requests to the media server itself, so it only connects to addresses where a media server
+can be: your home network (`10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, `100.64.x.x` to `100.127.x.x` of
+carriers and VPNs, and local IPv6 addresses starting with `fc` or `fd`), other containers in its Docker network and the
+internet. To keep the server and its data safe, it refuses:
+
+- the server itself: `localhost` and the loopback addresses (`127.x.x.x`, `::1`), also when they are written in
+  another form, for example `2130706433`, `0x7f.1` or `[::ffff:127.0.0.1]`;
+- link-local addresses (`169.254.x.x`, `fe80::`), where cloud servers offer their metadata and access keys;
+- addresses that name no single machine: `0.0.0.0`, `::`, multicast, broadcast and reserved addresses;
+- the database of WaveMP (the addresses of `DB_HOST`) and the addresses of the WaveMP server or container itself.
+
+WaveMP checks this for every request (connecting, testing, listing, reading playlists and importing), with the
+addresses the name of the server has at that moment, and then connects to exactly those addresses. A name that
+resolves to a refused address does not get through, also not later. An address such as `localhost` or `127.0.0.1` is
+refused as an invalid address right away; every other refused address answers like a server that cannot be reached.
+WaveMP uses no proxy for media servers and follows no redirects.
+
+If WaveMP runs with the network of the host (`network_mode: host`), the addresses of the host are its own addresses,
+so a media server on the same machine cannot be reached by them. Run WaveMP in its own Docker network (as the
+docker compose file does) or reach the media server by another address.
 
 WaveMP signs in at the server right away and shows the name of the server and of the user. It keeps the address and
 the credentials encrypted and never shows them again; to change them, choose **Change connection**. For a Subsonic
@@ -84,6 +109,6 @@ import creates it again.
 | The server did not accept the credentials | Check the token, the API key or the password. A Plex token ends when you sign out the device it belongs to. |
 | The server has no user of this name | Enter the name of the user as the server shows it (Jellyfin, Emby, Subsonic). |
 | The server does not allow this user to sign in with a token | The Subsonic server only accepts the password itself, for example for LDAP accounts. Use a local user of the server. |
-| There is no server of this kind at this address | Check the address and the port, and that the WaveMP server can reach the media server, for example from its container. Redirects are not followed; enter the final address, for example with `https://`. |
+| There is no server of this kind at this address | Check the address and the port, and that the WaveMP server can reach the media server, for example from its container. Redirects are not followed; enter the final address, for example with `https://`. The address must not be one WaveMP refuses (see [Addresses WaveMP does not connect to](#addresses-wavemp-does-not-connect-to)). |
 | The server no longer accepts the connection | The token, the key or the password changed, or another server answers at the address. Choose **Change connection**. |
-| These playlists have more songs than an import takes | One import takes up to 100,000 songs. Import fewer playlists at a time. |
+| These playlists have more songs than an import takes | One import takes up to 100,000 songs, and WaveMP reads at most 100,000 entries of one playlist. Import fewer playlists at a time. |
