@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using WaveMP.Core.StreamingServices.Authorizations;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify.Models;
 using WaveMP.Data.Entities;
@@ -49,6 +50,11 @@ internal sealed class SpotifyConnectionService(
             return StreamingResult<SpotifyAuthorization>.Failed(StreamingStatus.NotConfigured);
         }
 
+        if (ReturnAddresses.Of(redirectUri, SpotifyEndpoints.ReturnPath) is not { } returnAddress)
+        {
+            return StreamingResult<SpotifyAuthorization>.Failed(StreamingStatus.InvalidReturnAddress);
+        }
+
         string query = string.Join(
             '&',
             new Dictionary<string, string>
@@ -56,8 +62,8 @@ internal sealed class SpotifyConnectionService(
                 ["response_type"] = "code",
                 ["client_id"] = app.ClientId,
                 ["scope"] = string.Join(' ', SpotifyEndpoints.Scopes),
-                ["redirect_uri"] = redirectUri,
-                ["state"] = states.Create(userId, redirectUri),
+                ["redirect_uri"] = returnAddress,
+                ["state"] = states.Create(userId, returnAddress),
             }.Select(entry => $"{entry.Key}={Uri.EscapeDataString(entry.Value)}"));
         UriBuilder url = new(SpotifyEndpoints.Authorize) { Query = query };
         return StreamingResult<SpotifyAuthorization>.Done(new SpotifyAuthorization(url.Uri, states.ExpiresAt()));
@@ -69,7 +75,7 @@ internal sealed class SpotifyConnectionService(
         string state,
         CancellationToken cancellationToken = default)
     {
-        if (states.Read(userId, state) is not { } redirectUri)
+        if (states.Take(userId, state) is not { } redirectUri)
         {
             return new SpotifyConnectResult(SpotifyConnectStatus.InvalidState);
         }

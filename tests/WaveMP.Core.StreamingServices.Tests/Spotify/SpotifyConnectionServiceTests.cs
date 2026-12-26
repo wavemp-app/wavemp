@@ -11,7 +11,7 @@ namespace WaveMP.Core.StreamingServices.Tests.Spotify;
 [TestFixture]
 public class SpotifyConnectionServiceTests
 {
-    private const string RedirectUri = "https://wavemp.example/spotify/callback";
+    private const string RedirectUri = "https://wavemp.example/settings/streaming/spotify";
     private const string Me = """{"id": "anna", "display_name": "Anna", "product": "premium"}""";
 
     private readonly Guid _profile = Guid.NewGuid();
@@ -119,6 +119,101 @@ public class SpotifyConnectionServiceTests
         (await Service().ConnectAsync(_profile, "code", state)).Status
             .Should().Be(SpotifyConnectStatus.InvalidState);
         _harness.Web.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ConnectAsync_StateUsedAlready_IsInvalidAndAsksSpotifyNothing()
+    {
+        _harness.SetApp(_profile);
+        _harness.IssueTokens();
+        _harness.OnApi("me", Me);
+        string state = await StateAsync(_profile);
+        (await Service().ConnectAsync(_profile, "the-code", state)).Status
+            .Should().Be(SpotifyConnectStatus.Connected);
+        int requests = _harness.Web.Requests.Count;
+
+        SpotifyConnectResult again = await Service().ConnectAsync(_profile, "the-code", state);
+
+        again.Status.Should().Be(SpotifyConnectStatus.InvalidState);
+        _harness.Web.Requests.Count.Should().Be(requests);
+        _harness.TokenForms.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task ConnectAsync_StateRefusedOnce_IsUsedUpAsWell()
+    {
+        _harness.SetApp(_profile);
+        _harness.RefuseTokens();
+        string state = await StateAsync(_profile);
+        (await Service().ConnectAsync(_profile, "old-code", state)).Status
+            .Should().Be(SpotifyConnectStatus.Rejected);
+        _harness.IssueTokens();
+
+        SpotifyConnectResult again = await Service().ConnectAsync(_profile, "the-code", state);
+
+        again.Status.Should().Be(SpotifyConnectStatus.InvalidState);
+    }
+
+    [Test]
+    public async Task ConnectAsync_StateOfAnotherProfile_StaysValidForThatProfile()
+    {
+        _harness.SetApp(_profile);
+        _harness.SetApp(_other);
+        _harness.IssueTokens();
+        _harness.OnApi("me", Me);
+        string state = await StateAsync(_other);
+
+        SpotifyConnectResult foreign = await Service().ConnectAsync(_profile, "the-code", state);
+        SpotifyConnectResult own = await Service().ConnectAsync(_other, "the-code", state);
+
+        foreign.Status.Should().Be(SpotifyConnectStatus.InvalidState);
+        own.Status.Should().Be(SpotifyConnectStatus.Connected);
+    }
+
+    [Test]
+    public async Task Take_StateOfTheServerBeforeItsRestart_IsNull()
+    {
+        _harness.SetApp(_profile);
+        string state = await StateAsync(_profile);
+
+        // The same keys of Data Protection, but the sign-ins the server remembered are gone.
+        SpotifyAuthorizationStates restarted = new(
+            _harness.Get<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+            _harness.Clock);
+
+        restarted.Take(_profile, state).Should().BeNull();
+        _harness.Get<SpotifyAuthorizationStates>().Take(_profile, state).Should().Be(RedirectUri);
+    }
+
+    [TestCase("https://wavemp.example/spotify/callback")]
+    [TestCase("https://wavemp.example/settings/streaming/spotify/")]
+    [TestCase("https://wavemp.example/settings/streaming/youtube")]
+    [TestCase("https://wavemp.example/settings/streaming/spotify?next=/admin")]
+    [TestCase("https://wavemp.example/settings/streaming/spotify#done")]
+    [TestCase("https://anna@wavemp.example/settings/streaming/spotify")]
+    [TestCase("ftp://wavemp.example/settings/streaming/spotify")]
+    public async Task CreateAuthorizationAsync_ReturnAddressWithAnotherPathOrParts_IsInvalid(string redirectUri)
+    {
+        _harness.SetApp(_profile);
+
+        StreamingResult<SpotifyAuthorization> result = await Service().CreateAuthorizationAsync(
+            _profile,
+            redirectUri);
+
+        result.Status.Should().Be(StreamingStatus.InvalidReturnAddress);
+    }
+
+    [Test]
+    public async Task CreateAuthorizationAsync_ReturnAddress_KeepsItsOriginWithTheFixedPath()
+    {
+        _harness.SetApp(_profile);
+
+        StreamingResult<SpotifyAuthorization> result = await Service().CreateAuthorizationAsync(
+            _profile,
+            "http://127.0.0.1:5173/settings/streaming/spotify");
+
+        HttpUtility.ParseQueryString(result.Value!.Url.Query)["redirect_uri"]
+            .Should().Be("http://127.0.0.1:5173/settings/streaming/spotify");
     }
 
     [Test]

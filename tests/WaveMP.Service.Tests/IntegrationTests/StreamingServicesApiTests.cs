@@ -25,7 +25,7 @@ public class StreamingServicesApiTests
     private const string DatabaseName = "wavemp_tests_service_streaming_services";
     private const string ClientId = "0123456789abcdef0123456789abcdef";
     private const string ClientSecret = "fedcba9876543210fedcba9876543210";
-    private const string RedirectUri = "http://127.0.0.1:5173/spotify/callback";
+    private const string RedirectUri = "http://127.0.0.1:5173/settings/streaming/spotify";
     private const string TokenUrl = "https://accounts.spotify.com/api/token";
     private const string ApiUrl = "https://api.spotify.com/v1/";
 
@@ -188,8 +188,12 @@ public class StreamingServicesApiTests
             .StreamingConnections.SingleAsync(entry => entry.UserId == _userId);
         stored.ProtectedCredential.Should().NotContain("refresh-token");
 
-        // The state of one profile does not connect another one.
+        // The state of one profile does not connect another one, and a state works only once.
         await (await _other.PutAsJsonAsync(
+                "/api/v1/me/spotify/connection",
+                new { code = "the-code", state = query["state"] }))
+            .ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "streaming.authorization_invalid");
+        await (await _user.PutAsJsonAsync(
                 "/api/v1/me/spotify/connection",
                 new { code = "the-code", state = query["state"] }))
             .ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "streaming.authorization_invalid");
@@ -211,6 +215,10 @@ public class StreamingServicesApiTests
     [TestCase("not an address")]
     [TestCase("ftp://127.0.0.1/callback")]
     [TestCase("/spotify/callback")]
+    [TestCase("http://127.0.0.1:5173/spotify/callback")]
+    [TestCase("http://127.0.0.1:5173/settings/streaming/spotify/")]
+    [TestCase("http://127.0.0.1:5173/settings/streaming/spotify?next=/admin")]
+    [TestCase("https://anna@music.example/settings/streaming/spotify")]
     public async Task GetSpotifyAuthorization_InvalidRedirectAddress_IsRejected(string redirectUri)
     {
         await SaveAppAsync();

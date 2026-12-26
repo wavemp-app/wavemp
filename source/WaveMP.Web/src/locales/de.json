@@ -4214,7 +4214,7 @@
       "notConfigured": "Richte zuerst deine Spotify-App in den Einstellungen ein.",
       "notConnected": "Verbinde zuerst dein Spotify-Konto in den Einstellungen.",
       "authorizationFailed": "Spotify akzeptiert die Verbindung nicht mehr. Verbinde dein Konto in den Einstellungen erneut.",
-      "authorizationInvalid": "Die Antwort von Spotify gehört nicht zu diesem Profil oder ist zu alt. Wähle erneut Spotify verbinden.",
+      "authorizationInvalid": "Die Antwort von Spotify gehört nicht zu diesem Profil, wurde schon verwendet oder ist zu alt (auch nach einem Neustart des Servers). Wähle erneut Spotify verbinden.",
       "authorizationRejected": "Spotify hat die App oder die Verbindung nicht akzeptiert. Prüfe Client-ID, Client-Secret und Redirect-URI deiner App.",
       "premiumRequired": "Spotify erlaubt die Fernsteuerung nur mit Spotify Premium.",
       "noActiveDevice": "Kein Gerät ist bereit. Öffne Spotify auf einem Smartphone, Computer oder Lautsprecher und versuche es erneut.",

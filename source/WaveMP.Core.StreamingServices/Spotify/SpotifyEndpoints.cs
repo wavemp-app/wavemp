@@ -35,4 +35,10 @@ public static class SpotifyEndpoints
         "user-library-read",
         "user-read-private",
     ];
+
+    /// <summary>
+    /// The path of the redirect address: the callback page of the web app for Spotify. Only the origin of the
+    /// redirect address comes from the client (see <see cref="Authorizations.ReturnAddresses"/>).
+    /// </summary>
+    public const string ReturnPath = "/settings/streaming/spotify";
 }

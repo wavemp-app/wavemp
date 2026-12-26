@@ -4214,7 +4214,7 @@
       "notConfigured": "Set up your Spotify app in the settings first.",
       "notConnected": "Connect your Spotify account in the settings first.",
       "authorizationFailed": "Spotify no longer accepts the connection. Connect your account again in the settings.",
-      "authorizationInvalid": "The answer of Spotify does not belong to this profile or is too old. Select Connect Spotify again.",
+      "authorizationInvalid": "The answer of Spotify does not belong to this profile, was used already or is too old (also after a restart of the server). Select Connect Spotify again.",
       "authorizationRejected": "Spotify did not accept the app or the connection. Check the Client ID, the Client secret and the Redirect URI of your app.",
       "premiumRequired": "Spotify allows the remote control only with Spotify Premium.",
       "noActiveDevice": "No device is ready. Open Spotify on a phone, computer or speaker, then try again.",

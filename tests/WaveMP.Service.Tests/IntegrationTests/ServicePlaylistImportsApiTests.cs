@@ -23,7 +23,7 @@ public class ServicePlaylistImportsApiTests
     private const string DatabaseName = "wavemp_tests_service_service_playlist_imports";
     private const string ClientId = "0123456789abcdef0123456789abcdef";
     private const string ClientSecret = "fedcba9876543210fedcba9876543210";
-    private const string RedirectUri = "http://127.0.0.1:5173/spotify/callback";
+    private const string RedirectUri = "http://127.0.0.1:5173/settings/streaming/spotify";
     private const string TokenUrl = "https://accounts.spotify.com/api/token";
     private const string ApiUrl = "https://api.spotify.com/v1/";
     private const string AppleApiUrl = "https://api.music.apple.com/v1/";

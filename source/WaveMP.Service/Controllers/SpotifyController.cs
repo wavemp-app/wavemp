@@ -41,14 +41,17 @@ public sealed partial class SpotifyController(
     /// <summary>
     /// Returns the address at Spotify on which the user allows WaveMP to control the account. Spotify sends the
     /// browser back to <paramref name="redirectUri"/> with <c>code</c> and <c>state</c>, which the client passes to
-    /// ConnectSpotify. The redirect address must be registered in the developer app exactly like this; Spotify only
-    /// accepts HTTPS addresses and http://127.0.0.1 addresses.
+    /// ConnectSpotify. Its path is fixed: <c>/settings/streaming/spotify</c>, the callback page of the web app; only
+    /// its origin, the address at which the user opened WaveMP, comes from the client. It must be registered in the
+    /// developer app exactly like this; Spotify only accepts HTTPS addresses and http://127.0.0.1 addresses. The
+    /// <c>state</c> of the authorization works only once, within 15 minutes and only on this server until it restarts.
     /// </summary>
-    /// <param name="redirectUri">The address Spotify sends the browser back to.</param>
+    /// <param name="redirectUri">The address Spotify sends the browser back to: the origin of WaveMP and the path
+    /// <c>/settings/streaming/spotify</c>, without user info, query or fragment.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The address.</response>
-    /// <response code="400">The redirect address is missing or no absolute HTTP or HTTPS address (code
-    /// <c>request.invalid</c>).</response>
+    /// <response code="400">The redirect address is missing, no absolute HTTP or HTTPS address, has user info, a query
+    /// or a fragment, or (with a developer app) another path (code <c>request.invalid</c>).</response>
     /// <response code="409">The profile has no developer app (code <c>streaming.not_configured</c>).</response>
     [NoApiKey]
     [HttpGet("authorization", Name = "GetSpotifyAuthorization")]
@@ -73,6 +76,12 @@ public sealed partial class SpotifyController(
             User.GetUserId(),
             redirectUri,
             cancellationToken);
+        if (result.Status == StreamingStatus.InvalidReturnAddress)
+        {
+            ModelState.AddValidationError(nameof(redirectUri), ValidationErrorCodeDto.InvalidFormat);
+            return ValidationProblem();
+        }
+
         return result.IsDone
             ? Ok(new SpotifyAuthorizationDto { Url = result.Value.Url, ExpiresAt = result.Value.ExpiresAt })
             : this.StreamingProblem(result);
@@ -89,7 +98,7 @@ public sealed partial class SpotifyController(
     /// <response code="400">The request is invalid (code <c>request.invalid</c>).</response>
     /// <response code="404">The profile was deleted in the meantime (code <c>user.not_found</c>).</response>
     /// <response code="409">The profile has no developer app (code <c>streaming.not_configured</c>).</response>
-    /// <response code="422">The state is not one of this profile, was changed or expired (code
+    /// <response code="422">The state is not one of this profile, was changed, expired or used already (code
     /// <c>streaming.authorization_invalid</c>), or Spotify did not accept the code (code
     /// <c>streaming.authorization_rejected</c>).</response>
     /// <response code="503">Spotify cannot be reached (code <c>streaming.service_unavailable</c>).</response>
@@ -474,7 +483,8 @@ public sealed partial class SpotifyController(
     {
         return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)
             && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-            && string.IsNullOrEmpty(uri.Fragment)
+            && !value.Contains('#', StringComparison.Ordinal)
+            && !value.Contains('?', StringComparison.Ordinal)
             && string.IsNullOrEmpty(uri.UserInfo);
     }
 

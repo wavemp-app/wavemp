@@ -3264,7 +3264,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Returns the address at Spotify on which the user allows WaveMP to control the account. Spotify sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectSpotify. The redirect address must be registered in the developer app exactly like this; Spotify only accepts HTTPS addresses and http://127.0.0.1 addresses. */
+        /** Returns the address at Spotify on which the user allows WaveMP to control the account. Spotify sends the browser back to redirectUri with `code` and `state`, which the client passes to ConnectSpotify. Its path is fixed: `/settings/streaming/spotify`, the callback page of the web app; only its origin, the address at which the user opened WaveMP, comes from the client. It must be registered in the developer app exactly like this; Spotify only accepts HTTPS addresses and http://127.0.0.1 addresses. The `state` of the authorization works only once, within 15 minutes and only on this server until it restarts. */
         get: operations["GetSpotifyAuthorization"];
         put?: never;
         post?: never;
@@ -28179,7 +28179,7 @@ export interface operations {
     GetSpotifyAuthorization: {
         parameters: {
             query: {
-                /** @description The address Spotify sends the browser back to. */
+                /** @description The address Spotify sends the browser back to: the origin of WaveMP and the path `/settings/streaming/spotify`, without user info, query or fragment. */
                 redirectUri: string;
             };
             header?: never;
@@ -28197,7 +28197,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpotifyAuthorization"];
                 };
             };
-            /** @description The redirect address is missing or no absolute HTTP or HTTPS address (code `request.invalid`). */
+            /** @description The redirect address is missing, no absolute HTTP or HTTPS address, has user info, a query or a fragment, or (with a developer app) another path (code `request.invalid`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -28304,7 +28304,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The state is not one of this profile, was changed or expired (code `streaming.authorization_invalid`), or Spotify did not accept the code (code `streaming.authorization_rejected`). */
+            /** @description The state is not one of this profile, was changed, expired or used already (code `streaming.authorization_invalid`), or Spotify did not accept the code (code `streaming.authorization_rejected`). */
             422: {
                 headers: {
                     [name: string]: unknown;
