@@ -51,8 +51,15 @@
 
     /* Private helpers of this theme (not part of the theme API). */
     --pet-field: url("/themes/petal/images/field-light.svg") center / cover no-repeat, #f4eef2;
+    /*
+     * Glass: a tint with a backdrop blur. --pet-glass lies on the wash only (the sidebar and the
+     * docked queue on the desktop), --pet-glass-strong on the page (the drawer, the player, the
+     * tab bar, menus and notices). Where the blur is missing (a browser without backdrop-filter,
+     * or an element that gets no backdrop), the tint alone keeps text of the page under it a faint
+     * shadow, at most 1.25:1 against the page around it.
+     */
     --pet-glass: rgb(250 248 250 / 72%);
-    --pet-glass-strong: rgb(252 251 252 / 88%);
+    --pet-glass-strong: rgb(252 251 252 / 92%);
     --pet-blur: blur(28px) saturate(170%);
     --pet-frame: #f4eef2;
     --pet-panel: #ffffff;
@@ -113,7 +120,8 @@
     --wmp-toolbar-color: var(--pet-ink);
     --wmp-toolbar-background: var(--pet-panel);
     --wmp-sidebar-color: var(--pet-ink);
-    --wmp-sidebar-background: transparent;
+    /* The drawer on phones; on the desktop the sidebar is a pane of --pet-glass on the wash. */
+    --wmp-sidebar-background: var(--pet-glass-strong);
     --wmp-content-color: var(--pet-ink);
     --wmp-content-background: var(--pet-panel);
     --wmp-transport-color: var(--pet-ink);
@@ -190,7 +198,7 @@
 
     --pet-field: url("/themes/petal/images/field-dark.svg") center / cover no-repeat, #1b1719;
     --pet-glass: rgb(36 34 36 / 66%);
-    --pet-glass-strong: rgb(40 38 40 / 86%);
+    --pet-glass-strong: rgb(40 38 40 / 94%);
     --pet-frame: #1b1719;
     --pet-panel: #1e1e1e;
     --pet-card: #2a2a2c;
@@ -898,9 +906,12 @@ a[data-part='breadcrumb-link']:hover {
 
 /* --- Sidebar ---------------------------------------------------------------------------------- */
 
+/* On phones the drawer: frosted glass over the page. */
 [data-part='sidebar'] {
     border-inline-end: 0;
     font-size: var(--wmp-font-size-m);
+    -webkit-backdrop-filter: var(--pet-blur);
+    backdrop-filter: var(--pet-blur);
 }
 
 [data-part='btn-sidebar-toggle'] {
@@ -1409,6 +1420,8 @@ a[data-part='breadcrumb-link']:hover {
     background: var(--pet-glass-strong);
     color: var(--pet-ink);
     box-shadow: var(--pet-shadow-float);
+    -webkit-backdrop-filter: var(--pet-blur);
+    backdrop-filter: var(--pet-blur);
 }
 
 /* --- Phones: mini player, bottom navigation, full-screen player -------------------------------- */
@@ -1762,7 +1775,12 @@ a[data-part='breadcrumb-link']:hover {
     border-block-start: 0;
 }
 
-/* Menus are frosted glass. */
+/* Menus are frosted glass, and so are the button "More options" on a tile and the mini player. */
+:is([data-part='tile-item'] > [data-part='btn-item-menu'], [data-part='compact-player']) {
+    -webkit-backdrop-filter: var(--pet-blur);
+    backdrop-filter: var(--pet-blur);
+}
+
 [data-part='context-menu'],
 [data-part='artist-suggestions'],
 [data-part='device-picker'] {
@@ -2404,6 +2422,8 @@ a[data-part='breadcrumb-link']:hover {
         border-inline-start: 0;
         border-radius: var(--wmp-radius-l);
         background: var(--pet-glass);
+        -webkit-backdrop-filter: var(--pet-blur);
+        backdrop-filter: var(--pet-blur);
     }
 }
 
