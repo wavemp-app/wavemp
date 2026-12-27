@@ -9,8 +9,8 @@
 // see the summary file of the job, so this script reads the report on the runner afterwards. It
 // lists every flaky test (failed, then passed on a retry; failOnFlakyTests fails the run for it)
 // and every failed test with its project; without either it prints a single line. A missing report
-// (the tests did not run to the end) is a line as well. Always exits with 0: the step of the tests
-// decides whether the job fails.
+// (the tests did not run to the end) and a report that cannot be read are a line as well. Exits with
+// 0 for every report: the step of the tests decides whether the job fails.
 
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -117,10 +117,23 @@ export function parseArguments(argv) {
     return { file, title }
 }
 
+/** The Markdown summary of the report in a file: missing, unreadable or read. */
+export function summarizeFile(file, title) {
+    if (!existsSync(file)) {
+        return formatSummary(null, title)
+    }
+    let report
+    try {
+        report = JSON.parse(readFileSync(file, 'utf8'))
+    } catch {
+        return `**${title}:** the report cannot be read, the tests may not have run to the end.\n`
+    }
+    return formatSummary(report, title)
+}
+
 function main() {
     const { file, title } = parseArguments(process.argv.slice(2))
-    const report = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
-    process.stdout.write(formatSummary(report, title))
+    process.stdout.write(summarizeFile(file, title))
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

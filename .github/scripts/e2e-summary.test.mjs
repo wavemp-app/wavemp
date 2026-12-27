@@ -1,8 +1,11 @@
 // Tests of the summary of the E2E tests: node --test .github/scripts/e2e-summary.test.mjs
 
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, test } from 'node:test'
-import { escapeCell, findProblems, formatSummary, parseArguments } from './e2e-summary.mjs'
+import { escapeCell, findProblems, formatSummary, parseArguments, summarizeFile } from './e2e-summary.mjs'
 
 /** A test of a spec in the JSON report, run in the project with the status given. */
 function run(projectName, status) {
@@ -130,6 +133,30 @@ describe('formatSummary', () => {
         assert.equal(
             formatSummary(null, 'E2E tests (themes)'),
             '**E2E tests (themes):** no report, the tests did not run to the end.\n',
+        )
+    })
+})
+
+describe('summarizeFile', () => {
+    test('says in one line that a report cannot be read', () => {
+        const folder = mkdtempSync(path.join(tmpdir(), 'e2e-summary-'))
+        try {
+            const file = path.join(folder, 'results.json')
+            writeFileSync(file, '{"suites": [')
+
+            assert.equal(
+                summarizeFile(file, 'E2E tests'),
+                '**E2E tests:** the report cannot be read, the tests may not have run to the end.\n',
+            )
+        } finally {
+            rmSync(folder, { recursive: true, force: true })
+        }
+    })
+
+    test('reads a missing report as none', () => {
+        assert.equal(
+            summarizeFile(path.join(tmpdir(), 'e2e-summary-missing', 'results.json'), 'E2E tests'),
+            '**E2E tests:** no report, the tests did not run to the end.\n',
         )
     })
 })
