@@ -10,7 +10,7 @@ This polish release of WaveMP smooths the edges of everyday use. Every song now 
 
 ## One context menu for every song
 
-A song now has the same menu wherever it is shown, see [The song menu](../guide/context-menu.md):
+A song now has the same menu wherever it is shown, see [The song menu](https://github.com/wavemp-app/wavemp/blob/v1.0.239/docs/guide/context-menu.md):
 
 - **Everywhere.** In all lists of songs, on album, artist, genre and mood pages, in playlists and smart playlists, in search, on the tiles of the home page, in favorites and recently played, in recaps and statistics, in the queue, in autoplay and the radio, on Now Playing, in the transport bar and in the mini player, also in its floating window. In the lists of the administration (library check, review inbox, wanted songs, file selection, own albums) as well.
 - **Always the same order.** **Play** comes first, then Play next, Add to queue, Add to playlist, Go to album, Go to artist (one entry per artist when a song has several), Go to song, Watch video, favorite, thumbs down, Rate and Start radio. Admins also find Edit metadata, Show files and Add to own album.
@@ -19,7 +19,7 @@ A song now has the same menu wherever it is shown, see [The song menu](../guide/
 
 ## A theme for this device only
 
-The theme of a profile follows it to every device. Now a device can keep a theme of its own, see [Themes](../guide/themes.md#a-theme-for-this-device-only):
+The theme of a profile follows it to every device. Now a device can keep a theme of its own, see [Themes](https://github.com/wavemp-app/wavemp/blob/v1.0.239/docs/guide/themes.md#a-theme-for-this-device-only):
 
 - **Theme for: All devices / This device.** In **Settings**, choose whether a theme applies to every device of the profile or only to the one you are using.
 - **Devices with their own theme.** The settings list the devices that keep a theme of their own. **Use the theme of the profile** brings a device back to the theme of the profile, also from another device, and it changes at once.
@@ -27,7 +27,7 @@ The theme of a profile follows it to every device. Now a device can keep a theme
 
 ## Edit several songs at once
 
-The review inbox now edits a whole selection in one go, see [Editing several songs at once](../guide/review-batch-editing.md):
+The review inbox now edits a whole selection in one go, see [Editing several songs at once](https://github.com/wavemp-app/wavemp/blob/v1.0.239/docs/guide/review-batch-editing.md):
 
 - **Select songs.** Click selects a song, Ctrl or Cmd and click adds or removes one, Shift and click selects a range. On a phone, **Select songs** makes every tap select or deselect.
 - **Edit together.** **Edit selected** (or **Edit together** in the context menu of a selected song) opens an editor with the fields of the single editor except the title. Values the songs share are shown, fields that differ show **Different values**, and only the fields you change are written.
@@ -36,17 +36,17 @@ The review inbox now edits a whole selection in one go, see [Editing several son
 
 ## Radio
 
-- **Skip after a thumbs down.** When you give the song that is playing in a radio a thumbs down, the radio moves on to the next song at once. A song the radio has waiting leaves the radio as well. This works in every place you can give a thumbs down and from a remote. Albums, playlists and your own queue never skip. Turn it off in **Settings > Playback**. See [Radio](../guide/radio.md).
+- **Skip after a thumbs down.** When you give the song that is playing in a radio a thumbs down, the radio moves on to the next song at once. A song the radio has waiting leaves the radio as well. This works in every place you can give a thumbs down and from a remote. Albums, playlists and your own queue never skip. Turn it off in **Settings > Playback**. See [Radio](https://github.com/wavemp-app/wavemp/blob/v1.0.239/docs/guide/radio.md).
 
 ## Video
 
-- **Jump with a double tap.** A double click or double tap on the left half of a video jumps back, on the right half forward. More taps on the same half add up (20, 30 seconds ...), and a notice shows how far. It works on Now Playing, in its full screen and in the player on phones. Choose 5, 10 or 15 seconds in **Settings > Playback**. See [Seeking in the video](../guide/video-seek.md).
+- **Jump with a double tap.** A double click or double tap on the left half of a video jumps back, on the right half forward. More taps on the same half add up (20, 30 seconds ...), and a notice shows how far. It works on Now Playing, in its full screen and in the player on phones. Choose 5, 10 or 15 seconds in **Settings > Playback**. See [Seeking in the video](https://github.com/wavemp-app/wavemp/blob/v1.0.239/docs/guide/video-seek.md).
 - **Keys.** While the video has the focus, the arrow keys jump 5 seconds and J and L 10 seconds.
 - **Full screen.** A double click no longer opens full screen; the full-screen button does, and Escape leaves it.
 
 ## Remote control
 
-- **Autoplay on a remote.** When the active device continues with autoplay after the queue, a remote now lists the songs autoplay has waiting on Now Playing, names the device that picks them and offers **Turn off autoplay**. Playing or removing one of them acts on the active device. See [Devices and remote control](../guide/remote-control.md).
+- **Autoplay on a remote.** When the active device continues with autoplay after the queue, a remote now lists the songs autoplay has waiting on Now Playing, names the device that picks them and offers **Turn off autoplay**. Playing or removing one of them acts on the active device. See [Devices and remote control](https://github.com/wavemp-app/wavemp/blob/v1.0.239/docs/guide/remote-control.md).
 - **A radio that cannot start.** When a radio started from a remote cannot start on the active device, the remote now says why, just like the device itself.
 
 ## The installed app on iPhone and iPad
@@ -64,7 +64,7 @@ The review inbox now edits a whole selection in one go, see [Editing several son
 
 ### Theme API
 
-The theme API is now at version 17; [THEMING.md](../../THEMING.md) describes every change:
+The theme API is now at version 17; [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.239/THEMING.md) describes every change:
 
 - **The song menu.** The entries of the song menu have a new order and groups; the menus of queue entries and of Now Playing are now the menu of their song. New: `data-target` and `data-place` on `context-menu`, `data-group` on `menu-item`, the area `menu` of `compact-player-panel`, and `btn-item-menu` in more places.
 - **Theme per device.** New parts `device-themes`, `device-themes-title`, `device-theme-list`, `device-theme-item` and `device-theme-info`, the field `theme-scope` and the icon slot `reset-device-theme`.
@@ -88,7 +88,7 @@ All changes add to `/api/v1`, and all new endpoints and values are described in 
 
 ## Upgrade notes
 
-- **Uploaded themes.** They keep working: themes written for version 5 to 16 are still accepted. Themes that styled the entries of the queue or Now Playing menu by their ids, or that set `grid-template-areas` of `compact-player-panel`, should follow the new song menu and add an area `menu`, see [THEMING.md](../../THEMING.md).
+- **Uploaded themes.** They keep working: themes written for version 5 to 16 are still accepted. Themes that styled the entries of the queue or Now Playing menu by their ids, or that set `grid-template-areas` of `compact-player-panel`, should follow the new song menu and add an area `menu`, see [THEMING.md](https://github.com/wavemp-app/wavemp/blob/v1.0.239/THEMING.md).
 
 ## Known limitations
 
