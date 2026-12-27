@@ -15,6 +15,7 @@ import CompactPlayer from '@/components/player/CompactPlayer.vue'
 import QueuePane from '@/components/player/QueuePane.vue'
 import ContextMenuHost from '@/components/menus/ContextMenuHost.vue'
 import ShortcutOverview from './ShortcutOverview.vue'
+import { keepShellInPlace } from './shellScroll'
 import { pageTitleKey } from '@/navigation/breadcrumb'
 import { useCoverColor } from '@/composables/useCoverColor'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
@@ -269,6 +270,11 @@ watch(
     },
 )
 
+/** The app never scrolls as a whole, only its areas (see shellScroll.ts). */
+function onShellScroll(event: Event): void {
+    keepShellInPlace(event.currentTarget as Element)
+}
+
 function checkHealth(): void {
     void health.check()
 }
@@ -295,6 +301,7 @@ onUnmounted(() => {
         :data-state="sidebarCollapsed ? 'sidebar-collapsed' : undefined"
         :hidden="compactInline || undefined"
         :style="{ '--wmp-resume-notice-space': `${resumeSpace}px` }"
+        @scroll="onShellScroll"
     >
         <AppHeader :sidebar-open="sidebarOpen" @toggle-sidebar="toggleSidebar" />
         <AppToolbar />

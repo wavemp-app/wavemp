@@ -157,3 +157,33 @@ test('keeps the mobile base when a theme tries to change it', async ({ page }) =
     }).toPass()
     await expect(part(page, 'tabs')).toBeHidden()
 })
+
+test('never scrolls the app when a part of a theme reaches beyond it', async ({ page }) => {
+    await page.goto('/library/songs')
+    const rows = page.locator("[data-part='content'] [data-part='list-row']")
+    await expect(rows.first()).toBeVisible()
+
+    // A part of a theme that sticks out below the screen, like the indicator of the bottom
+    // navigation of Accent, which reached one pixel below it. A row near the end of the content,
+    // scrolled to its start, needs more than the content can scroll; the rest moved the whole app
+    // up (header, mini player and bottom navigation), as a click that Playwright retries scrolls
+    // its element (block "center" or "start").
+    await page.addStyleTag({
+        content: `[data-part=bottom-nav] { position: relative !important; }
+            [data-part=bottom-nav] > [data-part=indicator] {
+                display: block !important;
+                position: absolute !important;
+                inset: auto 0 -2rem !important;
+                block-size: 3rem !important;
+            }`,
+    })
+    const app = page.locator("[data-part='app']")
+    const header = await box(part(page, 'header'))
+    await rows.last().evaluate((row) => row.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await expect.poll(() => app.evaluate((element) => element.scrollTop)).toBe(0)
+
+    // Neither does a script that scrolls the app itself.
+    await app.evaluate((element) => element.scrollTo(0, 100))
+    await expect.poll(() => app.evaluate((element) => element.scrollTop)).toBe(0)
+    expect((await box(part(page, 'header'))).y).toBe(header.y)
+})
