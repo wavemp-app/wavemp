@@ -13,6 +13,7 @@ const settings = {
     imageExtensions: ['jpg'],
     downloadLyrics: false,
     subsonicDownloads: false,
+    placeholderGenres: ['Music', 'Unknown'],
 }
 
 async function mountForm(current = settings) {
@@ -56,7 +57,7 @@ describe('LibrarySettingsForm', () => {
         await flushPromises()
 
         const fields = () => wrapper.findAll('select, input')
-        expect(fields().length).toBe(7)
+        expect(fields().length).toBe(8)
         for (const field of fields()) {
             expect(field.attributes('disabled')).toBeDefined()
         }
@@ -88,6 +89,7 @@ describe('LibrarySettingsForm', () => {
             'mp3, flac',
             'mkv',
             'jpg',
+            'Music, Unknown',
         ])
         // Pictures have fixed names; there are no cover rules any more.
         expect(wrapper.find('[data-field="cover-priority"]').exists()).toBe(false)
@@ -203,6 +205,31 @@ describe('LibrarySettingsForm', () => {
             'This list has too many entries (maximum: 50).',
         ])
         expect(wrapper.find('[data-part="alert"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('edits the placeholder genres as a list and shows their errors', async () => {
+        const { wrapper, update } = await mountForm()
+        const field = wrapper.get('[data-field="placeholder-genres"]')
+        expect(field.text()).toContain('Placeholder genres')
+        const input = field.get('input')
+        expect((input.element as HTMLInputElement).value).toBe('Music, Unknown')
+        update.mockRejectedValueOnce({
+            status: 400,
+            code: 'request.invalid',
+            errors: [{ field: 'placeholderGenres', code: 'max_length', max: 128 }],
+        })
+
+        await input.setValue('Music, Unknown, Sonstiges')
+        await wrapper.get('form').trigger('submit')
+        await flushPromises()
+
+        expect(update).toHaveBeenCalledWith({
+            placeholderGenres: ['Music', 'Unknown', 'Sonstiges'],
+        })
+        expect(field.get('[data-part="field-error"]').text()).toBe(
+            'Use at most 128 characters per genre.',
+        )
         wrapper.unmount()
     })
 

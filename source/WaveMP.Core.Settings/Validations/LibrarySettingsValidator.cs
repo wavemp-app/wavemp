@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using WaveMP.Core.Settings.Groups;
+using WaveMP.Data.Texts;
 
 namespace WaveMP.Core.Settings.Validations;
 
@@ -14,7 +15,8 @@ public static partial class LibrarySettingsValidator
 
     /// <summary>
     /// Trims the list entries, removes a leading dot of extensions, writes them in lower case and removes empty and
-    /// duplicate entries; the order of the other entries stays.
+    /// duplicate entries; the order of the other entries stays. Placeholder genres keep their spelling; of entries with
+    /// the same normalized name (see <see cref="PlaceholderGenres"/>) the first one stays.
     /// </summary>
     public static LibrarySettings Normalize(LibrarySettings settings)
     {
@@ -27,6 +29,7 @@ public static partial class LibrarySettingsValidator
             ImageExtensions = NormalizeList(settings.ImageExtensions),
             DownloadLyrics = settings.DownloadLyrics,
             SubsonicDownloads = settings.SubsonicDownloads,
+            PlaceholderGenres = NormalizeGenres(settings.PlaceholderGenres),
         };
     }
 
@@ -74,6 +77,18 @@ public static partial class LibrarySettingsValidator
             earlierExtensions.UnionWith(values);
         }
 
+        if (settings.PlaceholderGenres.Count > MaxEntries)
+        {
+            errors.Add(new(LibrarySettingsField.PlaceholderGenres, SettingsErrorReason.TooMany, Maximum: MaxEntries));
+        }
+        else if (settings.PlaceholderGenres.Any(genre => genre.Length > PlaceholderGenres.MaxLength))
+        {
+            errors.Add(new(
+                LibrarySettingsField.PlaceholderGenres,
+                SettingsErrorReason.TooLong,
+                Maximum: PlaceholderGenres.MaxLength));
+        }
+
         if (settings.AudioExtensions.Count == 0 && settings.VideoExtensions.Count == 0)
         {
             errors.Add(new(LibrarySettingsField.AudioExtensions, SettingsErrorReason.Empty));
@@ -91,6 +106,16 @@ public static partial class LibrarySettingsValidator
             .Select(value => value.ToLowerInvariant())
             .Where(value => value.Length > 0)
             .Distinct(StringComparer.Ordinal)];
+    }
+
+    private static string[] NormalizeGenres(IReadOnlyList<string>? values)
+    {
+        return [.. (values ?? [])
+            .Select(value => string.Join(
+                ' ',
+                (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+            .Where(value => NameKeys.Of(value) is not null)
+            .DistinctBy(value => NameKeys.Of(value), StringComparer.Ordinal)];
     }
 
     [GeneratedRegex("^[a-z0-9]{1,10}$", RegexOptions.CultureInvariant)]

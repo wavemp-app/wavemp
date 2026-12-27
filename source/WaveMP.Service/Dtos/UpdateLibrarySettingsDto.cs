@@ -46,4 +46,13 @@ public sealed class UpdateLibrarySettingsDto
     /// Allows or forbids Subsonic apps to download the original files of the tracks.
     /// </summary>
     public bool? SubsonicDownloads { get; init; }
+
+    /// <summary>
+    /// Replaces the placeholder genres (each up to 128 characters; white space is joined, empty entries and entries
+    /// with the same normalized name as an earlier one are left out; may be empty). Applies at once to the whole
+    /// library: tracks with a new placeholder lose their genre, tracks whose genre is no placeholder any more get the
+    /// genre of their tags back.
+    /// </summary>
+    [MaxLength(50)]
+    public IReadOnlyList<string>? PlaceholderGenres { get; init; }
 }

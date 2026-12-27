@@ -185,7 +185,7 @@ public class RadioApiTests
     }
 
     [Test]
-    public async Task SelectMyRadioTracks_AlbumAndSongRadio_NeverPlayTheirAlbumOrSong()
+    public async Task SelectMyRadioTracks_AlbumAndSongRadio_NeverPlayTheirAlbumOrSongNorAFarGenre()
     {
         using HttpClient client = await CreateProfileAsync();
         TrackDto one = Track("One");
@@ -193,8 +193,31 @@ public class RadioApiTests
         RadioResultDto album = await SelectAsync(client, Request("Album", one.Album!.Id, count: 20));
         RadioResultDto song = await SelectAsync(client, Request("Track", one.Id, count: 20));
 
-        album.Items.Select(item => item.Track.Title).Should().NotContain(["One", "Two", "Three"]).And.HaveCount(6);
-        song.Items.Select(item => item.Track.Title).Should().NotContain("One").And.HaveCount(8);
+        // Jazz is far from rock: the songs of Gamma never come.
+        album.Items.Select(item => item.Track.Title)
+            .Should().BeEquivalentTo(["Four", "Neighbor", "Old Neighbor", "Clip"]);
+        song.Items.Select(item => item.Track.Title)
+            .Should().BeEquivalentTo(["Two", "Three", "Four", "Neighbor", "Old Neighbor", "Clip"]);
+        album.Items.Where(item => item.Track.Artist!.Name == "Alpha")
+            .Should().OnlyContain(item => item.Reason == RadioReasonDto.SameArtist
+                || item.Reason == RadioReasonDto.Discovery);
+        album.Items.Where(item => item.Track.Artist!.Name == "Beta")
+            .Should().OnlyContain(item => item.Reason == RadioReasonDto.SameGenre
+                || item.Reason == RadioReasonDto.Discovery);
+    }
+
+    [Test]
+    public async Task SelectMyRadioTracks_GenreRadio_NamesTheGenreAsReason()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        RadioStationsDto stations = await client.GetJsonAsync<RadioStationsDto>(Stations);
+        Guid jazz = stations.Genres.Single(genre => genre.Name == "Jazz").Id;
+
+        HttpResponseMessage response = await client.PostAsJsonAsync(Path, Request("Genre", jazz, count: 20));
+        string json = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, json);
+        json.Should().MatchRegex("\"reason\":\"(SameGenre|Discovery)\"");
     }
 
     [Test]

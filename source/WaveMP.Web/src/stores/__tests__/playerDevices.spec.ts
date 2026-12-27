@@ -159,6 +159,7 @@ describe('player with devices', () => {
                 items: [idA, idC].map((trackId) => ({
                     track: track(trackId),
                     playback: direct(trackId),
+                    reason: 'YourTaste',
                 })),
             })
         vi.mocked(getAutoplayTracks).mockReset().mockResolvedValue(undefined)
@@ -726,7 +727,11 @@ describe('player with devices', () => {
             vi.mocked(getRadioTracks)
                 .mockReset()
                 .mockResolvedValueOnce({
-                    items: abc.map((song) => ({ track: song, playback: direct(song.id!) })),
+                    items: abc.map((song) => ({
+                        track: song,
+                        playback: direct(song.id!),
+                        reason: 'YourTaste',
+                    })),
                 })
                 .mockResolvedValue({ items: [] })
             player.startRadio({ station: { kind: 'Personal' } })
@@ -825,6 +830,7 @@ describe('player with devices', () => {
                 items: [idB, idC, idA, idD, idE].map((trackId) => ({
                     track: track(trackId),
                     playback: direct(trackId),
+                    reason: 'YourTaste',
                 })),
             })
 

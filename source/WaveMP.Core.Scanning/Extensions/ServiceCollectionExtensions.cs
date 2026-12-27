@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using WaveMP.Core.Jobs.Definitions;
 using WaveMP.Core.Jobs.Extensions;
 using WaveMP.Core.Scanning.Edits;
+using WaveMP.Core.Scanning.Genres;
 using WaveMP.Core.Scanning.Jobs;
 using WaveMP.Core.Scanning.Options;
 using WaveMP.Core.Scanning.Scans;
@@ -23,7 +24,8 @@ public static class ServiceCollectionExtensions
     /// Registers the library scan, with settings from the section <c>Scanning</c>. Needs <c>AddWaveMpData</c>,
     /// <c>AddWaveMpSettings</c>, <c>AddWaveMpMetadata</c> (which also provides the media folder) and
     /// <c>AddWaveMpJobs</c>. Includes the scan job, its periodic schedule, the file watcher (hosted service) and the
-    /// metadata editor, which writes tags and reads the folder of the track again, and the file selection of the admin.
+    /// metadata editor, which writes tags and reads the folder of the track again, the file selection of the admin and
+    /// the placeholder genres of the library settings.
     /// </summary>
     public static IServiceCollection AddWaveMpScanning(this IServiceCollection services)
     {
@@ -44,6 +46,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<NameKeyUpgrader>();
         services.AddScoped<SearchKeyUpgrader>();
         services.AddScoped<SortKeyUpgrader>();
+        services.AddScoped<PlaceholderGenreApplier>();
+        services.AddScoped<ISettingsChangeHandler<LibrarySettings>, PlaceholderGenreChangeHandler>();
 
         services.AddWaveMpJob<LibraryScanJob>(JobIds.LibraryScan);
         services.AddSingleton<IJobScheduleProvider, LibraryScanScheduleProvider>();

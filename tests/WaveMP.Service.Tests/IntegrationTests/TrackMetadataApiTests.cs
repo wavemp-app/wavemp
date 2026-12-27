@@ -65,6 +65,7 @@ public class TrackMetadataApiTests
         await AudioAsync("Genre.mp3", new TestTags { Title = "Genre Song", Genre = "Pop" });
         await AudioAsync("Mood.mp3", new TestTags { Title = "Mood Song", Genre = "Pop", Mood = "Sad" });
         await AudioAsync("Empty.mp3", new TestTags { Title = "Empty" });
+        await AudioAsync("Placeholder.mp3", new TestTags { Title = "Placeholder Song", Genre = "Pop" });
         await AudioAsync("Loose.mp3", null);
         await AudioAsync("Duet.mp3", new TestTags { Title = "Duet", Artist = "Bob Sinclar & K.Flay" });
         File.SetAttributes(_media.Combine("Locked.mp3"), FileAttributes.ReadOnly);
@@ -329,6 +330,22 @@ public class TrackMetadataApiTests
         (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{Track("Genre Song").Id}")).Genre.Should().BeNull();
         using var file = TagLib.File.Create(_media.Combine("Genre.mp3"));
         file.Tag.Genres.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task UpdateTrackMetadata_PlaceholderGenre_WritesTheTagButTheTrackHasNoGenre()
+    {
+        (await GetMetadataAsync("Placeholder Song")).IsGenreUnknown.Should().BeFalse();
+
+        HttpResponseMessage response = await PatchAsync("Placeholder Song", """{ "genre": "Music" }""");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        TrackMetadataDto metadata = await GetMetadataAsync("Placeholder Song");
+        (metadata.Genre, metadata.IsGenreUnknown).Should().Be(("Music", true));
+        (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{Track("Placeholder Song").Id}")).Genre
+            .Should().BeNull();
+        using var file = TagLib.File.Create(_media.Combine("Placeholder.mp3"));
+        file.Tag.FirstGenre.Should().Be("Music");
     }
 
     [Test]

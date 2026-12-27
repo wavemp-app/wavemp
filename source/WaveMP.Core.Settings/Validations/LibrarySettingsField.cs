@@ -10,4 +10,5 @@ public enum LibrarySettingsField
     AudioExtensions,
     VideoExtensions,
     ImageExtensions,
+    PlaceholderGenres,
 }

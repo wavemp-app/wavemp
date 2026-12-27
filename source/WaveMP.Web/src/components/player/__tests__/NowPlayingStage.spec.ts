@@ -4,7 +4,7 @@ import { createRoutes } from '@/router/routes'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useContextMenuStore } from '@/stores/contextMenu'
-import type { PlayerViewMode, Track } from '@/api/generated/schema'
+import type { PlayerViewMode, RadioReason, Track } from '@/api/generated/schema'
 import { createWaveMpI18n } from '@/i18n'
 import type { TrackLyrics } from '@/lyrics/timing'
 import type { StageView, VideoState } from '@/player/videoSync'
@@ -42,6 +42,7 @@ function mountStage(
         casting?: boolean
         castNotice?: string
         remoteNotice?: string
+        reason?: RadioReason
     },
     attrs: Record<string, unknown> = {},
 ) {
@@ -98,6 +99,18 @@ describe('NowPlayingStage', () => {
             video: 'false',
             visualization: 'false',
         })
+        wrapper.unmount()
+    })
+
+    it('shows why the radio chose the current song below its artist', async () => {
+        const wrapper = mountStage({ track: track(false), reason: 'RelatedArtist' })
+
+        const reason = wrapper.get('[data-part="stage-info"] > [data-part="radio-reason"]')
+        expect(reason.attributes('data-reason')).toBe('RelatedArtist')
+        expect(reason.text()).toBe('Related artist')
+
+        await wrapper.setProps({ reason: undefined })
+        expect(wrapper.find('[data-part="radio-reason"]').exists()).toBe(false)
         wrapper.unmount()
     })
 

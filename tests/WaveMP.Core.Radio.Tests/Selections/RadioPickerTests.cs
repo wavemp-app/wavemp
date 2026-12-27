@@ -29,6 +29,19 @@ public class RadioPickerTests
     }
 
     [Test]
+    public void PickWithReasons_Songs_KeepTheReasonOfTheirCandidateOrAreDiscoveries()
+    {
+        RadioCandidate[] candidates =
+            [.. Enumerable.Range(0, 20).Select(_ => Candidate(_alpha) with { Reason = RadioReason.CloseGenre })];
+
+        IReadOnlyList<RadioPick> none = RadioPicker.PickWithReasons(candidates, 20, _floor, [], new Random(1), 0);
+        IReadOnlyList<RadioPick> all = RadioPicker.PickWithReasons(candidates, 20, _floor, [], new Random(1), 1);
+
+        none.Should().HaveCount(20).And.OnlyContain(pick => pick.Reason == RadioReason.CloseGenre);
+        all.Should().HaveCount(20).And.OnlyContain(pick => pick.Reason == RadioReason.Discovery);
+    }
+
+    [Test]
     public void Pick_NoCandidates_ChoosesNothing()
     {
         RadioPicker.Pick([], 5, _floor, [], new Random(1)).Should().BeEmpty();

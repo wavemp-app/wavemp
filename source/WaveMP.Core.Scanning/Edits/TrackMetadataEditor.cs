@@ -69,7 +69,9 @@ internal sealed class TrackMetadataEditor(
             artists,
             albumArtists,
             tags?.ArtistValues.Count > 0,
-            tags?.Mood ?? row.Mood);
+            tags?.Mood ?? row.Mood,
+            // The scan gives a track no genre for a placeholder genre of its tags.
+            row.Genre is null);
     }
 
     public async Task<TrackMetadataResult> UpdateAsync(

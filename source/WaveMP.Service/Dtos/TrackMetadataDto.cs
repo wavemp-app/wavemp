@@ -61,4 +61,11 @@ public sealed class TrackMetadataDto
     /// Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD).
     /// </summary>
     public string? Mood { get; init; }
+
+    /// <summary>
+    /// Whether the genre of the track counts as unknown: its tags name no genre or a placeholder genre of the library
+    /// settings (placeholderGenres) such as Music, so the library shows no genre for it. The review lists the track
+    /// with the missing tag Genre, and a genre the online search suggests fills it like a missing value.
+    /// </summary>
+    public required bool IsGenreUnknown { get; init; }
 }

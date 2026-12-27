@@ -37,6 +37,7 @@ namespace WaveMP.Core.Scanning.Writers;
 public sealed class LibraryWriter(
     ILibraryScanRepository library,
     ISettingsSnapshot<OrganizingSettings> organizing,
+    ISettingsSnapshot<LibrarySettings> librarySettings,
     WantedTrackLinker wantedTracks)
 {
     private const int GenreMaxLength = 128;
@@ -923,7 +924,8 @@ public sealed class LibraryWriter(
 
     /// <summary>
     /// The genre of a name: the genre with the same normalized name (see <see cref="NameKeys"/>), otherwise a new one.
-    /// The name of an existing genre stays as it is.
+    /// The name of an existing genre stays as it is. A placeholder genre such as "Music" (see
+    /// <see cref="PlaceholderGenres"/>) is no genre.
     /// </summary>
     private async Task<Guid?> GetGenreIdAsync(string? name, EntityCache cache, CancellationToken cancellationToken)
     {
@@ -933,7 +935,9 @@ public sealed class LibraryWriter(
             displayName = displayName[..GenreMaxLength].TrimEnd();
         }
 
-        if (displayName is null || NameKeys.Of(displayName) is not { } key)
+        if (displayName is null
+            || NameKeys.Of(displayName) is not { } key
+            || PlaceholderGenres.KeysOf(librarySettings.Current).Contains(key))
         {
             return null;
         }

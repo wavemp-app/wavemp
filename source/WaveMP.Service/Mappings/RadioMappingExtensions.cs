@@ -1,3 +1,4 @@
+using WaveMP.Core.Radio.Selections;
 using WaveMP.Core.Radio.Stations;
 using WaveMP.Data.Projections;
 using WaveMP.Service.Dtos;
@@ -28,6 +29,27 @@ public static class RadioMappingExtensions
             Genres = [.. row.Genres.Select(genre => genre.ToDto(RadioStationKindDto.Genre))],
             Moods = [.. row.Moods.Select(mood => mood.ToDto(RadioStationKindDto.Mood))],
             Artists = [.. row.Artists.Select(artist => artist.ToDto(RadioStationKindDto.Artist))],
+        };
+    }
+
+    public static RadioReasonDto ToDto(this RadioReason reason)
+    {
+        return reason switch
+        {
+            RadioReason.SameArtist => RadioReasonDto.SameArtist,
+            RadioReason.RelatedArtist => RadioReasonDto.RelatedArtist,
+            RadioReason.SameGenre => RadioReasonDto.SameGenre,
+            RadioReason.CloseGenre => RadioReasonDto.CloseGenre,
+            RadioReason.SameMood => RadioReasonDto.SameMood,
+            RadioReason.SamePlaylist => RadioReasonDto.SamePlaylist,
+            RadioReason.OftenHeardTogether => RadioReasonDto.OftenHeardTogether,
+            RadioReason.OftenPlayed => RadioReasonDto.OftenPlayed,
+            RadioReason.YourTaste => RadioReasonDto.YourTaste,
+            RadioReason.Similar => RadioReasonDto.Similar,
+            RadioReason.Discovery => RadioReasonDto.Discovery,
+            RadioReason.PlayedEarlier => RadioReasonDto.PlayedEarlier,
+            RadioReason.NoCloserSongs => RadioReasonDto.NoCloserSongs,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown reason."),
         };
     }
 

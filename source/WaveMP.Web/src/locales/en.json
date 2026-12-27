@@ -238,7 +238,23 @@
     "loading": "Picking the next songs…",
     "exhausted": "No more songs for this radio right now.",
     "remoteStatus": "The next songs are picked on {device} while it plays.",
-    "remoteStatusUnnamed": "The next songs are picked on the device that plays."
+    "remoteStatusUnnamed": "The next songs are picked on the device that plays.",
+    "reasonTitle": "Why this song",
+    "reasons": {
+      "sameArtist": "Same artist",
+      "relatedArtist": "Related artist",
+      "sameGenre": "Same genre",
+      "closeGenre": "Similar genre",
+      "sameMood": "Same mood",
+      "samePlaylist": "In the same playlists",
+      "oftenHeardTogether": "Often heard together",
+      "oftenPlayed": "One of your most played",
+      "yourTaste": "Matches your taste",
+      "similar": "Similar era and mood",
+      "discovery": "Something new for you",
+      "playedEarlier": "Played earlier",
+      "noCloserSongs": "Unknown genre, no closer songs left"
+    }
   },
   "nowPlaying": {
     "emptyTitle": "Nothing is playing",
@@ -1790,6 +1806,8 @@
     "audioExtensions": "Audio file extensions",
     "videoExtensions": "Video file extensions",
     "imageExtensions": "Picture file extensions",
+    "placeholderGenres": "Placeholder genres",
+    "placeholderGenresHint": "Genres that tag tools write when they know none, such as Music or Unknown. Songs with such a genre count as songs without genre: the library lists no genre for them, the review shows the missing genre, and radios play them only when no song of a close genre is left. The files keep their tags. Separate the entries with commas; applies to the whole library at once.",
     "listHint": "Separate the entries with commas. Applies with the next scan.",
     "save": "Save",
     "saved": "The settings are saved.",
@@ -1799,7 +1817,8 @@
       "interval": "Choose an interval between {min} and {max} minutes.",
       "extensionFormat": "Use 1 to 10 letters or digits per extension.",
       "extensionDuplicate": "An extension may only be in one list, and lrc is reserved for lyrics files.",
-      "extensionsRequired": "Enter audio or video extensions."
+      "extensionsRequired": "Enter audio or video extensions.",
+      "placeholderGenreLength": "Use at most {max} characters per genre."
     },
     "downloadLyrics": "Download lyrics from LRCLIB",
     "downloadLyricsHint": "Looks up the lyrics of new songs without lyrics on lrclib.net after each scan and saves them next to the song as .lrc file (or in the database if the folder is not writable). Songs that LRCLIB has no lyrics for yet are looked up again later. Titles, artists and albums of your library are sent to the service.",

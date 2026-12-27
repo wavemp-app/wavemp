@@ -51,6 +51,7 @@ import {
     isPlaybackFresh,
     toAutoplayEntries,
     withoutUpcomingAutoplay,
+    type AutoplayAnswerTrack,
     type AutoplayEntry,
 } from '@/player/autoplay'
 import {
@@ -1688,7 +1689,7 @@ export const usePlayerStore = defineStore('player', () => {
     function requestAutoplayTracks(
         station: RadioStation | null,
         waiting: readonly AutoplayEntry[],
-    ): ReturnType<typeof getAutoplayTracks> {
+    ): Promise<{ readonly items: readonly AutoplayAnswerTrack[] } | undefined> {
         const audioFormats = playerDependencies.audioFormats()
         if (station) {
             return getRadioTracks({

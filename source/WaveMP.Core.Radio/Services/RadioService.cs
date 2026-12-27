@@ -38,7 +38,7 @@ internal sealed class RadioService(
             : command.PlayedTrackIds;
 
         // Songs that only have a music video follow the choice of the profile for autoplay.
-        IReadOnlyList<Guid> chosen = await selector.SelectAsync(
+        IReadOnlyList<RadioPick> chosen = await selector.SelectAsync(
             new RadioRequest(
                 userId,
                 command.Station,
@@ -54,8 +54,13 @@ internal sealed class RadioService(
         }
 
         // In the order of the choice; tracks removed in the meantime are left out.
-        var rows = (await tracks.ListByIdsAsync(chosen, userId, cancellationToken)).ToDictionary(row => row.Id);
-        return new RadioResult(RadioStatus.Ok, [.. chosen.Where(rows.ContainsKey).Select(id => rows[id])]);
+        var rows = (await tracks.ListByIdsAsync([.. chosen.Select(pick => pick.TrackId)], userId, cancellationToken))
+            .ToDictionary(row => row.Id);
+        return new RadioResult(
+            RadioStatus.Ok,
+            [.. chosen
+                .Where(pick => rows.ContainsKey(pick.TrackId))
+                .Select(pick => new RadioTrack(rows[pick.TrackId], pick.Reason))]);
     }
 
     public Task<RadioStationsRow> ListStationsAsync(Guid userId, CancellationToken cancellationToken = default)

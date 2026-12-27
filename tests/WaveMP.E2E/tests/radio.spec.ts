@@ -10,6 +10,23 @@ import { emptyStorageState } from './helpers/storage'
 
 const albumSongs = ['First Song', 'Second Song']
 
+/** The reasons of the API why a radio chose a song. */
+const radioReasons = [
+    'SameArtist',
+    'RelatedArtist',
+    'SameGenre',
+    'CloseGenre',
+    'SameMood',
+    'SamePlaylist',
+    'OftenHeardTogether',
+    'OftenPlayed',
+    'YourTaste',
+    'Similar',
+    'Discovery',
+    'PlayedEarlier',
+    'NoCloserSongs',
+]
+
 function part(page: Page, name: string): Locator {
     return page.locator(`[data-part='app'] [data-part='${name}']`)
 }
@@ -128,6 +145,36 @@ test.describe('radio', () => {
                 `${song} is not part of the radio of its album`,
             ).toHaveCount(0)
         }
+    })
+
+    test('shows on Now Playing why the radio chose each song', async ({ page }, testInfo) => {
+        await part(page, 'radio').locator("[data-item='start-radio']").click()
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'playing', {
+            timeout: 15_000,
+        })
+
+        await openNowPlaying(page)
+        // The song that plays, below its artist, and every waiting song of the radio name their
+        // reason, with its code for themes.
+        const current = part(page, 'stage-info').locator("[data-part='radio-reason']")
+        await expect(current).toBeVisible()
+        await expect(current.locator("[data-part='label']")).not.toBeEmpty()
+        expect(radioReasons).toContain(await current.getAttribute('data-reason'))
+        const waiting = part(page, 'autoplay').locator("[data-part='autoplay-item']")
+        await expect(waiting.first()).toBeVisible()
+        for (const item of await waiting.all()) {
+            const reason = item.locator(
+                "[data-part='autoplay-item-info'] [data-part='radio-reason']",
+            )
+            await expect(reason).toBeVisible()
+            expect(radioReasons).toContain(await reason.getAttribute('data-reason'))
+        }
+        await expect(
+            part(page, 'queue-item')
+                .and(page.locator("[aria-current='true']"))
+                .locator("[data-part='radio-reason']"),
+        ).toBeVisible()
+        await page.screenshot({ path: testInfo.outputPath('radio-reasons.png') })
     })
 
     test('starts the radio of an artist with its chip and marks the chip', async ({ page }) => {

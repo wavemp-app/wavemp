@@ -180,7 +180,10 @@ export async function applyAlbumOnline(
 
 // --- Logic ---
 
-/** The current values of a song as the metadata editor reads them. */
+/**
+ * The current values of a song as the metadata editor reads them. A genre the server counts as
+ * unknown (a placeholder genre such as Music) counts as missing, so a genre of the match fills it.
+ */
 export function trackValues(metadata: TrackMetadata | null | undefined): OnlineValues {
     return {
         title: metadata?.title ?? null,
@@ -190,7 +193,7 @@ export function trackValues(metadata: TrackMetadata | null | undefined): OnlineV
         year: metadata?.year ?? null,
         trackNumber: metadata?.trackNumber ?? null,
         discNumber: metadata?.discNumber ?? null,
-        genre: metadata?.genre ?? null,
+        genre: metadata?.isGenreUnknown ? null : (metadata?.genre ?? null),
     }
 }
 

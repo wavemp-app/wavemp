@@ -1,3 +1,4 @@
+using WaveMP.Core.Radio.Genres;
 using WaveMP.Core.Radio.Stations;
 using WaveMP.Data.Projections;
 using WaveMP.Data.Repositories;
@@ -18,8 +19,14 @@ namespace WaveMP.Core.Radio.Selections;
 /// profile played most and some songs at random; the radio of a genre or mood only takes songs of it. The songs of the
 /// radio so far, the excluded songs, songs with the thumbs down and (for the radio of an album) the album itself never
 /// come.</item>
-/// <item>The draw (<see cref="RadioPicker"/>). If no song is left, the radio goes on with the songs it played longest
-/// ago, so it never ends while the library has songs.</item>
+/// <item>The radio of an artist, an album or a song stays close to its seed (see <see cref="GenreNeighborhood"/>):
+/// songs of the artists of the seed and songs of the same or a close genre are its songs; songs of far genres never
+/// come, also not as neighbors, related artists or discoveries; songs of unknown genre only once no closer song is
+/// left, and at most <see cref="RadioRules.UnknownGenreMaxShare"/> of the radio. Neighbors and related artists only
+/// strengthen its songs. If WaveMP knows no genre of the seed, every genre counts alike.</item>
+/// <item>The draw (<see cref="RadioPicker"/>), each song with the reason that weighed most for it
+/// (<see cref="RadioReason"/>). If no song is left, the radio goes on with the songs it played longest ago, so it
+/// never ends while the library has songs that fit.</item>
 /// </list>
 /// </summary>
 internal sealed class RadioSelector : IRadioSelector
@@ -40,7 +47,7 @@ internal sealed class RadioSelector : IRadioSelector
         _random = random;
     }
 
-    public async Task<IReadOnlyList<Guid>> SelectAsync(
+    public async Task<IReadOnlyList<RadioPick>> SelectAsync(
         RadioRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -87,39 +94,39 @@ internal sealed class RadioSelector : IRadioSelector
         }
 
         await AddNeighborsAsync(taste, seeds, userId, plays, cancellationToken);
-        Dictionary<Guid, double> feedback = await ApplyFeedbackAsync(taste, request, cancellationToken);
+        IReadOnlyList<RadioTrackRow> heard = await _repository.ListTracksAsync(
+            userId,
+            [.. request.PlayedTrackIds.Concat(request.SkippedTrackIds).Distinct()],
+            cancellationToken);
+        Dictionary<Guid, double> feedback = ApplyFeedback(taste, request, heard);
         taste.Normalize();
 
         // The songs that never come: those of the radio so far, the excluded ones and the album or song of the radio.
         HashSet<Guid> excluded = [.. request.PlayedTrackIds, .. request.ExcludedTrackIds];
-        if (station.Kind is RadioStationKind.Album or RadioStationKind.Track)
-        {
-            excluded.UnionWith(seedTracks.Select(track => track.TrackId));
-        }
-
-        IReadOnlyList<Guid> picked = await PickAsync(
-            request,
-            taste,
-            feedback,
-            excluded,
-            plays,
-            now,
-            request.Count,
-            cancellationToken);
-        if (picked.Count > 0 || request.PlayedTrackIds.Count == 0)
-        {
-            return picked;
-        }
-
-        // Every song was played on this radio: it goes on with the older half of them, the newest ones rest longer.
         HashSet<Guid> resting = [.. request.PlayedTrackIds.Skip(request.PlayedTrackIds.Count / 2)];
         resting.UnionWith(request.ExcludedTrackIds);
         if (station.Kind is RadioStationKind.Album or RadioStationKind.Track)
         {
+            excluded.UnionWith(seedTracks.Select(track => track.TrackId));
             resting.UnionWith(seedTracks.Select(track => track.TrackId));
         }
 
-        return await PickAsync(request, taste, feedback, resting, plays, now, request.Count, cancellationToken);
+        RadioDraw draw = new(request, taste, feedback, plays, now);
+        if (station.Kind is RadioStationKind.Personal or RadioStationKind.Genre or RadioStationKind.Mood)
+        {
+            IReadOnlyList<RadioPick> picked = await PickAsync(draw, excluded, request.Count, cancellationToken);
+            if (picked.Count > 0 || request.PlayedTrackIds.Count == 0)
+            {
+                return picked;
+            }
+
+            // Every song was played on this radio: it goes on with the older half of them, the newest ones rest
+            // longer.
+            return Replayed(request, await PickAsync(draw, resting, request.Count, cancellationToken));
+        }
+
+        SeedScope scope = await ScopeAsync(station, seedTracks, cancellationToken);
+        return await PickSeededAsync(draw with { Scope = scope }, excluded, resting, heard, cancellationToken);
     }
 
     /// <summary>
@@ -192,17 +199,24 @@ internal sealed class RadioSelector : IRadioSelector
             cancellationToken);
 
         // Both kinds of neighbors count alike: each scaled so its strongest song counts 1.
-        Dictionary<Guid, double> neighbors = [];
+        Dictionary<Guid, double> sessions = [];
         double sessionMax = sessionNeighbors.Count == 0 ? 1 : sessionNeighbors.Values.Max();
         foreach ((Guid track, double weight) in sessionNeighbors)
         {
-            neighbors[track] = weight / sessionMax;
+            sessions[track] = weight / sessionMax;
         }
 
+        Dictionary<Guid, double> playlists = [];
         double playlistMax = playlistNeighbors.Count == 0 ? 1 : playlistNeighbors.Values.Max();
         foreach ((Guid track, int count) in playlistNeighbors)
         {
-            neighbors[track] = neighbors.GetValueOrDefault(track) + (count / playlistMax);
+            playlists[track] = count / playlistMax;
+        }
+
+        Dictionary<Guid, double> neighbors = new(sessions);
+        foreach ((Guid track, double weight) in playlists)
+        {
+            neighbors[track] = neighbors.GetValueOrDefault(track) + weight;
         }
 
         Guid[] top = [.. neighbors
@@ -212,7 +226,10 @@ internal sealed class RadioSelector : IRadioSelector
             .Select(entry => entry.Key)];
         foreach (Guid track in top)
         {
-            taste.AddNeighbor(track, neighbors[track]);
+            taste.AddNeighbor(
+                track,
+                neighbors[track],
+                playlists.GetValueOrDefault(track) > sessions.GetValueOrDefault(track));
         }
 
         IReadOnlyList<RadioTrackRow> tracks = await _repository.ListTracksAsync(userId, top, cancellationToken);
@@ -229,25 +246,20 @@ internal sealed class RadioSelector : IRadioSelector
     /// The feedback during the radio: the factor per artist of the songs the user skipped, gave the thumbs down or
     /// marked as favorite; the favorites also add to the taste.
     /// </summary>
-    private async Task<Dictionary<Guid, double>> ApplyFeedbackAsync(
+    private static Dictionary<Guid, double> ApplyFeedback(
         RadioTaste taste,
         RadioRequest request,
-        CancellationToken cancellationToken)
+        IReadOnlyList<RadioTrackRow> heard)
     {
         Dictionary<Guid, double> factors = [];
-        Guid[] heard = [.. request.PlayedTrackIds.Concat(request.SkippedTrackIds).Distinct()];
-        if (heard.Length == 0)
+        if (heard.Count == 0)
         {
             return factors;
         }
 
         HashSet<Guid> skipped = [.. request.SkippedTrackIds];
-        IReadOnlyList<RadioTrackRow> tracks = await _repository.ListTracksAsync(
-            request.UserId,
-            heard,
-            cancellationToken);
         double tasteWeight = taste.Artists.Count == 0 ? 1.0 : taste.Artists.Values.Max() / 2;
-        foreach (RadioTrackRow track in tracks)
+        foreach (RadioTrackRow track in heard)
         {
             if (skipped.Contains(track.TrackId) || track.IsDisliked)
             {
@@ -271,62 +283,231 @@ internal sealed class RadioSelector : IRadioSelector
         return factors;
     }
 
-    private async Task<IReadOnlyList<Guid>> PickAsync(
-        RadioRequest request,
-        RadioTaste taste,
-        IReadOnlyDictionary<Guid, double> feedback,
+    /// <summary>
+    /// The genres and artists the radio of an artist, an album or a song stays close to.
+    /// </summary>
+    private async Task<SeedScope> ScopeAsync(
+        RadioStation station,
+        IReadOnlyList<RadioTrackRow> seedTracks,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<Guid, string> genreKeys = await _repository.ListGenreKeysAsync(cancellationToken);
+        var neighborhood = GenreNeighborhood.Of(seedTracks.Select(track => KeyOf(track, genreKeys)));
+        HashSet<Guid> artists = station.Kind == RadioStationKind.Artist
+            ? [station.SeedId!.Value]
+            : [.. seedTracks.SelectMany(track => track.ArtistIds)];
+        return new SeedScope(neighborhood, genreKeys, artists);
+    }
+
+    /// <summary>
+    /// The draw of the personal radio and the radios of a genre or mood.
+    /// </summary>
+    private async Task<IReadOnlyList<RadioPick>> PickAsync(
+        RadioDraw draw,
         IReadOnlySet<Guid> excluded,
-        IReadOnlyList<RadioPlayRow> plays,
-        DateTimeOffset now,
         int count,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<RadioTrackRow> candidates = await ListCandidatesAsync(
-            request,
-            taste,
-            excluded,
+        IReadOnlyList<RadioCandidate> scored = await ScoreAsync(
+            draw,
+            await ListCandidatesAsync(draw, excluded, cancellationToken),
             cancellationToken);
+        if (scored.Count == 0)
+        {
+            return [];
+        }
+
+        double floor = draw.Request.Station.Kind is RadioStationKind.Personal or RadioStationKind.Genre
+            or RadioStationKind.Mood
+            ? RadioRules.PersonalFamiliarityFloor
+            : RadioRules.SeedFamiliarityFloor;
+        return RadioPicker.PickWithReasons(
+            scored,
+            count,
+            floor,
+            await PreviousArtistsAsync(draw.Request, cancellationToken),
+            _random,
+            RadioRules.DiscoveryShare);
+    }
+
+    /// <summary>
+    /// The draw of the radio of an artist, an album or a song: first its new songs (the artists of the seed, the same
+    /// and close genres), then, if they do not fill the request, a few songs of unknown genre and the songs it played
+    /// longest ago; never a song of a far genre.
+    /// </summary>
+    private async Task<IReadOnlyList<RadioPick>> PickSeededAsync(
+        RadioDraw draw,
+        IReadOnlySet<Guid> excluded,
+        IReadOnlySet<Guid> resting,
+        IReadOnlyList<RadioTrackRow> heard,
+        CancellationToken cancellationToken)
+    {
+        RadioRequest request = draw.Request;
+        SeedScope scope = draw.Scope!;
+        int count = request.Count;
+        IReadOnlyList<RadioCandidate> scored = await ScoreAsync(
+            draw,
+            await ListCandidatesAsync(draw, excluded, cancellationToken),
+            cancellationToken);
+        var rows = scored.ToDictionary(
+            candidate => candidate.Track.TrackId,
+            candidate => candidate.Track);
+        IReadOnlyCollection<Guid> previous = await PreviousArtistsAsync(request, cancellationToken);
+
+        List<RadioPick> picked = [.. RadioPicker.PickWithReasons(
+            [.. scored.Where(candidate => scope.TierOf(candidate.Track) == RadioTier.Main)],
+            count,
+            RadioRules.SeedFamiliarityFloor,
+            previous,
+            _random,
+            RadioRules.SeedDiscoveryShare)];
+        if (picked.Count >= count)
+        {
+            return picked;
+        }
+
+        // No closer song is left: a few songs of unknown genre, within their share of the whole radio.
+        HashSet<Guid> unknownHeard =
+            [.. heard.Where(track => scope.TierOf(track) == RadioTier.Fallback).Select(track => track.TrackId)];
+        int playedUnknown = request.PlayedTrackIds.Count(unknownHeard.Contains);
+        int slots = Math.Min(
+            (int)Math.Floor((request.PlayedTrackIds.Count + count) * RadioRules.UnknownGenreMaxShare) - playedUnknown,
+            Math.Max(1, (int)Math.Floor(count * RadioRules.UnknownGenreMaxShare)));
+        if (slots <= 0 && picked.Count == 0 && playedUnknown == 0)
+        {
+            // A small request with nothing closer at all still gets one song, so the radio does not end.
+            slots = 1;
+        }
+
+        IReadOnlyList<RadioPick> unknown = slots <= 0
+            ? []
+            : RadioPicker.PickWithReasons(
+                [.. scored
+                    .Where(candidate => scope.TierOf(candidate.Track) == RadioTier.Fallback)
+                    .Select(candidate => candidate with { Reason = RadioReason.NoCloserSongs })],
+                Math.Min(slots, count - picked.Count),
+                RadioRules.SeedFamiliarityFloor,
+                LastArtists(picked, rows, previous),
+                _random,
+                0);
+
+        // The rest of the request: the songs of the radio it played longest ago, the newest ones rest longer.
+        IReadOnlyList<RadioPick> replayed = [];
+        int rest = count - picked.Count - unknown.Count;
+        if (rest > 0 && request.PlayedTrackIds.Count > 0)
+        {
+            HashSet<Guid> skip = [.. resting, .. picked.Select(pick => pick.TrackId)];
+            IReadOnlyList<RadioCandidate> again = await ScoreAsync(
+                draw,
+                await ListCandidatesAsync(draw, skip, cancellationToken),
+                cancellationToken);
+            foreach (RadioCandidate candidate in again)
+            {
+                rows.TryAdd(candidate.Track.TrackId, candidate.Track);
+            }
+
+            replayed = Replayed(request, RadioPicker.PickWithReasons(
+                [.. again.Where(candidate => scope.TierOf(candidate.Track) == RadioTier.Main)],
+                rest,
+                RadioRules.SeedFamiliarityFloor,
+                LastArtists(picked, rows, previous),
+                _random,
+                RadioRules.SeedDiscoveryShare));
+            if (picked.Count == 0 && unknown.Count == 0 && replayed.Count == 0)
+            {
+                // Nothing close is left at all: the songs of unknown genre it played longest ago.
+                replayed = Replayed(request, RadioPicker.PickWithReasons(
+                    [.. again.Where(candidate => scope.TierOf(candidate.Track) == RadioTier.Fallback)],
+                    count,
+                    RadioRules.SeedFamiliarityFloor,
+                    previous,
+                    _random,
+                    0));
+            }
+        }
+
+        picked.AddRange(Spread(replayed, unknown));
+        return picked;
+    }
+
+    /// <summary>
+    /// The candidates with their chance and reason.
+    /// </summary>
+    private async Task<IReadOnlyList<RadioCandidate>> ScoreAsync(
+        RadioDraw draw,
+        IReadOnlyList<RadioTrackRow> candidates,
+        CancellationToken cancellationToken)
+    {
         if (candidates.Count == 0)
         {
             return [];
         }
 
         IReadOnlyDictionary<Guid, RadioTrackStats> stats = await _repository.ListStatsAsync(
-            request.UserId,
+            draw.Request.UserId,
             [.. candidates.Select(candidate => candidate.TrackId)],
             cancellationToken);
-        DateTimeOffset recent = now - RadioRules.RecentlyPlayedWindow;
-        HashSet<Guid> recentlyPlayed = [.. plays.Where(play => play.PlayedAt >= recent).Select(play => play.TrackId)];
-        List<RadioCandidate> scored = [.. candidates.Select(track => new RadioCandidate(
-            track,
-            stats.GetValueOrDefault(track.TrackId) ?? RadioTrackStats.None,
-            taste.Relevance(track),
-            FeedbackOf(track, feedback),
-            recentlyPlayed.Contains(track.TrackId)))];
+        DateTimeOffset recent = draw.Now - RadioRules.RecentlyPlayedWindow;
+        HashSet<Guid> recentlyPlayed =
+            [.. draw.Plays.Where(play => play.PlayedAt >= recent).Select(play => play.TrackId)];
+        List<RadioCandidate> scored = [];
+        foreach (RadioTrackRow track in candidates)
+        {
+            RadioTrackStats trackStats = stats.GetValueOrDefault(track.TrackId) ?? RadioTrackStats.None;
+            RadioTasteParts parts = draw.Taste.PartsOf(track);
+            RadioReason reason;
+            if (draw.Scope is { } scope)
+            {
+                RadioTier tier = scope.TierOf(track);
+                if (tier == RadioTier.Never)
+                {
+                    continue;
+                }
 
-        // The artists of the last song of the radio, so the first new song takes turns with it.
-        IReadOnlyCollection<Guid> previousArtists = request.PlayedTrackIds.Count == 0
-            ? []
-            : (await _repository.ListTracksAsync(
-                request.UserId,
-                [request.PlayedTrackIds[^1]],
-                cancellationToken)).SelectMany(track => track.ArtistIds).ToList();
-        double floor = request.Station.Kind is RadioStationKind.Personal or RadioStationKind.Genre
-            or RadioStationKind.Mood
-            ? RadioRules.PersonalFamiliarityFloor
-            : RadioRules.SeedFamiliarityFloor;
-        return RadioPicker.Pick(scored, count, floor, previousArtists, _random);
+                GenreDistance distance = scope.DistanceOf(track);
+                parts = scope.Neighborhood.IsOpen
+                    ? parts
+                    : parts with { Genre = GenrePartOf(distance) };
+                if (tier != RadioTier.Main)
+                {
+                    // Neighbors and related artists only strengthen songs that are close already.
+                    parts = parts with { RelatedArtist = 0, Neighbor = 0 };
+                }
+
+                reason = SeededReason(draw.Taste, track, parts, distance);
+            }
+            else
+            {
+                reason = draw.Request.Station.Kind switch
+                {
+                    RadioStationKind.Genre => RadioReason.SameGenre,
+                    RadioStationKind.Mood => RadioReason.SameMood,
+                    _ => PersonalReason(draw.Taste, track, parts, trackStats),
+                };
+            }
+
+            scored.Add(new RadioCandidate(
+                track,
+                trackStats,
+                parts.Relevance,
+                FeedbackOf(track, draw.Feedback),
+                recentlyPlayed.Contains(track.TrackId),
+                reason));
+        }
+
+        return scored;
     }
 
     /// <summary>
     /// The candidates of the radio from several sources, each song once.
     /// </summary>
     private async Task<IReadOnlyList<RadioTrackRow>> ListCandidatesAsync(
-        RadioRequest request,
-        RadioTaste taste,
+        RadioDraw draw,
         IReadOnlySet<Guid> excluded,
         CancellationToken cancellationToken)
     {
+        RadioRequest request = draw.Request;
+        RadioTaste taste = draw.Taste;
         RadioStation station = request.Station;
         RadioCandidateQuery basis = new(
             request.UserId,
@@ -344,7 +525,10 @@ internal sealed class RadioSelector : IRadioSelector
             queries.Add(basis with { Limit = RadioRules.MaxArtistCandidates, ArtistIds = artists });
         }
 
-        IReadOnlyList<Guid> genres = taste.TopGenres(RadioRules.MaxTasteGenres);
+        // The radio of an artist, an album or a song takes the songs of the same and of close genres.
+        IReadOnlyList<Guid> genres = draw.Scope is { Neighborhood.IsOpen: false } scope
+            ? scope.CloseGenreIds()
+            : taste.TopGenres(RadioRules.MaxTasteGenres);
         if (genres.Count > 0 && station.Kind != RadioStationKind.Genre)
         {
             queries.Add(basis with { Limit = RadioRules.MaxGenreCandidates, GenreIds = genres });
@@ -370,6 +554,127 @@ internal sealed class RadioSelector : IRadioSelector
         return [.. candidates.DistinctBy(candidate => candidate.TrackId)];
     }
 
+    /// <summary>
+    /// The artists of the last song of the radio, so the first new song takes turns with it.
+    /// </summary>
+    private async Task<IReadOnlyCollection<Guid>> PreviousArtistsAsync(
+        RadioRequest request,
+        CancellationToken cancellationToken)
+    {
+        return request.PlayedTrackIds.Count == 0
+            ? []
+            : (await _repository.ListTracksAsync(
+                request.UserId,
+                [request.PlayedTrackIds[^1]],
+                cancellationToken)).SelectMany(track => track.ArtistIds).ToList();
+    }
+
+    /// <summary>
+    /// Why the personal radio chose a song: its neighbors if they weigh more than its artist, a song the profile
+    /// plays most, otherwise the taste of the profile.
+    /// </summary>
+    private static RadioReason PersonalReason(
+        RadioTaste taste,
+        RadioTrackRow track,
+        RadioTasteParts parts,
+        RadioTrackStats stats)
+    {
+        if (parts.NeighborTerm > 0 && parts.NeighborTerm > Math.Max(parts.ArtistTerm, parts.RelatedArtistTerm))
+        {
+            return NeighborReason(taste, track);
+        }
+
+        return stats.Plays >= RadioRules.OftenPlayedMinPlays ? RadioReason.OftenPlayed : RadioReason.YourTaste;
+    }
+
+    /// <summary>
+    /// Why the radio of an artist, an album or a song chose a song: what of its artist, related artist, neighbors
+    /// and genre weighs most.
+    /// </summary>
+    private static RadioReason SeededReason(
+        RadioTaste taste,
+        RadioTrackRow track,
+        RadioTasteParts parts,
+        GenreDistance distance)
+    {
+        (double Weight, RadioReason Reason)[] terms =
+        [
+            (parts.ArtistTerm, RadioReason.SameArtist),
+            (parts.NeighborTerm, NeighborReason(taste, track)),
+            (parts.RelatedArtistTerm, RadioReason.RelatedArtist),
+            (parts.GenreTerm, distance == GenreDistance.Close ? RadioReason.CloseGenre : RadioReason.SameGenre),
+        ];
+        (double weight, RadioReason reason) = terms.MaxBy(term => term.Weight);
+        return weight > 0 ? reason : RadioReason.Similar;
+    }
+
+    private static RadioReason NeighborReason(RadioTaste taste, RadioTrackRow track)
+    {
+        return taste.IsPlaylistNeighbor(track.TrackId) ? RadioReason.SamePlaylist : RadioReason.OftenHeardTogether;
+    }
+
+    private static double GenrePartOf(GenreDistance distance)
+    {
+        return distance switch
+        {
+            GenreDistance.Same => 1.0,
+            GenreDistance.Close => RadioRules.CloseGenreShare,
+            _ => 0,
+        };
+    }
+
+    /// <summary>
+    /// The songs the radio played before keep the reason <see cref="RadioReason.PlayedEarlier"/>.
+    /// </summary>
+    private static IReadOnlyList<RadioPick> Replayed(RadioRequest request, IReadOnlyList<RadioPick> picks)
+    {
+        HashSet<Guid> played = [.. request.PlayedTrackIds];
+        return [.. picks.Select(pick => played.Contains(pick.TrackId)
+            ? pick with { Reason = RadioReason.PlayedEarlier }
+            : pick)];
+    }
+
+    /// <summary>
+    /// The songs of unknown genre spread evenly between the others, so they never come in a row.
+    /// </summary>
+    private static List<RadioPick> Spread(IReadOnlyList<RadioPick> others, IReadOnlyList<RadioPick> spread)
+    {
+        List<RadioPick> merged = [];
+        int next = 0;
+        for (int index = 0; index < spread.Count; index++)
+        {
+            int until = (int)Math.Ceiling((index + 1) * (double)others.Count / (spread.Count + 1));
+            while (next < until)
+            {
+                merged.Add(others[next++]);
+            }
+
+            merged.Add(spread[index]);
+        }
+
+        while (next < others.Count)
+        {
+            merged.Add(others[next++]);
+        }
+
+        return merged;
+    }
+
+    private static IReadOnlyCollection<Guid> LastArtists(
+        IReadOnlyList<RadioPick> picked,
+        IReadOnlyDictionary<Guid, RadioTrackRow> rows,
+        IReadOnlyCollection<Guid> previous)
+    {
+        return picked.Count > 0 && rows.TryGetValue(picked[^1].TrackId, out RadioTrackRow? last)
+            ? last.ArtistIds
+            : previous;
+    }
+
+    private static string? KeyOf(RadioTrackRow track, IReadOnlyDictionary<Guid, string> genreKeys)
+    {
+        return track.GenreId is { } id ? genreKeys.GetValueOrDefault(id) : null;
+    }
+
     private static double FeedbackOf(RadioTrackRow track, IReadOnlyDictionary<Guid, double> feedback)
     {
         double factor = 1.0;
@@ -379,5 +684,68 @@ internal sealed class RadioSelector : IRadioSelector
         }
 
         return factor;
+    }
+
+    /// <summary>
+    /// Whether the radio of an artist, an album or a song takes a song: among its own songs, only once no closer song
+    /// is left, or never.
+    /// </summary>
+    private enum RadioTier
+    {
+        Main,
+        Fallback,
+        Never,
+    }
+
+    /// <summary>
+    /// Everything a draw depends on; <see cref="Scope"/> only for the radio of an artist, an album or a song.
+    /// </summary>
+    private sealed record RadioDraw(
+        RadioRequest Request,
+        RadioTaste Taste,
+        IReadOnlyDictionary<Guid, double> Feedback,
+        IReadOnlyList<RadioPlayRow> Plays,
+        DateTimeOffset Now)
+    {
+        public SeedScope? Scope { get; init; }
+    }
+
+    /// <summary>
+    /// The genres (with the normalized names of all genres of the library) and the artists of the seed of a radio.
+    /// </summary>
+    private sealed record SeedScope(
+        GenreNeighborhood Neighborhood,
+        IReadOnlyDictionary<Guid, string> GenreKeys,
+        IReadOnlySet<Guid> Artists)
+    {
+        public GenreDistance DistanceOf(RadioTrackRow track)
+        {
+            return Neighborhood.DistanceOf(KeyOf(track, GenreKeys));
+        }
+
+        public RadioTier TierOf(RadioTrackRow track)
+        {
+            if (Neighborhood.IsOpen || track.ArtistIds.Any(Artists.Contains))
+            {
+                return RadioTier.Main;
+            }
+
+            return DistanceOf(track) switch
+            {
+                GenreDistance.Same or GenreDistance.Close => RadioTier.Main,
+                GenreDistance.Unknown => RadioTier.Fallback,
+                _ => RadioTier.Never,
+            };
+        }
+
+        /// <summary>
+        /// The genres of the library that are the same as or close to those of the seed.
+        /// </summary>
+        public IReadOnlyList<Guid> CloseGenreIds()
+        {
+            return [.. GenreKeys
+                .Where(entry => Neighborhood.DistanceOf(entry.Value) is GenreDistance.Same or GenreDistance.Close)
+                .Select(entry => entry.Key)];
+        }
     }
 }

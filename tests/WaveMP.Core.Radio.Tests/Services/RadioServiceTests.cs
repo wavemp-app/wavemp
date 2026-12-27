@@ -107,18 +107,25 @@ public class RadioServiceTests
     }
 
     [Test]
-    public async Task SelectAsync_ChosenSongs_ReturnsThemInTheOrderOfTheChoiceWithoutRemovedTracks()
+    public async Task SelectAsync_ChosenSongs_ReturnsThemInTheOrderOfTheChoiceWithTheirReasonsWithoutRemovedTracks()
     {
         GivenSettings(new UserSettings { UserId = _userId });
         TrackRow first = Row("First");
         TrackRow second = Row("Second");
-        _selector.SelectAsync(default!, default).ReturnsForAnyArgs([second.Id, Guid.NewGuid(), first.Id]);
+        _selector.SelectAsync(default!, default).ReturnsForAnyArgs(
+        [
+            new RadioPick(second.Id, RadioReason.Discovery),
+            new RadioPick(Guid.NewGuid(), RadioReason.SameArtist),
+            new RadioPick(first.Id, RadioReason.CloseGenre),
+        ]);
         _tracks.ListByIdsAsync(default!, default, default).ReturnsForAnyArgs([first, second]);
 
         RadioResult result = await _service.SelectAsync(_userId, Command(RadioStation.Personal));
 
         result.Status.Should().Be(RadioStatus.Ok);
-        result.Tracks.Should().Equal(second, first);
+        result.Tracks.Should().Equal(
+            new RadioTrack(second, RadioReason.Discovery),
+            new RadioTrack(first, RadioReason.CloseGenre));
     }
 
     [Test]

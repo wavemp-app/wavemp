@@ -87,6 +87,31 @@ public static class RadioRules
     public const double DiscoveryShare = 0.2;
 
     /// <summary>
+    /// The discovery share of the radio of an artist, an album or a song, smaller than in the personal radio: these
+    /// radios are about their seed, and their less known songs come from close genres as well.
+    /// </summary>
+    public const double SeedDiscoveryShare = 0.1;
+
+    /// <summary>
+    /// Most share of songs of unknown genre (no genre, a placeholder genre such as "Music", or a genre WaveMP does not
+    /// know) in the radio of an artist, an album or a song. They only come when no song of the same or a close genre
+    /// is left, and at most one per request of ten songs.
+    /// </summary>
+    public const double UnknownGenreMaxShare = 0.1;
+
+    /// <summary>
+    /// The genre part of a song of a close genre in the radio of an artist, an album or a song; a song of the same
+    /// genre counts 1.
+    /// </summary>
+    public const double CloseGenreShare = 0.5;
+
+    /// <summary>
+    /// Plays from which a song of the personal radio counts as one the profile plays most
+    /// (<see cref="RadioReason.OftenPlayed"/>).
+    /// </summary>
+    public const int OftenPlayedMinPlays = 5;
+
+    /// <summary>
     /// Plays up to which a song counts as less known.
     /// </summary>
     public const int DiscoveryMaxPlays = 1;

@@ -18,6 +18,7 @@ using WaveMP.Core.Scanning.Selections;
 using WaveMP.Core.Scanning.Writers;
 using WaveMP.Core.Settings.Extensions;
 using WaveMP.Core.Settings.Groups;
+using WaveMP.Core.Settings.Services;
 using WaveMP.Core.Settings.Snapshots;
 using WaveMP.Data;
 using WaveMP.Data.Entities;
@@ -391,6 +392,64 @@ public class LibraryScannerTests
         tracks.Single(track => track.Title == "Third").Artist!.NormalizedName.Should().Be("kda");
         (await db.Artists.CountAsync(), await db.Albums.CountAsync(), await db.Genres.CountAsync())
             .Should().Be((2, 1, 2));
+    }
+
+    [Test]
+    public async Task Scan_PlaceholderGenres_GiveTheSongNoGenreAndLeaveTheTagAlone()
+    {
+        await AudioAsync("Music.mp3", tags: new TestTags { Title = "Placeholder", Genre = "Music" });
+        await AudioAsync("Unknown.flac", AudioFormat.Flac, tags: new TestTags { Title = "Other", Genre = "un-known" });
+        await AudioAsync("Metal.mp3", tags: new TestTags { Title = "Real", Genre = "Metal" });
+
+        await ScanAsync();
+
+        await using WaveMpDbContext db = _database.CreateDbContext();
+        List<Track> tracks = await db.Tracks.Include(track => track.Files).ToListAsync();
+        tracks.Single(track => track.Title == "Placeholder").GenreId.Should().BeNull();
+        tracks.Single(track => track.Title == "Other").GenreId.Should().BeNull();
+        tracks.Single(track => track.Title == "Real").GenreId.Should().NotBeNull();
+        (await db.Genres.Select(genre => genre.Name).ToListAsync()).Should().Equal("Metal");
+        tracks.Single(track => track.Title == "Placeholder").Files.Single().Tags.Genre.Should().Be("Music");
+        using var file = TagLib.File.Create(_media.Combine("Music.mp3"));
+        file.Tag.FirstGenre.Should().Be("Music");
+    }
+
+    [Test]
+    public async Task UpdateSettings_ChangedPlaceholderGenres_ApplyToTheSongsAtOnce()
+    {
+        await AudioAsync("Music.mp3", tags: new TestTags { Title = "Placeholder", Genre = "Music" });
+        await AudioAsync("Metal.mp3", tags: new TestTags { Title = "Real", Genre = "Metal" });
+        await ScanAsync();
+
+        try
+        {
+            // Without "Music" in the list, the song gets its genre back from its stored tags, without a scan.
+            await UpdatePlaceholderGenresAsync(["Unknown"]);
+            await using (WaveMpDbContext db = _database.CreateDbContext())
+            {
+                (await GenreOfAsync(db, "Placeholder")).Should().Be("Music");
+                (await GenreOfAsync(db, "Real")).Should().Be("Metal");
+            }
+
+            // With "Metal" in the list, its song has no genre any more and the genre itself goes.
+            await UpdatePlaceholderGenresAsync(["Unknown", "METAL"]);
+            await using (WaveMpDbContext db = _database.CreateDbContext())
+            {
+                (await GenreOfAsync(db, "Placeholder")).Should().Be("Music");
+                (await GenreOfAsync(db, "Real")).Should().BeNull();
+                (await db.Genres.Select(genre => genre.Name).ToListAsync()).Should().Equal("Music");
+            }
+        }
+        finally
+        {
+            await UpdatePlaceholderGenresAsync(PlaceholderGenres.Defaults);
+        }
+
+        await using (WaveMpDbContext db = _database.CreateDbContext())
+        {
+            (await GenreOfAsync(db, "Placeholder")).Should().BeNull();
+            (await GenreOfAsync(db, "Real")).Should().Be("Metal");
+        }
     }
 
     [Test]
@@ -3668,6 +3727,23 @@ public class LibraryScannerTests
         await using AsyncServiceScope serviceScope = (services ?? _services).CreateAsyncScope();
         ILibraryScanner scanner = serviceScope.ServiceProvider.GetRequiredService<ILibraryScanner>();
         return await scanner.ScanAsync(scope ?? ScanScope.Full, Guid.NewGuid(), cancellationToken);
+    }
+
+    private async Task UpdatePlaceholderGenresAsync(IReadOnlyList<string> genres)
+    {
+        await using AsyncServiceScope serviceScope = _services.CreateAsyncScope();
+        LibrarySettingsResult result = await serviceScope.ServiceProvider
+            .GetRequiredService<ILibrarySettingsService>()
+            .UpdateAsync(new UpdateLibrarySettingsCommand(PlaceholderGenres: genres));
+        result.Errors.Should().BeEmpty();
+    }
+
+    private static async Task<string?> GenreOfAsync(WaveMpDbContext db, string title)
+    {
+        return await db.Tracks
+            .Where(track => track.Title == title)
+            .Select(track => track.Genre == null ? null : track.Genre.Name)
+            .SingleAsync();
     }
 
     private async Task<bool> RefreshAsync(string folder, params string[] changedFiles)

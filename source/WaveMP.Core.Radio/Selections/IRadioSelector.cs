@@ -6,8 +6,8 @@ namespace WaveMP.Core.Radio.Selections;
 public interface IRadioSelector
 {
     /// <summary>
-    /// The ids of at most <see cref="RadioRequest.Count"/> songs in the order they play; empty if the library has no
-    /// matching song. The seed of the station must exist.
+    /// At most <see cref="RadioRequest.Count"/> songs in the order they play, each with why it was chosen; empty if
+    /// the library has no matching song. The seed of the station must exist.
     /// </summary>
-    Task<IReadOnlyList<Guid>> SelectAsync(RadioRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RadioPick>> SelectAsync(RadioRequest request, CancellationToken cancellationToken = default);
 }

@@ -238,7 +238,23 @@
     "loading": "Die nächsten Titel werden ausgewählt…",
     "exhausted": "Für dieses Radio gibt es gerade keine weiteren Titel.",
     "remoteStatus": "Die nächsten Titel wählt {device} beim Abspielen aus.",
-    "remoteStatusUnnamed": "Die nächsten Titel wählt das Gerät aus, das gerade spielt."
+    "remoteStatusUnnamed": "Die nächsten Titel wählt das Gerät aus, das gerade spielt.",
+    "reasonTitle": "Warum dieser Titel",
+    "reasons": {
+      "sameArtist": "Gleicher Interpret",
+      "relatedArtist": "Verwandter Interpret",
+      "sameGenre": "Gleiches Genre",
+      "closeGenre": "Ähnliches Genre",
+      "sameMood": "Gleiche Stimmung",
+      "samePlaylist": "In denselben Playlists",
+      "oftenHeardTogether": "Oft zusammen gehört",
+      "oftenPlayed": "Einer deiner meistgehörten",
+      "yourTaste": "Passt zu deinem Geschmack",
+      "similar": "Ähnliche Zeit und Stimmung",
+      "discovery": "Etwas Neues für dich",
+      "playedEarlier": "Schon früher gespielt",
+      "noCloserSongs": "Genre unbekannt, keine näheren Titel übrig"
+    }
   },
   "nowPlaying": {
     "emptyTitle": "Es wird nichts wiedergegeben",
@@ -1790,6 +1806,8 @@
     "audioExtensions": "Endungen von Audiodateien",
     "videoExtensions": "Endungen von Videodateien",
     "imageExtensions": "Endungen von Bildern",
+    "placeholderGenres": "Platzhalter-Genres",
+    "placeholderGenresHint": "Genres, die Tag-Programme eintragen, wenn sie keines kennen, z. B. Music oder Unknown. Titel mit so einem Genre gelten als Titel ohne Genre: Die Bibliothek zeigt für sie kein Genre, die Prüfung zeigt das fehlende Genre an, und Radios spielen sie erst, wenn kein Titel eines nahen Genres mehr übrig ist. Die Tags der Dateien bleiben unverändert. Einträge mit Kommas trennen; gilt sofort für die ganze Bibliothek.",
     "listHint": "Einträge mit Kommas trennen. Gilt ab dem nächsten Scan.",
     "save": "Speichern",
     "saved": "Die Einstellungen sind gespeichert.",
@@ -1799,7 +1817,8 @@
       "interval": "Wähle ein Intervall zwischen {min} und {max} Minuten.",
       "extensionFormat": "Pro Endung 1 bis 10 Buchstaben oder Ziffern.",
       "extensionDuplicate": "Eine Endung darf nur in einer Liste stehen, und lrc ist für Songtext-Dateien reserviert.",
-      "extensionsRequired": "Gib Audio- oder Videoendungen ein."
+      "extensionsRequired": "Gib Audio- oder Videoendungen ein.",
+      "placeholderGenreLength": "Höchstens {max} Zeichen pro Genre."
     },
     "downloadLyrics": "Songtexte von LRCLIB herunterladen",
     "downloadLyricsHint": "Sucht nach jedem Scan die Songtexte neuer Titel ohne Songtext auf lrclib.net und speichert sie neben dem Titel als .lrc-Datei (oder in der Datenbank, wenn der Ordner nicht beschreibbar ist). Titel, für die LRCLIB noch keinen Songtext hat, werden später erneut gesucht. Dabei werden Titel, Interpreten und Alben deiner Bibliothek an den Dienst gesendet.",

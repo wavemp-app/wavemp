@@ -284,6 +284,7 @@ export const parts = [
     'autoplay-item-info',
     'autoplay-item-title',
     'autoplay-item-artist',
+    'radio-reason',
     'autoplay-item-duration',
     'autoplay-item-actions',
     'autoplay-status',

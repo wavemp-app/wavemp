@@ -115,7 +115,13 @@ function direct(id: string, streamUrl = `/stream/${id}`): TrackPlayback {
 }
 
 function answer(...ids: string[]): RadioResult {
-    return { items: ids.map((id) => ({ track: track(id), playback: direct(id, `/radio/${id}`) })) }
+    return {
+        items: ids.map((id) => ({
+            track: track(id),
+            playback: direct(id, `/radio/${id}`),
+            reason: 'YourTaste',
+        })),
+    }
 }
 
 /** The engine plays the current song up to the second. */

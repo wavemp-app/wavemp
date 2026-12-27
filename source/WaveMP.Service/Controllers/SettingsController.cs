@@ -48,8 +48,9 @@ public sealed class SettingsController(
     }
 
     /// <summary>
-    /// Changes the settings of the media library. Missing or null values stay unchanged. A new scan interval and the
-    /// file watcher apply at once, the lists with the next scan.
+    /// Changes the settings of the media library. Missing or null values stay unchanged. A new scan interval, the file
+    /// watcher and the placeholder genres apply at once (the placeholder genres to the whole library), the lists of
+    /// extensions with the next scan.
     /// </summary>
     /// <param name="request">The changes.</param>
     /// <param name="cancellationToken">Aborts the request.</param>

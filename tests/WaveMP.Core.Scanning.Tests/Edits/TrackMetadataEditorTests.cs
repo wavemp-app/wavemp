@@ -141,6 +141,20 @@ public class TrackMetadataEditorTests
     }
 
     [Test]
+    public async Task GetAsync_PlaceholderGenreInTheTags_ShowsTheTagAndTellsTheGenreIsUnknown()
+    {
+        // The scan gives a song with a placeholder genre such as "Music" no genre in the library.
+        _tracks.FindAsync(_trackId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(Row() with { Genre = null });
+        _audio.Tags.Genre = "Music";
+
+        TrackMetadata? metadata = await _editor.GetAsync(_trackId);
+
+        (metadata!.Genre, metadata.IsGenreUnknown).Should().Be(("Music", true));
+        (await _editor.GetAsync(Guid.NewGuid())).Should().BeNull();
+    }
+
+    [Test]
     public async Task GetAsync_Mood_ComesFromTheTagsOtherwiseFromTheLibrary()
     {
         _tracks.FindAsync(_trackId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())

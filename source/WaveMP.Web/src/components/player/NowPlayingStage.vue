@@ -16,10 +16,11 @@ import VideoStage from './VideoStage.vue'
 import type { VideoDiagnosticsSnapshot } from '@/player/videoDiagnostics'
 import { defaultVideoSeekSeconds } from '@/player/videoSettings'
 import VisualizationControls from './VisualizationControls.vue'
+import RadioReasonNote from './RadioReasonNote.vue'
 import ArtistNames from '@/components/library/ArtistNames.vue'
 import { artistsOf } from '@/library/artists'
 import type { TrackLyrics } from '@/lyrics/timing'
-import { type PlayerViewMode, type Track } from '@/api/generated/schema'
+import { type PlayerViewMode, type RadioReason, type Track } from '@/api/generated/schema'
 import type { StageView, VideoState } from '@/player/videoSync'
 import {
     defaultVisualizationSettings,
@@ -42,6 +43,8 @@ import {
 const props = withDefaults(
     defineProps<{
         track?: Track
+        /** Why the radio chose the current song; none outside of a radio. */
+        reason?: RadioReason
         /** The view mode chosen by the profile. */
         mode?: PlayerViewMode
         /** The view the stage shows. */
@@ -390,6 +393,7 @@ useShortcut('fullscreen', () => {
                     >{{ t('nowPlaying.albumSeparator') }}{{ track.album.title }}</template
                 >
             </p>
+            <RadioReasonNote v-if="reason" :reason="reason" />
         </div>
         <div v-else data-part="empty-state">
             <p data-part="empty-state-title">{{ t('nowPlaying.emptyTitle') }}</p>

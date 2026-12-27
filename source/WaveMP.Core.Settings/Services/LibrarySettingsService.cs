@@ -44,6 +44,7 @@ internal sealed class LibrarySettingsService(
                 ImageExtensions = command.ImageExtensions ?? current.ImageExtensions,
                 DownloadLyrics = command.DownloadLyrics ?? current.DownloadLyrics,
                 SubsonicDownloads = command.SubsonicDownloads ?? current.SubsonicDownloads,
+                PlaceholderGenres = command.PlaceholderGenres ?? current.PlaceholderGenres,
             });
 
             IReadOnlyList<SettingsValidationError> errors = LibrarySettingsValidator.Validate(changed);

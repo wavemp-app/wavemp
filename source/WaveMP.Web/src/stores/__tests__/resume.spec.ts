@@ -170,7 +170,11 @@ describe('resume store', () => {
         vi.mocked(getRadioTracks)
             .mockReset()
             .mockResolvedValue({
-                items: ['r1', 'r2'].map((id) => ({ track: track(id), playback: direct(id) })),
+                items: ['r1', 'r2'].map((id) => ({
+                    track: track(id),
+                    playback: direct(id),
+                    reason: 'YourTaste',
+                })),
             })
         vi.mocked(savePlaybackState).mockReset().mockResolvedValue(undefined)
         vi.mocked(clearPlaybackState).mockReset().mockResolvedValue(undefined)

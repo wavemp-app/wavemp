@@ -182,6 +182,16 @@ describe('onlineMetadata', () => {
                 genre: null,
             })
         })
+
+        it('takes a placeholder genre such as Music as missing, so a match fills it', () => {
+            const current = trackValues(fixture({ genre: 'Music', isGenreUnknown: true }))
+
+            expect(current.genre).toBeNull()
+            expect(differenceOf(current.genre, 'Industrial Metal')).toBe('missing')
+            expect(trackValues(fixture({ genre: 'Metal', isGenreUnknown: false })).genre).toBe(
+                'Metal',
+            )
+        })
     })
 
     describe('releaseYear', () => {

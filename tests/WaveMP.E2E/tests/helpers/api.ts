@@ -148,8 +148,15 @@ export async function librarySettings(
 
 /** Restores the defaults of the settings the tests of the library page change. */
 export async function resetLibrarySettings(request: APIRequestContext): Promise<void> {
-    await updateLibrarySettings(request, { scanIntervalMinutes: 360, subsonicDownloads: false })
+    await updateLibrarySettings(request, {
+        scanIntervalMinutes: 360,
+        subsonicDownloads: false,
+        placeholderGenres: defaultPlaceholderGenres,
+    })
 }
+
+/** The placeholder genres of a new installation: genres that count as no genre. */
+export const defaultPlaceholderGenres = ['Music', 'Other', 'Unknown', 'Misc', 'Default', 'None']
 
 // Library
 

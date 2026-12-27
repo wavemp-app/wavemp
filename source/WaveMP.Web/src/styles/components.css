@@ -5777,6 +5777,36 @@
         font-variant-numeric: tabular-nums;
     }
 
+    /* Why the radio chose a song: a small line below the artist, and below the song on the stage. */
+    [data-part='radio-reason'] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+        color: var(--wmp-color-text-muted);
+        font-size: var(--wmp-font-size-s);
+    }
+
+    [data-part='radio-reason'] > [data-part='icon'] {
+        inline-size: var(--wmp-icon-size-s);
+        block-size: var(--wmp-icon-size-s);
+    }
+
+    [data-part='radio-reason'] > [data-part='label'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    :is([data-part='queue-item-info'], [data-part='autoplay-item-info'])
+        > [data-part='radio-reason'] {
+        grid-column: 2;
+    }
+
+    [data-part='stage-info'] > [data-part='radio-reason'] {
+        justify-self: center;
+    }
+
     :is([data-part='queue-item-actions'], [data-part='autoplay-item-actions']) {
         display: flex;
         gap: var(--wmp-space-xs);

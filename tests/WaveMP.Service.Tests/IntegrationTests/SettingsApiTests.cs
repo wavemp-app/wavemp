@@ -31,6 +31,7 @@ public class SettingsApiTests
         settings.VideoExtensions.Should().Contain(["mp4", "mkv"]);
         settings.ImageExtensions.Should().Contain(["jpg", "png"]);
         settings.DownloadLyrics.Should().BeFalse();
+        settings.PlaceholderGenres.Should().Equal("Music", "Other", "Unknown", "Misc", "Default", "None");
         await factory.DeleteDatabaseAsync();
     }
 
@@ -48,6 +49,7 @@ public class SettingsApiTests
                     scanIntervalMinutes = 720,
                     fileWatcherEnabled = false,
                     audioExtensions = new[] { " .MP3", "Flac", "mp3" },
+                    placeholderGenres = new[] { " Music ", "MUSIC", "Sonstiges" },
                 },
                 HttpClientExtensions.JsonOptions);
             response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
@@ -62,6 +64,7 @@ public class SettingsApiTests
         updated.FileWatcherEnabled.Should().BeFalse();
         updated.AudioExtensions.Should().Equal("mp3", "flac");
         updated.VideoExtensions.Should().Contain("mkv");
+        updated.PlaceholderGenres.Should().Equal("Music", "Sonstiges");
         loaded.Should().BeEquivalentTo(updated);
         (await restarted.GetJsonAsync<PageDto<JobDto>>("/api/v1/jobs")).Items
             .Single(job => job.Id == JobIdDto.LibraryScan).IntervalMinutes
@@ -87,6 +90,25 @@ public class SettingsApiTests
         errors.Select(error => error.Field).Should().Contain(field);
         unchanged.ScanIntervalMinutes.Should().Be(360);
         unchanged.AudioExtensions.Should().Contain("mp3");
+        await factory.DeleteDatabaseAsync();
+    }
+
+    [Test]
+    public async Task UpdateLibrarySettings_TooLongPlaceholderGenre_ReportsTheFieldWithItsMaximum()
+    {
+        await using WaveMpWebApplicationFactory factory = new(InvalidDatabaseName, freshDatabase: true);
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+
+        HttpResponseMessage response = await admin.PatchAsJsonAsync(
+            "/api/v1/settings/library",
+            new { placeholderGenres = new[] { "Music", new string('x', 129) } },
+            HttpClientExtensions.JsonOptions);
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        errors.Should().ContainSingle(error => error.Field == "placeholderGenres")
+            .Which.Code.Should().Be(ValidationErrorCodeDto.MaxLength);
+        (await admin.GetJsonAsync<LibrarySettingsDto>("/api/v1/settings/library")).PlaceholderGenres
+            .Should().Contain("Music").And.HaveCount(6);
         await factory.DeleteDatabaseAsync();
     }
 

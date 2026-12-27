@@ -48,6 +48,13 @@ internal sealed class RadioRepository(WaveMpDbContext dbContext) : IRadioReposit
         };
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> ListGenreKeysAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Genres.AsNoTracking()
+            .ToDictionaryAsync(genre => genre.Id, genre => genre.NormalizedName, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<RadioPlayRow>> ListPlaysAsync(
         Guid userId,
         int limit,

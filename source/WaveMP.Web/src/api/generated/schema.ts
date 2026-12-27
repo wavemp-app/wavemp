@@ -2534,7 +2534,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Chooses the next songs of a radio. A radio is no fixed list: clients ask for a few songs at a time while it plays, with the songs it played so far and those the user skipped, and it goes on as long as the library has songs. Everything is computed locally from the library and the listening of the profile. The personal radio prefers music like the music the profile listens to: its artists, genres, moods and decades, songs heard in the same sessions or kept in the same playlists, favorites and stars, recent plays more than old ones. Songs the profile played rarely or never and songs it often skips come less often; about a fifth of the songs are less played but similar songs, which keep it fresh. The radio of a genre or mood only plays songs of it, those the profile likes first. The radio of an artist, an album or a song plays songs like them: of the same and of related artists (heard in the same sessions or kept in the same playlists), genres, moods and decades; the album itself does not play, and the song itself is not chosen either (clients play it first). Skips during the radio make songs of the same artists come less often, songs of the radio marked as favorite make similar songs come more often. Songs with the thumbs down never come, songs with 4 or 5 stars more often, songs with 1 or 2 stars less often, songs played within the last 24 hours less often, the songs of the radio so far only once every other song was played; songs that only have a music video only while the profile includes them in autoplay (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL. */
+        /** Chooses the next songs of a radio. A radio is no fixed list: clients ask for a few songs at a time while it plays, with the songs it played so far and those the user skipped, and it goes on as long as the library has songs. Everything is computed locally from the library and the listening of the profile. The personal radio prefers music like the music the profile listens to: its artists, genres, moods and decades, songs heard in the same sessions or kept in the same playlists, favorites and stars, recent plays more than old ones. Songs the profile played rarely or never and songs it often skips come less often; about a fifth of the songs are less played but similar songs, which keep it fresh. The radio of a genre or mood only plays songs of it, those the profile likes first. The radio of an artist, an album or a song plays songs like them: mostly of the same and of closely related artists (heard in the same sessions or kept in the same playlists), then of the same and close genres, moods and decades; the album itself does not play, and the song itself is not chosen either (clients play it first). It stays close to its seed: songs of far genres never come (also not through playlists, sessions or discoveries), songs of unknown genre (none, a placeholder genre such as Music, or one the server does not know) only once no closer song is left and at most one in ten; its share of less played songs is half that of the personal radio. Skips during the radio make songs of the same artists come less often, songs of the radio marked as favorite make similar songs come more often. Songs with the thumbs down never come, songs with 4 or 5 stars more often, songs with 1 or 2 stars less often, songs played within the last 24 hours less often, the songs of the radio so far only once every other song was played; songs that only have a music video only while the profile includes them in autoplay (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL, and the reason why the radio chose it. */
         post: operations["SelectMyRadioTracks"];
         delete?: never;
         options?: never;
@@ -3004,7 +3004,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the settings of the media library. Missing or null values stay unchanged. A new scan interval and the file watcher apply at once, the lists with the next scan. */
+        /** Changes the settings of the media library. Missing or null values stay unchanged. A new scan interval, the file watcher and the placeholder genres apply at once (the placeholder genres to the whole library), the lists of extensions with the next scan. */
         patch: operations["UpdateLibrarySettings"];
         trace?: never;
     };
@@ -6784,6 +6784,8 @@ export interface components {
             downloadLyrics: boolean;
             /** @description Whether Subsonic apps may download the original files of the tracks (endpoint download of the Subsonic API under /rest). Off by default; streaming is always allowed. */
             subsonicDownloads: boolean;
+            /** @description Placeholder genres: genres that tag tools write where they know none (by default Music, Other, Unknown, Misc, Default and None). A track with such a genre, or with an empty one, has no genre in the library: it is listed under no genre, plays as a song of unknown genre on radios and shows the missing tag Genre in the review. Compared by their normalized names (case, accents and everything but letters and digits ignored). The tags of the files stay unchanged. */
+            placeholderGenres: string[];
         };
         /** @description A song of the library with the values it is compared by with a wanted song. */
         LibrarySong: {
@@ -8647,6 +8649,11 @@ export interface components {
              */
             total: number;
         };
+        /**
+         * @description Why a radio chose a song: what weighed most for it. Clients show it translated next to the song ("Why this song").
+         * @enum {string}
+         */
+        RadioReason: "SameArtist" | "RelatedArtist" | "SameGenre" | "CloseGenre" | "SameMood" | "SamePlaylist" | "OftenHeardTogether" | "OftenPlayed" | "YourTaste" | "Similar" | "Discovery" | "PlayedEarlier" | "NoCloserSongs";
         /** @description Asks for the next songs of a radio. */
         RadioRequest: {
             /** @description The radio. */
@@ -8722,6 +8729,8 @@ export interface components {
             track: components["schemas"]["Track"];
             /** @description How the client plays the song, as GetTrackPlayback answers for the formats of the request, with the signed stream URL. The URL expires (expiresAt); clients ask GetTrackPlayback again for a song whose URL has expired when it is due. */
             playback: components["schemas"]["TrackPlayback"];
+            /** @description Why the radio chose the song; clients show it translated. */
+            reason: components["schemas"]["RadioReason"];
         };
         /**
          * @description How the period of a recap was chosen. The days of a shared recap are fixed when it is shared.
@@ -10509,6 +10518,8 @@ export interface components {
             genre?: null | string;
             /** @description Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD). */
             mood?: null | string;
+            /** @description Whether the genre of the track counts as unknown: its tags name no genre or a placeholder genre of the library settings (placeholderGenres) such as Music, so the library shows no genre for it. The review lists the track with the missing tag Genre, and a genre the online search suggests fills it like a missing value. */
+            isGenreUnknown: boolean;
         };
         /** @description The fields that change in every track of a selection, like UpdateTrackMetadata. Missing members stay as they are in every track; null or an empty text removes the value from the tags. The title and the number of a track are not part of it: the title is never changed for several tracks, and the tracks are numbered with numberInSelectionOrder. */
         TrackMetadataBatchChanges: {
@@ -11275,6 +11286,8 @@ export interface components {
             downloadLyrics?: null | boolean;
             /** @description Allows or forbids Subsonic apps to download the original files of the tracks. */
             subsonicDownloads?: null | boolean;
+            /** @description Replaces the placeholder genres (each up to 128 characters; white space is joined, empty entries and entries with the same normalized name as an earlier one are left out; may be empty). Applies at once to the whole library: tracks with a new placeholder lose their genre, tracks whose genre is no placeholder any more get the genre of their tags back. */
+            placeholderGenres?: null | string[];
         };
         /** @description Changes a media source. Missing or null values stay unchanged. */
         UpdateMediaSource: {
@@ -12277,6 +12290,7 @@ export type ProfilePage = components['schemas']['ProfilePage'];
 export type ProfileReference = components['schemas']['ProfileReference'];
 export type ProtectedFile = components['schemas']['ProtectedFile'];
 export type ProtectedFilePage = components['schemas']['ProtectedFilePage'];
+export type RadioReason = components['schemas']['RadioReason'];
 export type RadioRequest = components['schemas']['RadioRequest'];
 export type RadioResult = components['schemas']['RadioResult'];
 export type RadioSettings = components['schemas']['RadioSettings'];
@@ -34319,6 +34333,7 @@ export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>
 export const playlistSourceServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSourceService"]> = ["Spotify", "AppleMusic", "YouTube", "Plex", "Jellyfin", "Emby", "Subsonic"];
 export const playlistTableKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistTableKind"]> = ["Delimited", "Json"];
 export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "streaming.credentials_rejected", "streaming.user_not_found", "streaming.sign_in_unsupported", "streaming.server_unreachable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached", "apikey.too_many_failures"];
+export const radioReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioReason"]> = ["SameArtist", "RelatedArtist", "SameGenre", "CloseGenre", "SameMood", "SamePlaylist", "OftenHeardTogether", "OftenPlayed", "YourTaste", "Similar", "Discovery", "PlayedEarlier", "NoCloserSongs"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];
 export const recapShareScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapShareScope"]> = ["Received", "Own"];

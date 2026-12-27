@@ -27,6 +27,14 @@ Both save buttons write the changed fields of the editor and a picture you chose
 [Covers and pictures](covers.md)). Tags are written only into audio files, after WaveMP has kept a copy of the
 previous tags; a song that only has a music video, or whose audio file cannot be written, cannot be saved here.
 
+## Songs without a genre
+
+A song whose genre tag is empty or a placeholder such as "Music", "Other" or "Unknown" has no genre in the library:
+the review lists it with the missing tag **Genre**, and the filter **Missing tags** finds it. The editor still shows
+the tag as it is in the file. Type the right genre, or look it up online (below): a genre the match suggests is chosen
+like any missing value. Which genres count as placeholders is set under **Administration > Library** (see
+[Genres](genres.md)).
+
 ## Looking up the song online
 
 The button **Search online** in the metadata section opens the same search as the page of a song: WaveMP searches

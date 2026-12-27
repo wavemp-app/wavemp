@@ -3,6 +3,7 @@ import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
+import RadioReasonNote from './RadioReasonNote.vue'
 import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useKeepInView } from '@/composables/useKeepInView'
@@ -112,6 +113,7 @@ function duration(track: Track): string {
                     />
                     <span data-part="queue-item-title">{{ item.track.title }}</span>
                     <span data-part="queue-item-artist">{{ artistName(item.track) }}</span>
+                    <RadioReasonNote v-if="item.reason" :reason="item.reason" />
                 </button>
                 <span data-part="queue-item-duration">{{ duration(item.track) }}</span>
                 <div data-part="queue-item-actions" role="group">

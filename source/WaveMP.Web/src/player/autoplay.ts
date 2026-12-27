@@ -3,7 +3,7 @@
 // keeps the chosen songs waiting below the queue and moves the first one into the queue when it is
 // due. Pure functions, so the store and its tests share the rules.
 
-import type { AutoplayTrack, Track, TrackPlayback } from '@/api/generated/schema'
+import type { AutoplayTrack, RadioReason, Track, TrackPlayback } from '@/api/generated/schema'
 import type { Queue, QueueItem } from './queue'
 
 /** The autoplay settings of a profile. */
@@ -65,7 +65,12 @@ export interface AutoplayEntry {
     readonly key: string
     readonly track: Track
     readonly playback?: TrackPlayback
+    /** Why the radio chose the song; none for songs of autoplay. */
+    readonly reason?: RadioReason
 }
+
+/** A song of an answer of autoplay, or of the radio with why it chose the song. */
+export type AutoplayAnswerTrack = AutoplayTrack & { readonly reason?: RadioReason }
 
 let sequence = 0
 
@@ -74,7 +79,7 @@ let sequence = 0
  * removed by the user) are left out.
  */
 export function toAutoplayEntries(
-    items: readonly AutoplayTrack[],
+    items: readonly AutoplayAnswerTrack[],
     known: Iterable<string | null | undefined>,
 ): AutoplayEntry[] {
     const ids = new Set(known)
@@ -90,6 +95,7 @@ export function toAutoplayEntries(
             key: `a${++sequence}`,
             track: item.track,
             ...(item.playback ? { playback: item.playback } : {}),
+            ...(item.reason ? { reason: item.reason } : {}),
         })
     }
 
@@ -131,7 +137,12 @@ export function autoplayExcluded(
  * current entry (when it is to play now). With shuffle, it keeps that place when the order is restored.
  */
 export function insertAutoplay(queue: Queue, entry: AutoplayEntry, afterCurrent = false): Queue {
-    const item: QueueItem = { key: entry.key, track: entry.track, autoplay: true }
+    const item: QueueItem = {
+        key: entry.key,
+        track: entry.track,
+        autoplay: true,
+        ...(entry.reason ? { reason: entry.reason } : {}),
+    }
     const at = afterCurrent ? queue.index + 1 : queue.items.length
     const items = [...queue.items.slice(0, at), item, ...queue.items.slice(at)]
     let original = queue.original

@@ -20,6 +20,12 @@ public interface IRadioRepository
     Task<string?> FindNameAsync(RadioSeedType type, Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The normalized names (see <see cref="Texts.NameKeys"/>) of all genres of the library by their id; the radio
+    /// tells close and far genres apart by them.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string>> ListGenreKeysAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The newest plays of the user, at most <paramref name="limit"/>, the newest first.
     /// </summary>
     Task<IReadOnlyList<RadioPlayRow>> ListPlaysAsync(

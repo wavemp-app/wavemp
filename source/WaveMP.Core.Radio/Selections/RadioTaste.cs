@@ -16,6 +16,7 @@ internal sealed class RadioTaste
     private readonly Dictionary<Guid, double> _moods = [];
     private readonly Dictionary<int, double> _decades = [];
     private readonly Dictionary<Guid, double> _neighbors = [];
+    private readonly HashSet<Guid> _playlistNeighbors = [];
 
     public IReadOnlyDictionary<Guid, double> Artists => _artists;
 
@@ -85,12 +86,28 @@ internal sealed class RadioTaste
         }
     }
 
-    public void AddNeighbor(Guid trackId, double weight)
+    /// <summary>
+    /// Adds a song heard in the same sessions or kept in the same playlists as the seed;
+    /// <paramref name="fromPlaylists"/> says whether the playlists weigh more than the sessions for it.
+    /// </summary>
+    public void AddNeighbor(Guid trackId, double weight, bool fromPlaylists = false)
     {
         if (weight > 0)
         {
             Add(_neighbors, trackId, weight);
+            if (fromPlaylists)
+            {
+                _playlistNeighbors.Add(trackId);
+            }
         }
+    }
+
+    /// <summary>
+    /// Whether a neighbor song comes mainly from the playlists of the profile rather than from its sessions.
+    /// </summary>
+    public bool IsPlaylistNeighbor(Guid trackId)
+    {
+        return _playlistNeighbors.Contains(trackId);
     }
 
     /// <summary>
@@ -138,23 +155,29 @@ internal sealed class RadioTaste
     /// </summary>
     public double Relevance(RadioTrackRow track)
     {
+        return PartsOf(track).Relevance;
+    }
+
+    /// <summary>
+    /// What a song shares with the taste, each part between 0 and 1 (see <see cref="RadioTasteParts"/>).
+    /// </summary>
+    public RadioTasteParts PartsOf(RadioTrackRow track)
+    {
         double artist = 0;
+        double related = 0;
         foreach (Guid id in track.ArtistIds)
         {
             artist = Math.Max(artist, _artists.GetValueOrDefault(id));
-            artist = Math.Max(artist, RadioRules.RelatedArtistShare * _relatedArtists.GetValueOrDefault(id));
+            related = Math.Max(related, _relatedArtists.GetValueOrDefault(id));
         }
 
-        double genre = track.GenreId is { } genreId ? _genres.GetValueOrDefault(genreId) : 0;
-        double mood = track.MoodId is { } moodId ? _moods.GetValueOrDefault(moodId) : 0;
-        double decade = track.Year is { } year ? _decades.GetValueOrDefault(RadioRules.DecadeOf(year)) : 0;
-        double neighbor = _neighbors.GetValueOrDefault(track.TrackId);
-        return RadioRules.BaseRelevance
-            + (RadioRules.ArtistWeight * artist)
-            + (RadioRules.GenreWeight * genre)
-            + (RadioRules.MoodWeight * mood)
-            + (RadioRules.DecadeWeight * decade)
-            + (RadioRules.NeighborWeight * neighbor);
+        return new RadioTasteParts(
+            artist,
+            related,
+            track.GenreId is { } genreId ? _genres.GetValueOrDefault(genreId) : 0,
+            track.MoodId is { } moodId ? _moods.GetValueOrDefault(moodId) : 0,
+            track.Year is { } year ? _decades.GetValueOrDefault(RadioRules.DecadeOf(year)) : 0,
+            _neighbors.GetValueOrDefault(track.TrackId));
     }
 
     private static void Add<TKey>(Dictionary<TKey, double> values, TKey key, double weight)
@@ -186,4 +209,39 @@ internal sealed class RadioTaste
             .Take(count)
             .Select(entry => entry.Key)];
     }
+}
+
+/// <summary>
+/// What a song shares with the taste of a radio, each part between 0 and 1 (the strongest entry of the taste counts
+/// 1): its strongest artist and related artist, its genre, mood and decade, and how much it is a neighbor (heard in the
+/// same sessions or kept in the same playlists as the seed).
+/// </summary>
+internal readonly record struct RadioTasteParts(
+    double Artist,
+    double RelatedArtist,
+    double Genre,
+    double Mood,
+    double Decade,
+    double Neighbor)
+{
+    /// <summary>
+    /// The weight of the artist: the strongest artist of the taste, or the share of the strongest related artist.
+    /// </summary>
+    public double ArtistTerm => RadioRules.ArtistWeight * Artist;
+
+    public double RelatedArtistTerm => RadioRules.ArtistWeight * RadioRules.RelatedArtistShare * RelatedArtist;
+
+    public double GenreTerm => RadioRules.GenreWeight * Genre;
+
+    public double NeighborTerm => RadioRules.NeighborWeight * Neighbor;
+
+    /// <summary>
+    /// How well the song fits: <see cref="RadioRules.BaseRelevance"/> plus the weighted parts.
+    /// </summary>
+    public double Relevance => RadioRules.BaseRelevance
+        + Math.Max(ArtistTerm, RelatedArtistTerm)
+        + GenreTerm
+        + (RadioRules.MoodWeight * Mood)
+        + (RadioRules.DecadeWeight * Decade)
+        + NeighborTerm;
 }

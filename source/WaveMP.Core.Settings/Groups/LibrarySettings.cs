@@ -59,4 +59,12 @@ public sealed class LibrarySettings
     /// Subsonic API, e.g. to keep them on the device). Off by default; streaming is always allowed.
     /// </summary>
     public bool SubsonicDownloads { get; init; }
+
+    /// <summary>
+    /// Genres that tag tools write where they know none, such as "Music" or "Unknown". A track whose genre is one of
+    /// them (or empty) has no genre in the library, so it never shows under it, and the review lists it with the
+    /// missing genre; the tags of the files stay as they are. Compared by their normalized names (see
+    /// <see cref="Groups.PlaceholderGenres"/>), so "Misc." and "misc" are the same. The admin adds and removes entries.
+    /// </summary>
+    public IReadOnlyList<string> PlaceholderGenres { get; init; } = Groups.PlaceholderGenres.Defaults;
 }

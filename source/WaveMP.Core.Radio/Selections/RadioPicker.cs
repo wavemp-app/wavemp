@@ -11,12 +11,14 @@ namespace WaveMP.Core.Radio.Selections;
 /// <param name="Feedback">The factor of skips and favorites during the radio on its artists; 1 without.</param>
 /// <param name="RecentlyPlayed">Whether the profile played it within <see cref="RadioRules.RecentlyPlayedWindow"/>.
 /// </param>
+/// <param name="Reason">Why the radio would choose it in the main draw.</param>
 internal sealed record RadioCandidate(
     RadioTrackRow Track,
     RadioTrackStats Stats,
     double Relevance,
     double Feedback = 1.0,
-    bool RecentlyPlayed = false);
+    bool RecentlyPlayed = false,
+    RadioReason Reason = RadioReason.Similar);
 
 /// <summary>
 /// Draws the songs of the radio from the candidates, each song at most once:
@@ -25,8 +27,10 @@ internal sealed record RadioCandidate(
 /// see <see cref="RadioRules.Familiarity"/>), its skips (<see cref="RadioRules.SkipFactor"/>), its stars and favorite
 /// (<see cref="RadioRules.WeightOf"/>) and the feedback during the radio; a song played recently comes less often.
 /// </item>
-/// <item>About <see cref="RadioRules.DiscoveryShare"/> of the songs are drawn among the less known songs, by relevance,
-/// skips, stars and feedback only: similar songs the profile hardly knows keep the radio fresh.</item>
+/// <item>About the discovery share of the songs (<see cref="RadioRules.DiscoveryShare"/> in the personal radio) are
+/// drawn among the less known songs, by relevance, skips, stars and feedback only: similar songs the profile hardly
+/// knows keep the radio fresh. Such a song comes with the reason <see cref="RadioReason.Discovery"/>, every other one
+/// with the reason of its candidate.</item>
 /// <item>A song that shares an artist with the song before it comes less often
 /// (<see cref="RadioRules.ArtistRepeatFactor"/>), so the artists take turns.</item>
 /// </list>
@@ -34,6 +38,9 @@ internal sealed record RadioCandidate(
 /// </summary>
 internal static class RadioPicker
 {
+    /// <summary>
+    /// The songs drawn with the discovery share of the personal radio, without their reasons.
+    /// </summary>
     public static IReadOnlyList<Guid> Pick(
         IReadOnlyList<RadioCandidate> candidates,
         int count,
@@ -41,23 +48,47 @@ internal static class RadioPicker
         IReadOnlyCollection<Guid> previousArtists,
         Random random)
     {
+        IReadOnlyList<RadioPick> picks = PickWithReasons(
+            candidates,
+            count,
+            familiarityFloor,
+            previousArtists,
+            random,
+            RadioRules.DiscoveryShare);
+        return [.. picks.Select(pick => pick.TrackId)];
+    }
+
+    /// <summary>
+    /// Draws at most <paramref name="count"/> songs, about <paramref name="discoveryShare"/> of them among the less
+    /// known ones, each with its reason.
+    /// </summary>
+    public static IReadOnlyList<RadioPick> PickWithReasons(
+        IReadOnlyList<RadioCandidate> candidates,
+        int count,
+        double familiarityFloor,
+        IReadOnlyCollection<Guid> previousArtists,
+        Random random,
+        double discoveryShare)
+    {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         List<Entry> pool = [.. candidates
             .DistinctBy(candidate => candidate.Track.TrackId)
             .Select(candidate => new Entry(candidate, Score(candidate, familiarityFloor), DiscoveryScore(candidate)))
             .Where(entry => entry.Score > 0)];
 
-        List<Guid> picked = [];
+        List<RadioPick> picked = [];
         HashSet<Guid> lastArtists = [.. previousArtists];
         while (picked.Count < count && pool.Count > 0)
         {
             List<Entry> discovery = [.. pool.Where(entry => entry.Discovery > 0)];
-            bool discover = discovery.Count > 0 && random.NextDouble() < RadioRules.DiscoveryShare;
+            bool discover = discovery.Count > 0 && random.NextDouble() < discoveryShare;
             Entry chosen = discover
                 ? Draw(discovery, entry => entry.Discovery * Spacing(entry.Candidate, lastArtists), random)
                 : Draw(pool, entry => entry.Score * Spacing(entry.Candidate, lastArtists), random);
             pool.Remove(chosen);
-            picked.Add(chosen.Candidate.Track.TrackId);
+            picked.Add(new RadioPick(
+                chosen.Candidate.Track.TrackId,
+                discover ? RadioReason.Discovery : chosen.Candidate.Reason));
             lastArtists = [.. chosen.Candidate.Track.ArtistIds];
         }
 

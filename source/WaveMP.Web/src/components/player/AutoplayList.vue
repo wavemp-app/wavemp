@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
 import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
+import RadioReasonNote from './RadioReasonNote.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useSongMenu } from '@/composables/useSongMenu'
 import { artistLine, durationSeconds } from '@/library/presentation'
@@ -172,6 +173,7 @@ function duration(track: Track): string {
                     />
                     <span data-part="autoplay-item-title">{{ entry.track.title }}</span>
                     <span data-part="autoplay-item-artist">{{ artistName(entry.track) }}</span>
+                    <RadioReasonNote v-if="entry.reason" :reason="entry.reason" />
                 </button>
                 <span data-part="autoplay-item-duration">{{ duration(entry.track) }}</span>
                 <div data-part="autoplay-item-actions" role="group">

@@ -45,6 +45,19 @@ public class RadioRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task ListGenreKeysAsync_Genres_ReturnsTheNormalizedNameOfEachGenre()
+    {
+        LibrarySeed seed = new();
+        Genre hipHop = seed.GenreOf("Hip-Hop")!;
+        Genre metal = seed.GenreOf("Industrial Metal")!;
+        await SaveAsync(seed);
+
+        IReadOnlyDictionary<Guid, string> keys = await CreateRepository().ListGenreKeysAsync();
+
+        keys.Should().Contain(hipHop.Id, "hiphop").And.Contain(metal.Id, "industrialmetal");
+    }
+
+    [Test]
     public async Task ListPlaysAsync_PlaysOfSeveralUsers_ReturnsTheNewestOfTheUser()
     {
         StandardLibrary library = await SeedStandardLibraryAsync();

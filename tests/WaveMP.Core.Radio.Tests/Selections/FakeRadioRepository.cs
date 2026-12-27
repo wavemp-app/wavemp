@@ -19,6 +19,21 @@ internal sealed class FakeRadioRepository : IRadioRepository
 
     public HashSet<Guid> FavoriteArtists { get; } = [];
 
+    /// <summary>
+    /// The normalized names of the genres by their id; a genre without name is one WaveMP does not know.
+    /// </summary>
+    public Dictionary<Guid, string> GenreKeys { get; } = [];
+
+    /// <summary>
+    /// A genre with its normalized name.
+    /// </summary>
+    public Guid Genre(string key)
+    {
+        var id = Guid.NewGuid();
+        GenreKeys[id] = key;
+        return id;
+    }
+
     public Song Add(
         Guid artist,
         Guid? genre = null,
@@ -60,6 +75,11 @@ internal sealed class FakeRadioRepository : IRadioRepository
             _ => false,
         };
         return Task.FromResult(exists);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, string>> ListGenreKeysAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>(GenreKeys));
     }
 
     public Task<IReadOnlyList<RadioPlayRow>> ListPlaysAsync(

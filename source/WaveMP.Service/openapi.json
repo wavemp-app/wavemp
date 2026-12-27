@@ -18806,7 +18806,7 @@
         "tags": [
           "Radio"
         ],
-        "summary": "Chooses the next songs of a radio. A radio is no fixed list: clients ask for a few songs at a time while it plays, with the songs it played so far and those the user skipped, and it goes on as long as the library has songs. Everything is computed locally from the library and the listening of the profile. The personal radio prefers music like the music the profile listens to: its artists, genres, moods and decades, songs heard in the same sessions or kept in the same playlists, favorites and stars, recent plays more than old ones. Songs the profile played rarely or never and songs it often skips come less often; about a fifth of the songs are less played but similar songs, which keep it fresh. The radio of a genre or mood only plays songs of it, those the profile likes first. The radio of an artist, an album or a song plays songs like them: of the same and of related artists (heard in the same sessions or kept in the same playlists), genres, moods and decades; the album itself does not play, and the song itself is not chosen either (clients play it first). Skips during the radio make songs of the same artists come less often, songs of the radio marked as favorite make similar songs come more often. Songs with the thumbs down never come, songs with 4 or 5 stars more often, songs with 1 or 2 stars less often, songs played within the last 24 hours less often, the songs of the radio so far only once every other song was played; songs that only have a music video only while the profile includes them in autoplay (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL.",
+        "summary": "Chooses the next songs of a radio. A radio is no fixed list: clients ask for a few songs at a time while it plays, with the songs it played so far and those the user skipped, and it goes on as long as the library has songs. Everything is computed locally from the library and the listening of the profile. The personal radio prefers music like the music the profile listens to: its artists, genres, moods and decades, songs heard in the same sessions or kept in the same playlists, favorites and stars, recent plays more than old ones. Songs the profile played rarely or never and songs it often skips come less often; about a fifth of the songs are less played but similar songs, which keep it fresh. The radio of a genre or mood only plays songs of it, those the profile likes first. The radio of an artist, an album or a song plays songs like them: mostly of the same and of closely related artists (heard in the same sessions or kept in the same playlists), then of the same and close genres, moods and decades; the album itself does not play, and the song itself is not chosen either (clients play it first). It stays close to its seed: songs of far genres never come (also not through playlists, sessions or discoveries), songs of unknown genre (none, a placeholder genre such as Music, or one the server does not know) only once no closer song is left and at most one in ten; its share of less played songs is half that of the personal radio. Skips during the radio make songs of the same artists come less often, songs of the radio marked as favorite make similar songs come more often. Songs with the thumbs down never come, songs with 4 or 5 stars more often, songs with 1 or 2 stars less often, songs played within the last 24 hours less often, the songs of the radio so far only once every other song was played; songs that only have a music video only while the profile includes them in autoplay (setting autoplay.includeVideoOnly). Every song comes with its playback for the formats of the client, as GetTrackPlayback answers, including the signed stream URL, and the reason why the radio chose it.",
         "operationId": "SelectMyRadioTracks",
         "requestBody": {
           "description": "The radio, its songs so far and the formats of the client.",
@@ -21814,7 +21814,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Changes the settings of the media library. Missing or null values stay unchanged. A new scan interval and the file watcher apply at once, the lists with the next scan.",
+        "summary": "Changes the settings of the media library. Missing or null values stay unchanged. A new scan interval, the file watcher and the placeholder genres apply at once (the placeholder genres to the whole library), the lists of extensions with the next scan.",
         "operationId": "UpdateLibrarySettings",
         "requestBody": {
           "description": "The changes.",
@@ -38347,7 +38347,8 @@
           "videoExtensions",
           "imageExtensions",
           "downloadLyrics",
-          "subsonicDownloads"
+          "subsonicDownloads",
+          "placeholderGenres"
         ],
         "type": "object",
         "properties": {
@@ -38388,6 +38389,13 @@
           "subsonicDownloads": {
             "type": "boolean",
             "description": "Whether Subsonic apps may download the original files of the tracks (endpoint download of the Subsonic API under /rest). Off by default; streaming is always allowed."
+          },
+          "placeholderGenres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Placeholder genres: genres that tag tools write where they know none (by default Music, Other, Unknown, Misc, Default and None). A track with such a genre, or with an empty one, has no genre in the library: it is listed under no genre, plays as a song of unknown genre on radios and shows the missing tag Genre in the review. Compared by their normalized names (case, accents and everything but letters and digits ignored). The tags of the files stay unchanged."
           }
         },
         "description": "Settings of the media library."
@@ -42988,6 +42996,25 @@
         },
         "description": "One page of a collection."
       },
+      "RadioReason": {
+        "enum": [
+          "SameArtist",
+          "RelatedArtist",
+          "SameGenre",
+          "CloseGenre",
+          "SameMood",
+          "SamePlaylist",
+          "OftenHeardTogether",
+          "OftenPlayed",
+          "YourTaste",
+          "Similar",
+          "Discovery",
+          "PlayedEarlier",
+          "NoCloserSongs"
+        ],
+        "type": "string",
+        "description": "Why a radio chose a song: what weighed most for it. Clients show it translated next to the song (\"Why this song\")."
+      },
       "RadioRequest": {
         "required": [
           "station",
@@ -43184,7 +43211,8 @@
       "RadioTrack": {
         "required": [
           "track",
-          "playback"
+          "playback",
+          "reason"
         ],
         "type": "object",
         "properties": {
@@ -43195,6 +43223,10 @@
           "playback": {
             "description": "How the client plays the song, as GetTrackPlayback answers for the formats of the request, with the signed stream URL. The URL expires (expiresAt); clients ask GetTrackPlayback again for a song whose URL has expired when it is due.",
             "$ref": "#/components/schemas/TrackPlayback"
+          },
+          "reason": {
+            "description": "Why the radio chose the song; clients show it translated.",
+            "$ref": "#/components/schemas/RadioReason"
           }
         },
         "description": "A song a radio chose, with how the client plays it."
@@ -47213,7 +47245,8 @@
           "title",
           "artists",
           "albumArtists",
-          "hasArtistValues"
+          "hasArtistValues",
+          "isGenreUnknown"
         ],
         "type": "object",
         "properties": {
@@ -47306,6 +47339,10 @@
               "string"
             ],
             "description": "Mood of the track: the mood tag of the audio file (Vorbis MOOD, ID3v2 TMOO, MP4 MOOD)."
+          },
+          "isGenreUnknown": {
+            "type": "boolean",
+            "description": "Whether the genre of the track counts as unknown: its tags name no genre or a placeholder genre of the library settings (placeholderGenres) such as Music, so the library shows no genre for it. The review lists the track with the missing tag Genre, and a genre the online search suggests fills it like a missing value."
           }
         },
         "description": "The metadata of a track as the metadata editor shows it: the values of the tags of its audio file; values the tags do not contain come from the library (e.g. derived from the folder and file name)."
@@ -49071,6 +49108,17 @@
               "boolean"
             ],
             "description": "Allows or forbids Subsonic apps to download the original files of the tracks."
+          },
+          "placeholderGenres": {
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Replaces the placeholder genres (each up to 128 characters; white space is joined, empty entries and entries with the same normalized name as an earlier one are left out; may be empty). Applies at once to the whole library: tracks with a new placeholder lose their genre, tracks whose genre is no placeholder any more get the genre of their tags back."
           }
         },
         "description": "Changes the settings of the media library. Missing or null values stay unchanged."

@@ -7,6 +7,8 @@ namespace WaveMP.Data.Repositories;
 
 /// <summary>
 /// The tags of a track are those of its primary audio file, for a track with a video only those of its primary video.
+/// The genre counts as missing while the track has no genre in the library: also with a placeholder genre such as
+/// "Music" in the tags, which the scan does not take as genre.
 /// </summary>
 internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackReviewRepository
 {
@@ -67,7 +69,8 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
                         file.Tags.Album != null,
                         file.Tags.Year != null,
                         file.Tags.TrackNumber != null,
-                        file.Tags.Genre != null))
+                        // A genre of the tags that is a placeholder (e.g. Music) gives the track no genre.
+                        file.Tags.Genre != null && track.GenreId != null))
                     .FirstOrDefault(),
                 track.ReviewedAt,
                 track.ReviewedByUserId,
@@ -213,7 +216,8 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
                 && file.Tags.Album != null
                 && file.Tags.Year != null
                 && file.Tags.TrackNumber != null
-                && file.Tags.Genre != null) != missing);
+                && file.Tags.Genre != null
+                && track.GenreId != null) != missing);
         }
 
         if (query.DuplicateTolerance is { } tolerance)

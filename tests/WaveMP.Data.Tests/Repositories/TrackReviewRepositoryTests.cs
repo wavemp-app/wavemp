@@ -139,7 +139,7 @@ public class TrackReviewRepositoryTests : LibraryDatabaseTests
         LibrarySeed seed = new();
         Artist artist = seed.Artist("Band");
         Album album = seed.Album("Album", artist);
-        Track complete = seed.Track("Complete", artist, album, number: 1);
+        Track complete = seed.Track("Complete", artist, album, number: 1, genre: "Rock");
         seed.File("Album/Complete.flac", MediaFileKind.Audio, complete).Tags = CompleteTags();
         // Only the primary audio file counts; the lower quality duplicate has no tags.
         seed.File("Album/Complete.mp3", MediaFileKind.Audio, complete, isPrimary: false);
@@ -150,7 +150,7 @@ public class TrackReviewRepositoryTests : LibraryDatabaseTests
             Artist = "Band",
             Year = 2001,
         };
-        Track videoOnly = seed.Track("Clip", hasAudio: false, hasVideo: true);
+        Track videoOnly = seed.Track("Clip", genre: "Rock", hasAudio: false, hasVideo: true);
         seed.File("Clip.mp4", MediaFileKind.Video, videoOnly).Tags = CompleteTags();
         Track untagged = seed.Track("Untagged");
         seed.File("Untagged.mp3", MediaFileKind.Audio, untagged);
@@ -188,7 +188,7 @@ public class TrackReviewRepositoryTests : LibraryDatabaseTests
     public async Task ListAsync_MissingTags_FiltersByTheTags(bool missing, string[] expected)
     {
         LibrarySeed seed = new();
-        Track complete = seed.Track("Complete");
+        Track complete = seed.Track("Complete", genre: "Rock");
         seed.File("Complete.flac", MediaFileKind.Audio, complete).Tags = CompleteTags();
         Track partial = seed.Track("Partial");
         seed.File("Partial.flac", MediaFileKind.Audio, partial).Tags = new MediaFileTags { Title = "Partial" };
@@ -202,6 +202,30 @@ public class TrackReviewRepositoryTests : LibraryDatabaseTests
 
         page.Items.Select(item => item.Title).Should().Equal(expected);
         page.Total.Should().Be(expected.Length);
+    }
+
+    [Test]
+    public async Task ListAsync_PlaceholderGenreInTheTags_CountsAsMissingGenre()
+    {
+        LibrarySeed seed = new();
+        // The scan gives a song tagged with a placeholder genre such as "Music" no genre.
+        Track placeholder = seed.Track("Placeholder");
+        MediaFileTags tags = CompleteTags();
+        tags.Genre = "Music";
+        seed.File("Placeholder.flac", MediaFileKind.Audio, placeholder).Tags = tags;
+        Track complete = seed.Track("Complete", genre: "Rock");
+        seed.File("Complete.flac", MediaFileKind.Audio, complete).Tags = CompleteTags();
+        await SaveAsync(seed);
+        TrackReviewRepository repository = new(CreateDbContext());
+
+        Page<TrackReviewRow> all = await repository.ListAsync(Query(TrackReviewSortField.Title));
+        Page<TrackReviewRow> missing = await repository.ListAsync(
+            Query(TrackReviewSortField.Title) with { MissingTags = true });
+
+        all.Items.Select(item => (item.Title, item.MissingTags)).Should().BeEquivalentTo(
+            [("Complete", (IReadOnlyList<MetadataTag>)[]), ("Placeholder", [MetadataTag.Genre])],
+            options => options.WithStrictOrdering());
+        missing.Items.Select(item => item.Title).Should().Equal("Placeholder");
     }
 
     [Test]

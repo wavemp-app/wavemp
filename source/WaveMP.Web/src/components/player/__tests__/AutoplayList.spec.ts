@@ -122,6 +122,49 @@ describe('AutoplayList', () => {
         wrapper.unmount()
     })
 
+    it('shows why the radio chose each song, translated, with the code for themes', () => {
+        const wrapper = mountList({
+            entries: [
+                { key: 'a-x', track: track('x'), reason: 'CloseGenre' },
+                { key: 'a-y', track: track('y'), reason: 'NoCloserSongs' },
+                { key: 'a-z', track: track('z') },
+            ],
+            loading: false,
+            radio: { station: stationOf('Artist', 'band'), name: 'Band' },
+        })
+
+        const items = wrapper.findAll('[data-part="autoplay-item"]')
+        const reason = items[0]!.get('[data-part="autoplay-item-info"] [data-part="radio-reason"]')
+        expect(reason.attributes('data-reason')).toBe('CloseGenre')
+        expect(reason.get('[data-part="label"]').text()).toBe('Similar genre')
+        expect(reason.attributes('title')).toBe('Why this song')
+        expect(items[1]!.get('[data-part="radio-reason"]').text()).toBe(
+            'Unknown genre, no closer songs left',
+        )
+        expect(items[2]!.find('[data-part="radio-reason"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('shows the reason of a song of the radio in the queue', () => {
+        const wrapper = mount(PlayQueue, {
+            props: {
+                items: [
+                    { key: 'q-a', track: track('a') },
+                    { key: 'q-b', track: track('b'), autoplay: true, reason: 'SameArtist' },
+                ],
+                currentIndex: 1,
+            },
+            global: { plugins: [createPinia(), createWaveMpI18n('en')] },
+        })
+
+        const items = wrapper.findAll('[data-part="queue-item"]')
+        expect(items[0]!.find('[data-part="radio-reason"]').exists()).toBe(false)
+        expect(
+            items[1]!.get('[data-part="queue-item-info"] [data-part="radio-reason"]').text(),
+        ).toBe('Same artist')
+        wrapper.unmount()
+    })
+
     it('shows on a remote the radio of the device that plays it before its songs arrive', async () => {
         const wrapper = mountList({
             entries: [],

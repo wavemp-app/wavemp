@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate, formatFileSize } from '@/i18n/format'
 import { lyricsTypeKey } from '@/lyrics/presentation'
+import type { AutoplayEntry } from '@/player/autoplay'
 import type {
     ApiKey,
     ApiKeyPermission,
@@ -20,6 +21,7 @@ import type {
     Job,
     MediaSource,
     PlayerViewMode,
+    RadioReason,
     RecapPeriod,
     RecapShare,
     Scan,
@@ -406,6 +408,13 @@ const sampleAutoplay = ref(
         .slice(0, 3)
         .map((track, index) => ({ key: `sample-autoplay-${index}`, track })),
 )
+/** The next songs of a radio, each with why the radio chose it. */
+const sampleRadio = computed<AutoplayEntry[]>(() => {
+    const reasons: RadioReason[] = ['SameArtist', 'CloseGenre', 'NoCloserSongs']
+    return sampleTracks(t)
+        .slice(0, 3)
+        .map((track, index) => ({ key: `sample-radio-${index}`, track, reason: reasons[index] }))
+})
 const sampleViewMode = ref<PlayerViewMode>('Video')
 const sampleVideoTrack = computed(() => sampleTracks(t).find((track) => track.hasVideo))
 const sampleLyricsTrack = computed(() => sampleTracks(t).find((track) => !track.hasVideo))
@@ -3929,6 +3938,15 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <div data-part="dev-sample">
                     <PlayQueue :items="sampleQueue.slice(0, 2)" :current-index="1">
                         <AutoplayList :entries="[]" :loading="true" />
+                    </PlayQueue>
+                </div>
+                <div data-part="dev-sample">
+                    <PlayQueue :items="sampleQueue.slice(0, 2)" :current-index="1">
+                        <AutoplayList
+                            :entries="sampleRadio"
+                            :loading="false"
+                            :radio="{ station: { kind: 'Personal' } }"
+                        />
                     </PlayQueue>
                 </div>
                 <div data-part="dev-sample">

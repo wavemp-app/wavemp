@@ -163,4 +163,60 @@ public class LibrarySettingsValidatorTests
 
         LibrarySettingsValidator.Validate(settings).Should().BeEmpty();
     }
+
+    [Test]
+    public void PlaceholderGenres_ByDefault_AreTheCommonPlaceholders()
+    {
+        new LibrarySettings().PlaceholderGenres.Should().Equal("Music", "Other", "Unknown", "Misc", "Default", "None");
+    }
+
+    [Test]
+    public void Normalize_PlaceholderGenres_TrimsAndRemovesEmptyAndEntriesWithTheSameNormalizedName()
+    {
+        LibrarySettings settings = new()
+        {
+            PlaceholderGenres = ["  Music ", "MUSIC", "", "  ", "Sonstige  Musik", "m-u-s-i-c"],
+        };
+
+        LibrarySettings normalized = LibrarySettingsValidator.Normalize(settings);
+
+        normalized.PlaceholderGenres.Should().Equal("Music", "Sonstige Musik");
+    }
+
+    [Test]
+    public void Validate_PlaceholderGenres_MayBeEmpty()
+    {
+        LibrarySettingsValidator.Validate(new LibrarySettings { PlaceholderGenres = [] }).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Validate_TooManyOrTooLongPlaceholderGenres_AreReported()
+    {
+        LibrarySettings many = new() { PlaceholderGenres = [.. Enumerable.Range(0, 51).Select(index => $"g{index}")] };
+        LibrarySettings longer = new() { PlaceholderGenres = [new string('x', PlaceholderGenres.MaxLength + 1)] };
+
+        LibrarySettingsValidator.Validate(many).Should().Equal(
+            new SettingsValidationError(
+                LibrarySettingsField.PlaceholderGenres,
+                SettingsErrorReason.TooMany,
+                Maximum: 50));
+        LibrarySettingsValidator.Validate(longer).Should().Equal(
+            new SettingsValidationError(
+                LibrarySettingsField.PlaceholderGenres,
+                SettingsErrorReason.TooLong,
+                Maximum: PlaceholderGenres.MaxLength));
+    }
+
+    [Test]
+    public void IsUnknown_GenreOfTheList_ComparesTheNormalizedNames()
+    {
+        IReadOnlySet<string> keys = PlaceholderGenres.KeysOf(new LibrarySettings());
+
+        PlaceholderGenres.IsUnknown("music", keys).Should().BeTrue();
+        PlaceholderGenres.IsUnknown("  M.U.S.I.C. ", keys).Should().BeTrue();
+        PlaceholderGenres.IsUnknown(null, keys).Should().BeTrue();
+        PlaceholderGenres.IsUnknown("", keys).Should().BeTrue();
+        PlaceholderGenres.IsUnknown("Metal", keys).Should().BeFalse();
+        PlaceholderGenres.IsUnknown("World Music", keys).Should().BeFalse();
+    }
 }

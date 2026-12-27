@@ -62,7 +62,7 @@ internal sealed class SubsonicRadioService(
 
         IReadOnlyList<SubsonicElement> songs = await loader.SongsByIdsAsync(
             user.Id,
-            [.. result.Tracks.Select(track => track.Id)],
+            [.. result.Tracks.Select(item => item.Track.Id)],
             cancellationToken: cancellationToken);
         return SubsonicResponse.Ok(new SubsonicElement(name).AddList("song", songs));
     }

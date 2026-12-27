@@ -30,6 +30,7 @@ public static class TrackMetadataMappingExtensions
             DiscNumber = metadata.DiscNumber,
             Genre = metadata.Genre,
             Mood = metadata.Mood,
+            IsGenreUnknown = metadata.IsGenreUnknown,
         };
     }
 

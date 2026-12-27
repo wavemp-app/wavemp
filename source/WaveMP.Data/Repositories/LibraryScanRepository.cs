@@ -565,23 +565,7 @@ internal sealed class LibraryScanRepository(WaveMpDbContext dbContext) : ILibrar
                 cancellationToken);
         }
 
-        List<Guid> emptyGenres = await dbContext.Genres
-            .Where(genre => !dbContext.Tracks.Any(track => track.GenreId == genre.Id))
-            .Select(genre => genre.Id)
-            .ToListAsync(cancellationToken);
-        if (emptyGenres.Count > 0)
-        {
-            await dbContext.Genres
-                .Where(genre => emptyGenres.Contains(genre.Id)
-                    && !dbContext.Tracks.Any(track => track.GenreId == genre.Id))
-                .ExecuteDeleteAsync(cancellationToken);
-            await SmartPlaylistReferences.RelinkAsync(
-                dbContext,
-                SmartPlaylistField.Genre,
-                emptyGenres,
-                new Dictionary<Guid, Guid>(),
-                cancellationToken);
-        }
+        await GenreOrphans.DeleteAsync(dbContext, cancellationToken);
 
         await dbContext.Moods
             .Where(mood => !dbContext.Tracks.Any(track => track.MoodId == mood.Id))

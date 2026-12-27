@@ -58,7 +58,9 @@ function direct(id: string): TrackPlayback {
 }
 
 function answer(...ids: string[]): RadioResult {
-    return { items: ids.map((id) => ({ track: track(id), playback: direct(id) })) }
+    return {
+        items: ids.map((id) => ({ track: track(id), playback: direct(id), reason: 'YourTaste' })),
+    }
 }
 
 /** The engine of the browser: it plays once play was called. */

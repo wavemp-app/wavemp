@@ -2,7 +2,7 @@
 // functions that return a new queue, so the store can keep it as plain state and tests can check
 // every step. The same track may be in the queue more than once; each entry has its own key.
 
-import type { Track } from '@/api/generated/schema'
+import type { RadioReason, Track } from '@/api/generated/schema'
 import type { RepeatMode } from '@/components/shell/transport'
 
 export interface QueueItem {
@@ -11,6 +11,8 @@ export interface QueueItem {
     readonly track: Track
     /** Added by autoplay after the list had ended; it does not count as a song of the list. */
     readonly autoplay?: boolean
+    /** Why the radio chose the song; only for songs of the radio of this device. */
+    readonly reason?: RadioReason
 }
 
 export interface Queue {

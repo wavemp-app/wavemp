@@ -22,9 +22,9 @@ public class RadioSelectorTests
     private readonly Guid _charlie = Guid.NewGuid();
     private readonly Guid _delta = Guid.NewGuid();
     private readonly Guid _echo = Guid.NewGuid();
-    private readonly Guid _rock = Guid.NewGuid();
-    private readonly Guid _jazz = Guid.NewGuid();
-    private readonly Guid _pop = Guid.NewGuid();
+    private Guid _rock;
+    private Guid _jazz;
+    private Guid _pop;
     private readonly Guid _calm = Guid.NewGuid();
     private readonly Guid _alphaAlbum = Guid.NewGuid();
     private FakeRadioRepository _repository = null!;
@@ -34,6 +34,9 @@ public class RadioSelectorTests
     public void SetUp()
     {
         _repository = new FakeRadioRepository();
+        _rock = _repository.Genre("rock");
+        _jazz = _repository.Genre("jazz");
+        _pop = _repository.Genre("pop");
         for (int index = 0; index < 10; index++)
         {
             _repository.Add(_alpha, _rock, year: 1994, album: index < 5 ? _alphaAlbum : null);
@@ -115,7 +118,9 @@ public class RadioSelectorTests
     {
         Guid[] played = [.. _repository.Songs.Take(30).Select(song => song.Id)];
 
-        IReadOnlyList<Guid> picked = await CreateSelector(1).SelectAsync(Request(RadioStation.Personal, 20, played));
+        IReadOnlyList<Guid> picked = await CreateSelector(1)
+            .SelectAsync(Request(RadioStation.Personal, 20, played))
+            .IdsAsync();
 
         picked.Should().HaveCount(20).And.NotIntersectWith(played);
     }
@@ -125,7 +130,9 @@ public class RadioSelectorTests
     {
         Guid[] played = [.. _repository.Songs.Select(song => song.Id)];
 
-        IReadOnlyList<Guid> picked = await CreateSelector(2).SelectAsync(Request(RadioStation.Personal, 10, played));
+        IReadOnlyList<Guid> picked = await CreateSelector(2)
+            .SelectAsync(Request(RadioStation.Personal, 10, played))
+            .IdsAsync();
 
         picked.Should().HaveCount(10).And.BeSubsetOf(played.Take(played.Length / 2));
     }
@@ -175,12 +182,41 @@ public class RadioSelectorTests
     }
 
     [Test]
+    public async Task GenreRadio_Reasons_AreTheGenreOrADiscovery()
+    {
+        IReadOnlyList<RadioPick> picks = await CreateSelector(8)
+            .SelectAsync(Request(new RadioStation(RadioStationKind.Genre, _rock), 30));
+
+        picks.Should().NotBeEmpty()
+            .And.OnlyContain(pick => pick.Reason == RadioReason.SameGenre || pick.Reason == RadioReason.Discovery);
+    }
+
+    [Test]
+    public async Task PersonalRadio_Reasons_NameTheSongsTheProfilePlaysMost()
+    {
+        HashSet<Guid> often = [.. SongsOf(_alpha).Take(6).Select(song => song.Id)];
+        List<RadioPick> picks = [];
+        for (int run = 0; run < 20; run++)
+        {
+            picks.AddRange(await CreateSelector(run).SelectAsync(Request(RadioStation.Personal, 10)));
+        }
+
+        picks.Where(pick => often.Contains(pick.TrackId) && pick.Reason != RadioReason.Discovery)
+            .Should().NotBeEmpty()
+            .And.OnlyContain(pick => pick.Reason == RadioReason.OftenPlayed
+                || pick.Reason == RadioReason.OftenHeardTogether);
+        picks.Where(pick => !often.Contains(pick.TrackId))
+            .Should().OnlyContain(pick => pick.Reason != RadioReason.SameArtist
+                && pick.Reason != RadioReason.NoCloserSongs);
+    }
+
+    [Test]
     public async Task MoodRadio_Always_PlaysOnlyTheMood()
     {
         HashSet<Guid> calm = [.. _repository.Songs.Where(song => song.Mood == _calm).Select(song => song.Id)];
 
         IReadOnlyList<Guid> picked = await CreateSelector(3)
-            .SelectAsync(Request(new RadioStation(RadioStationKind.Mood, _calm), 20));
+            .SelectAsync(Request(new RadioStation(RadioStationKind.Mood, _calm), 20)).IdsAsync();
 
         picked.Should().HaveCount(5).And.OnlyContain(id => calm.Contains(id));
     }
@@ -216,8 +252,8 @@ public class RadioSelectorTests
     [Test]
     public async Task SongRadio_SongInAPlaylist_PrefersTheSongsOfThePlaylist()
     {
-        Song seed = SongsOf(_charlie)[0];
-        Song[] playlist = [.. SongsOf(_delta).Take(3)];
+        Song seed = SongsOf(_echo)[0];
+        Song[] playlist = [.. SongsOf(_beta).Take(3)];
         _repository.Playlists.Add([seed.Id, .. playlist.Select(song => song.Id)]);
 
         Dictionary<Guid, int> counts = await CountSongsAsync(
@@ -226,10 +262,27 @@ public class RadioSelectorTests
             count: 5);
 
         double inPlaylist = playlist.Average(song => counts.GetValueOrDefault(song.Id));
-        double otherDelta = SongsOf(_delta).Skip(3).Average(song => counts.GetValueOrDefault(song.Id));
+        double otherBeta = SongsOf(_beta).Skip(3).Average(song => counts.GetValueOrDefault(song.Id));
         // The songs of the playlist come more often than the other songs of their artist, which is related only.
-        inPlaylist.Should().BeGreaterThan(otherDelta * 1.5);
+        inPlaylist.Should().BeGreaterThan(otherBeta * 1.5);
         counts.Should().NotContainKey(seed.Id);
+    }
+
+    [Test]
+    public async Task SongRadio_SongInAPlaylistWithSongsOfAFarGenre_NeverPlaysThem()
+    {
+        Song seed = SongsOf(_charlie)[0];
+        Song[] playlist = [.. SongsOf(_delta).Take(3)];
+        _repository.Playlists.Add([seed.Id, .. playlist.Select(song => song.Id)]);
+
+        Dictionary<Guid, int> artists = await CountArtistsAsync(
+            new RadioStation(RadioStationKind.Track, seed.Id),
+            runs: 40,
+            count: 5);
+
+        // Pop is far from jazz: the shared playlist alone does not bring it in.
+        artists[_delta].Should().Be(0);
+        artists.Where(entry => entry.Key != _charlie).Should().OnlyContain(entry => entry.Value == 0);
     }
 
     [Test]
@@ -238,9 +291,9 @@ public class RadioSelectorTests
         Song clip = _repository.Add(_charlie, _jazz, year: 1963, hasAudio: false);
         RadioStation jazz = new(RadioStationKind.Genre, _jazz);
 
-        IReadOnlyList<Guid> without = await CreateSelector(4).SelectAsync(Request(jazz, 50));
+        IReadOnlyList<Guid> without = await CreateSelector(4).SelectAsync(Request(jazz, 50)).IdsAsync();
         IReadOnlyList<Guid> with = await CreateSelector(4)
-            .SelectAsync(Request(jazz, 50) with { IncludeVideoOnly = true });
+            .SelectAsync(Request(jazz, 50) with { IncludeVideoOnly = true }).IdsAsync();
 
         without.Should().NotContain(clip.Id);
         with.Should().Contain(clip.Id);
@@ -273,7 +326,9 @@ public class RadioSelectorTests
         RadioSelector selector = CreateSelector(17);
         for (int run = 0; run < runs; run++)
         {
-            IReadOnlyList<Guid> picked = await selector.SelectAsync(Request(station, count, played, skippedIds));
+            IReadOnlyList<Guid> picked = await selector
+                .SelectAsync(Request(station, count, played, skippedIds))
+                .IdsAsync();
             foreach (Guid song in picked)
             {
                 counts[song] = counts.GetValueOrDefault(song) + 1;

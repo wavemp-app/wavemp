@@ -16,4 +16,9 @@ public sealed class RadioTrackDto
     /// when it is due.
     /// </summary>
     public required TrackPlaybackDto Playback { get; init; }
+
+    /// <summary>
+    /// Why the radio chose the song; clients show it translated.
+    /// </summary>
+    public required RadioReasonDto Reason { get; init; }
 }

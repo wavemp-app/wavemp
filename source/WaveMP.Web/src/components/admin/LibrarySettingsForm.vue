@@ -15,12 +15,13 @@ import { useSettingsLock } from '@/composables/useSettingsLock'
 import { validationMessagesByField, type ValidationMessageOptions } from '@/i18n/validation'
 import { useLibrarySettingsStore } from '@/stores/librarySettings'
 
-type Field = 'interval' | 'audio' | 'video' | 'images'
+type Field = 'interval' | 'audio' | 'video' | 'images' | 'placeholderGenres'
 
 /**
- * Settings of the library: scan interval, file watcher, extension lists, the download of lyrics
- * (off by default, because it sends the titles of the library to an online service) and whether
- * Subsonic apps may download the original files. Pictures have fixed names and no settings.
+ * Settings of the library: scan interval, file watcher, extension lists, the placeholder genres
+ * (genres such as "Music" that count as no genre), the download of lyrics (off by default, because
+ * it sends the titles of the library to an online service) and whether Subsonic apps may download
+ * the original files. Pictures have fixed names and no settings.
  * Saving sends only the changed values, so settings changed elsewhere since the page was loaded
  * stay as they are.
  */
@@ -33,6 +34,7 @@ const fileWatcher = ref(true)
 const audio = ref('')
 const video = ref('')
 const images = ref('')
+const placeholderGenres = ref('')
 const downloadLyrics = ref(false)
 const subsonicDownloads = ref(false)
 const saving = ref(false)
@@ -47,6 +49,7 @@ const fields: Record<string, Field> = {
     audioExtensions: 'audio',
     videoExtensions: 'video',
     imageExtensions: 'images',
+    placeholderGenres: 'placeholderGenres',
 }
 
 const extensionKeys = {
@@ -61,6 +64,7 @@ const messageKeys: Record<Field, ValidationMessageOptions['keys']> = {
     audio: extensionKeys,
     video: extensionKeys,
     images: extensionKeys,
+    placeholderGenres: { max_length: 'adminLibrary.errors.placeholderGenreLength' },
 }
 
 function show(settings: LibrarySettings | null): void {
@@ -73,6 +77,7 @@ function show(settings: LibrarySettings | null): void {
     audio.value = formatList(settings.audioExtensions)
     video.value = formatList(settings.videoExtensions)
     images.value = formatList(settings.imageExtensions)
+    placeholderGenres.value = formatList(settings.placeholderGenres)
     downloadLyrics.value = settings.downloadLyrics ?? false
     subsonicDownloads.value = settings.subsonicDownloads ?? false
 }
@@ -111,6 +116,7 @@ async function save(): Promise<void> {
                 audioExtensions: parseList(audio.value),
                 videoExtensions: parseList(video.value),
                 imageExtensions: parseList(images.value),
+                placeholderGenres: parseList(placeholderGenres.value),
                 downloadLyrics: downloadLyrics.value,
                 subsonicDownloads: subsonicDownloads.value,
             }),
@@ -191,6 +197,14 @@ onMounted(async () => {
             :label="t('adminLibrary.imageExtensions')"
             :hint="t('adminLibrary.listHint')"
             :error="errors.images"
+            :disabled="locked"
+        />
+        <BaseTextField
+            v-model="placeholderGenres"
+            data-field="placeholder-genres"
+            :label="t('adminLibrary.placeholderGenres')"
+            :hint="t('adminLibrary.placeholderGenresHint')"
+            :error="errors.placeholderGenres"
             :disabled="locked"
         />
         <BaseCheckbox

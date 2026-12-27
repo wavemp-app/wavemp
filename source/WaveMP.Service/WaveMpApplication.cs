@@ -148,7 +148,8 @@ public static class WaveMpApplication
     /// <summary>
     /// Validates the database and PIN configuration, exports the database and applies pending migrations, creates the
     /// built-in admin profile on the first start and applies <c>ADMIN_PIN</c> to it, loads the keys that sign the
-    /// session tokens and the media URLs and the server settings, prepares the cache folder and the folder of the Data
+    /// session tokens and the media URLs and the server settings, applies the placeholder genres of the library
+    /// settings to the stored tracks, prepares the cache folder and the folder of the Data
     /// Protection keys, moves the keys of external services of earlier versions into the encrypted settings of
     /// services, loads the media sources, puts back what an interrupted organize run left half done, moves covers and
     /// artist pictures kept in the data folder next to the media files where that replaces no file, and plans the
@@ -203,6 +204,8 @@ public static class WaveMpApplication
         await app.Services.GetRequiredService<SigningKeyStore>().InitializeAsync(cancellationToken);
         await app.Services.InitializeWaveMpStreamingAsync(cancellationToken);
         await app.Services.InitializeWaveMpSettingsAsync(cancellationToken);
+        // Needs the library settings: a track with a placeholder genre such as Music has no genre.
+        await app.Services.ApplyWaveMpPlaceholderGenresAsync(cancellationToken);
         await app.Services.InitializeWaveMpCacheAsync(cancellationToken);
         await app.Services.InitializeWaveMpPlaylistsAsync(cancellationToken);
         await app.Services.InitializeWaveMpOnlineMetadataAsync(cancellationToken);

@@ -24,6 +24,8 @@ namespace WaveMP.Core.Scanning.Edits;
 /// <param name="HasArtistValues">Whether the tags hold the artists as separate values, so the list is confirmed.
 /// </param>
 /// <param name="Mood">Mood.</param>
+/// <param name="IsGenreUnknown">Whether the track has no genre in the library: its tags name none or a placeholder
+/// genre such as "Music" (see <see cref="Settings.Groups.PlaceholderGenres"/>).</param>
 public sealed record TrackMetadata(
     Guid TrackId,
     TrackMetadataStatus Status,
@@ -39,7 +41,8 @@ public sealed record TrackMetadata(
     IReadOnlyList<ArtistName> Artists,
     IReadOnlyList<string> AlbumArtists,
     bool HasArtistValues = false,
-    string? Mood = null)
+    string? Mood = null,
+    bool IsGenreUnknown = false)
 {
     public bool Equals(TrackMetadata? other)
     {
@@ -58,7 +61,8 @@ public sealed record TrackMetadata(
             && Artists.SequenceEqual(other.Artists)
             && AlbumArtists.SequenceEqual(other.AlbumArtists)
             && HasArtistValues == other.HasArtistValues
-            && Mood == other.Mood;
+            && Mood == other.Mood
+            && IsGenreUnknown == other.IsGenreUnknown;
     }
 
     public override int GetHashCode()

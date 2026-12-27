@@ -71,6 +71,7 @@ function updateVisualization(change: VisualizationSettingsChange): void {
         />
         <NowPlayingStage
             :track="player.current?.track"
+            :reason="player.current?.reason"
             :mode="player.viewMode"
             :view="player.stageView"
             :video-state="player.videoState"

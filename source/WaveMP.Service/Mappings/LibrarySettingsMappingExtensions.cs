@@ -17,6 +17,7 @@ public static class LibrarySettingsMappingExtensions
             ImageExtensions = settings.ImageExtensions,
             DownloadLyrics = settings.DownloadLyrics,
             SubsonicDownloads = settings.SubsonicDownloads,
+            PlaceholderGenres = settings.PlaceholderGenres,
         };
     }
 
@@ -29,7 +30,8 @@ public static class LibrarySettingsMappingExtensions
             request.VideoExtensions,
             request.ImageExtensions,
             request.DownloadLyrics,
-            request.SubsonicDownloads);
+            request.SubsonicDownloads,
+            request.PlaceholderGenres);
     }
 
     /// <summary>
@@ -44,6 +46,7 @@ public static class LibrarySettingsMappingExtensions
             LibrarySettingsField.AudioExtensions => "audioExtensions",
             LibrarySettingsField.VideoExtensions => "videoExtensions",
             LibrarySettingsField.ImageExtensions => "imageExtensions",
+            LibrarySettingsField.PlaceholderGenres => "placeholderGenres",
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown field."),
         };
     }

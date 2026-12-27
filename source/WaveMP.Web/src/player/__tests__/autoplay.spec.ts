@@ -103,6 +103,19 @@ describe('autoplay list', () => {
         expect(entries[1]).not.toHaveProperty('playback')
         expect(new Set(entries.map((value) => value.key)).size).toBe(2)
     })
+
+    it('keeps why the radio chose a song, and nothing for songs of autoplay', () => {
+        const entries = toAutoplayEntries(
+            [
+                { track: track('r'), playback: fixture({ trackId: 'r' }), reason: 'CloseGenre' },
+                { track: track('a'), playback: fixture({ trackId: 'a' }) },
+            ],
+            [],
+        )
+
+        expect(entries[0]?.reason).toBe('CloseGenre')
+        expect(entries[1]).not.toHaveProperty('reason')
+    })
 })
 
 describe('autoplay in the queue', () => {
@@ -111,6 +124,18 @@ describe('autoplay in the queue', () => {
 
         expect(ids(queue)).toEqual(['a', 'b', 'x*'])
         expect(queue.index).toBe(1)
+    })
+
+    it('keeps the reason of a song of the radio in the queue', () => {
+        const queue = insertAutoplay(queueOf([item('a')], 0), {
+            ...entry('x'),
+            reason: 'SameArtist',
+        })
+
+        expect(queue.items[1]?.reason).toBe('SameArtist')
+        expect(insertAutoplay(queueOf([item('a')], 0), entry('y')).items[1]).not.toHaveProperty(
+            'reason',
+        )
     })
 
     it('adds a song right after the current entry, also in the order before shuffling', () => {

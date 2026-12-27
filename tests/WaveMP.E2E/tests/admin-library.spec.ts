@@ -1,5 +1,10 @@
 import { expect, test } from './helpers/test'
-import { librarySettings, resetLibrarySettings, updateLibrarySettings } from './helpers/api'
+import {
+    defaultPlaceholderGenres,
+    librarySettings,
+    resetLibrarySettings,
+    updateLibrarySettings,
+} from './helpers/api'
 import { adminNavItem } from './helpers/navigation'
 
 // The library page of the administration on the desktop and on the smartphone.
@@ -92,6 +97,34 @@ test.describe('settings', () => {
         expect(saved.scanIntervalMinutes).toBe(720)
         expect(saved.subsonicDownloads).toBe(true)
         await expect(downloads).toBeChecked()
+    })
+
+    test('edits the placeholder genres, which count as no genre', async ({
+        page,
+        request,
+    }, testInfo) => {
+        await page.goto('/admin/library')
+        const field = page.locator("[data-field='placeholder-genres']")
+        await expect(field).toContainText('Placeholder genres')
+        const input = field.locator('input')
+        await expect(input).toHaveValue(defaultPlaceholderGenres.join(', '))
+        await field.screenshot({ path: testInfo.outputPath('placeholder-genres.png') })
+
+        // No song of the test media has these genres, so the library stays as it is.
+        await input.fill('Music, Unknown, Sonstiges, MUSIC')
+        const form = page.locator("form[data-part='form']").filter({ has: input })
+        await form.getByRole('button', { name: 'Save' }).click()
+
+        await expect(page.locator("[data-part='alert'][data-state='success']")).toHaveText(
+            'The settings are saved.',
+        )
+        // The server leaves out entries with the same normalized name and the form shows its list.
+        await expect(input).toHaveValue('Music, Unknown, Sonstiges')
+        expect((await librarySettings(request)).placeholderGenres).toEqual([
+            'Music',
+            'Unknown',
+            'Sonstiges',
+        ])
     })
 })
 

@@ -10,4 +10,5 @@ public sealed record UpdateLibrarySettingsCommand(
     IReadOnlyList<string>? VideoExtensions = null,
     IReadOnlyList<string>? ImageExtensions = null,
     bool? DownloadLyrics = null,
-    bool? SubsonicDownloads = null);
+    bool? SubsonicDownloads = null,
+    IReadOnlyList<string>? PlaceholderGenres = null);

@@ -450,10 +450,11 @@ public class SubsonicApiTests
                 $"{_profile.PasswordAuth}&id={first.Artist!.Id}&count=1"))
             .Element(_ns + "similarSongs")!;
 
+        // Pop is far from rock: the radios of the rock songs never play "Third", and the album has no other song.
         bySong.GetProperty("song").EnumerateArray().Select(song => song.GetProperty("title").GetString())
-            .Should().BeEquivalentTo(["Second", "Third"]);
-        byAlbum.GetProperty("song").EnumerateArray().Select(song => song.GetProperty("title").GetString())
-            .Should().Equal("Third");
+            .Should().Equal("Second");
+        (byAlbum.TryGetProperty("song", out JsonElement albumSongs) ? albumSongs.GetArrayLength() : 0)
+            .Should().Be(0);
         byArtist.Elements(_ns + "song").Should().ContainSingle();
     }
 
@@ -465,8 +466,9 @@ public class SubsonicApiTests
         JsonElement songs = (await JsonAsync("getSimilarSongs2", $"{_profile.PasswordAuth}&id={third.Artist!.Id}"))
             .GetProperty("similarSongs2");
 
+        // Rock is far from pop: the radio of the pop artist only plays its own song.
         songs.GetProperty("song").EnumerateArray().Select(song => song.GetProperty("title").GetString())
-            .Should().BeEquivalentTo(["First", "Second", "Third"]);
+            .Should().Equal("Third");
     }
 
     [Test]

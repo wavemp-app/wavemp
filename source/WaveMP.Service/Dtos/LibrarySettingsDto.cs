@@ -42,4 +42,13 @@ public sealed class LibrarySettingsDto
     /// /rest). Off by default; streaming is always allowed.
     /// </summary>
     public required bool SubsonicDownloads { get; init; }
+
+    /// <summary>
+    /// Placeholder genres: genres that tag tools write where they know none (by default Music, Other, Unknown, Misc,
+    /// Default and None). A track with such a genre, or with an empty one, has no genre in the library: it is listed
+    /// under no genre, plays as a song of unknown genre on radios and shows the missing tag Genre in the review.
+    /// Compared by their normalized names (case, accents and everything but letters and digits ignored). The tags of
+    /// the files stay unchanged.
+    /// </summary>
+    public required IReadOnlyList<string> PlaceholderGenres { get; init; }
 }
