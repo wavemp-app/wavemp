@@ -206,6 +206,35 @@ const idleView: ThemeView = {
     },
 }
 
+/**
+ * State of the marquee of a title once it measured the window width: the marquee measures in a
+ * ResizeObserver after the layout of a frame and until then keeps the state of the previous width.
+ * Waits for the width, then for two frames (the layout with the observer, then the update).
+ */
+function readMarquee(
+    title: Element,
+    width: number,
+): Promise<{ state: string; text: number; box: number }> {
+    const marquee = title.querySelector<HTMLElement>("[data-part='marquee']")
+    return new Promise((resolve) => {
+        const frames = (count: number) =>
+            requestAnimationFrame(() => {
+                if (window.innerWidth !== width) {
+                    frames(2)
+                } else if (count > 1) {
+                    frames(count - 1)
+                } else {
+                    resolve({
+                        state: marquee?.dataset.state ?? '',
+                        text: marquee?.scrollWidth ?? 0,
+                        box: title.clientWidth,
+                    })
+                }
+            })
+        frames(2)
+    })
+}
+
 // While nothing plays, heart and stars of the bar are gone and "Nothing playing" is all the bar
 // tells about the song: it shows in full on the desktop (the marquee of the title fits), instead
 // of resting cut off before it scrolls, as in Backstage on the iPad held sideways (1194px).
@@ -224,13 +253,19 @@ for (const target of shippedThemeTargets()) {
                 "[data-part='app'] > [data-part='transport'] [data-part='now-playing-title']",
             )
             await expect(title).toHaveText('Nothing playing')
+            // The text has its final width only with the fonts of the theme.
+            await page.evaluate(async () => {
+                await document.fonts.ready
+            })
             const cut: string[] = []
             for (const width of idleWidths) {
                 await page.setViewportSize({ width, height: 800 })
-                // Measured once the marquee measured the new width.
-                await expect(title.locator("[data-part='marquee']"))
-                    .toHaveAttribute('data-state', /\bfit\b/)
-                    .catch(() => cut.push(`${width}px`))
+                const reading = await title.evaluate(readMarquee, width)
+                if (!/\bfit\b/.test(reading.state)) {
+                    cut.push(
+                        `${width}px (${reading.state}, text ${reading.text}px in ${reading.box}px)`,
+                    )
+                }
             }
             expect(cut, `${target.theme} ${target.variant}: "Nothing playing" cut at`).toEqual([])
         })
