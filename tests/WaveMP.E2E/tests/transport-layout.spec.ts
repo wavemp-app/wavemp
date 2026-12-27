@@ -191,3 +191,48 @@ for (const target of shippedThemeTargets()) {
         })
     })
 }
+
+/** Desktop widths at which the bar shows "Nothing playing" in full while nothing plays. */
+const idleWidths = [1024, 1194, 1280, 1440, 1920]
+
+const idleView: ThemeView = {
+    name: 'transport-idle',
+    device: 'desktop',
+    stable: true,
+    player: 'none',
+    async open(page) {
+        await page.goto('/settings')
+        await expect(page.locator("[data-part='theme-option']").first()).toBeVisible()
+    },
+}
+
+// While nothing plays, heart and stars of the bar are gone and "Nothing playing" is all the bar
+// tells about the song: it shows in full on the desktop (the marquee of the title fits), instead
+// of resting cut off before it scrolls, as in Backstage on the iPad held sideways (1194px).
+for (const target of shippedThemeTargets()) {
+    test(`shows that nothing plays in full in ${target.name} (${target.variant})`, async ({
+        browser,
+        request,
+        cleanup,
+    }) => {
+        test.setTimeout(120_000)
+        let profile: ThemeProfile | undefined
+        cleanup(() => deleteThemeProfile(request, profile))
+        profile = await createThemeProfile(request, target, 'idle')
+        await visitThemeViews(browser, request, target, profile, [idleView], async (page) => {
+            const title = page.locator(
+                "[data-part='app'] > [data-part='transport'] [data-part='now-playing-title']",
+            )
+            await expect(title).toHaveText('Nothing playing')
+            const cut: string[] = []
+            for (const width of idleWidths) {
+                await page.setViewportSize({ width, height: 800 })
+                // Measured once the marquee measured the new width.
+                await expect(title.locator("[data-part='marquee']"))
+                    .toHaveAttribute('data-state', /\bfit\b/)
+                    .catch(() => cut.push(`${width}px`))
+            }
+            expect(cut, `${target.theme} ${target.variant}: "Nothing playing" cut at`).toEqual([])
+        })
+    })
+}

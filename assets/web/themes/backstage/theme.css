@@ -2288,6 +2288,15 @@ a[data-part='breadcrumb-link']:hover {
         padding: 0.5rem 0.5rem max(0.5rem, env(safe-area-inset-bottom));
     }
 
+    /*
+     * While nothing plays, heart and stars are gone: the song takes their room, so "Nothing
+     * playing" shows in full instead of resting cut off before it scrolls.
+     */
+    [data-part='transport'][data-state~='idle'] {
+        grid-template-columns:
+            minmax(12.5rem, 1fr) auto auto minmax(12rem, 34rem) auto minmax(auto, 1fr);
+    }
+
     [data-part='transport'] > [data-part='transport-controls'] {
         justify-self: center;
         gap: 0.5rem;
