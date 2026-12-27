@@ -143,7 +143,7 @@ function duration(track: Track): string {
         </p>
         <ol v-if="entries.length > 0" data-part="autoplay-list">
             <li
-                v-for="entry in entries"
+                v-for="(entry, index) in entries"
                 :key="entry.key"
                 data-part="autoplay-item"
                 :data-state="entry.track.hasAudio === false ? 'video-only' : undefined"
@@ -164,6 +164,7 @@ function duration(track: Track): string {
                             title: entry.track.title ?? '',
                         })
                     "
+                    :aria-describedby="entry.reason ? `${titleId}-reason-${index}` : undefined"
                     @click="emit('play', entry.key)"
                 >
                     <LibraryCover
@@ -173,7 +174,11 @@ function duration(track: Track): string {
                     />
                     <span data-part="autoplay-item-title">{{ entry.track.title }}</span>
                     <span data-part="autoplay-item-artist">{{ artistName(entry.track) }}</span>
-                    <RadioReasonNote v-if="entry.reason" :reason="entry.reason" />
+                    <RadioReasonNote
+                        v-if="entry.reason"
+                        :id="`${titleId}-reason-${index}`"
+                        :reason="entry.reason"
+                    />
                 </button>
                 <span data-part="autoplay-item-duration">{{ duration(entry.track) }}</span>
                 <div data-part="autoplay-item-actions" role="group">

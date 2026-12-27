@@ -104,6 +104,7 @@ function duration(track: Track): string {
                     type="button"
                     data-part="queue-item-info"
                     :aria-label="t('nowPlaying.playItem', { title: item.track.title ?? '' })"
+                    :aria-describedby="item.reason ? `${titleId}-reason-${index}` : undefined"
                     @click="emit('play', item.key)"
                 >
                     <LibraryCover
@@ -113,7 +114,11 @@ function duration(track: Track): string {
                     />
                     <span data-part="queue-item-title">{{ item.track.title }}</span>
                     <span data-part="queue-item-artist">{{ artistName(item.track) }}</span>
-                    <RadioReasonNote v-if="item.reason" :reason="item.reason" />
+                    <RadioReasonNote
+                        v-if="item.reason"
+                        :id="`${titleId}-reason-${index}`"
+                        :reason="item.reason"
+                    />
                 </button>
                 <span data-part="queue-item-duration">{{ duration(item.track) }}</span>
                 <div data-part="queue-item-actions" role="group">

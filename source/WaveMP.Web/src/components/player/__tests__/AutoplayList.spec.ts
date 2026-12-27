@@ -145,6 +145,24 @@ describe('AutoplayList', () => {
         wrapper.unmount()
     })
 
+    it('lets a screen reader hear the reason with the button that plays the song', () => {
+        const wrapper = mountList({
+            entries: [
+                { key: 'a-x', track: track('x'), reason: 'CloseGenre' },
+                { key: 'a-z', track: track('z') },
+            ],
+            loading: false,
+            radio: { station: stationOf('Artist', 'band'), name: 'Band' },
+        })
+
+        const buttons = wrapper.findAll('[data-part="autoplay-item-info"]')
+        const reason = buttons[0]!.get('[data-part="radio-reason"]')
+        expect(reason.attributes('id')).toBeTruthy()
+        expect(buttons[0]!.attributes('aria-describedby')).toBe(reason.attributes('id'))
+        expect(buttons[1]!.attributes('aria-describedby')).toBeUndefined()
+        wrapper.unmount()
+    })
+
     it('shows the reason of a song of the radio in the queue', () => {
         const wrapper = mount(PlayQueue, {
             props: {
@@ -162,6 +180,11 @@ describe('AutoplayList', () => {
         expect(
             items[1]!.get('[data-part="queue-item-info"] [data-part="radio-reason"]').text(),
         ).toBe('Same artist')
+        const buttons = wrapper.findAll('[data-part="queue-item-info"]')
+        expect(buttons[0]!.attributes('aria-describedby')).toBeUndefined()
+        expect(buttons[1]!.attributes('aria-describedby')).toBe(
+            buttons[1]!.get('[data-part="radio-reason"]').attributes('id'),
+        )
         wrapper.unmount()
     })
 
