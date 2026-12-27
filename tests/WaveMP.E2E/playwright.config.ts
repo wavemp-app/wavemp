@@ -222,10 +222,23 @@ export default defineConfig({
     globalSetup: './tests/helpers/instance.ts',
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
+    // A test that passes only on a retry counts as failed. The CI still retries a failed test
+    // twice, but only to tell a flaky test (failed, then passed) from one that fails every time
+    // and to record the trace of the first retry; failOnFlakyTests then fails the run for a flaky
+    // one as well. Local runs never retry.
     retries: process.env.CI ? 2 : 0,
+    failOnFlakyTests: !!process.env.CI,
     // One after another without the dependencies that keep the projects apart (see above).
     workers: severalWithoutDependencies ? 1 : undefined,
-    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+    // In the CI also a JSON report, from which the job lists the flaky and failed tests in its
+    // summary (.github/scripts/e2e-summary.mjs).
+    reporter: process.env.CI
+        ? [
+              ['list'],
+              ['html', { open: 'never' }],
+              ['json', { outputFile: 'test-results/results.json' }],
+          ]
+        : 'list',
     // Time limits measured on a busy machine (tests/helpers/limits.ts).
     timeout: testTimeout,
     expect: { timeout: assertionTimeout },

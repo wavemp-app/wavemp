@@ -1,8 +1,8 @@
 # Builds and tests everything: .NET with unit, media and integration tests, the web app, the types
-# of the E2E tests, the line length of the code, the names of the test databases, the ports of the
-# development setup, the health checks of the containers, the license check, the templates of the
-# app catalogs (deploy/), the Docker Hub description, the text of the releases and the Docker image
-# with the E2E tests. Called by pull-request.yml and main.yml.
+# of the E2E tests and the script of their summary, the line length of the code, the names of the
+# test databases, the ports of the development setup, the health checks of the containers, the
+# license check, the templates of the app catalogs (deploy/), the Docker Hub description, the text
+# of the releases and the Docker image with the E2E tests. Called by pull-request.yml and main.yml.
 #
 # All Docker images are pinned by the digest of their multi-arch index (image:tag@sha256:...); the
 # tag only documents the version. Resolve a new digest with docker buildx imagetools inspect.
@@ -186,6 +186,11 @@ jobs:
 
       - name: Type check
         run: npm run type-check
+
+      # The script that lists the flaky and failed E2E tests in the summary of the job e2e.
+      - name: Test the summary of the E2E tests
+        working-directory: .
+        run: node --test .github/scripts/e2e-summary.test.mjs
 
   line-length:
     name: Line length
@@ -495,7 +500,8 @@ jobs:
       # checkout is mounted: the theme regression (tests/themes) reads the theme registry of the web
       # app and compares with the baselines in tests/themes/baselines. The image is
       # pinned by digest, so its tag must be updated together with @playwright/test; the check
-      # below fails the job if the two versions differ.
+      # below fails the job if the two versions differ. A test that passes only on a retry
+      # (flaky) fails the step as well (failOnFlakyTests in playwright.config.ts).
       - name: E2E tests
         working-directory: tests/WaveMP.E2E
         env:
@@ -515,6 +521,17 @@ jobs:
             --env E2E_GROUP \
             --volume "$GITHUB_WORKSPACE:/repo" --workdir /repo/tests/WaveMP.E2E \
             "$PLAYWRIGHT_IMAGE" npm test
+
+      # Lists every flaky and every failed test with its project in the summary of the job, from
+      # the JSON report the tests write in the CI (playwright.config.ts). The container does not see
+      # the summary file of the job, so the runner reads the report from the mounted checkout.
+      - name: Summary of the E2E tests
+        if: always()
+        env:
+          GROUP: ${{ matrix.group }}
+        run: >-
+          node .github/scripts/e2e-summary.mjs tests/WaveMP.E2E/test-results/results.json
+          --title "E2E tests ($GROUP)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Show container logs
         if: failure()
