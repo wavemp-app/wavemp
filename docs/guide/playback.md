@@ -18,3 +18,22 @@ song, and a notice above the player bar says:
 > The browser did not let the song start by itself. Press play to continue.
 
 Press play and the song starts; the notice disappears, and the following songs play on by themselves.
+
+## Headphones, calls and other apps
+
+When you take your headphones out, for example AirPods on an iPhone, WaveMP pauses, as music apps do. The same
+happens when a call comes in, Siri listens or another app starts to play: the song waits paused at its place,
+also during a crossfade and for songs the server converts. The pause button on the lock screen, in the Control
+Center and on your headphones pauses WaveMP as well, and their play button starts it again.
+
+Press play, in WaveMP, on the lock screen or on your headphones, and the song goes on where it stopped, with
+sound. WaveMP never shows a song as playing while nothing can be heard.
+
+If the system keeps the audio processing of WaveMP interrupted after a call or another app, the music goes on
+without the equalizer, crossfade and visualization; your next tap in WaveMP brings them back, without reloading
+the app. Should the sound still not come back by itself, the song waits paused, and a notice above the player bar
+says:
+
+> The sound was interrupted and could not be restored by itself. Press play to continue.
+
+Press play and the song goes on with sound; the notice disappears.
