@@ -60,6 +60,7 @@ test.describe('on the desktop', () => {
                 'favorite',
                 'add-to-own-album',
                 'artist',
+                'search-on',
             ])
         await expect(openMenu(page)).toHaveAttribute('data-target', 'album')
 

@@ -33,6 +33,7 @@ const baseEntries = [
     "artist",
     "details",
     "watch-video",
+    "search-on",
     "favorite",
     "dislike",
     "rate",

@@ -15,7 +15,8 @@ library check, the review inbox, the possible matches of wanted songs, the file 
 The menu works with the keyboard: the arrow keys move between the entries, Enter chooses one, the right arrow opens
 a submenu such as **Rate**, Escape closes the menu, and typing letters jumps to the next entry that starts with them.
 
-Albums, artists, playlists and smart playlists have menus of their own with the actions that fit them.
+Albums, artists, playlists and smart playlists have menus of their own with the actions that fit them. The menu of an
+album also has **Search on**; a wanted song (in the administration) has a menu with **Search on** alone.
 
 ## The same entries everywhere
 
@@ -28,6 +29,8 @@ place, greyed out, so you always find it where you expect it.
 3. **Add to playlist** adds the song to one of your playlists or to a new one.
 4. **Go to album**, **Go to artist** and **Go to song** open the pages of the album, the artist and the song. A song
    by several artists has one entry per artist, each with its name. **Watch video** plays the music video of the song.
+   **Search on** opens the search page of a music or video service with artist and title in a new tab (see
+   [Search on services](search-on-services.md)).
 5. **Add to favorites**, **Give a thumbs down** and **Rate** (with no rating or one to five stars) mark the song for
    your profile.
 6. **Start radio** plays endless music that starts from this song.
@@ -35,7 +38,7 @@ place, greyed out, so you always find it where you expect it.
    [Deleting songs and files](delete-songs.md)).
 
 Several songs chosen in a list (Ctrl or Shift and a click) share one menu; entries that need a single song, such as
-**Go to album** or **Start radio**, are then greyed out.
+**Go to album**, **Search on** or **Start radio**, are then greyed out.
 
 ## Entries of the place
 
