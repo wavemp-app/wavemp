@@ -155,6 +155,41 @@ export async function observeSystemAudio(page: Page): Promise<void> {
             audio.elements.add(this)
             return play.call(this)
         }
+        // A timeline of the graphs and elements for the attachments of a failed test (the last
+        // 30 seconds).
+        const timeline: unknown[] = []
+        ;(window as unknown as { e2eAudioTimeline: unknown[] }).e2eAudioTimeline = timeline
+        window.setInterval(() => {
+            if (audio.contexts.length === 0 && audio.elements.size === 0) {
+                return
+            }
+
+            const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state')!
+            timeline.push({
+                at: Math.round(performance.now()),
+                bar:
+                    document
+                        .querySelector("[data-part='app'] [data-part='transport']")
+                        ?.getAttribute('data-state') ?? '',
+                graphs: audio.contexts.map(
+                    (context) =>
+                        `${real.get!.call(context) as string}${audio.faked.has(context) ? '*' : ''}` +
+                        ` ${context.currentTime.toFixed(2)}`,
+                ),
+                elements: [...audio.elements].map((element) => {
+                    const graph = audio.routed.get(element)
+                    const routed = graph ? String(audio.contexts.indexOf(graph)) : '-'
+                    return (
+                        `${element.paused ? 'paused' : 'plays'} ${element.currentTime.toFixed(2)}` +
+                        ` r${element.readyState} g${routed}` +
+                        ` ${element.currentSrc.replace(/\?.*$/, '').slice(-24)}`
+                    )
+                }),
+            })
+            if (timeline.length > 120) {
+                timeline.shift()
+            }
+        }, 250)
     })
 }
 
@@ -210,16 +245,22 @@ export function playTheGraph(page: Page): Promise<void> {
 
 /**
  * A call or another app: the elements pause, and the graphs are interrupted until the page is
- * reloaded (see the top of the file).
+ * reloaded (see the top of the file); the page hears of the graphs or of the elements first.
  */
-export function interruptAudio(page: Page): Promise<void> {
-    return page.evaluate(async () => {
+export function interruptAudio(page: Page, graphFirst: boolean): Promise<void> {
+    return page.evaluate(async (first) => {
         const audio = (window as unknown as SystemAudioWindow).e2eAudio
-        for (const element of audio.elements) {
-            if (!element.paused) {
-                HTMLMediaElement.prototype.pause.call(element)
+        const pauseElements = (): void => {
+            for (const element of audio.elements) {
+                if (!element.paused) {
+                    HTMLMediaElement.prototype.pause.call(element)
+                }
             }
         }
+        if (!first) {
+            pauseElements()
+        }
+
         for (const context of audio.contexts) {
             if (context.state === 'closed') {
                 continue
@@ -228,7 +269,12 @@ export function interruptAudio(page: Page): Promise<void> {
             audio.faked.set(context, 'interrupted')
             await AudioContext.prototype.suspend.call(context)
         }
-    })
+        if (first) {
+            // Right after the graph, as WebKit pauses all its sessions in one go: the statechange
+            // reaches the page first, the pause of the elements follows before anything else.
+            pauseElements()
+        }
+    }, graphFirst)
 }
 
 /**
@@ -305,5 +351,47 @@ export function heard(page: Page): Promise<Hearing> {
         }
 
         return { heard: false, through: null, playing: playing.length }
+    })
+}
+
+/**
+ * Everything heard looks at, for the attachments of a failed test: the graphs (real and faked state,
+ * the clock twice 400 milliseconds apart, the strongest value of each analyser) and the elements.
+ */
+export function audioReport(page: Page): Promise<unknown> {
+    return page.evaluate(async () => {
+        const audio = (window as unknown as SystemAudioWindow).e2eAudio
+        const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state')!
+        const peak = (analyser: AnalyserNode): number => {
+            const data = new Float32Array(analyser.fftSize)
+            analyser.getFloatTimeDomainData(data)
+            return data.reduce((max, value) => Math.max(max, Math.abs(value)), 0)
+        }
+        const before = audio.contexts.map((context) => context.currentTime)
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        return {
+            timeline: (window as unknown as { e2eAudioTimeline?: unknown[] }).e2eAudioTimeline ?? [],
+            contexts: audio.contexts.map((context, index) => ({
+                state: real.get!.call(context) as string,
+                faked: audio.faked.get(context) ?? null,
+                clockBefore: before[index],
+                clockAfter: context.currentTime,
+                analyserPeaks: (audio.analysers.get(context) ?? []).map(peak),
+            })),
+            elements: [...audio.elements].map((element) => ({
+                src: element.currentSrc.replace(/\?.*$/, ''),
+                paused: element.paused,
+                ended: element.ended,
+                time: element.currentTime,
+                readyState: element.readyState,
+                networkState: element.networkState,
+                muted: element.muted,
+                volume: element.volume,
+                error: element.error?.code ?? null,
+                graph: audio.routed.has(element)
+                    ? audio.contexts.indexOf(audio.routed.get(element)!)
+                    : null,
+            })),
+        }
     })
 }

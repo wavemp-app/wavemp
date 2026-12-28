@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { expect, test, type APIRequestContext, type Page } from '../helpers/test'
 import { send, sessionHeaders } from '../../screenshots/helpers'
 import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from '../helpers/api'
@@ -5,10 +6,12 @@ import {
     attachRecording,
     controlLockScreen,
     part,
+    startRecording,
     traceMediaElements,
     transport,
 } from '../helpers/background'
 import {
+    audioReport,
     emulateAppleDevice,
     emulateStandalone,
     endInterruption,
@@ -64,6 +67,9 @@ const queueTitles = ['Loose Song', 'First Song', 'Second Song'] as const
 
 /** The profile of the running test. */
 let listener: TestUser | null = null
+
+/** What the page logged, for the attachments of a failed test. */
+let consoleLines: string[] = []
 
 /**
  * Lets the browser tell the server that it plays WAV only, a format of none of the test songs, so
@@ -125,6 +131,7 @@ async function startWith(
 
 /** Taps play and waits until the song is heard through the audio graph (with all effects). */
 async function playHeard(page: Page): Promise<void> {
+    await startRecording(page)
     await part(page, 'btn-play').click()
     await expectPlayingHeard(page, 'graph')
 }
@@ -137,16 +144,34 @@ async function expectPlayingHeard(page: Page, through: 'graph' | 'element'): Pro
 }
 
 /**
- * The player is paused and stays so: nothing plays, also a while later (before the fix the plain
- * elements started the song again within a few seconds), and the lock screen shows it paused.
+ * The player is paused and stays so: nothing plays at any time over a few seconds (before the fix
+ * the plain elements started the song again within them), and the lock screen shows it paused.
  */
 async function expectPausedSilent(page: Page): Promise<void> {
     await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused', loadTime)
     await expect(transport(page)).not.toHaveAttribute('data-state', /\bplaying\b/)
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 4000)))
-    expect(await heard(page)).toEqual({ heard: false, through: null, playing: 0 })
+    const until = Date.now() + 4000
+    while (Date.now() < until) {
+        expect(await heard(page)).toEqual({ heard: false, through: null, playing: 0 })
+    }
     await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
     expect(await page.evaluate(() => navigator.mediaSession.playbackState)).toBe('paused')
+}
+
+/** Waits until two songs play at once (a crossfade), checked every 50 milliseconds in the page. */
+async function bothSongsPlay(page: Page): Promise<void> {
+    await page.waitForFunction(
+        () => {
+            const audio = (window as unknown as { e2eAudio: { elements: Set<HTMLMediaElement> } })
+                .e2eAudio
+            const playing = [...audio.elements].filter(
+                (element) => !element.paused && !element.ended && element.currentSrc !== '',
+            )
+            return playing.length >= 2
+        },
+        null,
+        { polling: 50, ...recovery },
+    )
 }
 
 /**
@@ -165,6 +190,8 @@ async function expectNeverPlayingUnheard(page: Page): Promise<void> {
 
 test.beforeEach(async ({ page, request }) => {
     test.setTimeout(90_000)
+    consoleLines = []
+    page.on('console', (message) => consoleLines.push(`${message.type()}: ${message.text()}`))
     await emulateAppleDevice(page)
     await emulateStandalone(page)
     await observeSystemAudio(page)
@@ -187,6 +214,23 @@ test.beforeEach(async ({ page, request }) => {
 
 test.afterEach(async ({ page, request }, testInfo) => {
     await attachRecording(page, testInfo)
+    if (testInfo.status !== testInfo.expectedStatus) {
+        const report = await audioReport(page).catch((error: unknown) => String(error))
+        const state = await transport(page)
+            .getAttribute('data-state', { timeout: 1000 })
+            .catch(() => null)
+        // As files, so they stay in the output folder of the run.
+        const reportPath = testInfo.outputPath('audio-report.json')
+        await writeFile(reportPath, JSON.stringify({ transport: state, audio: report }, null, 2))
+        await testInfo.attach('audio-report.json', {
+            path: reportPath,
+            contentType: 'application/json',
+        })
+        const consolePath = testInfo.outputPath('console.txt')
+        await writeFile(consolePath, consoleLines.join('\n'))
+        await testInfo.attach('console.txt', { path: consolePath, contentType: 'text/plain' })
+    }
+
     if (listener) {
         await deleteUser(request, listener.id)
         listener = null
@@ -238,10 +282,11 @@ test('pauses when the headphones are taken out during a crossfade', async ({ pag
 
         handler({ action: 'seekto', seekTime: 54 })
     })
-    // The crossfade: both songs play.
-    await expect.poll(async () => (await heard(page)).playing, recovery).toBe(2)
+    // The crossfade: both songs play. First Song lasts two seconds, so the page checks often.
+    await bothSongsPlay(page)
 
-    await takeHeadphonesOut(page, false)
+    // The graph hears of it first: before the fix both songs moved to the plain elements.
+    await takeHeadphonesOut(page, true)
 
     await expectPausedSilent(page)
     await part(page, 'btn-play').click()
@@ -269,7 +314,9 @@ test('is heard when the system starts the song again after a call', async ({ pag
     await startWith(page, request, listener!, false)
     await playHeard(page)
 
-    await interruptAudio(page)
+    // WebKit tells the graph of the interruption first: nothing may play during the call (before
+    // the fix the song moved to the plain elements and played on through the speaker).
+    await interruptAudio(page, true)
     await expectPausedSilent(page)
 
     // WebKit starts the element again by itself, while the audio graph stays interrupted: the
@@ -286,7 +333,7 @@ test('plays heard after a call and gets its effects back with a new graph at the
 }) => {
     await startWith(page, request, listener!, false)
     await playHeard(page)
-    await interruptAudio(page)
+    await interruptAudio(page, false)
     await expectPausedSilent(page)
 
     // Play: the old graph stays interrupted, the song is heard on the plain elements.
