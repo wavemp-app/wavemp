@@ -1,3 +1,4 @@
+using System.Globalization;
 using WaveMP.Core.Settings.Groups;
 
 namespace WaveMP.Core.Settings.Validations;
@@ -90,13 +91,16 @@ public static class SearchServiceSettingsValidator
     }
 
     /// <summary>
-    /// An absolute http or https address without user name that contains <see cref="QueryPlaceholder"/>, at most
+    /// An absolute http or https address without user name that contains <see cref="QueryPlaceholder"/> only after
+    /// its host (in the path, the query or the fragment), with no whitespace, control or format characters, at most
     /// <see cref="MaxUrlTemplateLength"/> characters long.
     /// </summary>
     public static bool IsValidUrlTemplate(string? template)
     {
         if (template is not { Length: > 0 and <= MaxUrlTemplateLength }
-            || !template.Contains(QueryPlaceholder, StringComparison.Ordinal))
+            || !template.Contains(QueryPlaceholder, StringComparison.Ordinal)
+            || template.Any(IsForbiddenCharacter)
+            || !HasPlaceholdersAfterAuthority(template))
         {
             return false;
         }
@@ -106,6 +110,42 @@ public static class SearchServiceSettingsValidator
             && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
             && uri.UserInfo.Length == 0
             && uri.Host.Length > 0;
+    }
+
+    /// <summary>
+    /// Whitespace, control and format characters (for example a line break, a tab, a zero width space or a line
+    /// separator) never belong into an address.
+    /// </summary>
+    private static bool IsForbiddenCharacter(char character)
+    {
+        return char.IsWhiteSpace(character)
+            || char.IsControl(character)
+            || CharUnicodeInfo.GetUnicodeCategory(character) is UnicodeCategory.Format
+                or UnicodeCategory.LineSeparator
+                or UnicodeCategory.ParagraphSeparator;
+    }
+
+    /// <summary>
+    /// Whether every placeholder lies after the authority (user, host and port) of the address, so the search terms
+    /// can never choose the server the link leads to. The authority ends at the first /, ? or # after "//".
+    /// </summary>
+    private static bool HasPlaceholdersAfterAuthority(string template)
+    {
+        int separator = template.IndexOf("://", StringComparison.Ordinal);
+        if (separator < 0)
+        {
+            return false;
+        }
+
+        int authorityStart = separator + 3;
+        int authorityEnd = template.IndexOfAny(['/', '?', '#'], authorityStart);
+        if (authorityEnd < 0)
+        {
+            return false;
+        }
+
+        string authority = template[authorityStart..authorityEnd];
+        return !authority.Contains(QueryPlaceholder, StringComparison.Ordinal);
     }
 
     private static void ValidateCustom(

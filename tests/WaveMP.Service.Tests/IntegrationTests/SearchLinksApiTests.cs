@@ -182,7 +182,9 @@ public class SearchLinksApiTests
                 { "service": "Custom", "name": "", "urlTemplate": "https://shop.example/find", "hidden": false },
                 { "service": "Spotify", "hidden": false },
                 { "service": "Spotify", "hidden": true },
-                { "service": "Custom", "name": "Ftp", "urlTemplate": "ftp://shop.example/{query}", "hidden": false }
+                { "service": "Custom", "name": "Ftp", "urlTemplate": "ftp://shop.example/{query}", "hidden": false },
+                { "service": "Custom", "name": "Host", "urlTemplate": "http://{query}.evil.com/", "hidden": false },
+                { "service": "Custom", "name": "Br", "urlTemplate": "https://shop.example/\n{query}", "hidden": false }
               ]
             }
             """);
@@ -194,6 +196,8 @@ public class SearchLinksApiTests
             ("services[0].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
             ("services[2].service", ValidationErrorCodeDto.Duplicate),
             ("services[3].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
+            ("services[4].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
+            ("services[5].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
         ];
         errors.Select(error => (error.Field, error.Code)).Should().BeEquivalentTo(expected);
         (await _admin.GetJsonAsync<SearchServiceSettingsDto>(SettingsPath)).Services

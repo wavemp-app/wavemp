@@ -82,9 +82,56 @@ public class SearchServiceSettingsValidatorTests
     [TestCase("https://user:secret@shop.example/?q={query}", false)]
     [TestCase("", false)]
     [TestCase(null, false)]
+    [TestCase("https://shop.example/#{query}", true)]
+    [TestCase("http://{query}", false)]
+    [TestCase("http://{query}/", false)]
+    [TestCase("http://{query}.evil.com/", false)]
+    [TestCase("https://shop.{query}.example/search", false)]
+    [TestCase("https://shop.example:{query}/search", false)]
+    [TestCase("https://{query}@shop.example/", false)]
+    [TestCase("https://shop.example?q={query}", true)]
     public void IsValidUrlTemplate_AbsoluteHttpAddressWithPlaceholder(string? template, bool expected)
     {
         SearchServiceSettingsValidator.IsValidUrlTemplate(template).Should().Be(expected);
+    }
+
+    [TestCase("https://shop.example/\n{query}")]
+    [TestCase("https://shop.example/\r{query}")]
+    [TestCase("https://shop.example/\t{query}")]
+    [TestCase("https://shop.example/ {query}")]
+    [TestCase("https://shop.example/?q={query}\0")]
+    [TestCase("https://shop.example/\u2028{query}")]
+    [TestCase("https://shop.example/\u2029{query}")]
+    [TestCase("https://shop.example/\u200B{query}")]
+    [TestCase("https://shop.example/\u00A0{query}")]
+    [TestCase("https://shop.example/\u007F{query}")]
+    [TestCase("https://shop\u00ADexample/{query}")]
+    public void IsValidUrlTemplate_WhitespaceControlOrFormatCharacter_IsInvalid(string template)
+    {
+        SearchServiceSettingsValidator.IsValidUrlTemplate(template).Should().BeFalse();
+    }
+
+    [Test]
+    public void Validate_TemplateWithATrailingNullCharacter_IsInvalidAfterNormalizing()
+    {
+        SearchServiceSettings settings = SearchServiceSettingsValidator.Normalize(new SearchServiceSettings
+        {
+            Services =
+            [
+                new SearchServiceEntry
+                {
+                    Service = SearchService.Custom,
+                    Name = "Shop",
+                    UrlTemplate = " https://shop.example/?q={query}\0 ",
+                },
+            ],
+        });
+
+        SearchServiceSettingsValidator.Validate(settings).Should().Equal(
+            new SearchServiceSettingsValidationError(
+                0,
+                SearchServiceSettingsField.UrlTemplate,
+                SettingsErrorReason.Invalid));
     }
 
     [Test]

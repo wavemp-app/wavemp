@@ -31,7 +31,9 @@ apply to every profile.
 - **Change the order** with the arrow buttons; the menu lists the services in this order.
 - **Add own service** adds a service of your own: give it a name and the address of its search page, with `{query}`
   where the search terms go, for example `https://shop.example/search?q={query}`. The address must start with
-  `http://` or `https://`. Up to 20 own services are possible; remove one with its trash button.
+  `http://` or `https://`, `{query}` must come after the name of the server (in the path or after `?` or `#`),
+  and the address must not contain spaces, line breaks or other invisible characters. Up to 20 own services are
+  possible; remove one with its trash button.
 
 Choose **Save services** to apply the changes. If an address or a name is not accepted, the field says why and nothing
 is saved.
