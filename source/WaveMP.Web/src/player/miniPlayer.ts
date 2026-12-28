@@ -185,18 +185,21 @@ export function miniPlayerShowsVideo(input: MiniPlayerVideoInput): boolean {
 
 /**
  * data-state tokens of the mini player, e.g. "playing loading video"; "blocked" while the browser
- * refused to start the song by itself.
+ * refused to start the song by itself, "interrupted" while its sound was interrupted and could not
+ * be restored.
  */
 export function miniPlayerStateTokens(
     playback: 'idle' | 'playing' | 'paused',
     loading: boolean,
     videoShown: boolean,
     blocked = false,
+    interrupted = false,
 ): string {
     return [
         playback,
         ...(loading ? ['loading'] : []),
         ...(videoShown ? ['video'] : []),
         ...(blocked ? ['blocked'] : []),
+        ...(interrupted ? ['interrupted'] : []),
     ].join(' ')
 }

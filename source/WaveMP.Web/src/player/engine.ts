@@ -45,7 +45,12 @@ export interface EngineEvents {
     /** Position and duration in seconds; the duration is 0 while unknown. */
     timeupdate?(position: number, duration: number): void
     playing?(): void
-    paused?(): void
+    /**
+     * The current track paused. bySystem: not on a command of the player but by the browser or the
+     * system, e.g. WebKit on iPhone and iPad when the headphones are taken out, a call comes in or
+     * another app takes the audio; the player then is paused, whatever it waited for.
+     */
+    paused?(bySystem?: boolean): void
     /** The playback waits for data. */
     waiting?(): void
     /** The current track ended and no next one was prepared. */
@@ -67,6 +72,39 @@ export interface EngineEvents {
      * Never when the graph runs again after an interruption.
      */
     outputStarted?(): void
+    /**
+     * The browser suspended the running audio graph by itself, not on a request of the engine. WebKit
+     * on iPhone and iPad treats the graph like a player of its own: it suspends it together with the
+     * elements when the headphones are taken out (a route change pauses everything that can sound),
+     * and it may give a pause of the lock screen or the headphones to the graph instead of the page,
+     * which then plays on unheard. Interrupted reports the same graph when a track should play.
+     */
+    outputPaused?(): void
+    /**
+     * The browser runs the graph again by itself after outputPaused, without a request of the engine:
+     * WebKit gives a play of the lock screen or the headphones to the graph instead of the page.
+     */
+    outputResumed?(): void
+    /**
+     * The system resumed the graph by itself after it paused the playback that way (outputResumed):
+     * the player plays again, as for a play of the lock screen (only the path engine sends it).
+     */
+    systemPlay?(): void
+    /**
+     * The audio graph stopped while a track should play and the sound could not be brought back
+     * without the user: the plain audio elements did not start either (only the path engine sends
+     * it). The track waits paused at its position; play tries again within the gesture.
+     */
+    outputLost?(): void
+}
+
+/** Options of an audio engine. */
+export interface AudioEngineOptions {
+    /**
+     * Whether the engine watches that a running audio graph renders while a track plays (see
+     * outputStallSeconds); the path engine sets it where WebKit of iPhone and iPad plays.
+     */
+    readonly watchOutput?: boolean
 }
 
 /** What the engine needs from the browser; tests replace it. */
@@ -158,6 +196,18 @@ export const outputRetryDelay = 1000
 /** The longest wait between two new starts of an audio output whose device failed. */
 export const outputRetryMaxDelay = 10_000
 
+/**
+ * Seconds of a track over which the engine compares the clock of a running audio graph with the
+ * time of the element that plays through it (see AudioEngineOptions.watchOutput). A graph renders as
+ * long as it is heard, so its clock goes on with the element. WebKit may keep a graph "running"
+ * that renders nothing any longer (e.g. after a change of the audio route or an interruption) while
+ * the element plays on unheard; its clock then stands still.
+ */
+export const outputStallSeconds = 2
+
+/** The share of the time of the element the clock of the graph has to keep up with, at least. */
+export const outputStallRatio = 0.25
+
 interface Deck {
     readonly audio: HTMLAudioElement
     gain: GainNode | null
@@ -173,6 +223,12 @@ interface Deck {
     target: SeekTarget | null
     /** Whether the deck reached the end of its source (DeckSource.end) and reported it. */
     endReached: boolean
+    /**
+     * Whether the engine itself paused the playing element (or changed its source) and its pause
+     * event may still come: that pause is none of the system. Cleared by that event, by playing and
+     * by a new source.
+     */
+    pausing: boolean
     /**
      * Whether the element may start without a gesture of the user: it was loaded within one
      * (unlockElements) or it played. WebKit (Safari, and every browser on iPhone and iPad) lets an
@@ -272,12 +328,53 @@ export class AudioEngine {
     private elementFadeTimer: number | null = null
     /** Waits of whenReady; a new track or a stop ends them as not ready. */
     private readonly readyWaits = new Set<() => void>()
+    /** The state of the graph at its last change, to tell where it came from. */
+    private contextState = ''
+    /**
+     * The browser suspended the running graph by itself (outputPaused), and the engine has not asked
+     * it to run since: a run of the graph then comes from the browser as well (outputResumed).
+     */
+    private suspendedBySystem = false
+    /** The graph runs but renders nothing (see outputStallSeconds); a new graph is needed. */
+    private stalled = false
+    /** Where the comparison of the clocks began: the element, its time and the clock of the graph. */
+    private stallCheck: { deck: Deck; media: number; graph: number } | null = null
+    private disposed = false
 
     constructor(
         private readonly events: EngineEvents = {},
         private readonly environment: AudioEnvironment = browserAudioEnvironment,
+        private readonly options: AudioEngineOptions = {},
     ) {
         this.decks = [this.createDeck(0), this.createDeck(1)]
+    }
+
+    /**
+     * Whether the audio graph runs but renders nothing (see outputStallSeconds): a resume does not
+     * bring it back, only a new engine, built within a gesture of the user.
+     */
+    get outputStalled(): boolean {
+        return this.stalled
+    }
+
+    /**
+     * Ends the engine for good: stops both decks, frees their elements and closes the audio graph.
+     * The elements stay bound to the graph, so the path engine builds a new engine instead.
+     */
+    dispose(): void {
+        this.stop()
+        this.disposed = true
+        this.unload(this.deck)
+        this.unload(this.other)
+        if (this.outputRetryTimer !== null) {
+            this.environment.clearTimeout(this.outputRetryTimer)
+            this.outputRetryTimer = null
+        }
+
+        this.cancelElementFade()
+        const context = this.context
+        this.context = null
+        void context?.close().catch(() => undefined)
     }
 
     /** The analyser of the output; null without Web Audio or before the first playback. */
@@ -387,6 +484,13 @@ export class AudioEngine {
             }
         }
 
+        // The elements are heard only through the graph: one that does not run (or renders nothing)
+        // would play the track unheard. The path engine plays it on the plain path instead.
+        if (this.context && (!outputRunning(this.context) || this.stalled)) {
+            this.events.interrupted?.()
+            return
+        }
+
         // An HLS stream that still attaches would drop the play once it sets the src of the element.
         const deck = this.deck
         if (deck.slot.pending && !(await this.sourceAttached(deck))) {
@@ -447,7 +551,7 @@ export class AudioEngine {
         this.cancelSwitch()
         this.cancelHandover()
         this.finishCrossfade()
-        this.deck.audio.pause()
+        this.pauseDeck(this.deck)
     }
 
     /**
@@ -514,7 +618,7 @@ export class AudioEngine {
             this.startCrossfade(previous, crossfadeSeconds)
         } else {
             this.setFade(target, 1)
-            previous.audio.pause()
+            this.pauseDeck(previous)
             this.unload(previous)
             this.restoreDeferredPrepare()
         }
@@ -621,6 +725,7 @@ export class AudioEngine {
         const deck = this.deck
         const audio = deck.audio
         const target = clampPosition(position, finiteOrZero(audio.duration))
+        this.stallCheck = null
         deck.endReached = false
         deck.target = { position: target, sent: audio.readyState >= haveMetadata }
         // Without metadata the browser keeps it as its start position; the deck makes sure of it.
@@ -807,7 +912,7 @@ export class AudioEngine {
         if (this.prepared) {
             this.takeOver(true)
         } else {
-            deck.audio.pause()
+            this.pauseDeck(deck)
             this.events.ended?.()
         }
     }
@@ -822,6 +927,7 @@ export class AudioEngine {
             slot: new MediaSourceSlot(audio, this.environment.hls ?? browserHlsSupport),
             target: null,
             endReached: false,
+            pausing: false,
             unlocked: false,
         }
         const active = (): boolean => this.decks[this.current] === deck
@@ -844,6 +950,8 @@ export class AudioEngine {
             }
         })
         audio.addEventListener('seeked', () => {
+            // The time of the element jumped: the comparison of the clocks starts anew.
+            this.stallCheck = null
             // A newer seek may still run (its own seeked follows), or the metadata is still missing.
             if (!audio.seeking && deck.target?.sent !== false) {
                 deck.target = null
@@ -854,6 +962,7 @@ export class AudioEngine {
                 this.events.timeupdate?.(this.positionOf(deck), this.durationOf(deck))
                 this.scheduleHandover()
                 this.checkSourceEnd(deck)
+                this.checkOutput(deck)
             }
         })
         audio.addEventListener('durationchange', () => {
@@ -866,14 +975,37 @@ export class AudioEngine {
         audio.addEventListener('playing', () => {
             // An element that played may start again without a gesture.
             deck.unlocked = true
-            if (active() && !audio.paused) {
-                this.events.playing?.()
+            if (!active() || audio.paused) {
+                return
+            }
+
+            // It may also play because the system started it again (after an interruption).
+            deck.pausing = false
+            this.wantsPlay = true
+            this.stallCheck = null
+            this.events.playing?.()
+            // Through a graph that does not run it is not heard: the path engine moves it.
+            if (this.context && !outputRunning(this.context)) {
+                this.events.interrupted?.()
             }
         })
         audio.addEventListener('pause', () => {
-            if (active() && audio.paused && !audio.ended) {
-                this.events.paused?.()
+            if (!active() || !audio.paused || audio.ended) {
+                return
             }
+
+            // A pause the engine did not cause while it wants to play comes from the system
+            // (headphones taken out, a call, another app), also during a crossfade.
+            const bySystem = this.wantsPlay && !deck.pausing
+            deck.pausing = false
+            if (bySystem) {
+                this.wantsPlay = false
+                this.cancelSwitch()
+                this.cancelHandover()
+                this.finishCrossfade()
+            }
+
+            this.events.paused?.(bySystem)
         })
         audio.addEventListener('waiting', () => active() && this.events.waiting?.())
         audio.addEventListener('ended', () => {
@@ -894,7 +1026,7 @@ export class AudioEngine {
 
     /** Builds the Web Audio graph once, within the first play (a user gesture). */
     private ensureGraph(): void {
-        if (this.graphReady) {
+        if (this.graphReady || this.disposed) {
             return
         }
 
@@ -930,6 +1062,7 @@ export class AudioEngine {
             context.addEventListener('error', () => this.onContextError(context))
             this.cancelElementFade()
             this.elementFade = 1
+            this.contextState = context.state
             this.context = context
             this.master = master
             this.outputFade = outputFade
@@ -959,13 +1092,37 @@ export class AudioEngine {
             return
         }
 
+        const previous = this.contextState
+        this.contextState = context.state
+        this.stallCheck = null
         if (outputRunning(context)) {
             const unexpected = !this.graphStarted || this.outputFailed
+            const bySystem = this.suspendedBySystem
+            this.suspendedBySystem = false
             this.outputRan()
             if (unexpected) {
                 this.events.outputStarted?.()
+            } else if (bySystem) {
+                this.events.outputResumed?.()
             }
-        } else if (this.wantsPlay) {
+
+            return
+        }
+
+        // Running before and suspended now, without a request of the engine (it suspends only to
+        // start a failed device anew): the browser paused the graph like a player.
+        if (
+            previous === 'running' &&
+            context.state === 'suspended' &&
+            !this.outputFailed &&
+            this.outputRestart === null
+        ) {
+            this.suspendedBySystem = true
+            this.events.outputPaused?.()
+        }
+
+        // The listener of outputPaused may have paused the player meanwhile.
+        if (this.wantsPlay) {
             this.events.interrupted?.()
         }
     }
@@ -1005,6 +1162,8 @@ export class AudioEngine {
      * the first one just started.
      */
     private startOutput(context: AudioContext): Promise<void> {
+        // The engine asks for the graph itself: the run that follows is none of the system.
+        this.suspendedBySystem = false
         if (!this.outputFailed) {
             return context.resume()
         }
@@ -1162,7 +1321,7 @@ export class AudioEngine {
         this.crossfade = null
         this.environment.clearTimeout(crossfade.timer)
         if (crossfade.deck !== this.deck) {
-            crossfade.deck.audio.pause()
+            this.pauseDeck(crossfade.deck)
             this.unload(crossfade.deck)
             this.setFade(crossfade.deck, 1)
         }
@@ -1207,6 +1366,8 @@ export class AudioEngine {
     private attach(deck: Deck, source: DeckSource): void {
         deck.target = null
         deck.endReached = false
+        // A new source on a playing element may pause it.
+        deck.pausing = !deck.audio.paused
         deck.slot.set(source.url, source.hls === true, (error) => {
             if (this.decks[this.current] === deck) {
                 this.events.error?.(error)
@@ -1218,7 +1379,69 @@ export class AudioEngine {
         deck.source = null
         deck.target = null
         deck.endReached = false
+        if (!deck.audio.paused) {
+            deck.pausing = true
+        }
+
         deck.slot.clear()
+    }
+
+    /** Pauses the element of a deck as a command of the engine (see Deck.pausing). */
+    private pauseDeck(deck: Deck): void {
+        if (!deck.audio.paused) {
+            deck.pausing = true
+        }
+
+        deck.audio.pause()
+    }
+
+    /**
+     * Compares the clock of a running graph with the time of the element that plays through it
+     * (see outputStallSeconds): a clock that stands still while the element plays on means nothing
+     * is heard; the engine reports the graph as interrupted, and only a new one brings it back.
+     */
+    private checkOutput(deck: Deck): void {
+        const context = this.context
+        const audio = deck.audio
+        if (
+            !this.options.watchOutput ||
+            !context ||
+            !outputRunning(context) ||
+            this.stalled ||
+            audio.paused ||
+            audio.seeking
+        ) {
+            this.stallCheck = null
+            return
+        }
+
+        const media = audio.currentTime
+        const graph = context.currentTime
+        const check = this.stallCheck
+        // A new element, a seek back or a jump ahead starts the comparison anew.
+        if (
+            !check ||
+            check.deck !== deck ||
+            media < check.media ||
+            media - check.media > outputStallSeconds * 4
+        ) {
+            this.stallCheck = { deck, media, graph }
+            return
+        }
+
+        const played = media - check.media
+        if (played < outputStallSeconds) {
+            return
+        }
+
+        this.stallCheck = { deck, media, graph }
+        if (graph - check.graph < played * outputStallRatio) {
+            this.stalled = true
+            this.stallCheck = null
+            if (this.wantsPlay) {
+                this.events.interrupted?.()
+            }
+        }
     }
 }
 

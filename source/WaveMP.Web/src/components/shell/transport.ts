@@ -20,9 +20,10 @@ export type RepeatMode = 'off' | 'all' | 'one'
 /**
  * Notice of the player: the track needs transcoding, which is unavailable on the server, could not
  * be loaded or failed to play, and the player skipped to the next track; or the browser refused to
- * start the track by itself (blocked), which waits paused until the user plays it.
+ * start the track by itself (blocked), or its sound was interrupted and could not be restored
+ * (interrupted); both wait paused until the user plays the track.
  */
-export type PlayerMessage = 'unsupported' | 'unavailable' | 'failed' | 'blocked'
+export type PlayerMessage = 'unsupported' | 'unavailable' | 'failed' | 'blocked' | 'interrupted'
 
 /** The notice after the player took over the state of another device. */
 export interface TransportResume {
@@ -187,6 +188,8 @@ export interface TransportStateExtras {
     readonly plainAudio?: boolean
     /** Whether the browser refused to start the track by itself (the notice blocked). */
     readonly blocked?: boolean
+    /** Whether the sound was interrupted and could not be restored (the notice interrupted). */
+    readonly interrupted?: boolean
 }
 
 /**
@@ -194,7 +197,8 @@ export interface TransportStateExtras {
  * player is swiped, the phase ("dragging", "settling" or "dismissing"), "view-switch" while
  * its view switch is open, "remote" while another device of the profile plays, "plain-audio"
  * while this browser plays on the plain path (equalizer, crossfade and visualization pause) and
- * "blocked" while the browser refused to start the track by itself.
+ * "blocked" while the browser refused to start the track by itself, "interrupted" while its sound
+ * was interrupted and could not be restored.
  */
 export function transportStateTokens(
     playback: PlaybackState,
@@ -213,6 +217,7 @@ export function transportStateTokens(
         ...(extras.remote ? ['remote'] : []),
         ...(extras.plainAudio ? ['plain-audio'] : []),
         ...(extras.blocked ? ['blocked'] : []),
+        ...(extras.interrupted ? ['interrupted'] : []),
     ].join(' ')
 }
 

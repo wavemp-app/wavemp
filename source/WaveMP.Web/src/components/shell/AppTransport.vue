@@ -187,6 +187,7 @@ const tokens = computed(() =>
         remote: remote.value,
         plainAudio: props.state.audioPath === 'plain',
         blocked: props.state.message === 'blocked',
+        interrupted: props.state.message === 'interrupted',
     }),
 )
 
@@ -293,6 +294,7 @@ const messageText = computed(() => {
         unavailable: t('player.messages.unavailable'),
         failed: t('player.messages.failed'),
         blocked: t('player.messages.blocked'),
+        interrupted: t('player.messages.interrupted'),
     }
     return props.state.message ? messages[props.state.message] : ''
 })

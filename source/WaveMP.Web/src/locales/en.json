@@ -182,7 +182,8 @@
       "unsupported": "This song cannot be played in this browser and the server cannot convert it right now; it was skipped.",
       "unavailable": "This song could not be loaded; it was skipped.",
       "failed": "Playback failed; the song was skipped.",
-      "blocked": "The browser did not let the song start by itself. Press play to continue."
+      "blocked": "The browser did not let the song start by itself. Press play to continue.",
+      "interrupted": "The sound was interrupted and could not be restored by itself. Press play to continue."
     },
     "equalizer": "Equalizer",
     "backgroundEffects": "On this iPhone or iPad, the music keeps playing when WaveMP is in the background. The equalizer, crossfade and visualization rest there and come back as soon as you return to WaveMP.",

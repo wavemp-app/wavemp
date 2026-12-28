@@ -18,6 +18,15 @@
 // graph for the first time only after that moment, or report that the audio device of the graph
 // failed (Chromium), which the audio engine then starts anew by itself; then no other player took
 // the audio, and the track moves to the effects path as soon as the graph runs, without a gesture.
+//
+// WebKit of iPhone and iPad also pauses the audio graph like a player of its own: when the
+// headphones are taken out it pauses every element and the graph, and it may give a pause or a play
+// of the lock screen or the headphones to the graph instead of the page. A pause of the system
+// always pauses the player, also when only the graph learned of it, and a play the system gave the
+// graph after such a pause plays again. A graph that WebKit keeps interrupted or that runs without
+// rendering is built anew with the next gesture, as its elements stay bound to it. The effects path
+// never plays a track unheard: it moves to the plain path, and when that cannot start either, the
+// player waits paused and says so (outputLost).
 
 import { wantedPath, type PlaybackPath } from './backgroundAudio'
 import {
@@ -59,31 +68,55 @@ interface Handover {
 }
 
 export class PlaybackPathEngine implements PlayerEngine {
-    private readonly effects: AudioEngine
+    /** The effects path; built anew when its audio graph cannot be heard again (rebuildEffects). */
+    private effects: AudioEngine
     private readonly plain: AudioEngine
+    private readonly environment: AudioEnvironment
     private active: PlaybackPath = 'effects'
     private hidden = false
     /** The browser interrupted the audio graph while the page was in the background. */
     private interrupted = false
     /** The effects path waits for a gesture of the user to resume its audio graph. */
     private pendingEffects = false
+    /**
+     * The graph of the effects path did not run again although the page asked for it in the
+     * foreground (with play, or within a gesture): WebKit may keep it interrupted until the page
+     * is reloaded, so the next gesture builds a new one (see resumeEffects).
+     */
+    private effectsStuck = false
+    /** The handover that follows starts within a gesture of the user (resumeEffects). */
+    private gestureResume = false
     /** Whether the track should play: set by play, cleared by pause, stop and its end. */
     private wantsPlay = false
     private plainUnlocked = false
     private generation = 0
     private handover: Handover | null = null
+    /**
+     * The system paused the playback (an element or the graph, see EngineEvents.outputPaused) and
+     * no command came since: a play the system then gives the graph plays again (systemPlay).
+     */
+    private pausedBySystem = false
+    /** What a new effects path takes over: the volume and the equalizer. */
+    private volume = 1
+    private equalizer: {
+        readonly state: EqualizerState
+        readonly layout?: readonly EqualizerBandLayout[]
+    } | null = null
 
     constructor(
         private readonly events: EngineEvents = {},
         private readonly options: PathEngineOptions = { supported: false },
     ) {
-        const environment = options.environment ?? browserAudioEnvironment
-        this.effects = new AudioEngine(this.eventsOf('effects'), environment)
-        this.plain = new AudioEngine(this.eventsOf('plain'), {
-            ...environment,
-            createContext: () => null,
-            webAudio: false,
-        })
+        this.environment = options.environment ?? browserAudioEnvironment
+        this.effects = this.createEffects()
+        this.plain = new AudioEngine(
+            this.eventsOf('plain', () => true),
+            {
+                ...this.environment,
+                createContext: () => null,
+                webAudio: false,
+            },
+        )
     }
 
     /** The path that plays now. */
@@ -124,6 +157,7 @@ export class PlaybackPathEngine implements PlayerEngine {
 
     /** A new track starts directly on the wanted path; a running handover ends. */
     load(source: DeckSource, position = 0): void {
+        this.pausedBySystem = false
         this.cancelHandover()
         const target = this.targetPath()
         if (target !== this.active) {
@@ -152,6 +186,7 @@ export class PlaybackPathEngine implements PlayerEngine {
 
     async play(): Promise<void> {
         this.wantsPlay = true
+        this.pausedBySystem = false
         // Within the gesture of this play: the plain path may start later without one.
         if (this.options.supported && !this.plainUnlocked) {
             this.plainUnlocked = true
@@ -171,6 +206,7 @@ export class PlaybackPathEngine implements PlayerEngine {
             }
 
             if (!running) {
+                this.effectsStuck = !this.hidden
                 this.setEffectsPending(true)
             }
         }
@@ -193,6 +229,7 @@ export class PlaybackPathEngine implements PlayerEngine {
 
     pause(): void {
         this.wantsPlay = false
+        this.pausedBySystem = false
         this.cancelHandover()
         this.current.pause()
         this.sync()
@@ -200,6 +237,7 @@ export class PlaybackPathEngine implements PlayerEngine {
 
     stop(): void {
         this.wantsPlay = false
+        this.pausedBySystem = false
         this.cancelHandover()
         this.current.stop()
         const target = this.targetPath()
@@ -216,6 +254,7 @@ export class PlaybackPathEngine implements PlayerEngine {
 
     /** Volume, gain and fades go to both paths, so a handover finds them as they are. */
     setVolume(gain: number): void {
+        this.volume = gain
         this.effects.setVolume(gain)
         this.plain.setVolume(gain)
     }
@@ -226,6 +265,7 @@ export class PlaybackPathEngine implements PlayerEngine {
     }
 
     setEqualizer(state: EqualizerState, layout?: readonly EqualizerBandLayout[]): void {
+        this.equalizer = { state, layout: layout ?? this.equalizer?.layout }
         this.effects.setEqualizer(state, layout)
         this.plain.setEqualizer(state, layout)
     }
@@ -292,8 +332,50 @@ export class PlaybackPathEngine implements PlayerEngine {
         }
 
         this.setEffectsPending(false)
+        // A graph that renders nothing or that WebKit keeps interrupted (it did not run again when
+        // asked before) does not come back by a resume; a new one, built within this gesture, does.
+        if (this.effects.outputStalled || this.effectsStuck) {
+            this.rebuildEffects()
+        }
+
         this.effects.unlock()
+        this.gestureResume = true
         this.sync()
+        this.gestureResume = false
+    }
+
+    /** A new effects path with elements and an audio graph of its own (see resumeEffects). */
+    private createEffects(): AudioEngine {
+        const engine: AudioEngine = new AudioEngine(
+            this.eventsOf('effects', () => this.effects === engine),
+            this.environment,
+            { watchOutput: this.options.supported },
+        )
+        engine.setVolume(this.volume)
+        if (this.equalizer) {
+            engine.setEqualizer(this.equalizer.state, this.equalizer.layout)
+        }
+
+        return engine
+    }
+
+    /**
+     * Replaces the effects path, whose elements stay bound to its broken graph. A track on it moves
+     * to the new one, paused at its position.
+     */
+    private rebuildEffects(): void {
+        const old = this.effects
+        const source = this.active === 'effects' ? old.source : null
+        const position = old.position
+        const prepared = old.preparedSource
+        this.cancelHandover()
+        this.effectsStuck = false
+        this.effects = this.createEffects()
+        old.dispose()
+        if (source) {
+            this.effects.load(source, position)
+            this.effects.prepare(prepared)
+        }
     }
 
     private get current(): AudioEngine {
@@ -314,9 +396,12 @@ export class PlaybackPathEngine implements PlayerEngine {
         return wanted === 'effects' && this.pendingEffects ? 'plain' : wanted
     }
 
-    /** The events of a path; only those of the active one reach the store. */
-    private eventsOf(path: PlaybackPath): EngineEvents {
-        const active = (): boolean => this.active === path
+    /**
+     * The events of a path; only those of the active one reach the store, and none of an effects
+     * path that was replaced (current tells whether the engine still is the one of its path).
+     */
+    private eventsOf(path: PlaybackPath, current: () => boolean): EngineEvents {
+        const active = (): boolean => this.active === path && current()
         return {
             timeupdate: (position, duration) => {
                 if (active()) {
@@ -329,10 +414,16 @@ export class PlaybackPathEngine implements PlayerEngine {
                     this.events.playing?.()
                 }
             },
-            paused: () => {
+            paused: (bySystem) => {
                 if (active()) {
                     this.wantsPlay = false
-                    this.events.paused?.()
+                    // A handover started just before must not start the track on the other path.
+                    this.cancelHandover()
+                    if (bySystem) {
+                        this.pausedBySystem = true
+                    }
+
+                    this.events.paused?.(bySystem)
                 }
             },
             waiting: () => {
@@ -370,6 +461,31 @@ export class PlaybackPathEngine implements PlayerEngine {
                     this.events.error?.(error)
                 }
             },
+            outputPaused: () => {
+                // Only WebKit of iPhone and iPad pauses the graph like a player; elsewhere a
+                // suspended graph is an interruption (reported next) or a failed device.
+                if (path !== 'effects' || !current() || !this.options.supported || this.hidden) {
+                    return
+                }
+
+                // Also while the plain path plays: the pause of the lock screen or of the
+                // headphones reached the graph instead of the page.
+                if (this.wantsPlay) {
+                    this.pause()
+                    this.pausedBySystem = true
+                    this.events.paused?.(true)
+                }
+            },
+            outputResumed: () => {
+                if (path !== 'effects' || !current() || this.hidden || !this.pausedBySystem) {
+                    return
+                }
+
+                // The play of the lock screen or the headphones reached the graph instead of the
+                // page: the player plays again, as for the play of the page.
+                this.pausedBySystem = false
+                this.events.systemPlay?.()
+            },
             interrupted: () => {
                 if (path !== 'effects' || !active()) {
                     return
@@ -392,7 +508,8 @@ export class PlaybackPathEngine implements PlayerEngine {
                 // browser under load), or again after its audio device failed. No other player took
                 // the audio. Waiting for a gesture would keep the equalizer and the visualization off
                 // without a reason; the track moves back.
-                if (path === 'effects' && this.pendingEffects) {
+                if (path === 'effects' && current() && this.pendingEffects) {
+                    this.effectsStuck = false
                     this.setEffectsPending(false)
                     this.sync()
                 }
@@ -448,6 +565,7 @@ export class PlaybackPathEngine implements PlayerEngine {
     private async handOver(target: PlaybackPath): Promise<void> {
         const handover: Handover = { generation: ++this.generation, target }
         this.handover = handover
+        const withinGesture = this.gestureResume
         const running = (): boolean => this.handover?.generation === handover.generation
         const timeout = this.options.timeout ?? handoverTimeout
         const from = this.current
@@ -461,6 +579,8 @@ export class PlaybackPathEngine implements PlayerEngine {
 
             if (!resumed) {
                 this.handover = null
+                // Asked for within a gesture and still not running: the next one builds it anew.
+                this.effectsStuck = withinGesture
                 this.setEffectsPending(true)
                 return
             }
@@ -486,8 +606,23 @@ export class PlaybackPathEngine implements PlayerEngine {
         }
 
         this.handover = null
+        if (target === 'effects') {
+            this.effectsStuck = false
+        }
+
         if (to.paused) {
             to.stop()
+            // The effects path plays on only where it is heard: through a graph that stopped it plays
+            // unheard. The track waits paused, and the player says so (play tries again).
+            if (
+                target === 'plain' &&
+                (this.effects.outputSuspended || this.effects.outputStalled)
+            ) {
+                this.wantsPlay = false
+                from.pause()
+                this.events.outputLost?.()
+            }
+
             return
         }
 

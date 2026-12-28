@@ -73,6 +73,7 @@ const tokens = computed(() =>
         props.state.loading ?? false,
         videoShown.value,
         props.state.message === 'blocked',
+        props.state.message === 'interrupted',
     ),
 )
 

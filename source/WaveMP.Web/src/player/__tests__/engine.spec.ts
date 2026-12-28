@@ -217,6 +217,10 @@ function setup(withContext = false): Setup {
         error: vi.fn(),
         interrupted: vi.fn(),
         outputStarted: vi.fn(),
+        outputPaused: vi.fn(),
+        outputResumed: vi.fn(),
+        systemPlay: vi.fn(),
+        outputLost: vi.fn(),
     }
     return {
         engine: new AudioEngine(events, environment),
@@ -663,7 +667,7 @@ describe('AudioEngine', () => {
         expect(s.decks[0]!.play).not.toHaveBeenCalled()
     })
 
-    it('plays after a while when the browser keeps the audio graph interrupted', async () => {
+    it('does not play unheard when the browser keeps the audio graph interrupted', async () => {
         s = setup(true)
         s.context!.state = 'interrupted'
         s.context!.resume.mockImplementation(() => new Promise<void>(() => undefined))
@@ -674,7 +678,9 @@ describe('AudioEngine', () => {
         s.timers.at(-1)!()
         await playing
 
-        expect(s.decks[0]!.play).toHaveBeenCalledOnce()
+        // The elements are heard only through the graph: the path engine plays the track elsewhere.
+        expect(s.decks[0]!.play).not.toHaveBeenCalled()
+        expect(s.events.interrupted).toHaveBeenCalledOnce()
         expect(s.engine.outputSuspended).toBe(true)
     })
 
@@ -1098,16 +1104,18 @@ describe('AudioEngine', () => {
             await played
             expect(s.engine.outputSuspended).toBe(true)
             expect(s.events.outputStarted).not.toHaveBeenCalled()
+            // Play did not start the element unheard and said so.
+            expect(s.events.interrupted).toHaveBeenCalledOnce()
 
             // The browser starts the output late, by itself.
             changeState(context, 'running')
             expect(s.events.outputStarted).toHaveBeenCalledOnce()
-            expect(s.events.interrupted).not.toHaveBeenCalled()
+            expect(s.events.interrupted).toHaveBeenCalledOnce()
 
             // Running again after an interruption is no first start.
             changeState(context, 'interrupted')
             changeState(context, 'running')
-            expect(s.events.interrupted).toHaveBeenCalledOnce()
+            expect(s.events.interrupted).toHaveBeenCalledTimes(2)
             expect(s.events.outputStarted).toHaveBeenCalledOnce()
         })
 

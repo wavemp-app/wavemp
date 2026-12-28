@@ -590,11 +590,25 @@ export const usePlayerStore = defineStore('player', () => {
             skipped = 0
             clearBlocked()
         },
-        paused: () => {
-            // Loading a new source pauses the element as well; that is no pause of the user.
-            if (playback.value === 'playing' && !loading.value) {
+        paused: (bySystem) => {
+            // Loading a new source pauses the element as well; that is no pause of the user. A
+            // pause of the system (headphones taken out, a call) pauses the player in every state.
+            if (playback.value === 'playing' && (!loading.value || bySystem === true)) {
                 playback.value = 'paused'
+                loading.value = false
             }
+        },
+        // The system gave the play of the lock screen or the headphones to the audio graph.
+        systemPlay: () => {
+            if (playback.value === 'paused') {
+                play()
+            }
+        },
+        outputLost: () => {
+            // Nothing is heard and nothing could take over: the player waits and says so.
+            playback.value = 'paused'
+            loading.value = false
+            message.value = 'interrupted'
         },
         waiting: () => {
             // Only a playing track waits for data; a paused one does not load.
@@ -624,6 +638,8 @@ export const usePlayerStore = defineStore('player', () => {
             ended: when(engineEvents.ended),
             advanced: when(engineEvents.advanced),
             error: when(engineEvents.error),
+            systemPlay: when(engineEvents.systemPlay),
+            outputLost: when(engineEvents.outputLost),
         }
     }
 
@@ -1314,9 +1330,12 @@ export const usePlayerStore = defineStore('player', () => {
         skip('failed', wasPlaying)
     }
 
-    /** The notice that the browser refused to start the track ends once it plays or the user acts. */
+    /**
+     * The notice that the browser refused to start the track, or that its sound was interrupted
+     * and could not be restored, ends once it plays or the user acts.
+     */
     function clearBlocked(): void {
-        if (message.value === 'blocked') {
+        if (message.value === 'blocked' || message.value === 'interrupted') {
             message.value = null
         }
     }
