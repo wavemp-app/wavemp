@@ -182,9 +182,7 @@ public class SearchLinksApiTests
                 { "service": "Custom", "name": "", "urlTemplate": "https://shop.example/find", "hidden": false },
                 { "service": "Spotify", "hidden": false },
                 { "service": "Spotify", "hidden": true },
-                { "service": "Custom", "name": "Ftp", "urlTemplate": "ftp://shop.example/{query}", "hidden": false },
-                { "service": "Custom", "name": "Host", "urlTemplate": "http://{query}.evil.com/", "hidden": false },
-                { "service": "Custom", "name": "Br", "urlTemplate": "https://shop.example/\n{query}", "hidden": false }
+                { "service": "Custom", "name": "Ftp", "urlTemplate": "ftp://shop.example/{query}", "hidden": false }
               ]
             }
             """);
@@ -193,15 +191,40 @@ public class SearchLinksApiTests
         (string, ValidationErrorCodeDto)[] expected =
         [
             ("services[0].name", ValidationErrorCodeDto.Required),
-            ("services[0].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
             ("services[2].service", ValidationErrorCodeDto.Duplicate),
+            ("services[0].urlTemplate", ValidationErrorCodeDto.QueryMissing),
             ("services[3].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
-            ("services[4].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
-            ("services[5].urlTemplate", ValidationErrorCodeDto.InvalidFormat),
         ];
         errors.Select(error => (error.Field, error.Code)).Should().BeEquivalentTo(expected);
         (await _admin.GetJsonAsync<SearchServiceSettingsDto>(SettingsPath)).Services
             .Should().HaveCount(11).And.OnlyContain(entry => !entry.Hidden);
+    }
+
+    [TestCase("", ValidationErrorCodeDto.Required, null)]
+    [TestCase("https://shop.example/{query}/LONG", ValidationErrorCodeDto.MaxLength, 2048)]
+    [TestCase("https://shop.example/\\n{query}", ValidationErrorCodeDto.Whitespace, null)]
+    [TestCase("https://shop.example/\\u00A0{query}", ValidationErrorCodeDto.Whitespace, null)]
+    [TestCase("https://shop.example/?q={query}\\u0000", ValidationErrorCodeDto.ControlCharacters, null)]
+    [TestCase("https://shop.example/\\u200B{query}", ValidationErrorCodeDto.ControlCharacters, null)]
+    [TestCase("https://shop.example/search", ValidationErrorCodeDto.QueryMissing, null)]
+    [TestCase("http://{query}.evil.com/", ValidationErrorCodeDto.QueryInHost, null)]
+    [TestCase("https://shop.example:{query}/", ValidationErrorCodeDto.QueryInHost, null)]
+    [TestCase("https://user@shop.example/?q={query}", ValidationErrorCodeDto.InvalidFormat, null)]
+    public async Task UpdateSearchServiceSettings_TemplateBreakingARule_ReturnsTheCodeOfTheRule(
+        string template,
+        ValidationErrorCodeDto code,
+        int? max)
+    {
+        // The template is a JSON string: its escapes reach the server as a line break, a null character and so on.
+        string json = template.Replace("LONG", new string('a', 2048), StringComparison.Ordinal);
+        string body = $$"""
+            { "services": [{ "service": "Custom", "name": "Shop", "urlTemplate": "{{json}}", "hidden": false }] }
+            """;
+        HttpResponseMessage response = await _admin.SendJsonAsync("PATCH", SettingsPath, body);
+
+        IReadOnlyList<ValidationErrorDto> errors = await response.ShouldBeValidationProblemAsync();
+        errors.Select(error => (error.Field, error.Code, error.Max))
+            .Should().Equal(("services[0].urlTemplate", code, max));
     }
 
     [Test]

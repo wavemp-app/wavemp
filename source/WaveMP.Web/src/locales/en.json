@@ -3582,6 +3582,10 @@
     "loadError": "The services could not be loaded.",
     "errors": {
       "urlTemplate": "Enter a complete http or https address that contains {placeholder}.",
+      "whitespace": "The address must not contain spaces or line breaks.",
+      "controlCharacters": "The address contains invisible characters.",
+      "queryMissing": "The address needs the placeholder {placeholder}.",
+      "queryInHost": "{placeholder} must come after the name of the server, in the path or the query.",
       "duplicate": "This service is in the list more than once.",
       "tooMany": "At most {max} own services are possible."
     }
@@ -3912,7 +3916,11 @@
     "outOfRange": "Enter a value from {min} to {max}.",
     "invalidFormat": "This value has an invalid format.",
     "invalidValue": "This value is not valid.",
-    "duplicate": "This value is already used in another field."
+    "duplicate": "This value is already used in another field.",
+    "whitespace": "This value must not contain spaces or line breaks.",
+    "controlCharacters": "This value contains invisible characters.",
+    "queryMissing": "This address needs the placeholder for the search terms.",
+    "queryInHost": "The placeholder for the search terms must come after the name of the server."
   },
   "trackLyrics": {
     "title": "Lyrics",

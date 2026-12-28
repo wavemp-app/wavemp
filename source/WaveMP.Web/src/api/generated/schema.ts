@@ -11822,7 +11822,7 @@ export interface components {
          * @description Machine-readable reason why a field of a request was rejected, part of every validation problem. Clients translate it; the parameters `min` and `max` of the error complete it where stated.
          * @enum {string}
          */
-        ValidationErrorCode: "required" | "min_length" | "max_length" | "min_items" | "max_items" | "out_of_range" | "invalid_format" | "invalid_value" | "duplicate";
+        ValidationErrorCode: "required" | "min_length" | "max_length" | "min_items" | "max_items" | "out_of_range" | "invalid_format" | "invalid_value" | "duplicate" | "whitespace" | "control_characters" | "query_missing" | "query_in_host";
         /** @description Problem Details (RFC 9457) of a request that failed validation (400, code `request.invalid`). Instead of texts, every error names its field and a machine-readable code with its limits; clients translate them. */
         ValidationProblem: {
             type?: null | string;
@@ -34745,7 +34745,7 @@ export const transcodeReasonValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const trashedFileSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrashedFileSort"]> = ["TrashedAt", "Path", "Size"];
 export const trashReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrashReason"]> = ["Deleted", "Merged", "CleanedUp", "Replaced", "Unknown"];
 export const userSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["UserSort"]> = ["Name", "CreatedAt"];
-export const validationErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ValidationErrorCode"]> = ["required", "min_length", "max_length", "min_items", "max_items", "out_of_range", "invalid_format", "invalid_value", "duplicate"];
+export const validationErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ValidationErrorCode"]> = ["required", "min_length", "max_length", "min_items", "max_items", "out_of_range", "invalid_format", "invalid_value", "duplicate", "whitespace", "control_characters", "query_missing", "query_in_host"];
 export const videoCodecValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VideoCodec"]> = ["H264", "Hevc", "Vp8", "Vp9", "Av1"];
 export const videoContainerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VideoContainer"]> = ["Mp4", "Mov", "Webm", "Matroska"];
 export const visualizationIntensityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VisualizationIntensity"]> = ["Normal", "Reduced"];

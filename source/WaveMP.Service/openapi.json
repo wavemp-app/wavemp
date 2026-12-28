@@ -50862,7 +50862,11 @@
           "out_of_range",
           "invalid_format",
           "invalid_value",
-          "duplicate"
+          "duplicate",
+          "whitespace",
+          "control_characters",
+          "query_missing",
+          "query_in_host"
         ],
         "type": "string",
         "description": "Machine-readable reason why a field of a request was rejected, part of every validation problem. Clients translate it; the parameters `min` and `max` of the error complete it where stated."

@@ -70,49 +70,96 @@ public class SearchServiceSettingsValidatorTests
         spotify.UrlTemplate.Should().BeNull();
     }
 
-    [TestCase("https://shop.example/search?q={query}", true)]
-    [TestCase("http://192.168.1.20:8080/find/{query}", true)]
-    [TestCase("https://shop.example/{query}/all?x={query}", true)]
-    [TestCase("https://shop.example/search?q=", false)]
-    [TestCase("https://shop.example/search?q={Query}", false)]
-    [TestCase("ftp://shop.example/{query}", false)]
-    [TestCase("javascript:alert({query})", false)]
-    [TestCase("shop.example/search?q={query}", false)]
-    [TestCase("/search?q={query}", false)]
-    [TestCase("https://user:secret@shop.example/?q={query}", false)]
-    [TestCase("", false)]
-    [TestCase(null, false)]
-    [TestCase("https://shop.example/#{query}", true)]
-    [TestCase("http://{query}", false)]
-    [TestCase("http://{query}/", false)]
-    [TestCase("http://{query}.evil.com/", false)]
-    [TestCase("https://shop.{query}.example/search", false)]
-    [TestCase("https://shop.example:{query}/search", false)]
-    [TestCase("https://{query}@shop.example/", false)]
-    [TestCase("https://shop.example?q={query}", true)]
-    public void IsValidUrlTemplate_AbsoluteHttpAddressWithPlaceholder(string? template, bool expected)
+    [TestCase("https://shop.example/search?q={query}")]
+    [TestCase("http://192.168.1.20:8080/find/{query}")]
+    [TestCase("https://shop.example/{query}/all?x={query}")]
+    [TestCase("https://shop.example/#{query}")]
+    [TestCase("https://shop.example?q={query}")]
+    public void UrlTemplateProblemOf_AbsoluteHttpAddressWithPlaceholderAfterTheHost_IsNone(string template)
     {
-        SearchServiceSettingsValidator.IsValidUrlTemplate(template).Should().Be(expected);
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().BeNull();
+        SearchServiceSettingsValidator.IsValidUrlTemplate(template).Should().BeTrue();
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase(null)]
+    public void UrlTemplateProblemOf_Empty_IsEmpty(string? template)
+    {
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().Be(SettingsErrorReason.Empty);
+    }
+
+    [Test]
+    public void UrlTemplateProblemOf_TooLong_IsTooLongBeforeEveryOtherRule()
+    {
+        string template = "http://{query} " + new string('a', SearchServiceSettingsValidator.MaxUrlTemplateLength);
+
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().Be(SettingsErrorReason.TooLong);
     }
 
     [TestCase("https://shop.example/\n{query}")]
     [TestCase("https://shop.example/\r{query}")]
     [TestCase("https://shop.example/\t{query}")]
     [TestCase("https://shop.example/ {query}")]
-    [TestCase("https://shop.example/?q={query}\0")]
+    [TestCase("https://shop.example/\u00A0{query}")]
     [TestCase("https://shop.example/\u2028{query}")]
     [TestCase("https://shop.example/\u2029{query}")]
-    [TestCase("https://shop.example/\u200B{query}")]
-    [TestCase("https://shop.example/\u00A0{query}")]
-    [TestCase("https://shop.example/\u007F{query}")]
-    [TestCase("https://shop\u00ADexample/{query}")]
-    public void IsValidUrlTemplate_WhitespaceControlOrFormatCharacter_IsInvalid(string template)
+    // Whitespace is named before the other rules the template breaks.
+    [TestCase("http://{query} \0")]
+    public void UrlTemplateProblemOf_Whitespace_IsWhitespace(string template)
     {
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().Be(SettingsErrorReason.Whitespace);
+    }
+
+    [TestCase("https://shop.example/?q={query}\0")]
+    [TestCase("https://shop.example/\u007F{query}")]
+    [TestCase("https://shop.example/\u0001{query}")]
+    [TestCase("https://shop.example/\u200B{query}")]
+    [TestCase("https://shop\u00ADexample/{query}")]
+    [TestCase("https://shop.example/\uFEFF{query}")]
+    [TestCase("http://evil.example/\u0000")]
+    public void UrlTemplateProblemOf_ControlOrFormatCharacter_IsControlCharacters(string template)
+    {
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should()
+            .Be(SettingsErrorReason.ControlCharacters);
+    }
+
+    [TestCase("https://shop.example/search?q=")]
+    [TestCase("https://shop.example/search?q={Query}")]
+    [TestCase("https://shop.example/search?q={querry}")]
+    [TestCase("nope")]
+    public void UrlTemplateProblemOf_WithoutPlaceholder_IsQueryMissing(string template)
+    {
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().Be(SettingsErrorReason.QueryMissing);
+    }
+
+    [TestCase("http://{query}")]
+    [TestCase("http://{query}/")]
+    [TestCase("http://{query}.evil.com/")]
+    [TestCase("https://shop.{query}.example/search")]
+    [TestCase("https://shop.example:{query}/search")]
+    [TestCase("https://{query}@shop.example/")]
+    [TestCase("ftp://{query}/")]
+    public void UrlTemplateProblemOf_PlaceholderInTheAuthority_IsQueryInHost(string template)
+    {
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().Be(SettingsErrorReason.QueryInHost);
+    }
+
+    [TestCase("ftp://shop.example/{query}")]
+    [TestCase("javascript:alert({query})")]
+    [TestCase("shop.example/search?q={query}")]
+    [TestCase("/search?q={query}")]
+    [TestCase("https://user:secret@shop.example/?q={query}")]
+    [TestCase("https:///search?q={query}")]
+    [TestCase("https://shop.example:99999/?q={query}")]
+    public void UrlTemplateProblemOf_NoAbsoluteHttpAddressWithHost_IsInvalid(string template)
+    {
+        SearchServiceSettingsValidator.UrlTemplateProblemOf(template).Should().Be(SettingsErrorReason.Invalid);
         SearchServiceSettingsValidator.IsValidUrlTemplate(template).Should().BeFalse();
     }
 
     [Test]
-    public void Validate_TemplateWithATrailingNullCharacter_IsInvalidAfterNormalizing()
+    public void Validate_TemplateWithATrailingNullCharacter_IsControlCharactersAfterNormalizing()
     {
         SearchServiceSettings settings = SearchServiceSettingsValidator.Normalize(new SearchServiceSettings
         {
@@ -131,16 +178,7 @@ public class SearchServiceSettingsValidatorTests
             new SearchServiceSettingsValidationError(
                 0,
                 SearchServiceSettingsField.UrlTemplate,
-                SettingsErrorReason.Invalid));
-    }
-
-    [Test]
-    public void IsValidUrlTemplate_TooLong_IsInvalid()
-    {
-        string template = "https://shop.example/?q={query}&x="
-            + new string('a', SearchServiceSettingsValidator.MaxUrlTemplateLength);
-
-        SearchServiceSettingsValidator.IsValidUrlTemplate(template).Should().BeFalse();
+                SettingsErrorReason.ControlCharacters));
     }
 
     [Test]
@@ -171,7 +209,7 @@ public class SearchServiceSettingsValidatorTests
             new SearchServiceSettingsValidationError(
                 2,
                 SearchServiceSettingsField.UrlTemplate,
-                SettingsErrorReason.Invalid),
+                SettingsErrorReason.QueryMissing),
             new SearchServiceSettingsValidationError(
                 3,
                 SearchServiceSettingsField.UrlTemplate,

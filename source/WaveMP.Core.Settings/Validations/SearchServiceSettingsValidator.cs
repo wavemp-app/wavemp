@@ -91,45 +91,76 @@ public static class SearchServiceSettingsValidator
     }
 
     /// <summary>
-    /// An absolute http or https address without user name that contains <see cref="QueryPlaceholder"/> only after
-    /// its host (in the path, the query or the fragment), with no whitespace, control or format characters, at most
+    /// Whether the template is an absolute http or https address without user name, with
+    /// <see cref="QueryPlaceholder"/> only after its host, with no whitespace, control or format characters, at most
     /// <see cref="MaxUrlTemplateLength"/> characters long.
     /// </summary>
     public static bool IsValidUrlTemplate(string? template)
     {
-        if (template is not { Length: > 0 and <= MaxUrlTemplateLength }
-            || !template.Contains(QueryPlaceholder, StringComparison.Ordinal)
-            || template.Any(IsForbiddenCharacter)
-            || !HasPlaceholdersAfterAuthority(template))
+        return UrlTemplateProblemOf(template) is null;
+    }
+
+    /// <summary>
+    /// The first rule the address template breaks, in this order: empty, too long, whitespace, control or format
+    /// characters, no placeholder, the placeholder in the user, host or port (or nothing after the host), not an
+    /// absolute http or https address with a host and without user name; <c>null</c> when it is valid.
+    /// </summary>
+    public static SettingsErrorReason? UrlTemplateProblemOf(string? template)
+    {
+        if (string.IsNullOrWhiteSpace(template))
         {
-            return false;
+            return SettingsErrorReason.Empty;
+        }
+
+        if (template.Length > MaxUrlTemplateLength)
+        {
+            return SettingsErrorReason.TooLong;
+        }
+
+        if (template.Any(char.IsWhiteSpace))
+        {
+            return SettingsErrorReason.Whitespace;
+        }
+
+        if (template.Any(IsControlOrFormat))
+        {
+            return SettingsErrorReason.ControlCharacters;
+        }
+
+        if (!template.Contains(QueryPlaceholder, StringComparison.Ordinal))
+        {
+            return SettingsErrorReason.QueryMissing;
+        }
+
+        if (HasPlaceholderInAuthority(template))
+        {
+            return SettingsErrorReason.QueryInHost;
         }
 
         string example = template.Replace(QueryPlaceholder, "query", StringComparison.Ordinal);
-        return Uri.TryCreate(example, UriKind.Absolute, out Uri? uri)
+        bool valid = Uri.TryCreate(example, UriKind.Absolute, out Uri? uri)
             && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
             && uri.UserInfo.Length == 0
             && uri.Host.Length > 0;
+        return valid ? null : SettingsErrorReason.Invalid;
     }
 
     /// <summary>
-    /// Whitespace, control and format characters (for example a line break, a tab, a zero width space or a line
-    /// separator) never belong into an address.
+    /// Control and format characters (for example a null character, DEL, a zero width space or a soft hyphen)
+    /// never belong into an address.
     /// </summary>
-    private static bool IsForbiddenCharacter(char character)
+    private static bool IsControlOrFormat(char character)
     {
-        return char.IsWhiteSpace(character)
-            || char.IsControl(character)
-            || CharUnicodeInfo.GetUnicodeCategory(character) is UnicodeCategory.Format
-                or UnicodeCategory.LineSeparator
-                or UnicodeCategory.ParagraphSeparator;
+        return char.IsControl(character)
+            || CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.Format;
     }
 
     /// <summary>
-    /// Whether every placeholder lies after the authority (user, host and port) of the address, so the search terms
-    /// can never choose the server the link leads to. The authority ends at the first /, ? or # after "//".
+    /// Whether a placeholder lies in the authority (user, host and port) of an address with "://", or the address
+    /// has nothing after its authority; then the search terms could choose the server the link leads to. The
+    /// authority ends at the first /, ? or # after "://". Addresses without "://" are left to the check of the form.
     /// </summary>
-    private static bool HasPlaceholdersAfterAuthority(string template)
+    private static bool HasPlaceholderInAuthority(string template)
     {
         int separator = template.IndexOf("://", StringComparison.Ordinal);
         if (separator < 0)
@@ -141,11 +172,11 @@ public static class SearchServiceSettingsValidator
         int authorityEnd = template.IndexOfAny(['/', '?', '#'], authorityStart);
         if (authorityEnd < 0)
         {
-            return false;
+            return true;
         }
 
         string authority = template[authorityStart..authorityEnd];
-        return !authority.Contains(QueryPlaceholder, StringComparison.Ordinal);
+        return authority.Contains(QueryPlaceholder, StringComparison.Ordinal);
     }
 
     private static void ValidateCustom(
@@ -163,22 +194,14 @@ public static class SearchServiceSettingsValidator
             errors.Add(new(index, SearchServiceSettingsField.Name, SettingsErrorReason.TooLong, MaxNameLength));
         }
 
-        string template = entry.UrlTemplate ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(template))
-        {
-            errors.Add(new(index, SearchServiceSettingsField.UrlTemplate, SettingsErrorReason.Empty));
-        }
-        else if (template.Length > MaxUrlTemplateLength)
+        SettingsErrorReason? problem = UrlTemplateProblemOf(entry.UrlTemplate);
+        if (problem is { } reason)
         {
             errors.Add(new(
                 index,
                 SearchServiceSettingsField.UrlTemplate,
-                SettingsErrorReason.TooLong,
-                MaxUrlTemplateLength));
-        }
-        else if (!IsValidUrlTemplate(template))
-        {
-            errors.Add(new(index, SearchServiceSettingsField.UrlTemplate, SettingsErrorReason.Invalid));
+                reason,
+                reason == SettingsErrorReason.TooLong ? MaxUrlTemplateLength : null));
         }
     }
 }

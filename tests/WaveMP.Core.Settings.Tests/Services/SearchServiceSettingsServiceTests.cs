@@ -66,7 +66,7 @@ public class SearchServiceSettingsServiceTests
         result.Errors.Should().Equal(new SearchServiceSettingsValidationError(
             0,
             SearchServiceSettingsField.UrlTemplate,
-            SettingsErrorReason.Invalid));
+            SettingsErrorReason.QueryMissing));
         await _store.DidNotReceiveWithAnyArgs().SaveAsync<SearchServiceSettings>(default!, default!, default);
     }
 

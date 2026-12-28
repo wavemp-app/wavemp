@@ -3582,6 +3582,10 @@
     "loadError": "Die Dienste konnten nicht geladen werden.",
     "errors": {
       "urlTemplate": "Gib eine vollständige http- oder https-Adresse an, die {placeholder} enthält.",
+      "whitespace": "Die Adresse darf keine Leerzeichen oder Zeilenumbrüche enthalten.",
+      "controlCharacters": "Die Adresse enthält unsichtbare Zeichen.",
+      "queryMissing": "Die Adresse braucht den Platzhalter {placeholder}.",
+      "queryInHost": "{placeholder} muss nach dem Namen des Servers stehen, im Pfad oder in der Abfrage.",
       "duplicate": "Dieser Dienst steht mehr als einmal in der Liste.",
       "tooMany": "Höchstens {max} eigene Dienste sind möglich."
     }
@@ -3912,7 +3916,11 @@
     "outOfRange": "Gib einen Wert von {min} bis {max} ein.",
     "invalidFormat": "Dieser Wert hat ein ungültiges Format.",
     "invalidValue": "Dieser Wert ist ungültig.",
-    "duplicate": "Dieser Wert wird bereits in einem anderen Feld verwendet."
+    "duplicate": "Dieser Wert wird bereits in einem anderen Feld verwendet.",
+    "whitespace": "Dieser Wert darf keine Leerzeichen oder Zeilenumbrüche enthalten.",
+    "controlCharacters": "Dieser Wert enthält unsichtbare Zeichen.",
+    "queryMissing": "Diese Adresse braucht den Platzhalter für die Suchbegriffe.",
+    "queryInHost": "Der Platzhalter für die Suchbegriffe muss nach dem Namen des Servers stehen."
   },
   "trackLyrics": {
     "title": "Songtext",

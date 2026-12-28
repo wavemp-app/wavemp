@@ -65,6 +65,10 @@ public static class LibrarySettingsMappingExtensions
             // Audio and video extensions must not both be empty.
             SettingsErrorReason.Empty => ValidationErrorCodeDto.Required,
             SettingsErrorReason.TooLong => ValidationErrorCodeDto.MaxLength,
+            SettingsErrorReason.Whitespace => ValidationErrorCodeDto.Whitespace,
+            SettingsErrorReason.ControlCharacters => ValidationErrorCodeDto.ControlCharacters,
+            SettingsErrorReason.QueryMissing => ValidationErrorCodeDto.QueryMissing,
+            SettingsErrorReason.QueryInHost => ValidationErrorCodeDto.QueryInHost,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown reason."),
         };
     }

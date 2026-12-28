@@ -16,6 +16,10 @@ export const validationMessageKeys: Readonly<Record<ValidationErrorCode, string>
     invalid_format: 'validation.invalidFormat',
     invalid_value: 'validation.invalidValue',
     duplicate: 'validation.duplicate',
+    whitespace: 'validation.whitespace',
+    control_characters: 'validation.controlCharacters',
+    query_missing: 'validation.queryMissing',
+    query_in_host: 'validation.queryInHost',
 }
 
 /** The limits a code needs in its message; without them the error is shown as invalid_value. */

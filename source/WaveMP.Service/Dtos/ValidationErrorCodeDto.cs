@@ -65,4 +65,31 @@ public enum ValidationErrorCodeDto
     /// </summary>
     [JsonStringEnumMemberName("duplicate")]
     Duplicate,
+
+    /// <summary>
+    /// The text contains whitespace (a space, a tab, a line break, a no-break space, a line or paragraph
+    /// separator) where none is allowed, e.g. in the address template of an own search service.
+    /// </summary>
+    [JsonStringEnumMemberName("whitespace")]
+    Whitespace,
+
+    /// <summary>
+    /// The text contains control or format characters (e.g. a null character, DEL, a zero width space or a soft
+    /// hyphen) where none is allowed, e.g. in the address template of an own search service.
+    /// </summary>
+    [JsonStringEnumMemberName("control_characters")]
+    ControlCharacters,
+
+    /// <summary>
+    /// The address template lacks the placeholder <c>{query}</c> of the search terms.
+    /// </summary>
+    [JsonStringEnumMemberName("query_missing")]
+    QueryMissing,
+
+    /// <summary>
+    /// The placeholder <c>{query}</c> lies in the user, host or port of the address template, or the address has
+    /// no path, query or fragment after its host; it must come after the host.
+    /// </summary>
+    [JsonStringEnumMemberName("query_in_host")]
+    QueryInHost,
 }

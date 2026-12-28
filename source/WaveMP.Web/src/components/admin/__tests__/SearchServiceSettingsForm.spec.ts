@@ -25,9 +25,9 @@ const settings: SearchServiceSettings = {
     ],
 }
 
-async function mountForm() {
+async function mountForm(locale: 'en' | 'de' = 'en') {
     const wrapper = mount(SearchServiceSettingsForm, {
-        global: { plugins: [createWaveMpI18n('en')] },
+        global: { plugins: [createWaveMpI18n(locale)] },
         attachTo: document.body,
     })
     await flushPromises()
@@ -160,6 +160,77 @@ describe('SearchServiceSettingsForm', () => {
         )
         expect(custom.get('[data-field="name"] [data-part="field-error"]').text()).toContain('100')
         expect(wrapper.text()).not.toContain('could not be saved')
+        wrapper.unmount()
+    })
+
+    it.each([
+        ['required', 'This field is required.', 'Dieses Feld ist erforderlich.'],
+        [
+            'whitespace',
+            'The address must not contain spaces or line breaks.',
+            'Die Adresse darf keine Leerzeichen oder Zeilenumbrüche enthalten.',
+        ],
+        [
+            'control_characters',
+            'The address contains invisible characters.',
+            'Die Adresse enthält unsichtbare Zeichen.',
+        ],
+        [
+            'query_missing',
+            'The address needs the placeholder {query}.',
+            'Die Adresse braucht den Platzhalter {query}.',
+        ],
+        [
+            'query_in_host',
+            '{query} must come after the name of the server, in the path or the query.',
+            '{query} muss nach dem Namen des Servers stehen, im Pfad oder in der Abfrage.',
+        ],
+        [
+            'invalid_format',
+            'Enter a complete http or https address that contains {query}.',
+            'Gib eine vollständige http- oder https-Adresse an, die {query} enthält.',
+        ],
+    ] as const)(
+        'explains the code %s of an address in English and German',
+        async (code, en, de) => {
+            api.updateSearchServiceSettings.mockRejectedValue({
+                status: 400,
+                code: 'request.invalid',
+                errors: [{ field: 'services[2].urlTemplate', code }],
+            })
+
+            for (const [locale, text] of [
+                ['en', en],
+                ['de', de],
+            ] as const) {
+                const wrapper = await mountForm(locale)
+                await submit(wrapper)
+
+                expect(
+                    item(wrapper, 'custom-1')
+                        .get('[data-field="url-template"] [data-part="field-error"]')
+                        .text(),
+                ).toBe(text)
+                wrapper.unmount()
+            }
+        },
+    )
+
+    it('explains an address that is too long with its limit', async () => {
+        api.updateSearchServiceSettings.mockRejectedValue({
+            status: 400,
+            code: 'request.invalid',
+            errors: [{ field: 'services[2].urlTemplate', code: 'max_length', max: 2048 }],
+        })
+        const wrapper = await mountForm()
+
+        await submit(wrapper)
+
+        expect(
+            item(wrapper, 'custom-1')
+                .get('[data-field="url-template"] [data-part="field-error"]')
+                .text(),
+        ).toContain('2048')
         wrapper.unmount()
     })
 })

@@ -186,7 +186,7 @@ test('hides, orders and adds services in the administration', async ({ page, req
     await expect(custom).toHaveAttribute('data-state', /invalid/)
     await expect(
         custom.locator("[data-field='url-template'] [data-part='field-error']"),
-    ).toHaveText('Enter a complete http or https address that contains {query}.')
+    ).toHaveText('The address needs the placeholder {query}.')
     await custom
         .locator("[data-field='url-template'] input")
         .fill('https://shop.example/search?q={query}')

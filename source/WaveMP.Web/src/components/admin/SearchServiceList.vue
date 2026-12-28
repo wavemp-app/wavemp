@@ -77,6 +77,15 @@ function remove(index: number): void {
     emit('restructured')
 }
 
+/** The texts of the rules of an address template, one per code of the server. */
+const urlTemplateKeys = {
+    whitespace: 'searchServices.errors.whitespace',
+    control_characters: 'searchServices.errors.controlCharacters',
+    query_missing: 'searchServices.errors.queryMissing',
+    query_in_host: 'searchServices.errors.queryInHost',
+    invalid_format: 'searchServices.errors.urlTemplate',
+} as const
+
 function messageOf(error: FieldError | undefined, field: SearchServiceField): string | undefined {
     if (!error) {
         return undefined
@@ -85,7 +94,7 @@ function messageOf(error: FieldError | undefined, field: SearchServiceField): st
     return validationMessage(error, translate, {
         keys:
             field === 'urlTemplate'
-                ? { invalid_format: 'searchServices.errors.urlTemplate' }
+                ? urlTemplateKeys
                 : field === 'service'
                   ? { duplicate: 'searchServices.errors.duplicate' }
                   : {},
