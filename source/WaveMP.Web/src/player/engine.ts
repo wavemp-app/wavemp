@@ -990,7 +990,13 @@ export class AudioEngine {
             }
         })
         audio.addEventListener('pause', () => {
-            if (!active() || !audio.paused || audio.ended) {
+            if (!active()) {
+                // The engine paused a deck it left (pauseDeck, unload): that pause has come.
+                deck.pausing = false
+                return
+            }
+
+            if (!audio.paused || audio.ended) {
                 return
             }
 
