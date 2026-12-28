@@ -3549,6 +3549,43 @@
       "interval": "Enter a whole number from {min} to {max}."
     }
   },
+  "searchServices": {
+    "title": "Search on services",
+    "hint": "The entry \"Search on\" in the menu of songs, albums and wanted songs opens the search page of a service in a new tab, with artist and title, for example to buy or watch the song. Choose the services the menu shows and their order, or add an own service.",
+    "list": "Services of \"Search on\"",
+    "names": {
+      "youTube": "YouTube",
+      "youTubeMusic": "YouTube Music",
+      "appleMusic": "Apple Music",
+      "amazonMusic": "Amazon Music",
+      "spotify": "Spotify",
+      "deezer": "Deezer",
+      "tidal": "TIDAL",
+      "qobuz": "Qobuz",
+      "bandcamp": "Bandcamp",
+      "musicBrainz": "MusicBrainz",
+      "discogs": "Discogs"
+    },
+    "customName": "{name}",
+    "unnamed": "Own service",
+    "name": "Name",
+    "urlTemplate": "Address of the search page",
+    "urlTemplateHint": "{placeholder} stands for artist and title.",
+    "urlTemplatePlaceholder": "https://example.com/search?q={placeholder}",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "remove": "Remove {name}",
+    "add": "Add own service",
+    "save": "Save services",
+    "saved": "The services have been saved.",
+    "saveError": "The services could not be saved. Please try again.",
+    "loadError": "The services could not be loaded.",
+    "errors": {
+      "urlTemplate": "Enter a complete http or https address that contains {placeholder}.",
+      "duplicate": "This service is in the list more than once.",
+      "tooMany": "At most {max} own services are possible."
+    }
+  },
   "artistPictures": {
     "change": "Change picture",
     "title": "Artist picture",
@@ -3772,7 +3809,8 @@
       "album": "Album actions",
       "artist": "Artist actions",
       "playlist": "Playlist actions",
-      "smartPlaylist": "Smart playlist actions"
+      "smartPlaylist": "Smart playlist actions",
+      "wantedSong": "Wanted song actions"
     },
     "play": "Play",
     "playFromHere": "Play from here",
@@ -3799,6 +3837,9 @@
     "artist": "Go to artist",
     "artistNamed": "Go to {name}",
     "watchVideo": "Watch video",
+    "searchOn": "Search on",
+    "searchLoading": "Loading the services…",
+    "searchFailed": "The services could not be loaded",
     "editMetadata": "Edit metadata",
     "showFiles": "Show files",
     "addToOwnAlbum": "Add to own album",

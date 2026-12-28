@@ -87,6 +87,8 @@ import LibraryIssueFilters from '@/components/admin/LibraryIssueFilters.vue'
 import LibraryIssueList from '@/components/admin/LibraryIssueList.vue'
 import JobList from '@/components/admin/JobList.vue'
 import MediaSourceList from '@/components/admin/MediaSourceList.vue'
+import SearchServiceList from '@/components/admin/SearchServiceList.vue'
+import type { SearchServiceRow } from '@/searchLinks/presentation'
 import ScanHistory from '@/components/admin/ScanHistory.vue'
 import ScanIssues from '@/components/admin/ScanIssues.vue'
 import ScanPanel from '@/components/admin/ScanPanel.vue'
@@ -1182,6 +1184,17 @@ const sampleSources = sample<MediaSource[]>([
     },
 ])
 const sampleSourceFilter = ref('')
+const sampleSearchServices = ref<SearchServiceRow[]>([
+    { key: 1, service: 'YouTube', name: '', urlTemplate: '', shown: true },
+    { key: 2, service: 'Spotify', name: '', urlTemplate: '', shown: false },
+    {
+        key: 3,
+        service: 'Custom',
+        name: 'Record shop',
+        urlTemplate: 'https://shop.example/search?q={query}',
+        shown: true,
+    },
+])
 const sampleSourceOptions = computed(() => [
     { value: '', label: t('library.sourceFilter.all') },
     ...sampleSources.map((source) => ({ value: source.id ?? '', label: source.name ?? '' })),
@@ -2739,6 +2752,10 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                 <section data-part="section">
                     <h2 data-part="section-title">{{ t('adminLibrary.historyTitle') }}</h2>
                     <ScanHistory :scans="sampleHistory" has-more />
+                </section>
+                <section data-part="section" data-item="search-services">
+                    <h2 data-part="section-title">{{ t('searchServices.title') }}</h2>
+                    <SearchServiceList v-model:rows="sampleSearchServices" />
                 </section>
                 <section data-part="section">
                     <h2 data-part="section-title">{{ t('adminLibrary.settingsTitle') }}</h2>

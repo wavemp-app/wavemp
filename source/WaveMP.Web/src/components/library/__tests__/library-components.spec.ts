@@ -27,6 +27,7 @@ vi.mock('@/player/api', () => ({
     getRadioTracks: vi.fn(),
     reportNowPlaying: vi.fn(),
 }))
+vi.mock('@/searchLinks/api', () => ({ getSearchLinks: vi.fn(() => new Promise(() => {})) }))
 
 const LibraryCover = (await import('../LibraryCover.vue')).default
 const TileList = (await import('../TileList.vue')).default
@@ -395,6 +396,7 @@ describe('TrackGroupList', () => {
             'artist',
             'details',
             '-watch-video',
+            'search-on',
             'favorite',
             'dislike',
             'rate',
@@ -443,6 +445,7 @@ describe('TrackGroupList', () => {
             '-artist',
             'details',
             '-watch-video',
+            'search-on',
             'favorite',
             'dislike',
             'rate',
@@ -478,6 +481,7 @@ describe('TrackGroupList', () => {
             '-artist',
             'details',
             '-watch-video',
+            'search-on',
             'favorite',
             'dislike',
             'rate',
@@ -517,6 +521,7 @@ describe('TrackGroupList', () => {
             '-artist',
             '-details',
             '-watch-video',
+            '-search-on',
             'favorite',
             'dislike',
             'rate',

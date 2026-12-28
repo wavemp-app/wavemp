@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Track } from '@/api/generated/schema'
+import { type SearchLink, type Track } from '@/api/generated/schema'
 import { registerDefaultMenuActions, resetDefaultMenuActions } from '../actions'
 import {
     clearMenuActions,
@@ -10,6 +10,7 @@ import {
 } from '../registry'
 import type { MenuServices, MenuTarget, NowPlayingContext, SongTarget } from '../targets'
 import { fixture } from '@/api/__tests__/fixtures'
+import type { SearchLinksState } from '@/searchLinks/presentation'
 
 const album = { id: 'album-1', title: 'First Album' }
 const artist = { id: 'artist-1', name: 'Alpha Band' }
@@ -71,6 +72,7 @@ function fakeServices(overrides: Partial<MenuServices> = {}): MenuServices {
         deletePlaylist: vi.fn(),
         convertSmartPlaylist: vi.fn(),
         deleteSmartPlaylist: vi.fn(),
+        searchLinks: () => ({ status: 'loading' }),
         queue: { play: vi.fn(), playNext: vi.fn(), move: vi.fn(), remove: vi.fn() },
         ...overrides,
     }
@@ -92,6 +94,7 @@ const baseOfSong = [
     'artist',
     'details',
     'watch-video',
+    'search-on',
     '|',
     'favorite',
     'dislike',
@@ -227,6 +230,7 @@ describe('menu of songs', () => {
             '-artist',
             'details',
             '-watch-video',
+            'search-on',
             '|',
             'favorite',
             'dislike',
@@ -278,6 +282,7 @@ describe('menu of songs', () => {
             '-artist',
             '-details',
             '-watch-video',
+            '-search-on',
             '|',
             'favorite',
             'dislike',
@@ -495,6 +500,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
             'favorite',
             '|',
             'artist',
+            'search-on',
         ])
 
         await runMenuAction(target, 'play', services)
@@ -534,6 +540,7 @@ describe('menus of albums, artists, playlists and smart playlists', () => {
             'favorite',
             '|',
             '-artist',
+            'search-on',
         ])
     })
 
@@ -850,5 +857,108 @@ describe('menu of the song on Now Playing', () => {
             params: { id: 'song' },
             query: { edit: 'metadata', section: 'song-segments' },
         })
+    })
+})
+
+describe('search on services', () => {
+    const serverLinks: SearchLink[] = [
+        { service: 'Bandcamp', name: null, url: 'https://bandcamp.com/search?q=Alpha%20Song' },
+        { service: 'Custom', name: 'Record Shop', url: 'https://shop.example/?q=Alpha%20Song' },
+        { service: 'MusicBrainz', name: null, url: 'https://musicbrainz.org/search?q=x' },
+    ]
+    const links: SearchLinksState = { status: 'ready', links: serverLinks }
+
+    function searchEntry(target: MenuTarget, services: MenuServices) {
+        return resolveMenu(target, services).find((entry) => entry.id === 'search-on')
+    }
+
+    it('lists the links of the server in its order, each opening its address', () => {
+        const searchLinks = vi.fn(() => links)
+        const entry = searchEntry({ type: 'song', tracks: [song] }, fakeServices({ searchLinks }))
+
+        expect(searchLinks).toHaveBeenCalledWith({ kind: 'track', id: 'song' })
+        expect(entry).toMatchObject({ labelKey: 'contextMenu.searchOn', icon: 'search-on' })
+        expect(entry?.disabled).toBeUndefined()
+        expect(entry?.children).toEqual([
+            {
+                id: 'search-bandcamp',
+                labelKey: 'searchServices.names.bandcamp',
+                icon: 'search-service',
+                href: 'https://bandcamp.com/search?q=Alpha%20Song',
+            },
+            {
+                id: 'search-custom-1',
+                labelKey: 'searchServices.customName',
+                labelParams: { name: 'Record Shop' },
+                icon: 'search-service',
+                href: 'https://shop.example/?q=Alpha%20Song',
+            },
+            {
+                id: 'search-musicbrainz',
+                labelKey: 'searchServices.names.musicBrainz',
+                icon: 'search-service',
+                href: 'https://musicbrainz.org/search?q=x',
+            },
+        ])
+    })
+
+    it('says so while the links load and after a failure', () => {
+        const loading = searchEntry({ type: 'song', tracks: [song] }, fakeServices())
+        const failed = searchEntry(
+            { type: 'song', tracks: [song] },
+            fakeServices({ searchLinks: () => ({ status: 'error' }) }),
+        )
+
+        expect(summary(loading?.children ?? [])).toEqual(['-search-loading'])
+        expect(summary(failed?.children ?? [])).toEqual(['-search-failed'])
+        expect(loading?.disabled).toBeUndefined()
+    })
+
+    it('is left out when the admin hides every service', () => {
+        const services = fakeServices({ searchLinks: () => ({ status: 'ready', links: [] }) })
+
+        expect(searchEntry({ type: 'song', tracks: [song] }, services)).toBeUndefined()
+        expect(searchEntry({ type: 'album', album: fixture(album) }, services)).toBeUndefined()
+    })
+
+    it('is disabled for several songs and asks for no links', () => {
+        const searchLinks = vi.fn(() => links)
+        const entry = searchEntry(
+            { type: 'song', tracks: [song, plain] },
+            fakeServices({ searchLinks }),
+        )
+
+        expect(entry?.disabled).toBe(true)
+        expect(searchLinks).not.toHaveBeenCalled()
+    })
+
+    it('searches albums and wanted songs', () => {
+        const searchLinks = vi.fn(() => links)
+        const services = fakeServices({ searchLinks })
+
+        const albumEntry = searchEntry({ type: 'album', album: fixture(album) }, services)
+        const wantedMenu = resolveMenu(
+            { type: 'wanted-track', wantedTrack: fixture({ id: 'wanted-1', title: 'Wish' }) },
+            services,
+        )
+
+        expect(searchLinks.mock.calls).toEqual([
+            [{ kind: 'album', id: 'album-1' }],
+            [{ kind: 'wanted-track', id: 'wanted-1' }],
+        ])
+        expect(albumEntry?.children).toHaveLength(3)
+        expect(summary(wantedMenu)).toEqual(['search-on'])
+        expect(wantedMenu[0]?.children?.map((child) => child.href)).toEqual(
+            serverLinks.map((link) => link.url),
+        )
+    })
+
+    it('runs nothing for a link, which the browser opens', async () => {
+        const services = fakeServices({ searchLinks: () => links })
+
+        expect(
+            await runMenuAction({ type: 'song', tracks: [song] }, 'search-bandcamp', services),
+        ).toBe(false)
+        expect(services.navigate).not.toHaveBeenCalled()
     })
 })

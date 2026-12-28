@@ -200,6 +200,8 @@ export const iconSlots = {
     'analyze-again': { file: regular('arrows-clockwise'), area: 'general' },
     'go-to-artist': { file: regular('microphone-stage'), area: 'general' },
     'watch-video': { file: regular('monitor-play'), area: 'general' },
+    'search-on': { file: regular('list-magnifying-glass'), area: 'general' },
+    'search-service': { file: regular('arrow-square-out'), area: 'general' },
     'show-files': { file: regular('files'), area: 'general' },
     rate: { file: regular('star'), area: 'general' },
     submenu: { file: regular('caret-right'), area: 'general' },

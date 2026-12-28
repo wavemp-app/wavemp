@@ -14,7 +14,7 @@ import PlaylistEditDialog from '@/components/playlists/PlaylistEditDialog.vue'
 import SmartPlaylistConvertDialog from '@/components/playlists/SmartPlaylistConvertDialog.vue'
 import { listAlbumTracks, listTracks } from '@/library/api'
 import { groupTracksByDisc } from '@/library/grouping'
-import { registerDefaultMenuActions } from '@/menus/actions'
+import { registerDefaultMenuActions, searchSubjectOf } from '@/menus/actions'
 import { resolveMenu, runMenuAction, type ResolvedMenuEntry } from '@/menus/registry'
 import type { MenuServices, MenuTarget, TrackSource } from '@/menus/targets'
 import { listPlaylistEntries, uploadPlaylistCover } from '@/playlists/api'
@@ -26,6 +26,12 @@ import {
     coverUploadTypes,
 } from '@/playlists/presentation'
 import { listSmartPlaylistTracks } from '@/playlists/smartApi'
+import { getSearchLinks } from '@/searchLinks/api'
+import {
+    searchSubjectKey,
+    type SearchLinksState,
+    type SearchSubject,
+} from '@/searchLinks/presentation'
 import { useCollectionStore } from '@/stores/collection'
 import { useContextMenuStore } from '@/stores/contextMenu'
 import { usePlayerStore } from '@/stores/player'
@@ -37,7 +43,8 @@ import { useSessionStore } from '@/stores/session'
  * The one context menu of the app (see src/menus): it opens for the target an element hands to
  * the store and shows the entries registered for its type, and it holds the dialogs its entries
  * open (add to a playlist, rename or delete a playlist, convert or delete a smart playlist, delete a
- * song) and the file choice of a playlist cover.
+ * song) and the file choice of a playlist cover. When it opens for one song, an album or a wanted
+ * song, it loads the search pages of "Search on ..." from the server.
  */
 registerDefaultMenuActions()
 
@@ -81,6 +88,38 @@ const deletingSmart = computed({
     },
 })
 const acceptedTypes = coverUploadTypes.join(',')
+/** The search pages of the subject of the open menu. */
+const searchLinks = shallowRef<{ readonly key: string; readonly state: SearchLinksState } | null>(
+    null,
+)
+
+/** Loads the search pages of the target's subject; a later menu replaces those of an earlier one. */
+async function loadSearchLinks(menuTarget: MenuTarget): Promise<void> {
+    const subject = searchSubjectOf(menuTarget)
+    if (!subject) {
+        searchLinks.value = null
+        return
+    }
+
+    const key = searchSubjectKey(subject)
+    searchLinks.value = { key, state: { status: 'loading' } }
+    let state: SearchLinksState
+    try {
+        const result = await getSearchLinks(subject)
+        state = result ? { status: 'ready', links: result.links ?? [] } : { status: 'error' }
+    } catch {
+        state = { status: 'error' }
+    }
+
+    if (searchLinks.value?.key === key) {
+        searchLinks.value = { key, state }
+    }
+}
+
+function searchLinksOf(subject: SearchSubject): SearchLinksState {
+    const current = searchLinks.value
+    return current?.key === searchSubjectKey(subject) ? current.state : { status: 'loading' }
+}
 
 function openSmartAction(value: SmartPlaylist, action: 'convert' | 'delete'): void {
     smartPlaylist.value = value
@@ -161,6 +200,7 @@ const services: MenuServices = {
     deleteSmartPlaylist(value) {
         openSmartAction(value, 'delete')
     },
+    searchLinks: searchLinksOf,
     queue: {
         play: (key) => player.playItem(key),
         playNext: (key) => player.moveItemNext(key),
@@ -176,6 +216,7 @@ function toItem(entry: ResolvedMenuEntry, count: number): MenuItem {
         separator: entry.separator,
         label: entry.labelKey ? t(entry.labelKey, { ...entry.labelParams, count }) : undefined,
         icon: entry.icon,
+        href: entry.href,
         disabled: entry.disabled,
         checked: entry.checked,
         children: entry.children?.map((child) => toItem(child, count)),
@@ -209,6 +250,8 @@ const label = computed(() => {
             return t('contextMenu.labels.playlist')
         case 'smart-playlist':
             return t('contextMenu.labels.smartPlaylist')
+        case 'wanted-track':
+            return t('contextMenu.labels.wantedSong')
         default:
             return t('contextMenu.labels.song')
     }
@@ -222,6 +265,7 @@ watch(
         }
 
         target.value = request.target
+        void loadSearchLinks(request.target)
         await nextTick()
         await menu.value?.openAt(request.x, request.y)
     },

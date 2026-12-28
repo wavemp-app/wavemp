@@ -13,6 +13,7 @@ import OrganizingSettingsForm from '@/components/organize/OrganizingSettingsForm
 import ScanHistory from '@/components/admin/ScanHistory.vue'
 import ScanPanel from '@/components/admin/ScanPanel.vue'
 import ScanSummary from '@/components/admin/ScanSummary.vue'
+import SearchServiceSettingsForm from '@/components/admin/SearchServiceSettingsForm.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { usePolling } from '@/composables/usePolling'
@@ -35,6 +36,7 @@ const settingsTitleId = useId()
 const layoutTitleId = useId()
 const onlineTitleId = useId()
 const artistPicturesTitleId = useId()
+const searchServicesTitleId = useId()
 const lyricsLookupsTitleId = useId()
 const servicesTitleId = useId()
 const trashTitleId = useId()
@@ -194,6 +196,17 @@ onMounted(async () => {
                 {{ t('artistPictureSettings.title') }}
             </h2>
             <ArtistPictureSettingsForm />
+        </section>
+        <section
+            data-part="section"
+            data-item="search-services"
+            :aria-labelledby="searchServicesTitleId"
+        >
+            <h2 :id="searchServicesTitleId" data-part="section-title">
+                {{ t('searchServices.title') }}
+            </h2>
+            <p data-part="form-note">{{ t('searchServices.hint') }}</p>
+            <SearchServiceSettingsForm />
         </section>
         <section data-part="section" data-item="cleanup" :aria-labelledby="cleanupTitleId">
             <h2 :id="cleanupTitleId" data-part="section-title">{{ t('libraryCleanup.title') }}</h2>

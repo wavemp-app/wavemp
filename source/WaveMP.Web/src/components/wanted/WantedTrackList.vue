@@ -5,9 +5,11 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import ItemMenuButton from '@/components/menus/ItemMenuButton.vue'
+import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
 import { useSongMenu } from '@/composables/useSongMenu'
 import { durationSeconds } from '@/library/presentation'
+import { useContextMenuStore } from '@/stores/contextMenu'
 import { comparisonOf, wantedStateOf, type ComparisonRow } from '@/wanted/presentation'
 
 /**
@@ -17,7 +19,8 @@ import { comparisonOf, wantedStateOf, type ComparisonRow } from '@/wanted/presen
  * beside the wanted song field by field; the admin confirms it (the playlists then hold the song
  * of the library), dismisses it or corrects the tags of the song in the metadata editor, after
  * which the song is compared again. The song of the library of a possible match has the context
- * menu of a song (loaded when it opens); the wanted song itself has no file yet.
+ * menu of a song (loaded when it opens); the wanted song itself has no file yet, its menu searches
+ * it on music and video services ("Search on ...").
  */
 const props = defineProps<{
     items: readonly WantedTrack[]
@@ -40,6 +43,37 @@ const format = useFormat()
 const { open: openMenu, trigger } = useSongMenu((match: WantedTrackPossibleMatch) =>
     match.track?.id ? { trackId: match.track.id, place: { place: 'wanted' } } : undefined,
 )
+
+const contextMenu = useContextMenuStore()
+
+function openWantedMenu(item: WantedTrack, x: number, y: number): void {
+    contextMenu.open({ type: 'wanted-track', wantedTrack: item }, x, y)
+}
+
+const wantedTrigger = useContextMenuTrigger(openWantedMenu)
+
+/** Events within a possible match belong to the menu of its song of the library. */
+function inMatch(event: Event): boolean {
+    return (event.target as Element | null)?.closest?.('[data-part="wanted-match"]') != null
+}
+
+function onWantedContextmenu(event: MouseEvent, item: WantedTrack): void {
+    if (!inMatch(event) && !event.defaultPrevented) {
+        wantedTrigger.onContextmenu(event, item)
+    }
+}
+
+function onWantedKeydown(event: KeyboardEvent, item: WantedTrack): void {
+    if (!inMatch(event)) {
+        wantedTrigger.onKeydown(event, item)
+    }
+}
+
+function onWantedPointerdown(event: PointerEvent, item: WantedTrack): void {
+    if (!inMatch(event)) {
+        wantedTrigger.onPointerdown(event, item)
+    }
+}
 
 function idOf(item: WantedTrack): string {
     return item.id ?? ''
@@ -81,6 +115,14 @@ function rowStateLabel(row: ComparisonRow): string {
             :key="idOf(item)"
             data-part="wanted-item"
             :data-state="stateOf(item)"
+            @contextmenu="onWantedContextmenu($event, item)"
+            @keydown="onWantedKeydown($event, item)"
+            @pointerdown="onWantedPointerdown($event, item)"
+            @pointermove="wantedTrigger.onPointermove"
+            @pointerup="wantedTrigger.cancel"
+            @pointercancel="wantedTrigger.cancel"
+            @pointerleave="wantedTrigger.cancel"
+            @click.capture="wantedTrigger.onClickCapture"
         >
             <div data-part="wanted-info">
                 <span data-part="wanted-title">{{ item.title }}</span>
@@ -141,6 +183,7 @@ function rowStateLabel(row: ComparisonRow): string {
                     :disabled="pending.has(idOf(item))"
                     @click="emit('decline', idOf(item), true)"
                 />
+                <ItemMenuButton @open="(x: number, y: number) => openWantedMenu(item, x, y)" />
             </div>
             <ul
                 v-if="(item.possibleMatches?.length ?? 0) > 0"

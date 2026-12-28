@@ -711,6 +711,14 @@
         --_icon: var(--wmp-icon-watch-video);
     }
 
+    [data-icon='search-on'] {
+        --_icon: var(--wmp-icon-search-on);
+    }
+
+    [data-icon='search-service'] {
+        --_icon: var(--wmp-icon-search-service);
+    }
+
     [data-icon='show-files'] {
         --_icon: var(--wmp-icon-show-files);
     }

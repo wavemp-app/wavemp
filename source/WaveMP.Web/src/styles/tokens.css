@@ -280,6 +280,8 @@
         --wmp-icon-analyze-again: url('/icons/phosphor/regular/arrows-clockwise.svg');
         --wmp-icon-go-to-artist: url('/icons/phosphor/regular/microphone-stage.svg');
         --wmp-icon-watch-video: url('/icons/phosphor/regular/monitor-play.svg');
+        --wmp-icon-search-on: url('/icons/phosphor/regular/list-magnifying-glass.svg');
+        --wmp-icon-search-service: url('/icons/phosphor/regular/arrow-square-out.svg');
         --wmp-icon-show-files: url('/icons/phosphor/regular/files.svg');
         --wmp-icon-rate: url('/icons/phosphor/regular/star.svg');
         --wmp-icon-submenu: url('/icons/phosphor/regular/caret-right.svg');

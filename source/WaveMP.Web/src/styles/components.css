@@ -1437,6 +1437,49 @@
         margin-inline-start: auto;
     }
 
+    /* --- Services of "Search on ..." -------------------------------------------------------- */
+
+    [data-part='search-service-list'] {
+        display: grid;
+        gap: var(--wmp-space-xs);
+    }
+
+    /* The buttons wrap below the service on narrow screens, so the fields keep their width. */
+    [data-part='search-service-item'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wmp-space-xs) var(--wmp-space-m);
+        padding: var(--wmp-space-xs) var(--wmp-space-m);
+        border: 1px solid var(--wmp-color-border);
+        border-radius: var(--wmp-radius-m);
+        background: var(--wmp-color-surface);
+    }
+
+    [data-part='search-service-item'][data-state~='hidden'] [data-part='label'] {
+        color: var(--wmp-color-text-muted);
+    }
+
+    [data-part='search-service-info'] {
+        display: grid;
+        flex: 1 1 16rem;
+        gap: var(--wmp-space-xs);
+        min-inline-size: 0;
+    }
+
+    [data-part='search-service-fields'] {
+        display: grid;
+        gap: var(--wmp-space-s);
+    }
+
+    [data-part='search-service-actions'] {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: var(--wmp-space-xs);
+        margin-inline-start: auto;
+    }
+
     [data-part='alert'] {
         --_alert-color: var(--wmp-color-accent);
 
@@ -6474,6 +6517,12 @@
         background: none;
         text-align: start;
         cursor: pointer;
+    }
+
+    /* An entry that opens an address in a new tab (a link) looks like the other entries. */
+    a[data-part='menu-item'] {
+        color: inherit;
+        text-decoration: none;
     }
 
     [data-part='menu-item']:is(:hover, :focus-visible):not(:disabled) {

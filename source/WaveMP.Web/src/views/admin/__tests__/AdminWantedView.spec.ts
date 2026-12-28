@@ -244,4 +244,32 @@ describe('AdminWantedView', () => {
         )
         wrapper.unmount()
     })
+
+    it('opens the menu of a wanted song outside its possible matches', async () => {
+        const { wrapper } = await mountView()
+        const { useContextMenuStore } = await import('@/stores/contextMenu')
+        const menu = useContextMenuStore()
+        const item = wrapper.findAll('[data-part="wanted-item"]')[0]!
+
+        await item.get('[data-part="wanted-title"]').trigger('contextmenu', {
+            clientX: 30,
+            clientY: 40,
+        })
+        expect(menu.request).toMatchObject({
+            target: { type: 'wanted-track', wantedTrack: { id: 'a' } },
+            x: 30,
+            y: 40,
+        })
+
+        const sequence = menu.request!.sequence
+        // The possible match has the menu of its song of the library, not that of the wanted song.
+        await item.get('[data-part="wanted-compare"]').trigger('contextmenu')
+        await flushPromises()
+        expect(menu.request!.sequence).toBe(sequence)
+
+        await item.get('[data-part="wanted-actions"] [data-part="btn-item-menu"]').trigger('click')
+        expect(menu.request?.target).toMatchObject({ type: 'wanted-track' })
+        expect(menu.request!.sequence).toBeGreaterThan(sequence)
+        wrapper.unmount()
+    })
 })

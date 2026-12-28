@@ -3549,6 +3549,43 @@
       "interval": "Gib eine ganze Zahl von {min} bis {max} ein."
     }
   },
+  "searchServices": {
+    "title": "Suche bei Diensten",
+    "hint": "Der Eintrag „Suchen bei“ im Menü von Titeln, Alben und gesuchten Titeln öffnet die Suchseite eines Dienstes in einem neuen Tab, mit Interpret und Titel, zum Beispiel um den Titel zu kaufen oder anzusehen. Wähle die Dienste, die das Menü zeigt, und ihre Reihenfolge, oder füge einen eigenen Dienst hinzu.",
+    "list": "Dienste von „Suchen bei“",
+    "names": {
+      "youTube": "YouTube",
+      "youTubeMusic": "YouTube Music",
+      "appleMusic": "Apple Music",
+      "amazonMusic": "Amazon Music",
+      "spotify": "Spotify",
+      "deezer": "Deezer",
+      "tidal": "TIDAL",
+      "qobuz": "Qobuz",
+      "bandcamp": "Bandcamp",
+      "musicBrainz": "MusicBrainz",
+      "discogs": "Discogs"
+    },
+    "customName": "{name}",
+    "unnamed": "Eigener Dienst",
+    "name": "Name",
+    "urlTemplate": "Adresse der Suchseite",
+    "urlTemplateHint": "{placeholder} steht für Interpret und Titel.",
+    "urlTemplatePlaceholder": "https://example.com/search?q={placeholder}",
+    "moveUp": "{name} nach oben",
+    "moveDown": "{name} nach unten",
+    "remove": "{name} entfernen",
+    "add": "Eigenen Dienst hinzufügen",
+    "save": "Dienste speichern",
+    "saved": "Die Dienste wurden gespeichert.",
+    "saveError": "Die Dienste konnten nicht gespeichert werden. Bitte versuche es erneut.",
+    "loadError": "Die Dienste konnten nicht geladen werden.",
+    "errors": {
+      "urlTemplate": "Gib eine vollständige http- oder https-Adresse an, die {placeholder} enthält.",
+      "duplicate": "Dieser Dienst steht mehr als einmal in der Liste.",
+      "tooMany": "Höchstens {max} eigene Dienste sind möglich."
+    }
+  },
   "artistPictures": {
     "change": "Bild ändern",
     "title": "Bild des Künstlers",
@@ -3772,7 +3809,8 @@
       "album": "Aktionen für das Album",
       "artist": "Aktionen für den Interpreten",
       "playlist": "Aktionen für die Playlist",
-      "smartPlaylist": "Aktionen für die intelligente Playlist"
+      "smartPlaylist": "Aktionen für die intelligente Playlist",
+      "wantedSong": "Aktionen für den gesuchten Titel"
     },
     "play": "Abspielen",
     "playFromHere": "Ab hier abspielen",
@@ -3799,6 +3837,9 @@
     "artist": "Zum Interpreten",
     "artistNamed": "Zu {name}",
     "watchVideo": "Video ansehen",
+    "searchOn": "Suchen bei",
+    "searchLoading": "Dienste werden geladen…",
+    "searchFailed": "Die Dienste konnten nicht geladen werden",
     "editMetadata": "Metadaten bearbeiten",
     "showFiles": "Dateien anzeigen",
     "addToOwnAlbum": "Zu eigenem Album hinzufügen",

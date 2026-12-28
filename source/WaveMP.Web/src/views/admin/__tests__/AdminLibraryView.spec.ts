@@ -40,6 +40,13 @@ vi.mock('@/library/artistPictureApi', () => ({
     updateArtistPictureSettings: vi.fn(),
 }))
 
+vi.mock('@/searchLinks/api', () => ({
+    getSearchServiceSettings: vi.fn().mockResolvedValue({
+        services: [{ service: 'YouTube', hidden: false }],
+    }),
+    updateSearchServiceSettings: vi.fn(),
+}))
+
 vi.mock('@/admin/organizeApi', () => ({
     getOrganizingSettings: vi.fn().mockResolvedValue({
         layoutTemplate: '{AlbumArtist}/{Album}/{TrackNumber:00} {Title}',
@@ -131,6 +138,7 @@ describe('AdminLibraryView', () => {
                 'Services and keys',
                 'Online search for album info',
                 'Artist pictures online',
+                'Search on services',
                 'Clean up unused files',
                 'Trash',
                 'Import folder',

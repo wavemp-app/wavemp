@@ -179,4 +179,50 @@ describe('BaseContextMenu', () => {
         expect(document.activeElement).toBe(entry('details'))
         wrapper.unmount()
     })
+
+    it('shows entries with an address as links that open in a new tab', async () => {
+        const wrapper = mount(BaseContextMenu, {
+            props: {
+                items: [
+                    {
+                        id: 'search-on',
+                        label: 'Search on',
+                        children: [
+                            {
+                                id: 'search-shop',
+                                label: 'Shop',
+                                href: 'https://shop.example/?q=a%20b',
+                            },
+                        ],
+                    },
+                ],
+                label: 'Song actions',
+            },
+            attachTo: document.body,
+        })
+        // jsdom does not follow links; the browser opens the tab.
+        const stop = (event: Event) => event.preventDefault()
+        document.addEventListener('click', stop)
+        let clicks = 0
+        const count = () => clicks++
+        await wrapper.vm.openAt(10, 20)
+        entry('search-on').click()
+        await flushPromises()
+
+        const link = entry('search-shop') as unknown as HTMLAnchorElement
+        link.addEventListener('click', count)
+        expect(link.tagName).toBe('A')
+        expect(link.getAttribute('role')).toBe('menuitem')
+        expect(link.getAttribute('href')).toBe('https://shop.example/?q=a%20b')
+        expect(link.getAttribute('target')).toBe('_blank')
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+        link.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+        await flushPromises()
+
+        expect(clicks).toBe(1)
+        expect(wrapper.emitted('select')).toBeUndefined()
+        expect(wrapper.vm.isOpen).toBe(false)
+        document.removeEventListener('click', stop)
+        wrapper.unmount()
+    })
 })

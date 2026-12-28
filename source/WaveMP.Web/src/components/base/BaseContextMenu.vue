@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onDeactivated, ref, useId } from 'vue'
+import { computed, nextTick, onDeactivated, ref, useId, watch } from 'vue'
 import BaseIcon from './BaseIcon.vue'
 import {
     clampMenuPosition,
@@ -25,6 +25,11 @@ export interface MenuItem {
     readonly group?: string
     readonly label?: string
     readonly icon?: IconSlotName
+    /**
+     * Address the entry opens in a new tab: the entry is a link (rel noopener noreferrer) and is
+     * not selected (no select event).
+     */
+    readonly href?: string
     readonly disabled?: boolean
     readonly separator?: boolean
     /** Entry of a choice (role menuitemradio): whether it is the chosen one. */
@@ -37,7 +42,8 @@ export interface MenuItem {
  * Context menu on the Popover API: light dismiss and Escape come from the browser. An entry with
  * children opens them as a submenu (a nested popover) beside it: by pointer, with Enter, Space or
  * the right arrow key; the left arrow key and Escape close it again. Typing letters moves to the
- * next entry whose label starts with them. A context menu opens at a point (openAt); a menu of
+ * next entry whose label starts with them. An entry with an address is a link that opens it in a
+ * new tab (Enter, Space or a click). A context menu opens at a point (openAt); a menu of
  * choices opens above the element that opens it or as a sheet at the bottom of the screen
  * (openAnchored), with the chosen entry focused, and scrolls when it is taller than its room.
  */
@@ -259,9 +265,19 @@ async function openSubmenu(item: MenuItem, focus: 'first' | 'none'): Promise<voi
     }
     await nextTick()
 
+    placeSubmenu(element, anchor, menu.value)
+    if (focus === 'first') {
+        const entries = entriesOf(item.children)
+        const checked = entries.findIndex((entry) => entry.checked && !entry.disabled)
+        focusEntry(element, item.children, checked >= 0 ? checked : firstEnabledIndex(entries))
+    }
+}
+
+/** Places the open submenu beside its entry, within the window. */
+function placeSubmenu(element: HTMLElement, anchor: HTMLElement, parent: HTMLElement): void {
     // Measured in the layout, so a menu that is still growing (motion system) is placed right.
-    const menuRect = layoutRect({ x: x.value, y: y.value }, layoutSize(menu.value))
-    const entryTop = menuRect.top + menu.value.clientTop + anchor.offsetTop - menu.value.scrollTop
+    const menuRect = layoutRect({ x: x.value, y: y.value }, layoutSize(parent))
+    const entryTop = menuRect.top + parent.clientTop + anchor.offsetTop - parent.scrollTop
     const position = submenuPosition(
         { left: menuRect.left, top: entryTop, right: menuRect.right, bottom: entryTop },
         menuRect,
@@ -270,12 +286,25 @@ async function openSubmenu(item: MenuItem, focus: 'first' | 'none'): Promise<voi
     )
     submenuX.value = position.x
     submenuY.value = position.y
-    if (focus === 'first') {
-        const entries = entriesOf(item.children)
-        const checked = entries.findIndex((entry) => entry.checked && !entry.disabled)
-        focusEntry(element, item.children, checked >= 0 ? checked : firstEnabledIndex(entries))
-    }
 }
+
+// Entries of an open submenu that arrive later (e.g. loaded links) change its size: it is placed
+// again, so it stays within the window.
+watch(
+    () => submenuEntries.value.map((entry) => entry.id).join(' '),
+    async () => {
+        const id = submenuId.value
+        if (id === null) {
+            return
+        }
+
+        await nextTick()
+        const anchor = itemElements(menu.value).find((entry) => entry.dataset.item === id)
+        if (submenu.value && anchor && menu.value && submenuId.value === id) {
+            placeSubmenu(submenu.value, anchor, menu.value)
+        }
+    },
+)
 
 function closeSubmenu(focusParent = false): void {
     const id = submenuId.value
@@ -318,6 +347,19 @@ function chooseChild(item: MenuItem): void {
 
     close()
     emit('select', item.id)
+}
+
+/** A link opens its address itself (the browser follows it); the menu only closes. */
+function followLink(): void {
+    close()
+}
+
+/** Space opens a link like Enter does, as for every other entry of a menu. */
+function onLinkKeydown(event: KeyboardEvent): void {
+    if (event.key === ' ') {
+        event.preventDefault()
+        ;(event.currentTarget as HTMLElement).click()
+    }
 }
 
 /** A mouse over an entry opens its submenu, or closes the submenu of another entry. */
@@ -439,6 +481,23 @@ defineExpose({ openAt, openAnchored, close, isOpen })
     >
         <template v-for="item in items" :key="item.id">
             <hr v-if="item.separator" data-part="menu-separator" />
+            <a
+                v-else-if="item.href"
+                data-part="menu-item"
+                role="menuitem"
+                tabindex="-1"
+                :href="item.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                :data-item="item.id"
+                :data-group="item.group"
+                @click="followLink"
+                @keydown="onLinkKeydown"
+                @pointerenter="onPointerenter(item, $event)"
+            >
+                <BaseIcon v-if="item.icon" :name="item.icon" />
+                <span data-part="label">{{ item.label }}</span>
+            </a>
             <button
                 v-else
                 type="button"
@@ -481,6 +540,21 @@ defineExpose({ openAt, openAnchored, close, isOpen })
         >
             <template v-for="child in submenuEntries" :key="child.id">
                 <hr v-if="child.separator" data-part="menu-separator" />
+                <a
+                    v-else-if="child.href"
+                    data-part="menu-item"
+                    role="menuitem"
+                    tabindex="-1"
+                    :href="child.href"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :data-item="child.id"
+                    @click="followLink"
+                    @keydown="onLinkKeydown"
+                >
+                    <BaseIcon v-if="child.icon" :name="child.icon" />
+                    <span data-part="label">{{ child.label }}</span>
+                </a>
                 <button
                     v-else
                     type="button"

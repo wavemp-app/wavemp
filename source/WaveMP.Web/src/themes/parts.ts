@@ -428,6 +428,11 @@ export const parts = [
     'source-path',
     'source-meta',
     'source-actions',
+    'search-service-list',
+    'search-service-item',
+    'search-service-info',
+    'search-service-fields',
+    'search-service-actions',
 
     // Administration
     'admin-nav',

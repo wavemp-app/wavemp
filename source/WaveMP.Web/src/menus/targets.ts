@@ -13,9 +13,11 @@ import type {
     Playlist,
     SmartPlaylist,
     Track,
+    WantedTrack,
 } from '@/api/generated/schema'
 import type { RouteLocationRaw } from 'vue-router'
 import type { RadioChoice } from '@/player/radio'
+import type { SearchLinksState, SearchSubject } from '@/searchLinks/presentation'
 
 /**
  * An entry of a playlist on the page of the playlist: it can be moved and removed there. The values
@@ -155,8 +157,19 @@ export interface SmartPlaylistTarget {
     readonly smartPlaylist: SmartPlaylist
 }
 
+/** A wanted song in the list of the wanted songs (admins): a song of a playlist without a file. */
+export interface WantedTrackTarget {
+    readonly type: 'wanted-track'
+    readonly wantedTrack: WantedTrack
+}
+
 export type MenuTarget =
-    SongTarget | AlbumTarget | ArtistTarget | PlaylistTarget | SmartPlaylistTarget
+    | SongTarget
+    | AlbumTarget
+    | ArtistTarget
+    | PlaylistTarget
+    | SmartPlaylistTarget
+    | WantedTrackTarget
 
 export type MenuTargetType = MenuTarget['type']
 
@@ -207,6 +220,11 @@ export interface MenuServices {
     convertSmartPlaylist(smartPlaylist: SmartPlaylist): void
     /** Asks before the smart playlist is deleted. */
     deleteSmartPlaylist(smartPlaylist: SmartPlaylist): void
+    /**
+     * The search pages of a song, an album or a wanted song on the services of "Search on ...", as
+     * the server built them; the menu host loads them when the menu opens.
+     */
+    searchLinks(subject: SearchSubject): SearchLinksState
     /** The entries of the play queue; on a remote they act on the device that plays. */
     readonly queue: {
         play(key: string): void

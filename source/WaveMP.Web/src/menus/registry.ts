@@ -18,6 +18,11 @@ export interface MenuAction<Target extends MenuTarget = MenuTarget> {
     /** Further parameters of the label, e.g. the name of an artist. */
     readonly labelParams?: Readonly<Record<string, string>>
     readonly icon?: IconSlotName | Getter<Target, IconSlotName>
+    /**
+     * Address the entry opens in a new tab (a link, e.g. the search page of a service); such an
+     * entry runs nothing itself.
+     */
+    readonly href?: string | Getter<Target, string>
     /** Hidden entries are left out, e.g. those for admins only. Default: visible. */
     readonly visible?: Getter<Target, boolean>
     /** Disabled entries stay in the menu, greyed out. Default: enabled. */
@@ -45,6 +50,8 @@ export interface ResolvedMenuEntry {
     readonly labelKey?: string
     readonly labelParams?: Readonly<Record<string, string>>
     readonly icon?: IconSlotName
+    /** Address the entry opens in a new tab. */
+    readonly href?: string
     readonly disabled?: boolean
     readonly separator?: boolean
     readonly checked?: boolean
@@ -90,11 +97,13 @@ function resolveAction(
         .map((child) => resolveAction(child, target, services))
     const enabled = value(action.enabled, target, services) ?? true
     const checked = value(action.checked, target, services)
+    const href = value(action.href, target, services)
     return {
         id: action.id,
         labelKey: value(action.label, target, services),
         ...(action.labelParams ? { labelParams: action.labelParams } : {}),
         icon: value(action.icon, target, services),
+        ...(href === undefined ? {} : { href }),
         ...(enabled && (!children || children.length > 0) ? {} : { disabled: true }),
         ...(checked === undefined ? {} : { checked }),
         ...(children ? { children } : {}),

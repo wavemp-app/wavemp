@@ -1,8 +1,8 @@
-// The entries of the context menus of songs, albums, artists, playlists and smart playlists. Songs
-// have one menu wherever they are shown, with the same base entries; a place (the queue, a
-// playlist, Now Playing, ...) adds its entries in a group of its own. registerDefaultMenuActions
-// adds them to the registry once; further entries can be registered after them
-// (registerMenuActions).
+// The entries of the context menus of songs, albums, artists, playlists, smart playlists and wanted
+// songs. Songs have one menu wherever they are shown, with the same base entries; a place (the
+// queue, a playlist, Now Playing, ...) adds its entries in a group of its own.
+// registerDefaultMenuActions adds them to the registry once; further entries can be registered
+// after them (registerMenuActions).
 
 import {
     type ArtistCredit,
@@ -12,17 +12,25 @@ import {
 } from '@/api/generated/schema'
 import { artistsOf } from '@/library/artists'
 import { stationOf } from '@/player/radio'
+import {
+    serviceLabelOf,
+    serviceTokensOf,
+    type SearchLinksState,
+    type SearchSubject,
+} from '@/searchLinks/presentation'
 import type { IconSlotName } from '@/themes/iconSlots'
 import { registerMenuActions, type MenuAction } from './registry'
 import type {
     AlbumTarget,
     ArtistTarget,
     MenuServices,
+    MenuTarget,
     PlaylistTarget,
     SmartPlaylistTarget,
     SongPlace,
     SongTarget,
     TrackSource,
+    WantedTrackTarget,
 } from './targets'
 
 /** i18n keys of the ratings, from no rating (0) to five stars. */
@@ -129,6 +137,98 @@ function ratingActions(): MenuAction<SongTarget>[] {
     }))
 }
 
+/**
+ * What "Search on ..." searches for the target: one song of the library, an album or a wanted
+ * song; nothing for several songs.
+ */
+export function searchSubjectOf(target: MenuTarget): SearchSubject | undefined {
+    switch (target.type) {
+        case 'song': {
+            const id = target.tracks.length === 1 ? target.tracks[0]?.id : undefined
+            return id ? { kind: 'track', id } : undefined
+        }
+        case 'album':
+            return target.album.id ? { kind: 'album', id: target.album.id } : undefined
+        case 'wanted-track':
+            return target.wantedTrack.id
+                ? { kind: 'wanted-track', id: target.wantedTrack.id }
+                : undefined
+        default:
+            return undefined
+    }
+}
+
+/**
+ * The entries of the submenu "Search on ...": one link per service the server returned, in its
+ * order, each opening the search page in a new tab; while they load or after a failure one
+ * disabled entry that says so.
+ */
+function searchLinkActions<Target extends MenuTarget>(
+    state: SearchLinksState,
+): MenuAction<Target>[] {
+    if (state.status !== 'ready') {
+        return [
+            {
+                id: state.status === 'loading' ? 'search-loading' : 'search-failed',
+                group: 'search',
+                label:
+                    state.status === 'loading'
+                        ? 'contextMenu.searchLoading'
+                        : 'contextMenu.searchFailed',
+                enabled: () => false,
+            },
+        ]
+    }
+
+    const tokens = serviceTokensOf(state.links)
+    return state.links.map((link, index) => {
+        const label = serviceLabelOf(link)
+        return {
+            id: `search-${tokens[index]}`,
+            group: 'search',
+            label: label.key,
+            ...(label.params ? { labelParams: label.params } : {}),
+            icon: 'search-service',
+            href: link.url ?? '',
+        }
+    })
+}
+
+/**
+ * The entry "Search on ..." with a submenu of the services the admin shows (the server builds the
+ * addresses); left out when the admin hides every service, disabled for several songs.
+ */
+function searchOnAction<Target extends SongTarget | AlbumTarget | WantedTrackTarget>(
+    group: string,
+): MenuAction<Target> {
+    const entry = {
+        id: 'search-on',
+        group,
+        label: 'contextMenu.searchOn',
+        icon: 'search-on',
+    } as const
+    return {
+        ...entry,
+        enabled: () => false,
+        children: [],
+        expand: (target, services) => {
+            const subject = searchSubjectOf(target)
+            if (!subject) {
+                return undefined
+            }
+
+            const state = services.searchLinks(subject)
+            return [
+                {
+                    ...entry,
+                    visible: () => state.status !== 'ready' || state.links.length > 0,
+                    children: searchLinkActions<Target>(state),
+                },
+            ]
+        },
+    }
+}
+
 /** Places where the song plays already: "Play" has nothing to do there. */
 const currentPlaces = new Set<SongPlace>(['now-playing', 'transport', 'compact-player'])
 
@@ -169,10 +269,10 @@ const playAction: MenuAction<SongTarget> = {
 
 /**
  * The base entries of every song menu, in this order wherever a song is shown: play next and add to
- * the queue; add to a playlist; go to the album, to each artist and to the song; heart, thumbs down
- * and rating; a radio from the song; for profiles the server allows it, edit the metadata, show the
- * files, add to an own album and delete the song. Entries that do not apply to the songs stay,
- * disabled.
+ * the queue; add to a playlist; go to the album, to each artist and to the song, watch the video and
+ * search the song on other services; heart, thumbs down and rating; a radio from the song; for
+ * profiles the server allows it, edit the metadata, show the files, add to an own album and delete
+ * the song. Entries that do not apply to the songs stay, disabled.
  */
 export const baseSongActions: readonly MenuAction<SongTarget>[] = [
     {
@@ -255,6 +355,7 @@ export const baseSongActions: readonly MenuAction<SongTarget>[] = [
         },
         run: (target, services) => services.watchVideo(single(target)!),
     },
+    searchOnAction<SongTarget>('go'),
     favoriteAction<SongTarget>('Track', 'opinion', (target) => target.tracks),
     dislikeAction,
     {
@@ -624,6 +725,12 @@ export const albumActions: readonly MenuAction<AlbumTarget>[] = [
                 params: { id: target.album.artist!.id! },
             }),
     },
+    searchOnAction<AlbumTarget>('navigation'),
+]
+
+/** The menu of a wanted song (admins): search it on the services to buy or watch it. */
+export const wantedTrackActions: readonly MenuAction<WantedTrackTarget>[] = [
+    searchOnAction<WantedTrackTarget>('search'),
 ]
 
 export const artistActions: readonly MenuAction<ArtistTarget>[] = [
@@ -729,6 +836,7 @@ export function registerDefaultMenuActions(): void {
     registerMenuActions('artist', artistActions)
     registerMenuActions('playlist', playlistActions)
     registerMenuActions('smart-playlist', smartPlaylistActions)
+    registerMenuActions('wanted-track', wantedTrackActions)
 }
 
 /** Allows registerDefaultMenuActions to register again, after clearMenuActions (tests). */
