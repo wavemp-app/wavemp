@@ -173,6 +173,13 @@ interface Deck {
     target: SeekTarget | null
     /** Whether the deck reached the end of its source (DeckSource.end) and reported it. */
     endReached: boolean
+    /**
+     * Whether the element may start without a gesture of the user: it was loaded within one
+     * (unlockElements) or it played. WebKit (Safari, and every browser on iPhone and iPad) lets an
+     * element with sound start without a gesture only once it was loaded or played within one, and
+     * keeps that for the element; a prepared deck that never was is refused when it takes over.
+     */
+    unlocked: boolean
 }
 
 interface Crossfade {
@@ -320,6 +327,11 @@ export class AudioEngine {
         return this.crossfade !== null
     }
 
+    /** Whether an element of the decks may still need a gesture of the user to start. */
+    get elementsLocked(): boolean {
+        return this.decks.some((deck) => !deck.unlocked)
+    }
+
     /**
      * Loads a track on the current deck, optionally at a position, and starts it with play. The
      * element moves to the position once it knows the metadata; a seek before that replaces it.
@@ -384,17 +396,14 @@ export class AudioEngine {
         try {
             await deck.audio.play()
         } catch (error) {
-            // An interrupted play (pause or new source meanwhile) is no error.
-            if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                this.events.error?.(error)
-            }
+            this.playFailed(error)
         }
     }
 
     /**
      * Unlocks playback within a gesture of the user without playing anything, so a later play()
      * without a gesture (a command of another device) is allowed: builds and resumes the Web Audio
-     * graph and loads the empty decks, which Safari counts as the start of the elements.
+     * graph and unlocks the elements of both decks (see unlockElements).
      */
     unlock(): void {
         this.ensureGraph()
@@ -402,10 +411,34 @@ export class AudioEngine {
             void this.startOutput(this.context).catch(() => undefined)
         }
 
+        this.unlockElements()
+    }
+
+    /**
+     * Within a gesture of the user: lets the elements of both decks start later without one, as
+     * the next track does when it takes over at the end of the current one. WebKit counts loading
+     * an element within a gesture as its start: an empty deck loads, a paused deck with a track
+     * loads it again at its position (once per element, so mostly at the first tap), and a deck
+     * that plays may start anyway. Browsers without this restriction lose nothing by the loads.
+     */
+    unlockElements(): void {
         for (const deck of this.decks) {
-            if (!deck.source && deck.audio.paused) {
+            if (deck.unlocked) {
+                continue
+            }
+
+            if (!deck.audio.paused) {
+                deck.unlocked = true
+                continue
+            }
+
+            if (deck.source) {
+                this.reloadWithinGesture(deck, deck.source)
+            } else {
                 deck.audio.load()
             }
+
+            deck.unlocked = true
         }
     }
 
@@ -489,9 +522,7 @@ export class AudioEngine {
         try {
             await target.audio.play()
         } catch (error) {
-            if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                this.events.error?.(error)
-            }
+            this.playFailed(error)
         }
 
         this.events.timeupdate?.(this.positionOf(target), this.durationOf(target))
@@ -707,7 +738,7 @@ export class AudioEngine {
      */
     private playCurrentDeck(deck: Deck): void {
         const play = (): void => {
-            void deck.audio.play().catch((error: unknown) => this.events.error?.(error))
+            void deck.audio.play().catch((error: unknown) => this.playFailed(error, true))
         }
         if (!deck.slot.pending) {
             play()
@@ -715,6 +746,23 @@ export class AudioEngine {
         }
 
         void this.sourceAttached(deck).then((attached) => attached && play())
+    }
+
+    /**
+     * A play of an element failed. An interrupted one (a pause or a new source meanwhile, AbortError)
+     * is no error unless reportAbort; one the browser refused (isPlayRefused) ends the wish to play,
+     * as nothing plays until the user starts it.
+     */
+    private playFailed(error: unknown, reportAbort = false): void {
+        if (!reportAbort && error instanceof DOMException && error.name === 'AbortError') {
+            return
+        }
+
+        if (isPlayRefused(error)) {
+            this.wantsPlay = false
+        }
+
+        this.events.error?.(error)
     }
 
     /** Ends a running switch of the source; the deck it loaded is freed. */
@@ -774,6 +822,7 @@ export class AudioEngine {
             slot: new MediaSourceSlot(audio, this.environment.hls ?? browserHlsSupport),
             target: null,
             endReached: false,
+            unlocked: false,
         }
         const active = (): boolean => this.decks[this.current] === deck
         audio.addEventListener('loadedmetadata', () => {
@@ -815,6 +864,8 @@ export class AudioEngine {
         // The element queues these events and fires them later: a pause or play in between (a
         // click on a busy page) makes them stale, and only the state of the element counts.
         audio.addEventListener('playing', () => {
+            // An element that played may start again without a gesture.
+            deck.unlocked = true
             if (active() && !audio.paused) {
                 this.events.playing?.()
             }
@@ -1141,6 +1192,17 @@ export class AudioEngine {
         fade.setValueAtTime(value, now)
     }
 
+    /**
+     * Loads the track of a paused deck again at its position, within a gesture of the user (see
+     * unlockElements): the element loads at once, also for an HLS stream that attaches later.
+     */
+    private reloadWithinGesture(deck: Deck, source: DeckSource): void {
+        const position = this.positionOf(deck)
+        deck.audio.load()
+        this.attach(deck, source)
+        deck.target = position > 0 ? { position, sent: false } : null
+    }
+
     /** Sets the source of a deck: a file directly, an HLS stream through the HLS support. */
     private attach(deck: Deck, source: DeckSource): void {
         deck.target = null
@@ -1158,6 +1220,14 @@ export class AudioEngine {
         deck.endReached = false
         deck.slot.clear()
     }
+}
+
+/**
+ * Whether the browser refused to start an element (NotAllowedError of play()): it needs a gesture of
+ * the user first, e.g. WebKit for an element that was never loaded or played within one.
+ */
+export function isPlayRefused(error: unknown): boolean {
+    return error instanceof DOMException && error.name === 'NotAllowedError'
 }
 
 /** Whether the audio graph runs: not suspended, closed or interrupted (WebKit). */

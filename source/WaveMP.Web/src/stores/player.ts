@@ -64,6 +64,7 @@ import { crossfadeDuration } from '@/player/crossfade'
 import {
     AudioEngine,
     browserAudioEnvironment,
+    isPlayRefused,
     sourceSwitchCrossfade,
     type DeckSource,
     type EngineEvents,
@@ -180,6 +181,13 @@ export type PlayerEngine = Pick<
     resumeEffects?(): void
     /** Unlocks playback within a gesture of the user without playing anything. */
     unlock?(): void
+    /**
+     * Lets the audio elements start later without a gesture, within a gesture of the user (see
+     * AudioEngine.unlockElements), so the next song can follow by itself.
+     */
+    unlockElements?(): void
+    /** Whether an audio element may still need a gesture of the user to start. */
+    readonly elementsLocked?: boolean
     /** Switches the current track to another source of the song (see AudioEngine.switchTo). */
     switchTo?(
         source: DeckSource,
@@ -236,6 +244,11 @@ export const playerDependencies = {
      */
     backgroundAudio: (): boolean => backgroundPathSupported(),
     sleepClock: browserSleepTimerClock as SleepTimerClock,
+    /**
+     * Whether an event of the page is a gesture of the user (a tap, click or key press of the user,
+     * not one a script sent), within which the browser lets audio elements start.
+     */
+    userGesture: (event: Event): boolean => event.isTrusted,
 }
 
 /**
@@ -575,6 +588,7 @@ export const usePlayerStore = defineStore('player', () => {
             playback.value = 'playing'
             loading.value = false
             skipped = 0
+            clearBlocked()
         },
         paused: () => {
             // Loading a new source pauses the element as well; that is no pause of the user.
@@ -697,6 +711,38 @@ export const usePlayerStore = defineStore('player', () => {
     function onGesture(): void {
         awaitGesture(false)
         engine?.resumeEffects?.()
+    }
+
+    /**
+     * Every tap, click or key press of the user lets the audio elements of the browser start later
+     * without a gesture, until all of them may (see AudioEngine.unlockElements): WebKit (iPhone, iPad
+     * and Safari) refuses to start an element that never loaded or played within a gesture, so the
+     * next song would stay paused when it takes over at the end of the current one. It runs before
+     * the page handles the gesture, on its own events, so the gesture of the user still counts.
+     */
+    function followUnlockGestures(): () => void {
+        const options = { capture: true, passive: true } as const
+        const stop = (): void => {
+            for (const name of gestureEvents) {
+                document.removeEventListener(name, onUnlockGesture, options)
+            }
+        }
+        function onUnlockGesture(event: Event): void {
+            if (!playerDependencies.userGesture(event)) {
+                return
+            }
+
+            const player = getEngine()
+            player.unlockElements?.()
+            if (player.elementsLocked !== true) {
+                stop()
+            }
+        }
+        for (const name of gestureEvents) {
+            document.addEventListener(name, onUnlockGesture, options)
+        }
+
+        return stop
     }
 
     /**
@@ -1244,10 +1290,16 @@ export const usePlayerStore = defineStore('player', () => {
     function onError(error: unknown): void {
         const item = current.value
         const wasPlaying = playback.value === 'playing'
-        if (error instanceof DOMException && error.name === 'NotAllowedError') {
-            // The browser blocked the start without a user gesture; play starts it.
+        if (isPlayRefused(error)) {
+            // The browser refused to start the track without a gesture of the user. A track that
+            // should play (the next one at the end of the current one) does not pause silently:
+            // the player says so, and play starts it.
             playback.value = 'paused'
             loading.value = false
+            if (wasPlaying) {
+                message.value = 'blocked'
+            }
+
             return
         }
 
@@ -1262,7 +1314,15 @@ export const usePlayerStore = defineStore('player', () => {
         skip('failed', wasPlaying)
     }
 
+    /** The notice that the browser refused to start the track ends once it plays or the user acts. */
+    function clearBlocked(): void {
+        if (message.value === 'blocked') {
+            message.value = null
+        }
+    }
+
     function reset(): void {
+        clearBlocked()
         loading.value = false
         playback.value = 'idle'
         position.value = 0
@@ -1392,6 +1452,7 @@ export const usePlayerStore = defineStore('player', () => {
         }
 
         restoredKey = null
+        clearBlocked()
         // A track paused for long (e.g. on the lock screen) loads again with a fresh stream URL.
         if (!loaded || (playback.value !== 'playing' && loadedExpired())) {
             void startCurrent(true, position.value)
@@ -1416,6 +1477,7 @@ export const usePlayerStore = defineStore('player', () => {
 
     /** Pauses the player of this device. */
     function pauseHere(): void {
+        clearBlocked()
         runningEngine()?.pause()
         if (playback.value === 'playing') {
             playback.value = 'paused'
@@ -2580,8 +2642,10 @@ export const usePlayerStore = defineStore('player', () => {
             pageHidden = hidden
             engine?.setPageHidden?.(hidden)
         })
+        const stopUnlocking = followUnlockGestures()
         onScopeDispose(() => {
             stopFollowing()
+            stopUnlocking()
             awaitGesture(false)
         })
     }

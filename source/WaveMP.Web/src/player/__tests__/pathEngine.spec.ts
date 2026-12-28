@@ -890,4 +890,22 @@ describe('PlaybackPathEngine', () => {
         desktop.engine.unlock()
         expect(desktop.plainA.load).not.toHaveBeenCalled()
     })
+
+    it('lets the elements of both paths start within a gesture where it is needed', () => {
+        const s = setup()
+        expect(s.engine.elementsLocked).toBe(true)
+        s.engine.unlockElements()
+
+        for (const deck of [s.effectsA, s.effectsB, s.plainA, s.plainB]) {
+            expect(deck.load).toHaveBeenCalledOnce()
+            expect(deck.play).not.toHaveBeenCalled()
+        }
+        expect(s.engine.elementsLocked).toBe(false)
+
+        const desktop = setup(false)
+        desktop.engine.unlockElements()
+        expect(desktop.effectsB.load).toHaveBeenCalledOnce()
+        expect(desktop.plainA.load).not.toHaveBeenCalled()
+        expect(desktop.engine.elementsLocked).toBe(false)
+    })
 })

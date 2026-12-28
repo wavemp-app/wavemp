@@ -181,7 +181,8 @@
     "messages": {
       "unsupported": "Dieser Titel kann in diesem Browser nicht abgespielt und vom Server gerade nicht umgewandelt werden; er wurde übersprungen.",
       "unavailable": "Dieser Titel konnte nicht geladen werden und wurde übersprungen.",
-      "failed": "Die Wiedergabe ist fehlgeschlagen; der Titel wurde übersprungen."
+      "failed": "Die Wiedergabe ist fehlgeschlagen; der Titel wurde übersprungen.",
+      "blocked": "Der Browser hat den Titel nicht von selbst starten lassen. Starte die Wiedergabe, um weiterzuhören."
     },
     "equalizer": "Equalizer",
     "backgroundEffects": "Auf diesem iPhone oder iPad spielt die Musik weiter, wenn WaveMP im Hintergrund ist. Equalizer, Überblenden und Visualisierung ruhen dort und sind wieder da, sobald du zu WaveMP zurückkehrst.",

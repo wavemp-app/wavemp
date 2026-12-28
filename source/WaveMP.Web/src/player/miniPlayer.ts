@@ -183,11 +183,20 @@ export function miniPlayerShowsVideo(input: MiniPlayerVideoInput): boolean {
     return input.hasVideo && input.videoChosen && !input.casting
 }
 
-/** data-state tokens of the mini player, e.g. "playing loading video". */
+/**
+ * data-state tokens of the mini player, e.g. "playing loading video"; "blocked" while the browser
+ * refused to start the song by itself.
+ */
 export function miniPlayerStateTokens(
     playback: 'idle' | 'playing' | 'paused',
     loading: boolean,
     videoShown: boolean,
+    blocked = false,
 ): string {
-    return [playback, ...(loading ? ['loading'] : []), ...(videoShown ? ['video'] : [])].join(' ')
+    return [
+        playback,
+        ...(loading ? ['loading'] : []),
+        ...(videoShown ? ['video'] : []),
+        ...(blocked ? ['blocked'] : []),
+    ].join(' ')
 }

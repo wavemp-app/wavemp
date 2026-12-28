@@ -68,7 +68,12 @@ const menuTrigger = useContextMenuTrigger((_: null, x: number, y: number) => {
 })
 const videoShown = computed(() => props.video && props.videoReady)
 const tokens = computed(() =>
-    miniPlayerStateTokens(props.state.playback, props.state.loading ?? false, videoShown.value),
+    miniPlayerStateTokens(
+        props.state.playback,
+        props.state.loading ?? false,
+        videoShown.value,
+        props.state.message === 'blocked',
+    ),
 )
 
 const positionText = computed(() =>

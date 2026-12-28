@@ -19,9 +19,10 @@ export type RepeatMode = 'off' | 'all' | 'one'
 
 /**
  * Notice of the player: the track needs transcoding, which is unavailable on the server, could not
- * be loaded or failed to play. The player skips to the next track.
+ * be loaded or failed to play, and the player skipped to the next track; or the browser refused to
+ * start the track by itself (blocked), which waits paused until the user plays it.
  */
-export type PlayerMessage = 'unsupported' | 'unavailable' | 'failed'
+export type PlayerMessage = 'unsupported' | 'unavailable' | 'failed' | 'blocked'
 
 /** The notice after the player took over the state of another device. */
 export interface TransportResume {
@@ -184,13 +185,16 @@ export interface TransportStateExtras {
     readonly remote?: boolean
     /** Whether this browser plays on the plain path (in the background, without effects). */
     readonly plainAudio?: boolean
+    /** Whether the browser refused to start the track by itself (the notice blocked). */
+    readonly blocked?: boolean
 }
 
 /**
  * data-state tokens of the transport bar, e.g. "playing loading expanded"; while the full-screen
  * player is swiped, the phase ("dragging", "settling" or "dismissing"), "view-switch" while
- * its view switch is open, "remote" while another device of the profile plays and "plain-audio"
- * while this browser plays on the plain path (equalizer, crossfade and visualization pause).
+ * its view switch is open, "remote" while another device of the profile plays, "plain-audio"
+ * while this browser plays on the plain path (equalizer, crossfade and visualization pause) and
+ * "blocked" while the browser refused to start the track by itself.
  */
 export function transportStateTokens(
     playback: PlaybackState,
@@ -208,6 +212,7 @@ export function transportStateTokens(
         ...viewSwitch,
         ...(extras.remote ? ['remote'] : []),
         ...(extras.plainAudio ? ['plain-audio'] : []),
+        ...(extras.blocked ? ['blocked'] : []),
     ].join(' ')
 }
 

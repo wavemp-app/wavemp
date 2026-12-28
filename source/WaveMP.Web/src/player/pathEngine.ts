@@ -23,6 +23,7 @@ import { wantedPath, type PlaybackPath } from './backgroundAudio'
 import {
     AudioEngine,
     browserAudioEnvironment,
+    isPlayRefused,
     playResumeTimeout,
     type AudioEnvironment,
     type DeckSource,
@@ -248,6 +249,23 @@ export class PlaybackPathEngine implements PlayerEngine {
         }
     }
 
+    /**
+     * Lets the elements of both paths start later without a gesture, within a gesture of the user
+     * (see AudioEngine.unlockElements); those of the plain path only where it is needed.
+     */
+    unlockElements(): void {
+        this.effects.unlockElements()
+        if (this.options.supported) {
+            this.plainUnlocked = true
+            this.plain.unlockElements()
+        }
+    }
+
+    /** Whether an element of a path may still need a gesture of the user to start. */
+    get elementsLocked(): boolean {
+        return this.effects.elementsLocked || (this.options.supported && this.plain.elementsLocked)
+    }
+
     /** The page went to the background or came back: the playback moves to the wanted path. */
     setPageHidden(hidden: boolean): void {
         this.hidden = hidden
@@ -343,6 +361,11 @@ export class PlaybackPathEngine implements PlayerEngine {
             },
             error: (error) => {
                 if (active()) {
+                    // A refused play leaves nothing playing until the user starts it.
+                    if (isPlayRefused(error)) {
+                        this.wantsPlay = false
+                    }
+
                     this.cancelHandover()
                     this.events.error?.(error)
                 }
