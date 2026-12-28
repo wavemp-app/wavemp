@@ -20483,6 +20483,225 @@
         ]
       }
     },
+    "/api/v1/tracks/{id}/search-links": {
+      "get": {
+        "tags": [
+          "SearchLinks"
+        ],
+        "summary": "Returns the search pages of a song by its first artist and title.",
+        "operationId": "GetTrackSearchLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The search pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchLinks"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The track does not exist (code `track.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/albums/{id}/search-links": {
+      "get": {
+        "tags": [
+          "SearchLinks"
+        ],
+        "summary": "Returns the search pages of an album by its album artist and title (the title alone for a compilation).",
+        "operationId": "GetAlbumSearchLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the album.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The search pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchLinks"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The album does not exist (code `album.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key of the request does not have the permission the operation needs (code auth.forbidden).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "ReadLibrary"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/wanted-tracks/{id}/search-links": {
+      "get": {
+        "tags": [
+          "SearchLinks"
+        ],
+        "summary": "Returns the search pages of a wanted song by its artists and title as imported, for admins only.",
+        "operationId": "GetWantedTrackSearchLinks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the wanted song.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The search pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchLinks"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The profile is no admin (code `auth.forbidden`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The wanted song does not exist (any more) (code `wanted.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/service-keys": {
       "get": {
         "tags": [
@@ -22873,6 +23092,132 @@
           },
           "400": {
             "description": "The request is invalid (code `request.invalid`, errors by field).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/settings/search-services": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns the settings of \"Search on ...\": the services on which songs and albums can be searched, in the order of the menu, each shown or hidden, with the own services of the admin.",
+        "operationId": "GetSearchServiceSettings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The settings of the search on services.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchServiceSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Changes the settings of \"Search on ...\". The list replaces the current one (its order is the order of the menu); a missing or null list stays unchanged. A default service the list leaves out follows the others, shown. The changes apply to the next search links.",
+        "operationId": "UpdateSearchServiceSettings",
+        "requestBody": {
+          "description": "The changes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSearchServiceSettings"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSearchServiceSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The changed settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchServiceSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid (code `request.invalid`, errors by field: `services[i]` `required` for an empty entry, `services[i].service` `duplicate` for a default service named twice, `services[i].name` `required` or `max_length` (max), `services[i].urlTemplate` `required`, `max_length` (max) or `invalid_format` for an address that is not an absolute http or https address with `{query}`, `services` `max_items` (max) for too many own services).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -44116,6 +44461,51 @@
         "type": "string",
         "description": "What the test of the connection with a scrobbling service found."
       },
+      "SearchLink": {
+        "required": [
+          "service",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "service": {
+            "$ref": "#/components/schemas/SearchService"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of an own service of the admin (`Custom`); null for the default services."
+          },
+          "url": {
+            "type": "string",
+            "description": "Address of the search page with the search terms, percent-encoded."
+          }
+        },
+        "description": "The search page of a song or an album on a service. Clients open it in a new browser tab."
+      },
+      "SearchLinks": {
+        "required": [
+          "query",
+          "links"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The search terms: artist and title, e.g. `Artist Title` (album title for an album; the title alone without a known artist or for a compilation)."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchLink"
+            },
+            "description": "The search pages; empty if the admin hid every service."
+          }
+        },
+        "description": "The search pages of a song, an album or a wanted song on the services of \"Search on ...\" that the admin shows, in the order of the settings. The list is short, so it is not paged."
+      },
       "SearchResult": {
         "required": [
           "artists",
@@ -44135,6 +44525,70 @@
           }
         },
         "description": "The artists, albums and tracks that match a search text, each sorted by relevance (best first)."
+      },
+      "SearchService": {
+        "enum": [
+          "YouTube",
+          "YouTubeMusic",
+          "AppleMusic",
+          "AmazonMusic",
+          "Spotify",
+          "Deezer",
+          "Tidal",
+          "Qobuz",
+          "Bandcamp",
+          "MusicBrainz",
+          "Discogs",
+          "Custom"
+        ],
+        "type": "string",
+        "description": "A service of \"Search on ...\": one of the default services, whose names the clients show as they are (brand names, not translated), or an own service of the admin (`Custom`) with a name of its own."
+      },
+      "SearchServiceEntry": {
+        "required": [
+          "service",
+          "hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "service": {
+            "$ref": "#/components/schemas/SearchService"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of an own service (`Custom`, required there, at most 100 characters); null for the default services."
+          },
+          "urlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Address of the search page of an own service (`Custom`, required there, at most 2048 characters): an absolute http or https address that contains the placeholder `{query}` for the search terms, e.g. `https://example.com/search?q={query}`. Null for the default services."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Whether the service is left out of \"Search on ...\"."
+          }
+        },
+        "description": "A service of \"Search on ...\": a default service or an own service of the admin, shown or hidden."
+      },
+      "SearchServiceSettings": {
+        "required": [
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchServiceEntry"
+            }
+          }
+        },
+        "description": "Settings of \"Search on ...\": the services in the order of the menu, each shown or hidden. Every default service is in the list once; own services of the admin come where the admin put them. The list is short, so it is not paged."
       },
       "ServiceKey": {
         "required": [
@@ -49446,6 +49900,22 @@
         },
         "description": "Changes the radios of the current profile. Missing or null values stay unchanged."
       },
+      "UpdateSearchServiceSettings": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SearchServiceEntry"
+            },
+            "description": "The services in their new order; replaces the whole list. Each default service at most once (a default service left out follows the others, shown), at most 20 own services."
+          }
+        },
+        "description": "Changes the settings of \"Search on ...\". Missing or null values stay unchanged."
+      },
       "UpdateSleepTimerSettings": {
         "type": "object",
         "properties": {
@@ -51145,6 +51615,9 @@
     },
     {
       "name": "Search"
+    },
+    {
+      "name": "SearchLinks"
     },
     {
       "name": "ServiceKeys"

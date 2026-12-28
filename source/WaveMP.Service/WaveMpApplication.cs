@@ -22,6 +22,7 @@ using WaveMP.Core.Radio.Extensions;
 using WaveMP.Core.Recaps.Extensions;
 using WaveMP.Core.Scanning.Extensions;
 using WaveMP.Core.Scrobbling.Extensions;
+using WaveMP.Core.SearchLinks.Extensions;
 using WaveMP.Core.ServiceKeys.Extensions;
 using WaveMP.Core.Settings.Extensions;
 using WaveMP.Core.Streaming.Extensions;
@@ -97,6 +98,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpDevices();
         builder.Services.AddWaveMpDeviceHub();
         builder.Services.AddWaveMpScrobbling();
+        builder.Services.AddWaveMpSearchLinks();
         builder.Services.AddWaveMpTranscoding();
         builder.Services.AddWaveMpRecaps();
         builder.Services.AddWaveMpBackups();

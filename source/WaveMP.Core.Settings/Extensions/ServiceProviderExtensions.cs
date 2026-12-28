@@ -27,5 +27,7 @@ public static class ServiceProviderExtensions
         await scope.ServiceProvider.GetRequiredService<ITrashSettingsService>().InitializeAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<IImportFolderSettingsService>()
             .InitializeAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ISearchServiceSettingsService>()
+            .InitializeAsync(cancellationToken);
     }
 }

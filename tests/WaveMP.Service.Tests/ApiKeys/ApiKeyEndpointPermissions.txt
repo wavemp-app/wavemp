@@ -67,6 +67,7 @@ GET api/v1/albums ReadLibrary
 GET api/v1/albums/groups ReadLibrary
 GET api/v1/albums/{id:guid} ReadLibrary
 GET api/v1/albums/{id:guid}/cover ReadLibrary
+GET api/v1/albums/{id:guid}/search-links ReadLibrary
 GET api/v1/albums/{id:guid}/tracks ReadLibrary
 GET api/v1/api-keys None
 GET api/v1/artists ReadLibrary
@@ -182,6 +183,7 @@ GET api/v1/settings/import-folder Admin
 GET api/v1/settings/library Admin
 GET api/v1/settings/online-metadata Admin
 GET api/v1/settings/organizing Admin
+GET api/v1/settings/search-services Admin
 GET api/v1/settings/transcoding Admin
 GET api/v1/settings/trash Admin
 GET api/v1/smart-playlist-templates ReadLibrary
@@ -212,6 +214,7 @@ GET api/v1/tracks/{id:guid}/lyrics/versions Admin
 GET api/v1/tracks/{id:guid}/metadata Admin
 GET api/v1/tracks/{id:guid}/playback ReadLibrary
 GET api/v1/tracks/{id:guid}/review Admin
+GET api/v1/tracks/{id:guid}/search-links ReadLibrary
 GET api/v1/tracks/{id:guid}/song-segments Admin
 GET api/v1/tracks/{id:guid}/stream ReadLibrary
 GET api/v1/tracks/{id:guid}/video ReadLibrary
@@ -227,6 +230,7 @@ GET api/v1/users/{id:guid} Admin
 GET api/v1/users/{id:guid}/avatar Anonymous
 GET api/v1/wanted-tracks Admin
 GET api/v1/wanted-tracks/{id:guid} Admin
+GET api/v1/wanted-tracks/{id:guid}/search-links Admin
 GET api/v1/years ReadLibrary
 PATCH api/v1/imports/{id:guid}/content Upload
 PATCH api/v1/me/devices/{deviceId:regex(^[[A-Za-z0-9._:-]]{{1,64}}$)} ControlPlayback
@@ -242,6 +246,7 @@ PATCH api/v1/settings/import-folder Admin
 PATCH api/v1/settings/library Admin
 PATCH api/v1/settings/online-metadata Admin
 PATCH api/v1/settings/organizing Admin
+PATCH api/v1/settings/search-services Admin
 PATCH api/v1/settings/transcoding Admin
 PATCH api/v1/settings/trash Admin
 PATCH api/v1/sources/{id:guid} Admin

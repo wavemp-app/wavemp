@@ -32,6 +32,7 @@ public sealed class SettingsController(
     IOrganizingSettingsService organizingSettings,
     ITrashSettingsService trashSettings,
     IImportFolderSettingsService importFolderSettings,
+    ISearchServiceSettingsService searchServiceSettings,
     IServiceKeyService serviceKeys) : ControllerBase
 {
     /// <summary>
@@ -485,6 +486,73 @@ public sealed class SettingsController(
                 error.Reason.ToCode(),
                 error.Minimum,
                 error.Maximum);
+        }
+
+        return ValidationProblem();
+    }
+
+    /// <summary>
+    /// Returns the settings of "Search on ...": the services on which songs and albums can be searched, in the order
+    /// of the menu, each shown or hidden, with the own services of the admin.
+    /// </summary>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The settings of the search on services.</response>
+    [HttpGet("search-services", Name = "GetSearchServiceSettings")]
+    [ProducesResponseType<SearchServiceSettingsDto>(StatusCodes.Status200OK, "application/json")]
+    public async Task<ActionResult<SearchServiceSettingsDto>> GetSearchServiceSettingsAsync(
+        CancellationToken cancellationToken)
+    {
+        SearchServiceSettings settings = await searchServiceSettings.GetAsync(cancellationToken);
+        return Ok(settings.ToDto());
+    }
+
+    /// <summary>
+    /// Changes the settings of "Search on ...". The list replaces the current one (its order is the order of the
+    /// menu); a missing or null list stays unchanged. A default service the list leaves out follows the others,
+    /// shown. The changes apply to the next search links.
+    /// </summary>
+    /// <param name="request">The changes.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
+    /// <response code="200">The changed settings.</response>
+    /// <response code="400">The request is invalid (code <c>request.invalid</c>, errors by field:
+    /// <c>services[i]</c> <c>required</c> for an empty entry, <c>services[i].service</c> <c>duplicate</c> for a default
+    /// service named twice, <c>services[i].name</c> <c>required</c> or <c>max_length</c> (max),
+    /// <c>services[i].urlTemplate</c> <c>required</c>, <c>max_length</c> (max) or <c>invalid_format</c> for an
+    /// address that is not an absolute http or https address with <c>{query}</c>, <c>services</c> <c>max_items</c>
+    /// (max) for too many own services).</response>
+    [HttpPatch("search-services", Name = "UpdateSearchServiceSettings")]
+    [Consumes("application/json")]
+    [ProducesResponseType<SearchServiceSettingsDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<SearchServiceSettingsDto>> UpdateSearchServiceSettingsAsync(
+        UpdateSearchServiceSettingsDto request,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<SearchServiceEntryDto?> entries = request.Services ?? [];
+        for (int index = 0; index < entries.Count; index++)
+        {
+            if (entries[index] is null)
+            {
+                ModelState.AddValidationError($"services[{index}]", ValidationErrorCodeDto.Required);
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        SearchServiceSettingsResult result = await searchServiceSettings.UpdateAsync(
+            request.ToCommand(),
+            cancellationToken);
+        if (result.IsSuccess)
+        {
+            return Ok(result.Settings.ToDto());
+        }
+
+        foreach (SearchServiceSettingsValidationError error in result.Errors)
+        {
+            ModelState.AddValidationError(error.ToJsonName(), error.Reason.ToCode(), max: error.Maximum);
         }
 
         return ValidationProblem();

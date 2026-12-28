@@ -2801,6 +2801,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks/{id}/search-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the search pages of a song by its first artist and title. */
+        get: operations["GetTrackSearchLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/albums/{id}/search-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the search pages of an album by its album artist and title (the title alone for a compilation). */
+        get: operations["GetAlbumSearchLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wanted-tracks/{id}/search-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the search pages of a wanted song by its artists and title as imported, for admins only. */
+        get: operations["GetWantedTrackSearchLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service-keys": {
         parameters: {
             query?: never;
@@ -3150,6 +3201,24 @@ export interface paths {
         head?: never;
         /** Changes the settings of the watched import folder. Missing or null values stay unchanged. The changes apply at once: the watcher looks into the folder again with the new settings. */
         patch: operations["UpdateImportFolderSettings"];
+        trace?: never;
+    };
+    "/api/v1/settings/search-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the settings of "Search on ...": the services on which songs and albums can be searched, in the order of the menu, each shown or hidden, with the own services of the admin. */
+        get: operations["GetSearchServiceSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the settings of "Search on ...". The list replaces the current one (its order is the order of the menu); a missing or null list stays unchanged. A default service the list leaves out follows the others, shown. The changes apply to the next search links. */
+        patch: operations["UpdateSearchServiceSettings"];
         trace?: never;
     };
     "/api/v1/me/skips": {
@@ -9110,11 +9179,45 @@ export interface components {
          * @enum {string}
          */
         ScrobblingTestResult: "Working" | "Rejected" | "Unavailable" | "Unreadable";
+        /** @description The search page of a song or an album on a service. Clients open it in a new browser tab. */
+        SearchLink: {
+            service: components["schemas"]["SearchService"];
+            /** @description Name of an own service of the admin (`Custom`); null for the default services. */
+            name?: null | string;
+            /** @description Address of the search page with the search terms, percent-encoded. */
+            url: string;
+        };
+        /** @description The search pages of a song, an album or a wanted song on the services of "Search on ..." that the admin shows, in the order of the settings. The list is short, so it is not paged. */
+        SearchLinks: {
+            /** @description The search terms: artist and title, e.g. `Artist Title` (album title for an album; the title alone without a known artist or for a compilation). */
+            query: string;
+            /** @description The search pages; empty if the admin hid every service. */
+            links: components["schemas"]["SearchLink"][];
+        };
         /** @description The artists, albums and tracks that match a search text, each sorted by relevance (best first). */
         SearchResult: {
             artists: components["schemas"]["ArtistPage"];
             albums: components["schemas"]["AlbumPage"];
             tracks: components["schemas"]["TrackPage"];
+        };
+        /**
+         * @description A service of "Search on ...": one of the default services, whose names the clients show as they are (brand names, not translated), or an own service of the admin (`Custom`) with a name of its own.
+         * @enum {string}
+         */
+        SearchService: "YouTube" | "YouTubeMusic" | "AppleMusic" | "AmazonMusic" | "Spotify" | "Deezer" | "Tidal" | "Qobuz" | "Bandcamp" | "MusicBrainz" | "Discogs" | "Custom";
+        /** @description A service of "Search on ...": a default service or an own service of the admin, shown or hidden. */
+        SearchServiceEntry: {
+            service: components["schemas"]["SearchService"];
+            /** @description Name of an own service (`Custom`, required there, at most 100 characters); null for the default services. */
+            name?: null | string;
+            /** @description Address of the search page of an own service (`Custom`, required there, at most 2048 characters): an absolute http or https address that contains the placeholder `{query}` for the search terms, e.g. `https://example.com/search?q={query}`. Null for the default services. */
+            urlTemplate?: null | string;
+            /** @description Whether the service is left out of "Search on ...". */
+            hidden: boolean;
+        };
+        /** @description Settings of "Search on ...": the services in the order of the menu, each shown or hidden. Every default service is in the list once; own services of the admin come where the admin put them. The list is short, so it is not paged. */
+        SearchServiceSettings: {
+            services: components["schemas"]["SearchServiceEntry"][];
         };
         /** @description The keys of an external service in the settings of services, without their values: stored secrets are never returned. */
         ServiceKey: {
@@ -11398,6 +11501,11 @@ export interface components {
             /** @description Whether a thumbs down on the song a radio plays skips to the next song of the radio at once. */
             skipDisliked?: null | boolean;
         };
+        /** @description Changes the settings of "Search on ...". Missing or null values stay unchanged. */
+        UpdateSearchServiceSettings: {
+            /** @description The services in their new order; replaces the whole list. Each default service at most once (a default service left out follows the others, shown), at most 20 own services. */
+            services?: null | components["schemas"]["SearchServiceEntry"][];
+        };
         /** @description Changes the sleep timer of the current profile. Missing or null values stay unchanged. */
         UpdateSleepTimerSettings: {
             /**
@@ -12327,7 +12435,12 @@ export type Scrobbling = components['schemas']['Scrobbling'];
 export type ScrobblingService = components['schemas']['ScrobblingService'];
 export type ScrobblingTest = components['schemas']['ScrobblingTest'];
 export type ScrobblingTestResult = components['schemas']['ScrobblingTestResult'];
+export type SearchLink = components['schemas']['SearchLink'];
+export type SearchLinks = components['schemas']['SearchLinks'];
 export type SearchResult = components['schemas']['SearchResult'];
+export type SearchService = components['schemas']['SearchService'];
+export type SearchServiceEntry = components['schemas']['SearchServiceEntry'];
+export type SearchServiceSettings = components['schemas']['SearchServiceSettings'];
 export type ServiceKey = components['schemas']['ServiceKey'];
 export type ServiceKeyFailure = components['schemas']['ServiceKeyFailure'];
 export type ServiceKeyField = components['schemas']['ServiceKeyField'];
@@ -12490,6 +12603,7 @@ export type UpdatePlaybackStateItem = components['schemas']['UpdatePlaybackState
 export type UpdatePlaylist = components['schemas']['UpdatePlaylist'];
 export type UpdatePlaylistEntry = components['schemas']['UpdatePlaylistEntry'];
 export type UpdateRadioSettings = components['schemas']['UpdateRadioSettings'];
+export type UpdateSearchServiceSettings = components['schemas']['UpdateSearchServiceSettings'];
 export type UpdateSleepTimerSettings = components['schemas']['UpdateSleepTimerSettings'];
 export type UpdateSubsonicAccess = components['schemas']['UpdateSubsonicAccess'];
 export type UpdateThemeSettings = components['schemas']['UpdateThemeSettings'];
@@ -25952,6 +26066,156 @@ export interface operations {
             };
         };
     };
+    GetTrackSearchLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The search pages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchLinks"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track does not exist (code `track.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetAlbumSearchLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the album. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The search pages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchLinks"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The API key of the request does not have the permission the operation needs (code auth.forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The album does not exist (code `album.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetWantedTrackSearchLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the wanted song. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The search pages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchLinks"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The profile is no admin (code `auth.forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The wanted song does not exist (any more) (code `wanted.not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetServiceKeys: {
         parameters: {
             query?: never;
@@ -27631,6 +27895,97 @@ export interface operations {
                 };
             };
             /** @description The request is invalid (code `request.invalid`, errors by field). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSearchServiceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings of the search on services. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchServiceSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateSearchServiceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The changes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSearchServiceSettings"];
+                "application/*+json": components["schemas"]["UpdateSearchServiceSettings"];
+            };
+        };
+        responses: {
+            /** @description The changed settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchServiceSettings"];
+                };
+            };
+            /** @description The request is invalid (code `request.invalid`, errors by field: `services[i]` `required` for an empty entry, `services[i].service` `duplicate` for a default service named twice, `services[i].name` `required` or `max_length` (max), `services[i].urlTemplate` `required`, `max_length` (max) or `invalid_format` for an address that is not an absolute http or https address with `{query}`, `services` `max_items` (max) for too many own services). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -34346,6 +34701,7 @@ export const scanPhaseValues: ReadonlyArray<FlattenedDeepRequired<components>["s
 export const scrobbleConnectionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScrobbleConnectionStatus"]> = ["NotConnected", "Connected", "AuthorizationFailed"];
 export const scrobbleServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScrobbleService"]> = ["LastFm", "ListenBrainz"];
 export const scrobblingTestResultValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScrobblingTestResult"]> = ["Working", "Rejected", "Unavailable", "Unreadable"];
+export const searchServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SearchService"]> = ["YouTube", "YouTubeMusic", "AppleMusic", "AmazonMusic", "Spotify", "Deezer", "Tidal", "Qobuz", "Bandcamp", "MusicBrainz", "Discogs", "Custom"];
 export const serviceKeyFailureValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceKeyFailure"]> = ["Rejected", "Unavailable", "Unreadable"];
 export const serviceKeyFieldValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceKeyField"]> = ["ApiKey", "SharedSecret", "ClientId", "ClientSecret", "TeamId", "KeyId", "PrivateKey"];
 export const serviceKeySourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ServiceKeySource"]> = ["None", "Settings", "Environment"];

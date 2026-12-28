@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
     /// Registers the server settings: the store, the snapshots of the groups, the library settings, the cache
     /// settings, the transcoding settings, the backup settings, the settings of the online search for album info,
     /// the settings of the artist pictures, the settings of the organization of the media files, the settings of
-    /// the trash and the settings of the import folder.
+    /// the trash, the settings of the import folder and the settings of the search on services.
     /// Needs the repositories of <c>AddWaveMpData</c>.
     /// </summary>
     public static IServiceCollection AddWaveMpSettings(this IServiceCollection services)
@@ -57,6 +57,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISettingsSnapshot<ImportFolderSettings>>(provider =>
             provider.GetRequiredService<SettingsSnapshot<ImportFolderSettings>>());
         services.AddScoped<IImportFolderSettingsService, ImportFolderSettingsService>();
+        services.AddSingleton<SettingsSnapshot<SearchServiceSettings>>();
+        services.AddSingleton<ISettingsSnapshot<SearchServiceSettings>>(provider =>
+            provider.GetRequiredService<SettingsSnapshot<SearchServiceSettings>>());
+        services.AddScoped<ISearchServiceSettingsService, SearchServiceSettingsService>();
 
         return services;
     }

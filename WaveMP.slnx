@@ -24,6 +24,7 @@
     <Project Path="source/WaveMP.Core.Recaps/WaveMP.Core.Recaps.csproj" />
     <Project Path="source/WaveMP.Core.Scanning/WaveMP.Core.Scanning.csproj" />
     <Project Path="source/WaveMP.Core.Scrobbling/WaveMP.Core.Scrobbling.csproj" />
+    <Project Path="source/WaveMP.Core.SearchLinks/WaveMP.Core.SearchLinks.csproj" />
     <Project Path="source/WaveMP.Core.ServiceKeys/WaveMP.Core.ServiceKeys.csproj" />
     <Project Path="source/WaveMP.Core.Settings/WaveMP.Core.Settings.csproj" />
     <Project Path="source/WaveMP.Core.Streaming/WaveMP.Core.Streaming.csproj" />
@@ -61,6 +62,7 @@
     <Project Path="tests/WaveMP.Core.Recaps.Tests/WaveMP.Core.Recaps.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Scanning.Tests/WaveMP.Core.Scanning.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Scrobbling.Tests/WaveMP.Core.Scrobbling.Tests.csproj" />
+    <Project Path="tests/WaveMP.Core.SearchLinks.Tests/WaveMP.Core.SearchLinks.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.ServiceKeys.Tests/WaveMP.Core.ServiceKeys.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Settings.Tests/WaveMP.Core.Settings.Tests.csproj" />
     <Project Path="tests/WaveMP.Core.Streaming.Tests/WaveMP.Core.Streaming.Tests.csproj" />

@@ -56,6 +56,7 @@ COPY source/WaveMP.Core.Radio/WaveMP.Core.Radio.csproj source/WaveMP.Core.Radio/
 COPY source/WaveMP.Core.Recaps/WaveMP.Core.Recaps.csproj source/WaveMP.Core.Recaps/
 COPY source/WaveMP.Core.Scanning/WaveMP.Core.Scanning.csproj source/WaveMP.Core.Scanning/
 COPY source/WaveMP.Core.Scrobbling/WaveMP.Core.Scrobbling.csproj source/WaveMP.Core.Scrobbling/
+COPY source/WaveMP.Core.SearchLinks/WaveMP.Core.SearchLinks.csproj source/WaveMP.Core.SearchLinks/
 COPY source/WaveMP.Core.ServiceKeys/WaveMP.Core.ServiceKeys.csproj source/WaveMP.Core.ServiceKeys/
 COPY source/WaveMP.Core.Settings/WaveMP.Core.Settings.csproj source/WaveMP.Core.Settings/
 COPY source/WaveMP.Core.Streaming/WaveMP.Core.Streaming.csproj source/WaveMP.Core.Streaming/
@@ -92,6 +93,7 @@ COPY source/WaveMP.Core.Radio/ source/WaveMP.Core.Radio/
 COPY source/WaveMP.Core.Recaps/ source/WaveMP.Core.Recaps/
 COPY source/WaveMP.Core.Scanning/ source/WaveMP.Core.Scanning/
 COPY source/WaveMP.Core.Scrobbling/ source/WaveMP.Core.Scrobbling/
+COPY source/WaveMP.Core.SearchLinks/ source/WaveMP.Core.SearchLinks/
 COPY source/WaveMP.Core.ServiceKeys/ source/WaveMP.Core.ServiceKeys/
 COPY source/WaveMP.Core.Settings/ source/WaveMP.Core.Settings/
 COPY source/WaveMP.Core.Streaming/ source/WaveMP.Core.Streaming/
