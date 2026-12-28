@@ -1444,7 +1444,7 @@
         gap: var(--wmp-space-xs);
     }
 
-    /* The buttons wrap below the service on narrow screens, so the fields keep their width. */
+    /* The buttons wrap below the service where its name or fields would get too narrow. */
     [data-part='search-service-item'] {
         display: flex;
         flex-wrap: wrap;
@@ -1462,9 +1462,14 @@
 
     [data-part='search-service-info'] {
         display: grid;
-        flex: 1 1 16rem;
+        flex: 1 1 10rem;
         gap: var(--wmp-space-xs);
         min-inline-size: 0;
+    }
+
+    /* The fields of an own service need the room of an address. */
+    [data-part='search-service-item'][data-state~='custom'] [data-part='search-service-info'] {
+        flex-basis: 18rem;
     }
 
     [data-part='search-service-fields'] {
