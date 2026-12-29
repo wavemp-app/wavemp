@@ -5622,6 +5622,9 @@
      * The controls of the full screen in its top corner, clear of the status bar and the notch.
      * They show after entering, a tap, a movement of the mouse or a key and hide again after a few
      * seconds; hidden, taps go through them to the picture, so the first tap only shows them.
+     * Shown, they take taps at once and fade in; hidden, they fade out and turn invisible at the end.
+     * (A transition of the visibility to visible would keep them invisible, and the picture would
+     * take the taps, until the page draws its next frame, which takes a while on a busy device.)
      */
     [data-part='fullscreen-controls'] {
         position: absolute;
@@ -5636,13 +5639,16 @@
         background: var(--wmp-fullscreen-controls-background);
         transition:
             opacity var(--wmp-fullscreen-controls-fade-duration) ease-in-out,
-            visibility var(--wmp-fullscreen-controls-fade-duration);
+            visibility 0s;
     }
 
     [data-part='fullscreen-controls'][data-state='hidden'] {
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+        transition:
+            opacity var(--wmp-fullscreen-controls-fade-duration) ease-in-out,
+            visibility 0s linear var(--wmp-fullscreen-controls-fade-duration);
     }
 
     [data-part='btn-fullscreen'] {

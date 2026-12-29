@@ -44,7 +44,22 @@ export async function leaveFullscreen(
     touch = false,
 ): Promise<void> {
     await revealFullscreenControls(page, container, touch)
-    await fullscreenControls(container).locator("[data-part='btn-fullscreen-close']").click()
+    // The button is tapped in one step in the page, while the controls show: a click of Playwright
+    // first waits for frames of the page until the button stands still, which takes longer than the
+    // controls stay where the page draws slowly (a video or a visualization drawn in software).
+    // It still has to be what a tap at its middle hits, not the picture below it.
+    const hit = await fullscreenControls(container)
+        .locator("[data-part='btn-fullscreen-close']")
+        .evaluate((button: HTMLElement) => {
+            const box = button.getBoundingClientRect()
+            const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+            if (!button.contains(target)) {
+                return target?.getAttribute('data-part') ?? target?.tagName ?? null
+            }
+            button.click()
+            return 'btn-fullscreen-close'
+        })
+    expect(hit, 'what a tap on the close button hits').toBe('btn-fullscreen-close')
     await expect(container.and(container.page().locator('[data-fullscreen]'))).toHaveCount(0)
     await expect.poll(() => browserFullscreenElement(page)).toBeNull()
 }
