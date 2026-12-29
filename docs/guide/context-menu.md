@@ -52,6 +52,7 @@ After the entries above, the menu adds what fits the place where you opened it:
 | Own album (admins) | **Remove from own album** |
 | Review inbox (admins), on one of several selected songs | The menu acts on all selected songs and adds **Edit together**, which opens them in the [editor of several songs](review-batch-editing.md) |
 | Now Playing | The views **Cover**, **Video**, **Visualization** and **Lyrics**, **Full screen**, and for admins **Set start and end in the video**, which opens the metadata editor of the song where you correct where the song starts and ends in its music video |
+| Expanded player on a smartphone | **Full screen**, while the player shows the video or the visualization |
 
 ## On a remote
 

@@ -18,13 +18,32 @@ The music jumps and the video follows it. A jump never leaves the song: at its s
 
 This works on **Now Playing**, in the full screen of the video and in the expanded player on a smartphone. A single
 click or tap keeps doing what it did before: on **Now Playing** nothing happens, in the expanded player it opens the
-choice of the view, a moment later than before, because the player waits whether a second tap follows. The full
-screen of the iPhone, which the system shows with its own controls, has its own way to seek.
+choice of the view, a moment later than before, because the player waits whether a second tap follows. The video
+player of the system on the iPhone (see below), which shows its own controls, has its own way to seek.
 
 ## Full screen
 
-A double click no longer switches the full screen. Use the full screen button in the corner of the video, the
-**Full screen** entry of the song menu or the key F; the button again, F or Escape leaves it.
+The video and the visualization fill the whole screen on every device: on a computer, an Android phone or tablet, an
+iPad and an iPhone, in the browser and in the web app added to the Home Screen.
+
+- **On Now Playing:** use the full screen button in the corner of the video, the full screen button in the controls
+  below the visualization, the **Full screen** entry of the song menu or the key F. A double click on the
+  visualization works as well; on the video a double click jumps instead (see above).
+- **In the expanded player on a smartphone:** while it shows the video or the visualization, tap the full screen
+  button at the top right of the player or choose **Full screen** in its song menu (**More options**).
+
+In full screen only the picture is shown. The controls of the full screen appear for a few seconds when it opens and
+whenever you tap the screen or move the mouse, then they fade out again. Leave the full screen with their close
+button or with Escape or F on a keyboard; it also closes by itself when the next song has no video. The music goes on
+all the time. Turning your
+phone or tablet sideways or upright adapts the full screen at once; WaveMP never locks the orientation.
+
+Where the browser offers its own full screen for the picture (on a computer, on Android and on the iPad), WaveMP
+uses it. On the iPhone, the system allows a full screen only for videos and only with its own player, so WaveMP
+shows its own full screen there, for the visualization and for the video alike: the picture also fills the area of
+the status bar and of the notch, and the controls behave as everywhere else. For the video it also offers the
+button **Video player of the system**, which opens the video in the player of the iPhone with its own controls; when
+you close that player, you are back in the full screen of WaveMP.
 
 ## Keyboard
 

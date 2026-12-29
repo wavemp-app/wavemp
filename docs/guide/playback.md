@@ -4,6 +4,13 @@ WaveMP plays the queue from start to end by itself: when a song ends, the next o
 or fades in while the song before fades out when **Crossfade** is on. This works the same with shuffle on or off,
 for songs your browser plays directly and for songs the server converts for it.
 
+## Full screen
+
+The video and the visualization of the current song can fill the whole screen on every device, also on the iPhone
+and in the web app added to the Home Screen: with the full screen button on Now Playing and in the expanded player
+on a smartphone, the **Full screen** entry of the song menu or the key F. See
+[Seeking in the video](video-seek.md#full-screen) for how it works on each device.
+
 ## iPhone, iPad and Safari
 
 Safari, and every browser on an iPhone or iPad, lets a website start music only after you tapped or clicked on it.
