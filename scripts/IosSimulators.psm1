@@ -57,6 +57,7 @@ $script:AppLabels = @{
     Fullscreen = 'Full screen'
     ExitFullscreen = 'Exit full screen'
     Play = 'Play'
+    NowPlaying = 'Now Playing'
     Pause = 'Pause'
 }
 
@@ -938,14 +939,24 @@ function Wait-WmpWebContent {
     } | Out-Null
 }
 
-<# .SYNOPSIS Taps the control of the web page with the label, through its ref of the agent snapshot. #>
+<#
+.SYNOPSIS
+Taps the control of the web page with the label (the first one, with -Last the last one), through its ref of
+the agent snapshot.
+#>
 function Invoke-WmpWebTap {
-    param([Parameter(Mandatory)] $Simulator, [Parameter(Mandatory)] [string] $Label, [double] $TimeoutSeconds = 20)
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        [Parameter(Mandatory)] [string] $Label,
+        [double] $TimeoutSeconds = 20,
+        [switch] $Last
+    )
 
     $found = Wait-WmpCondition -Description "the web control '$Label' on $($Simulator.Name)" `
         -TimeoutSeconds $TimeoutSeconds -Condition {
         $snapshot = Get-WmpWebSnapshot -Simulator $Simulator
-        $row = $snapshot.Rows | Where-Object { $_.Ref -like 'w*' -and $_.Label -ceq $Label } | Select-Object -First 1
+        $rows = @($snapshot.Rows | Where-Object { $_.Ref -like 'w*' -and $_.Label -ceq $Label })
+        $row = $Last ? ($rows | Select-Object -Last 1) : ($rows | Select-Object -First 1)
         $row ? [pscustomobject]@{ Snapshot = $snapshot.SnapshotId; Ref = $row.Ref } : $null
     }
     $command = "axe tap --agent --snapshot-id $($found.Snapshot) --ref $($found.Ref) --udid $($Simulator.Udid)"
@@ -1449,16 +1460,18 @@ function Set-WmpProfileTheme {
 
 <#
 .SYNOPSIS
-Saves a song (one with a cover, if there is one; with -Video one with a music video) as the queue of the
-profile of the run, paused at its start: the app shows it in the mini player, which opens the full-screen
-player.
+Saves a song (one with a cover, if there is one; with -Video the longest one with a music video) as the queue
+of the profile of the run, paused at its start: the app shows it in the mini player, which opens the
+full-screen player.
 #>
 function Save-WmpRunQueue {
     param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile, [switch] $Video)
 
     $tracks = @((Invoke-WmpApi -Port $Port -Method Get -Path '/api/v1/tracks?limit=100' `
                 -Token $RunProfile.Token).items)
-    $track = $Video ? ($tracks | Where-Object hasVideo | Select-Object -First 1) :
+    # With -Video the longest song with a video, so it still plays while the run photographs it.
+    $track = $Video ? ($tracks | Where-Object hasVideo | Sort-Object durationMilliseconds -Descending |
+            Select-Object -First 1) :
         (@($tracks | Where-Object hasCover) + $tracks | Select-Object -First 1)
     if (-not $track) {
         throw "The library has no song$($Video ? ' with a video' : '') for the run; scan the media first."
@@ -1521,10 +1534,11 @@ function Save-WmpFullPlayerScreenshot {
 Photographs the video and the visualization in full screen in the running app; returns the paths.
 .DESCRIPTION
 For each view the profile of the run chooses it (playerViewMode) and the app starts again with it. The mini
-player opens the full-screen player on a phone and Now Playing on the iPad; the music plays, and the full
+player opens the full-screen player on a phone, the navigation Now Playing on the iPad; the music plays, and the full
 screen button of the view opens the full screen: the own full screen of the app on the iPhone, the one of
 the browser on the iPad. Once its controls have hidden by themselves it is photographed, then a tap shows
-the controls and it is photographed again; the close button of the controls leaves it and the music pauses.
+the controls and it is photographed again; the close button of the controls leaves it and the music pauses
+(where the controls hid again before the button was tapped, the app starts again instead).
 The queue of the profile needs a song with a video (Save-WmpRunQueue -Video).
 #>
 function Save-WmpFullscreenScreenshot {
@@ -1557,6 +1571,8 @@ function Save-WmpFullscreenScreenshot {
         $files.Add($path)
     }
     foreach ($view in 'Video', 'Visualization') {
+        # The song from its start again, so it still plays while this view is photographed.
+        Save-WmpRunQueue -Port $Port -RunProfile $RunProfile -Video
         Invoke-WmpApi -Port $Port -Method Patch -Path '/api/v1/me/settings' -Token $RunProfile.Token `
             -Body @{ playerViewMode = $view } | Out-Null
         Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
@@ -1568,10 +1584,24 @@ function Save-WmpFullscreenScreenshot {
                 Select-Object -First 1
             if ($mini) {
                 Invoke-WmpWebTap -Simulator $Simulator -Label $mini.Label
+            } else {
+                # The desktop layout (the iPad): Now Playing through the navigation.
+                Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.NowPlaying
             }
         }
-        Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Play
-        Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Fullscreen -TimeoutSeconds 30
+        # Once the view shows (its full screen button), the music plays: the last "Play" is the one of the
+        # player, the page before it can have one of its own (Recently Played).
+        Wait-WmpCondition -Description "the full screen button on $($Simulator.Name)" -TimeoutSeconds 30 `
+            -Condition { & $hasControl $script:AppLabels.Fullscreen } | Out-Null
+        Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Play -Last
+        try {
+            Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Fullscreen -TimeoutSeconds 30
+        } catch {
+            # The visualization drawing in the simulator can make its snapshots too slow; paused, it rests.
+            Write-Host "$($Simulator.Name): no snapshot while the $($view.ToLowerInvariant()) plays; pause first"
+            Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Pause -Last -TimeoutSeconds 30
+            Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Fullscreen -TimeoutSeconds 30
+        }
         # The controls show for three seconds after the full screen opened, then hide.
         Start-Sleep -Seconds ([math]::Max(4, $SettleSeconds))
         & $save $view.ToLowerInvariant() $false
@@ -1592,7 +1622,11 @@ function Save-WmpFullscreenScreenshot {
             }
         }
         if (-not $left) {
-            throw "Could not leave the full screen of the $($view.ToLowerInvariant()) on $($Simulator.Name)."
+            # A busy page (the visualization) can answer the snapshot later than the controls stay; the
+            # next launch of the app ends the full screen as well.
+            Write-Host "$($Simulator.Name): the controls hid before their close button was tapped; launch again"
+            Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
+            continue
         }
         Start-Sleep -Seconds 1
         if (& $hasControl $script:AppLabels.Pause) {

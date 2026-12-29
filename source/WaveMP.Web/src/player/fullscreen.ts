@@ -1,11 +1,11 @@
 // Full screen for the video and the visualization. Where the browser offers the Fullscreen API for
-// the element (desktop, Android, iPad), the whole container (with its controls) goes to the full
-// screen of the browser. Where it does not (the iPhone has a full screen only for video elements,
-// with the controls of the system), the app shows the container in a full screen of its own: in
-// the top layer of the page, above everything else and over the whole screen, also below the
-// status bar and beside the notch. The full screen of the system for a video element stays
-// available there as well. Which way a container takes is a capability of the browser, so it is
-// decided here, in the client, and nowhere else.
+// the element (desktop, Android), the whole container (with its controls) goes to the full screen
+// of the browser. Where it does not (the iPhone has a full screen only for video elements, with
+// the controls of the system; the Home Screen app of an iPad has none for elements either), the
+// app shows the container in a full screen of its own: in the top layer of the page, above
+// everything else and over the whole page, beside the notch and the home indicator. The full
+// screen of the system for a video element stays available there as well. Which way a container
+// takes is a capability of the browser, so it is decided here, in the client, and nowhere else.
 
 /** The full screen of the browser (Fullscreen API) or the own full screen of the app. */
 export type FullscreenMode = 'api' | 'own'

@@ -16,9 +16,10 @@ import { emptyStorageState } from '../helpers/storage'
 //
 // Safari on the iPhone has the Fullscreen API only for video elements (the full screen of the
 // system, with its controls), so the init script of asIphone takes it away for every other element
-// as the iPhone does, and the app shows its own full screen (data-fullscreen="own"). Safari on the
-// iPad has the Fullscreen API, and the app takes it (data-fullscreen="api"); the WebKit of
-// Playwright on Linux has none, so there the iPad gets the own full screen as well. The test of the
+// as the iPhone does, and the app shows its own full screen (data-fullscreen="own"). On the iPad
+// the app takes the Fullscreen API where the browser offers it (data-fullscreen="api"); the Home
+// Screen app of iPadOS and the WebKit of Playwright on Linux offer none, so there the iPad gets
+// the own full screen as well. The test of the
 // iPad expects what the browser offers; the full screen of the browser itself is tested in
 // Chromium (fullscreen.spec.ts). Playwright
 // cannot start WebKit as an installed app with the safe areas of a device, so the stylesheets are
