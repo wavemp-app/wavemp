@@ -141,11 +141,14 @@ ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 # pg_dump exports the database into /data/backups, every day and before migrations. Its major
 # version must match the PostgreSQL server of docker-compose.yml (postgres:18); the build fails if
 # the package delivers another one. tzdata lets TZ set the time zone of the daily backup. su-exec
-# (MIT) lets the entrypoint switch from root to the user PUID and the group PGID.
-RUN apk add --no-cache ffmpeg icu-data-full icu-libs postgresql18-client su-exec tzdata \
+# (MIT) lets the entrypoint switch from root to the user PUID and the group PGID. fpcalc of
+# chromaprint makes the AcoustID fingerprints of the lookup of missing genres, as a separate process
+# (the Alpine ffmpeg has no chromaprint muxer); see /licenses/chromaprint for its license.
+RUN apk add --no-cache chromaprint ffmpeg icu-data-full icu-libs postgresql18-client su-exec tzdata \
     && pg_dump --version | grep -q '^pg_dump (PostgreSQL) 18\.' \
-    && mkdir -p /licenses/ffmpeg /licenses/icu /licenses/phosphor-icons /licenses/postgresql /licenses/su-exec /licenses/taglibsharp /licenses/wavemp /data /media \
+    && mkdir -p /licenses/chromaprint /licenses/ffmpeg /licenses/icu /licenses/phosphor-icons /licenses/postgresql /licenses/su-exec /licenses/taglibsharp /licenses/wavemp /data /media \
     && ffmpeg -hide_banner -version > /licenses/ffmpeg/VERSION \
+    && fpcalc -version > /licenses/chromaprint/VERSION \
     && pg_dump --version > /licenses/postgresql/VERSION \
     && chown "$APP_UID:$APP_UID" /data
 
@@ -160,6 +163,7 @@ RUN if [ "$TARGETARCH" = "amd64" ]; then \
 COPY LICENSE /licenses/wavemp/LICENSE
 # Overview of all third-party components and their licenses.
 COPY THIRD-PARTY-NOTICES.md /licenses/THIRD-PARTY-NOTICES.md
+COPY assets/licenses/chromaprint/ /licenses/chromaprint/
 COPY assets/licenses/ffmpeg/ /licenses/ffmpeg/
 COPY assets/licenses/icu/ /licenses/icu/
 COPY assets/licenses/postgresql/ /licenses/postgresql/

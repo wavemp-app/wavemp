@@ -9,7 +9,8 @@ public static class TrackReviewMappingExtensions
     public static TrackReviewDto ToDto(
         this TrackReviewRow row,
         SongSegmentNotice? notice = null,
-        int possibleMatchCount = 0)
+        int possibleMatchCount = 0,
+        GenreProposalRow? genreProposal = null)
     {
         return new TrackReviewDto
         {
@@ -38,6 +39,7 @@ public static class TrackReviewMappingExtensions
             ReviewedAt = row.Review.ReviewedAt,
             ReviewedBy = ReviewerOf(row.Review),
             PossibleMatchCount = possibleMatchCount,
+            GenreProposal = genreProposal?.ToDto(),
         };
     }
 

@@ -5265,6 +5265,149 @@
         ]
       }
     },
+    "/api/v1/genre-proposals/applications": {
+      "post": {
+        "tags": [
+          "GenreProposals"
+        ],
+        "summary": "Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays. While automatic organizing is on, the changed tracks are queued to follow the layout template.",
+        "operationId": "ApplyGenreProposals",
+        "requestBody": {
+          "description": "The tracks.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyGenreProposals"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyGenreProposals"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "What happened to each track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenreProposalApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The tracks are missing or there are more than 500 (code `request.invalid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v1/tracks/{id}/genre-proposal": {
+      "delete": {
+        "tags": [
+          "GenreProposals"
+        ],
+        "summary": "Dismisses the proposed genre of a track: it leaves the review inbox's list of proposals and the track is not looked up again. The genre stays unknown.",
+        "operationId": "DismissGenreProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the track.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "The proposal was dismissed."
+          },
+          "404": {
+            "description": "The track has no open proposal (code `genreproposal.not_found`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiKey": [
+              "Admin"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v1/genres": {
       "get": {
         "tags": [
@@ -28552,6 +28695,14 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "genreProposals",
+            "in": "query",
+            "description": "Only tracks without genre that have a proposed genre of the lookup of missing genres (true, see genreProposal); false lists all tracks.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -33890,6 +34041,25 @@
         },
         "description": "The fields of a match the admin applies to an album."
       },
+      "ApplyGenreProposals": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The tracks; duplicates count once, tracks without an open proposal are reported as NoProposal."
+          }
+        },
+        "description": "Applies the proposed genres of several tracks at once."
+      },
       "ApplyOrganizeOperation": {
         "required": [
           "operationId"
@@ -36320,7 +36490,9 @@
           "FanartTv",
           "Spotify",
           "AppleMusic",
-          "YouTube"
+          "YouTube",
+          "AcoustId",
+          "Discogs"
         ],
         "type": "string",
         "description": "An external service whose keys are kept in the settings of services."
@@ -36639,6 +36811,14 @@
         },
         "description": "A genre of the tracks; genres whose names differ only in case, diacritics, spaces or punctuation are one genre."
       },
+      "GenreLookupIdentification": {
+        "enum": [
+          "MusicBrainzId",
+          "Search",
+          "Fingerprint"
+        ],
+        "type": "string"
+      },
       "GenrePage": {
         "required": [
           "items",
@@ -36672,6 +36852,115 @@
           }
         },
         "description": "One page of a collection."
+      },
+      "GenreProposal": {
+        "required": [
+          "genre",
+          "source",
+          "lookedUpAt"
+        ],
+        "type": "object",
+        "properties": {
+          "genre": {
+            "type": "string",
+            "description": "The proposed genre, as it would be written into the audio file."
+          },
+          "source": {
+            "description": "Where the genre comes from.",
+            "$ref": "#/components/schemas/GenreProposalSource"
+          },
+          "identification": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the recording was found at MusicBrainz; null if the genre comes from the artist or the names alone.",
+                "$ref": "#/components/schemas/GenreLookupIdentification"
+              }
+            ]
+          },
+          "lookedUpAt": {
+            "type": "string",
+            "description": "When the track was looked up.",
+            "format": "date-time"
+          }
+        },
+        "description": "A genre the lookup of missing genres found for a track whose genre is unknown; it waits for an admin to apply (ApplyGenreProposals) or dismiss (DismissGenreProposal) it."
+      },
+      "GenreProposalApplication": {
+        "required": [
+          "appliedCount",
+          "skippedCount",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "appliedCount": {
+            "type": "integer",
+            "description": "Number of tracks whose genre was written.",
+            "format": "int32"
+          },
+          "skippedCount": {
+            "type": "integer",
+            "description": "Number of tracks that were skipped: without proposal, without audio file, not writable or gone.",
+            "format": "int32"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GenreProposalApplicationTrack"
+            }
+          }
+        },
+        "description": "Result of applying proposed genres: one entry per track in the order of the request."
+      },
+      "GenreProposalApplicationTrack": {
+        "required": [
+          "trackId",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "trackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/GenreProposalApplyOutcome"
+          },
+          "genre": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The genre that was proposed; null without a proposal."
+          }
+        },
+        "description": "What applying the proposed genre did with one track."
+      },
+      "GenreProposalApplyOutcome": {
+        "enum": [
+          "Applied",
+          "NoProposal",
+          "NoAudio",
+          "NotWritable",
+          "NotFound"
+        ],
+        "type": "string",
+        "description": "What applying the proposed genre did with one track."
+      },
+      "GenreProposalSource": {
+        "enum": [
+          "MusicBrainzRecording",
+          "MusicBrainzReleaseGroup",
+          "MusicBrainzArtist",
+          "LastFmTrack",
+          "LastFmArtist",
+          "Discogs"
+        ],
+        "type": "string",
+        "description": "Where a proposed genre comes from. Further sources may be added later (e.g. an estimate of a language model); clients show an unknown source as a generic one."
       },
       "GenreReference": {
         "required": [
@@ -37509,7 +37798,9 @@
           "backup.pg_dump_unavailable",
           "backup.failed",
           "lyrics.download_disabled",
-          "lyrics.service_unavailable"
+          "lyrics.service_unavailable",
+          "genrelookup.disabled",
+          "genrelookup.service_unavailable"
         ],
         "type": "string"
       },
@@ -37522,7 +37813,8 @@
           "library-check",
           "song-analysis",
           "library-organize",
-          "trash-cleanup"
+          "trash-cleanup",
+          "genre-lookup"
         ],
         "type": "string",
         "description": "Id of a background job."
@@ -40471,7 +40763,9 @@
           "enabled",
           "musicBrainzUrl",
           "coverArtArchiveUrl",
-          "musicBrainzRequestIntervalMilliseconds"
+          "musicBrainzRequestIntervalMilliseconds",
+          "genreLookupEnabled",
+          "applyGenresAutomatically"
         ],
         "type": "object",
         "properties": {
@@ -40491,6 +40785,14 @@
             "type": "integer",
             "description": "Shortest time between two requests to MusicBrainz in milliseconds (0 to 60,000, default 1,000). Applies to an own mirror; musicbrainz.org always gets at least one second.",
             "format": "int32"
+          },
+          "genreLookupEnabled": {
+            "type": "boolean",
+            "description": "Whether WaveMP looks up the missing genres of songs online (job genre-lookup): MusicBrainz, and with their keys in the settings of services Last.fm, AcoustID and Discogs. Off by default; while it is off, the lookup sends no request. Independent of enabled."
+          },
+          "applyGenresAutomatically": {
+            "type": "boolean",
+            "description": "Whether a genre the lookup finds at an online service is written into the audio file at once instead of waiting as a proposal in the review inbox. Off by default; never applies to estimates."
           }
         },
         "description": "Settings of the online search for album info: tags from MusicBrainz and covers from the Cover Art Archive."
@@ -43107,7 +43409,8 @@
           "cdrip.length_mismatch",
           "apikey.not_found",
           "apikey.limit_reached",
-          "apikey.too_many_failures"
+          "apikey.too_many_failures",
+          "genreproposal.not_found"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."
@@ -48451,6 +48754,17 @@
             "type": "integer",
             "description": "Number of wanted songs (songs of imported playlists without file) the track is similar to but not certainly the same as; an admin decides on them in the list of wanted songs. 0 without any.",
             "format": "int32"
+          },
+          "genreProposal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The genre the lookup of missing genres proposes for the track, with its source; null if the track has a genre or no open proposal.",
+                "$ref": "#/components/schemas/GenreProposal"
+              }
+            ]
           }
         },
         "description": "A track in the review inbox: what identifies it, the fields its tags lack and its review status."
@@ -49695,6 +50009,20 @@
             ],
             "description": "Shortest time between two requests to MusicBrainz in milliseconds; musicbrainz.org always gets at least one second.",
             "format": "int32"
+          },
+          "genreLookupEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Switches the lookup of missing genres on or off. Switching it on starts a run of the job genre-lookup."
+          },
+          "applyGenresAutomatically": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether genres found online are written into the audio files at once instead of waiting as proposals."
           }
         },
         "description": "Changes the settings of the online search for album info. Missing or null values stay unchanged."
@@ -51532,6 +51860,9 @@
     },
     {
       "name": "FileSelections"
+    },
+    {
+      "name": "GenreProposals"
     },
     {
       "name": "Genres"

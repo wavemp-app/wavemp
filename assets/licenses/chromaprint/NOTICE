@@ -1,0 +1,25 @@
+This image contains fpcalc of Chromaprint (https://acoustid.org/chromaprint),
+installed from the Alpine Linux package repository (packages "chromaprint" and
+"chromaprint-libs"). WaveMP runs fpcalc as a separate process to compute the
+AcoustID fingerprints of audio files and does not link against Chromaprint.
+
+Chromaprint's own source code is licensed under the MIT license; it includes
+parts of FFmpeg under the GNU LGPL version 2.1, so as a whole it is licensed
+under the GNU LGPL version 2.1 (Alpine license metadata: "MIT"). The Alpine
+build computes its FFT with FFTW (package "fftw-double-libs", Copyright (c)
+2003, 2007-14 Matteo Frigo and Massachusetts Institute of Technology), which is
+licensed under the GNU GPL version 2 or later (Alpine license metadata:
+"GPL-2.0-or-later"); the installed fpcalc is therefore licensed under the GNU
+GPL version 2 or later.
+
+Files in this directory:
+- LICENSE.md: license of Chromaprint from its source repository
+- COPYING.LGPLv2.1: GNU LGPL version 2.1 (included FFmpeg parts)
+- COPYING.GPLv2: GNU GPL version 2 (FFTW)
+- VERSION: exact version of the installed fpcalc
+
+The corresponding source code is available from the Chromaprint project
+(https://github.com/acoustid/chromaprint), the FFTW project
+(https://www.fftw.org) and from the Alpine Linux aports repository
+(https://gitlab.alpinelinux.org/alpine/aports, packages "community/chromaprint"
+and "main/fftw").

@@ -17,6 +17,8 @@ public static class OnlineMetadataMappingExtensions
             MusicBrainzUrl = settings.MusicBrainzUrl,
             CoverArtArchiveUrl = settings.CoverArtArchiveUrl,
             MusicBrainzRequestIntervalMilliseconds = settings.MusicBrainzRequestIntervalMilliseconds,
+            GenreLookupEnabled = settings.GenreLookupEnabled,
+            ApplyGenresAutomatically = settings.ApplyGenresAutomatically,
         };
     }
 
@@ -26,7 +28,9 @@ public static class OnlineMetadataMappingExtensions
             request.Enabled,
             request.MusicBrainzUrl,
             request.CoverArtArchiveUrl,
-            request.MusicBrainzRequestIntervalMilliseconds);
+            request.MusicBrainzRequestIntervalMilliseconds,
+            request.GenreLookupEnabled,
+            request.ApplyGenresAutomatically);
     }
 
     /// <summary>

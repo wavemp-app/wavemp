@@ -131,6 +131,8 @@ public class OnlineMetadataApiTests
             MusicBrainzUrl = "https://musicbrainz.org",
             CoverArtArchiveUrl = "https://coverartarchive.org",
             MusicBrainzRequestIntervalMilliseconds = 1000,
+            GenreLookupEnabled = false,
+            ApplyGenresAutomatically = false,
         });
         await fresh.DeleteDatabaseAsync();
     }

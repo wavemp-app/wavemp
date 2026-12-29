@@ -9,18 +9,20 @@ using WaveMP.Core.Settings.Snapshots;
 namespace WaveMP.Core.OnlineMetadata.Clients;
 
 /// <summary>
-/// Sends the GET requests to the online services. Every request depends on a switch (<see cref="OnlineGate"/>) that is
-/// checked immediately before every request that leaves, so nothing is sent while the feature is off. Requests to
-/// MusicBrainz wait in the <see cref="MusicBrainzRequestQueue"/>, requests of a <see cref="OnlineLane"/> are sent one
-/// after the other, and a busy service (429 or 503) is asked again after a growing wait or the one it names
-/// (Retry-After), as long as that wait is not longer than <see cref="OnlineMetadataOptions.MaxRetryDelay"/>. If it is,
-/// or the service stays busy, the answer is <see cref="OnlineStatus.RateLimited"/> with the rest of the wait
+/// Sends the requests to the online services: GET, or POST with a form (<see cref="OnlineRequest.Form"/>). Every
+/// request depends on a switch (<see cref="OnlineGate"/>) that is checked immediately before every request that leaves,
+/// so nothing is sent while the feature is off. Requests to MusicBrainz wait in the
+/// <see cref="MusicBrainzRequestQueue"/>, requests of a <see cref="OnlineLane"/> are sent one after the other, and a
+/// busy service (429 or 503) is asked again after a growing wait or the one it names (Retry-After), as long as that
+/// wait is not longer than <see cref="OnlineMetadataOptions.MaxRetryDelay"/>. If it is, or the service stays busy, the
+/// answer is <see cref="OnlineStatus.RateLimited"/> with the rest of the wait
 /// (<see cref="OnlineResponse{T}.RetryAfter"/>) and its host is not asked again before the wait has passed (see
-/// <see cref="OnlineRateLimits"/>). The request carries the User-Agent of
-/// <see cref="OnlineUserAgent"/>. Requests of the artist picture
-/// lookup use a client of their own that never follows redirects on its own: up to <see cref="MaxRedirects"/>
-/// redirects are followed here, and only to addresses of the <see cref="OnlineHostAllowlist"/>. Never throws for
-/// network errors; the answer says what happened. Logs name the host only, never the address or a header.
+/// <see cref="OnlineRateLimits"/>). The request carries the User-Agent of <see cref="OnlineUserAgent"/>; requests of a
+/// lane with a rate limit start at least <see cref="OnlineLanes.Interval"/> apart. Requests of the artist picture
+/// lookup, of the genre lookup and of key tests use a client of their own that never follows redirects on its own: up
+/// to <see cref="MaxRedirects"/> redirects are followed here, and only to addresses of the
+/// <see cref="OnlineHostAllowlist"/>. Never throws for network errors; the answer says what happened. Logs name the
+/// host only, never the address or a header.
 /// </summary>
 internal sealed class OnlineRequestSender(
     HttpClient http,
@@ -39,6 +41,9 @@ internal sealed class OnlineRequestSender(
     internal const int MaxRedirects = 3;
 
     private readonly SemaphoreSlim[] _lanes = [.. Enum.GetValues<OnlineLane>().Select(_ => new SemaphoreSlim(1, 1))];
+
+    // The start of the last request of each lane, guarded by the semaphore of the lane.
+    private readonly DateTimeOffset?[] _laneStarts = new DateTimeOffset?[Enum.GetValues<OnlineLane>().Length];
 
     private readonly OnlineRateLimits _rateLimits = new(timeProvider);
 
@@ -100,6 +105,32 @@ internal sealed class OnlineRequestSender(
         return wait > maxDelay ? maxDelay : wait;
     }
 
+    /// <summary>
+    /// Waits until the lane of the request may send again (see <see cref="OnlineLanes.Interval"/>) and notes the start;
+    /// the caller holds the lane, so requests of a lane never start closer together.
+    /// </summary>
+    private async Task PaceAsync(OnlineRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Lane is not { } lane)
+        {
+            return;
+        }
+
+        TimeSpan interval = OnlineLanes.Interval(lane);
+        if (interval <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        TimeSpan wait = MusicBrainzRequestQueue.WaitTime(_laneStarts[(int)lane], timeProvider.GetUtcNow(), interval);
+        if (wait > TimeSpan.Zero)
+        {
+            await Task.Delay(wait, timeProvider, cancellationToken);
+        }
+
+        _laneStarts[(int)lane] = timeProvider.GetUtcNow();
+    }
+
     private bool IsOpen(OnlineGate gate)
     {
         return gate switch
@@ -107,6 +138,7 @@ internal sealed class OnlineRequestSender(
             OnlineGate.AlbumSearch => settings.Current.Enabled,
             OnlineGate.ArtistPictures => artistSettings.Current.OnlineLookupEnabled,
             OnlineGate.KeyTest => true,
+            OnlineGate.GenreLookup => settings.Current.GenreLookupEnabled,
             _ => false,
         };
     }
@@ -115,8 +147,8 @@ internal sealed class OnlineRequestSender(
         OnlineRequest request,
         CancellationToken cancellationToken)
     {
-        // Tests of API keys follow the stricter rules of the artist picture lookup.
-        bool artist = request.Gate is OnlineGate.ArtistPictures or OnlineGate.KeyTest;
+        // Tests of API keys and the lookup of genres follow the stricter rules of the artist picture lookup.
+        bool artist = request.Gate is OnlineGate.ArtistPictures or OnlineGate.KeyTest or OnlineGate.GenreLookup;
         OnlineMetadataOptions current = options.Value;
         int attempts = Math.Max(1, current.MaxAttempts);
         Uri url = request.Url;
@@ -135,7 +167,8 @@ internal sealed class OnlineRequestSender(
                 if (artist && !OnlineHostAllowlist.IsAllowed(url, settings.Current.MusicBrainzUrl))
                 {
                     logger.LogWarning(
-                        "Refused a request of the artist picture lookup to {Host}: not an allowed https address",
+                        "Refused a request of the {Gate} to {Host}: not an allowed https address",
+                        request.Gate,
                         url.Host);
                     return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
                 }
@@ -149,6 +182,7 @@ internal sealed class OnlineRequestSender(
                     return OnlineResponse<byte[]>.RateLimited(remaining);
                 }
 
+                await PaceAsync(request, cancellationToken);
                 exchange = await ExchangeAsync(request, url, artist, cancellationToken);
                 if (exchange.Redirect is { } next)
                 {
@@ -232,6 +266,13 @@ internal sealed class OnlineRequestSender(
                 token);
             if (artist && IsRedirect(response.StatusCode))
             {
+                if (request.Form is not null)
+                {
+                    // The fields of a form (e.g. an API key) go to the address of the request only.
+                    logger.LogWarning("{Host} redirected a request with a form; it is not followed", url.Host);
+                    return Exchange.Done(OnlineStatus.Unavailable);
+                }
+
                 if (response.Headers.Location is not { } location)
                 {
                     logger.LogWarning("{Host} redirected the request without a target", url.Host);
@@ -251,6 +292,15 @@ internal sealed class OnlineRequestSender(
             {
                 logger.LogInformation("{Host} refused the API key of the test", url.Host);
                 return Exchange.Done(OnlineStatus.Rejected);
+            }
+
+            if (request.ReadsErrorAnswers && response.StatusCode == HttpStatusCode.BadRequest)
+            {
+                // The service names the reason in the content; the client reads it.
+                return new Exchange(
+                    await ReadContentAsync(url, response, request.MaxBytes, token, cancellationToken),
+                    null,
+                    null);
             }
 
             if (IsBusy(response.StatusCode))
@@ -283,7 +333,9 @@ internal sealed class OnlineRequestSender(
     /// </summary>
     private static HttpRequestMessage Message(OnlineRequest request, Uri url)
     {
-        HttpRequestMessage message = new(HttpMethod.Get, url);
+        HttpRequestMessage message = request.Form is { } form
+            ? new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(form) }
+            : new HttpRequestMessage(HttpMethod.Get, url);
         foreach (ProductInfoHeaderValue product in OnlineUserAgent.Products)
         {
             message.Headers.UserAgent.Add(product);
@@ -352,6 +404,19 @@ internal sealed class OnlineRequestSender(
             return OnlineResponse<byte[]>.Failed(OnlineStatus.Unavailable);
         }
 
+        return await ReadContentAsync(url, response, maxBytes, readToken, cancellationToken);
+    }
+
+    /// <summary>
+    /// The content of an answer, at most <paramref name="maxBytes"/> long.
+    /// </summary>
+    private async Task<OnlineResponse<byte[]>> ReadContentAsync(
+        Uri url,
+        HttpResponseMessage response,
+        long maxBytes,
+        CancellationToken readToken,
+        CancellationToken cancellationToken)
+    {
         if (response.Content.Headers.ContentLength > maxBytes)
         {
             logger.LogWarning("The answer of {Host} is larger than {MaxBytes} bytes", url.Host, maxBytes);

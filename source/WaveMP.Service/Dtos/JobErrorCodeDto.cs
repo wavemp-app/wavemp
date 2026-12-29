@@ -92,4 +92,17 @@ public enum JobErrorCodeDto
     /// </summary>
     [JsonStringEnumMemberName("lyrics.service_unavailable")]
     LyricsServiceUnavailable,
+
+    /// <summary>
+    /// The lookup of missing genres is switched off in the settings of the online search (genreLookupEnabled).
+    /// </summary>
+    [JsonStringEnumMemberName("genrelookup.disabled")]
+    GenreLookupDisabled,
+
+    /// <summary>
+    /// MusicBrainz cannot be reached, e.g. without an internet connection, or limits the requests for longer; the next
+    /// run goes on where this one stopped.
+    /// </summary>
+    [JsonStringEnumMemberName("genrelookup.service_unavailable")]
+    GenreLookupServiceUnavailable,
 }

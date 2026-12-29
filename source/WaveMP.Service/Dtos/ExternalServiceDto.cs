@@ -41,4 +41,16 @@ public enum ExternalServiceDto
     /// Google account (ConnectYouTube) and imports the playlists of YouTube Music.
     /// </summary>
     YouTube,
+
+    /// <summary>
+    /// The API key of an application at AcoustID, a key of the server. Only with it does the lookup of missing genres
+    /// identify songs by their sound (an AcoustID fingerprint of the audio file).
+    /// </summary>
+    AcoustId,
+
+    /// <summary>
+    /// The personal access token of a Discogs account, a key of the server (field ApiKey). Only with it does the
+    /// lookup of missing genres ask Discogs for the genre and style of a release.
+    /// </summary>
+    Discogs,
 }

@@ -30,7 +30,8 @@ internal sealed class TrackReviewService(
                 request.Status ?? TrackReviewStatus.Unreviewed,
                 request.MissingTags,
                 search,
-                request.PossibleDuplicates == true ? checkOptions.Value.DuplicateDurationTolerance : null),
+                request.PossibleDuplicates == true ? checkOptions.Value.DuplicateDurationTolerance : null,
+                request.GenreProposals == true ? true : null),
             cancellationToken);
     }
 

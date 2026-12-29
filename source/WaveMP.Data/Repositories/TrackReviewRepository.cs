@@ -220,6 +220,13 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
                 && track.GenreId != null) != missing);
         }
 
+        if (query.GenreProposals == true)
+        {
+            tracks = tracks.Where(track => track.GenreId == null
+                && dbContext.GenreLookups.Any(lookup => lookup.TrackId == track.Id
+                    && lookup.Status == GenreLookupStatus.Proposed));
+        }
+
         if (query.DuplicateTolerance is { } tolerance)
         {
             // The same rule as the possible duplicates of one song (TrackDuplicateRepository).

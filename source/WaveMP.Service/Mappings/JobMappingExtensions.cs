@@ -62,6 +62,7 @@ public static class JobMappingExtensions
             JobIds.LibraryOrganize => JobIdDto.LibraryOrganize,
             JobIds.SongAnalysis => JobIdDto.SongAnalysis,
             JobIds.TrashCleanup => JobIdDto.TrashCleanup,
+            JobIds.GenreLookup => JobIdDto.GenreLookup,
             _ => throw new ArgumentOutOfRangeException(nameof(jobId), jobId, "Unknown job."),
         };
     }
@@ -151,6 +152,8 @@ public static class JobMappingExtensions
             JobErrorCode.BackupFailed => JobErrorCodeDto.BackupFailed,
             JobErrorCode.LyricsDownloadDisabled => JobErrorCodeDto.LyricsDownloadDisabled,
             JobErrorCode.LyricsServiceUnavailable => JobErrorCodeDto.LyricsServiceUnavailable,
+            JobErrorCode.GenreLookupDisabled => JobErrorCodeDto.GenreLookupDisabled,
+            JobErrorCode.GenreLookupServiceUnavailable => JobErrorCodeDto.GenreLookupServiceUnavailable,
             _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Unknown error code."),
         };
     }

@@ -49,4 +49,10 @@ public static class JobIds
     /// without entry and drops entries without file; periodically and when an admin starts it.
     /// </summary>
     public const string TrashCleanup = "trash-cleanup";
+
+    /// <summary>
+    /// Looks up the missing genres of songs online and proposes them in the review inbox (or applies them, if the admin
+    /// asks for it), periodically while the lookup is switched on, when it is switched on and when an admin starts it.
+    /// </summary>
+    public const string GenreLookup = "genre-lookup";
 }

@@ -42,6 +42,8 @@ internal sealed class OnlineMetadataSettingsService(
                 CoverArtArchiveUrl = command.CoverArtArchiveUrl ?? current.CoverArtArchiveUrl,
                 MusicBrainzRequestIntervalMilliseconds = command.MusicBrainzRequestIntervalMilliseconds
                     ?? current.MusicBrainzRequestIntervalMilliseconds,
+                GenreLookupEnabled = command.GenreLookupEnabled ?? current.GenreLookupEnabled,
+                ApplyGenresAutomatically = command.ApplyGenresAutomatically ?? current.ApplyGenresAutomatically,
             });
 
             IReadOnlyList<OnlineMetadataSettingsValidationError> errors =

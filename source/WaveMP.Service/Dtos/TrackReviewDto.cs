@@ -72,4 +72,10 @@ public sealed class TrackReviewDto
     /// the same as; an admin decides on them in the list of wanted songs. 0 without any.
     /// </summary>
     public int PossibleMatchCount { get; init; }
+
+    /// <summary>
+    /// The genre the lookup of missing genres proposes for the track, with its source; null if the track has a genre
+    /// or no open proposal.
+    /// </summary>
+    public GenreProposalDto? GenreProposal { get; init; }
 }

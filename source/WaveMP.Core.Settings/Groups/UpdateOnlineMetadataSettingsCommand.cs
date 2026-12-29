@@ -7,4 +7,6 @@ public sealed record UpdateOnlineMetadataSettingsCommand(
     bool? Enabled = null,
     string? MusicBrainzUrl = null,
     string? CoverArtArchiveUrl = null,
-    int? MusicBrainzRequestIntervalMilliseconds = null);
+    int? MusicBrainzRequestIntervalMilliseconds = null,
+    bool? GenreLookupEnabled = null,
+    bool? ApplyGenresAutomatically = null);

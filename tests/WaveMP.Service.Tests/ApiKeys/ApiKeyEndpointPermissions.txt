@@ -44,6 +44,7 @@ DELETE api/v1/themes/{id} Admin
 DELETE api/v1/tracks/{id:guid} Admin
 DELETE api/v1/tracks/{id:guid}/distinctions/{otherId:guid} Admin
 DELETE api/v1/tracks/{id:guid}/file-selection Admin
+DELETE api/v1/tracks/{id:guid}/genre-proposal Admin
 DELETE api/v1/tracks/{id:guid}/lyrics/lookup Admin
 DELETE api/v1/tracks/{id:guid}/song-segments/{kind} Admin
 DELETE api/v1/transcoding/jobs/{jobId:guid} Admin
@@ -263,6 +264,7 @@ POST api/v1/artists/{id:guid}/aliases/musicbrainz-imports Admin
 POST api/v1/artists/{id:guid}/picture/versions/{versionId:guid}/restorations Admin
 POST api/v1/backups Admin
 POST api/v1/cd-rips Upload
+POST api/v1/genre-proposals/applications Admin
 POST api/v1/image-downloads None
 POST api/v1/imports Upload
 POST api/v1/imports/folder/checks Admin

@@ -63,4 +63,12 @@ public enum JobIdDto
     /// </summary>
     [JsonStringEnumMemberName("trash-cleanup")]
     TrashCleanup,
+
+    /// <summary>
+    /// Looks up the missing genres of songs online (MusicBrainz, and with their keys Last.fm, AcoustID and Discogs) and
+    /// proposes them in the review inbox, or writes them at once while applyGenresAutomatically is on; every day while
+    /// the lookup is switched on, when it is switched on and when an admin starts it.
+    /// </summary>
+    [JsonStringEnumMemberName("genre-lookup")]
+    GenreLookup,
 }

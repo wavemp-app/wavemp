@@ -6,7 +6,7 @@ namespace WaveMP.Core.ServiceKeys.Definitions;
 public enum ServiceKeyField
 {
     /// <summary>
-    /// The API key (Last.fm, fanart.tv).
+    /// The API key (Last.fm, fanart.tv, AcoustID) or the personal access token (Discogs).
     /// </summary>
     ApiKey,
 

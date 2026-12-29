@@ -43,6 +43,19 @@ public sealed class OnlineMetadataSettings
     public int MusicBrainzRequestIntervalMilliseconds { get; init; } = OfficialMusicBrainzIntervalMilliseconds;
 
     /// <summary>
+    /// Whether WaveMP looks up the missing genres of songs online (MusicBrainz, and with their keys Last.fm, AcoustID
+    /// and Discogs) as background job and on demand. Off by default, because it sends artists and titles of the library
+    /// and, with AcoustID, fingerprints of the sound to the services. Independent of <see cref="Enabled"/>.
+    /// </summary>
+    public bool GenreLookupEnabled { get; init; }
+
+    /// <summary>
+    /// Whether a genre the lookup finds is written into the audio file at once instead of waiting as a proposal in the
+    /// review inbox. Off by default; never applies to estimates, only to the genres of the online services.
+    /// </summary>
+    public bool ApplyGenresAutomatically { get; init; }
+
+    /// <summary>
     /// The time between two requests to MusicBrainz that applies: the setting, but at least one second for
     /// musicbrainz.org and its subdomains. A method, so that it is not stored with the settings.
     /// </summary>

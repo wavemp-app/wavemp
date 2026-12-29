@@ -98,6 +98,10 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
 
     public DbSet<LyricsDownload> LyricsDownloads => Set<LyricsDownload>();
 
+    public DbSet<GenreLookup> GenreLookups => Set<GenreLookup>();
+
+    public DbSet<OnlineGenreCacheEntry> OnlineGenreCache => Set<OnlineGenreCacheEntry>();
+
     public DbSet<ScrobbleConnection> ScrobbleConnections => Set<ScrobbleConnection>();
 
     public DbSet<ScrobbleQueueEntry> ScrobbleQueue => Set<ScrobbleQueueEntry>();
@@ -185,6 +189,8 @@ public class WaveMpDbContext(DbContextOptions<WaveMpDbContext> options) : DbCont
         modelBuilder.ApplyConfiguration(new TrackDislikeConfiguration());
         modelBuilder.ApplyConfiguration(new TrackSkipConfiguration());
         modelBuilder.ApplyConfiguration(new LyricsDownloadConfiguration());
+        modelBuilder.ApplyConfiguration(new GenreLookupConfiguration());
+        modelBuilder.ApplyConfiguration(new OnlineGenreCacheEntryConfiguration());
         modelBuilder.ApplyConfiguration(new ScrobbleConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new ScrobbleQueueEntryConfiguration());
         modelBuilder.ApplyConfiguration(new SubsonicAccountConfiguration());

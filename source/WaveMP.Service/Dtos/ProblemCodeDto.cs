@@ -1178,4 +1178,10 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("apikey.too_many_failures")]
     ApiKeyTooManyFailures,
+
+    /// <summary>
+    /// The track has no open proposal of a genre (404).
+    /// </summary>
+    [JsonStringEnumMemberName("genreproposal.not_found")]
+    GenreProposalNotFound,
 }

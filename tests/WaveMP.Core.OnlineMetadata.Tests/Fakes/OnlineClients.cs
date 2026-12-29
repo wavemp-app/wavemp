@@ -8,7 +8,8 @@ namespace WaveMP.Core.OnlineMetadata.Tests.Fakes;
 
 /// <summary>
 /// The clients of the online search and of the artist picture lookup against a <see cref="StubHandler"/> with
-/// simulated time. Both switches are on unless the test passes other settings.
+/// simulated time. The switches of the online search and of the artist picture lookup are on unless the test passes
+/// other settings; the lookup of genres is off unless the settings switch it on.
 /// </summary>
 internal sealed class OnlineClients : IDisposable
 {
@@ -55,6 +56,14 @@ internal sealed class OnlineClients : IDisposable
         Wikidata = new WikidataClient(Sender, artistWrapped, loggers.CreateLogger<WikidataClient>());
         Commons = new WikimediaCommonsClient(Sender, artistWrapped, loggers.CreateLogger<WikimediaCommonsClient>());
         FanartTv = new FanartTvClient(Sender, artistWrapped, loggers.CreateLogger<FanartTvClient>());
+        MusicBrainzGenres = new MusicBrainzGenreClient(
+            Sender,
+            Settings,
+            wrapped,
+            loggers.CreateLogger<MusicBrainzGenreClient>());
+        AcoustId = new AcoustIdClient(Sender, artistWrapped, loggers.CreateLogger<AcoustIdClient>());
+        LastFm = new LastFmTagClient(Sender, artistWrapped, loggers.CreateLogger<LastFmTagClient>());
+        Discogs = new DiscogsClient(Sender, artistWrapped, loggers.CreateLogger<DiscogsClient>());
     }
 
     public SimulatedClock Clock { get; }
@@ -82,6 +91,14 @@ internal sealed class OnlineClients : IDisposable
     public WikimediaCommonsClient Commons { get; }
 
     public FanartTvClient FanartTv { get; }
+
+    public MusicBrainzGenreClient MusicBrainzGenres { get; }
+
+    public AcoustIdClient AcoustId { get; }
+
+    public LastFmTagClient LastFm { get; }
+
+    public DiscogsClient Discogs { get; }
 
     public void Dispose()
     {

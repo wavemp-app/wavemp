@@ -10,7 +10,7 @@ namespace WaveMP.Core.ServiceKeys.Definitions;
 public sealed partial class ServiceKeyCatalog(IReadOnlyList<ServiceKeyDefinition> definitions)
 {
     /// <summary>
-    /// Longest API key or secret of Last.fm and fanart.tv that is accepted.
+    /// Longest API key, token or secret of Last.fm, fanart.tv, AcoustID and Discogs that is accepted.
     /// </summary>
     public const int MaxKeyLength = 64;
 
@@ -47,9 +47,10 @@ public sealed partial class ServiceKeyCatalog(IReadOnlyList<ServiceKeyDefinition
     /// <summary>
     /// The services of WaveMP: the API account of Last.fm, which every profile needs to connect Last.fm (also from the
     /// environment variables <see cref="LastFmApiKeyVariable"/> and <see cref="LastFmSharedSecretVariable"/>), the
-    /// personal API key of fanart.tv for the artist pictures, the MusicKit key of the server for Apple Music on the
-    /// web, the OAuth client of the server at Google for the import of the playlists of YouTube Music and the
-    /// developer app of each profile at Spotify.
+    /// personal API key of fanart.tv for the artist pictures, the API key of an application at AcoustID and the
+    /// personal access token of Discogs for the lookup of missing genres, the MusicKit key of the server for Apple
+    /// Music on the web, the OAuth client of the server at Google for the import of the playlists of YouTube Music and
+    /// the developer app of each profile at Spotify.
     /// </summary>
     public static ServiceKeyCatalog Default { get; } = new(
     [
@@ -70,6 +71,14 @@ public sealed partial class ServiceKeyCatalog(IReadOnlyList<ServiceKeyDefinition
             ]),
         new ServiceKeyDefinition(
             ExternalService.FanartTv,
+            ServiceKeyScope.Server,
+            [new ServiceKeyFieldDefinition(ServiceKeyField.ApiKey, KeyPattern(), MaxKeyLength)]),
+        new ServiceKeyDefinition(
+            ExternalService.AcoustId,
+            ServiceKeyScope.Server,
+            [new ServiceKeyFieldDefinition(ServiceKeyField.ApiKey, KeyPattern(), MaxKeyLength)]),
+        new ServiceKeyDefinition(
+            ExternalService.Discogs,
             ServiceKeyScope.Server,
             [new ServiceKeyFieldDefinition(ServiceKeyField.ApiKey, KeyPattern(), MaxKeyLength)]),
         new ServiceKeyDefinition(

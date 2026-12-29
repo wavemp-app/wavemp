@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WaveMP.Core.Analysis.Services;
 using WaveMP.Core.Library.Reviews;
+using WaveMP.Core.OnlineMetadata.Genres;
 using WaveMP.Core.Organizing.Automatic;
 using WaveMP.Core.Playlists.WantedTracks;
 using WaveMP.Data.Entities;
@@ -30,7 +31,8 @@ public sealed class TrackReviewsController(
     ITrackReviewService reviews,
     ISongSegmentService segments,
     IWantedTrackService wantedTracks,
-    IAutoOrganizeService autoOrganize) : ControllerBase
+    IAutoOrganizeService autoOrganize,
+    IGenreProposalService proposalService) : ControllerBase
 {
     /// <summary>
     /// Lists the tracks of a review status (unreviewed by default) with the fields their tags lack, sorted, filtered
@@ -48,6 +50,8 @@ public sealed class TrackReviewsController(
     /// to case.</param>
     /// <param name="possibleDuplicates">Only tracks with a possible duplicate (true, see ListTrackDuplicates); false
     /// lists all tracks.</param>
+    /// <param name="genreProposals">Only tracks without genre that have a proposed genre of the lookup of missing
+    /// genres (true, see genreProposal); false lists all tracks.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">One page of tracks.</response>
     /// <response code="400">Invalid query parameters (code <c>request.invalid</c>).</response>
@@ -63,6 +67,7 @@ public sealed class TrackReviewsController(
         [FromQuery] bool? missingTags = null,
         [FromQuery, StringLength(LibraryLimits.TextMaxLength)] string? q = null,
         [FromQuery] bool? possibleDuplicates = null,
+        [FromQuery] bool? genreProposals = null,
         CancellationToken cancellationToken = default)
     {
         this.ValidateEnum(sort, nameof(sort));
@@ -82,7 +87,8 @@ public sealed class TrackReviewsController(
                 status?.ToEntity(),
                 missingTags,
                 q,
-                possibleDuplicates),
+                possibleDuplicates,
+                genreProposals),
             cancellationToken);
         IReadOnlyDictionary<Guid, SongSegmentNotice> notices = await segments.FindNoticesAsync(
             [.. page.Items.Select(row => row.TrackId)],
@@ -90,9 +96,13 @@ public sealed class TrackReviewsController(
         IReadOnlyDictionary<Guid, int> matches = await wantedTracks.CountMatchesAsync(
             [.. page.Items.Select(row => row.TrackId)],
             cancellationToken);
+        IReadOnlyDictionary<Guid, GenreProposalRow> proposals = await proposalService.FindAsync(
+            [.. page.Items.Select(row => row.TrackId)],
+            cancellationToken);
         return Ok(page.ToDto(row => row.ToDto(
             notices.TryGetValue(row.TrackId, out SongSegmentNotice notice) ? notice : null,
-            matches.GetValueOrDefault(row.TrackId))));
+            matches.GetValueOrDefault(row.TrackId),
+            proposals.GetValueOrDefault(row.TrackId))));
     }
 
     /// <summary>

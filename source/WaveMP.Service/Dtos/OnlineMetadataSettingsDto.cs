@@ -26,4 +26,17 @@ public sealed class OnlineMetadataSettingsDto
     /// own mirror; musicbrainz.org always gets at least one second.
     /// </summary>
     public required int MusicBrainzRequestIntervalMilliseconds { get; init; }
+
+    /// <summary>
+    /// Whether WaveMP looks up the missing genres of songs online (job genre-lookup): MusicBrainz, and with their keys
+    /// in the settings of services Last.fm, AcoustID and Discogs. Off by default; while it is off, the lookup sends no
+    /// request. Independent of enabled.
+    /// </summary>
+    public required bool GenreLookupEnabled { get; init; }
+
+    /// <summary>
+    /// Whether a genre the lookup finds at an online service is written into the audio file at once instead of waiting
+    /// as a proposal in the review inbox. Off by default; never applies to estimates.
+    /// </summary>
+    public required bool ApplyGenresAutomatically { get; init; }
 }

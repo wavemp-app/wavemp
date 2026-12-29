@@ -77,7 +77,10 @@ public class JobsApiTests
         JobDto organize = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.LibraryOrganize).Subject;
         JobDto analysis = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.SongAnalysis).Subject;
         JobDto trash = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.TrashCleanup).Subject;
-        jobs.Total.Should().Be(8);
+        JobDto genres = jobs.Items.Should().ContainSingle(job => job.Id == JobIdDto.GenreLookup).Subject;
+        jobs.Total.Should().Be(9);
+        genres.IntervalMinutes.Should().BeNull("it is planned only while the lookup of missing genres is on");
+        genres.NextRunAt.Should().BeNull();
         trash.IntervalMinutes.Should().Be(360);
         trash.NextRunAt.Should().BeAfter(DateTimeOffset.UtcNow);
         trash.DailyAt.Should().BeNull();

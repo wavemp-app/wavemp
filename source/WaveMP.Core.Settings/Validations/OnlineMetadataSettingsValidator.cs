@@ -22,6 +22,8 @@ public static class OnlineMetadataSettingsValidator
             MusicBrainzUrl = NormalizeUrl(settings.MusicBrainzUrl),
             CoverArtArchiveUrl = NormalizeUrl(settings.CoverArtArchiveUrl),
             MusicBrainzRequestIntervalMilliseconds = settings.MusicBrainzRequestIntervalMilliseconds,
+            GenreLookupEnabled = settings.GenreLookupEnabled,
+            ApplyGenresAutomatically = settings.ApplyGenresAutomatically,
         };
     }
 

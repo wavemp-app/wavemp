@@ -31,4 +31,14 @@ public sealed class UpdateOnlineMetadataSettingsDto
     /// </summary>
     [Range(0, 60_000)]
     public int? MusicBrainzRequestIntervalMilliseconds { get; init; }
+
+    /// <summary>
+    /// Switches the lookup of missing genres on or off. Switching it on starts a run of the job genre-lookup.
+    /// </summary>
+    public bool? GenreLookupEnabled { get; init; }
+
+    /// <summary>
+    /// Whether genres found online are written into the audio files at once instead of waiting as proposals.
+    /// </summary>
+    public bool? ApplyGenresAutomatically { get; init; }
 }

@@ -910,6 +910,50 @@ namespace WaveMP.Data.Migrations
                     b.ToTable("genres", (string)null);
                 });
 
+            modelBuilder.Entity("WaveMP.Data.Entities.GenreLookup", b =>
+                {
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("track_id");
+
+                    b.Property<string>("Genre")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("genre");
+
+                    b.Property<string>("Identification")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("identification");
+
+                    b.Property<DateTimeOffset>("LookedUpAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("looked_up_at");
+
+                    b.Property<Guid?>("RecordingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recording_id");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("TrackId")
+                        .HasName("pk_genre_lookups");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_genre_lookups_status");
+
+                    b.ToTable("genre_lookups", (string)null);
+                });
+
             modelBuilder.Entity("WaveMP.Data.Entities.ImportItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1733,6 +1777,28 @@ namespace WaveMP.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_online_covers_owner", "(album_id IS NULL) <> (track_id IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.OnlineGenreCacheEntry", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.PrimitiveCollection<List<string>>("Names")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("names");
+
+                    b.HasKey("Key")
+                        .HasName("pk_online_genre_cache");
+
+                    b.ToTable("online_genre_cache", (string)null);
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.OrganizeFileMove", b =>
@@ -4069,6 +4135,18 @@ namespace WaveMP.Data.Migrations
                     b.Navigation("Track");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WaveMP.Data.Entities.GenreLookup", b =>
+                {
+                    b.HasOne("WaveMP.Data.Entities.Track", "Track")
+                        .WithOne()
+                        .HasForeignKey("WaveMP.Data.Entities.GenreLookup", "TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_genre_lookups_tracks_track_id");
+
+                    b.Navigation("Track");
                 });
 
             modelBuilder.Entity("WaveMP.Data.Entities.ImportItem", b =>

@@ -34,4 +34,16 @@ public enum ExternalService
     /// daily quota of the API belongs to the project.
     /// </summary>
     YouTube,
+
+    /// <summary>
+    /// The API key of an application at AcoustID, with which the lookup of missing genres identifies songs by their
+    /// sound (a fingerprint of the audio file).
+    /// </summary>
+    AcoustId,
+
+    /// <summary>
+    /// The personal access token of a Discogs account, with which the lookup of missing genres asks Discogs for the
+    /// genre and style of a release.
+    /// </summary>
+    Discogs,
 }

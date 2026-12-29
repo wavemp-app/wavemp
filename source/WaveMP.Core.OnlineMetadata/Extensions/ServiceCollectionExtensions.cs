@@ -3,13 +3,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using WaveMP.Core.Jobs.Definitions;
+using WaveMP.Core.Jobs.Extensions;
 using WaveMP.Core.OnlineMetadata.Clients;
 using WaveMP.Core.OnlineMetadata.Covers;
+using WaveMP.Core.OnlineMetadata.Genres;
 using WaveMP.Core.OnlineMetadata.Options;
 using WaveMP.Core.OnlineMetadata.Pictures;
 using WaveMP.Core.OnlineMetadata.Searches;
 using WaveMP.Core.OnlineMetadata.Updates;
+using WaveMP.Core.ServiceKeys.Testers;
 using WaveMP.Core.Settings.Groups;
+using WaveMP.Core.Settings.Handlers;
 using WaveMP.Core.Settings.Snapshots;
 
 namespace WaveMP.Core.OnlineMetadata.Extensions;
@@ -25,9 +30,12 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the online search for album info: the clients of MusicBrainz and the Cover Art Archive (settings from
     /// the section <c>OnlineMetadata</c> and the settings group <c>online-metadata</c>), the search and the applying of
-    /// matches; and the clients of the online lookup of artist pictures (MusicBrainz artists, Wikidata, Wikimedia
-    /// Commons, fanart.tv), which depend on the settings group <c>artist-pictures</c>. Needs <c>AddWaveMpData</c>,
-    /// <c>AddWaveMpSettings</c>, <c>AddWaveMpMetadata</c>, <c>AddWaveMpScanning</c> and <c>AddWaveMpLibrary</c>.
+    /// matches; the lookup of missing genres (MusicBrainz, Last.fm, AcoustID with fpcalc, Discogs; settings from the
+    /// section <c>GenreLookup</c>) with its job <c>genre-lookup</c>, its proposals and the tests of the keys of
+    /// AcoustID and Discogs; and the clients of the online lookup of artist pictures (MusicBrainz artists, Wikidata,
+    /// Wikimedia Commons, fanart.tv), which depend on the settings group <c>artist-pictures</c>. Needs
+    /// <c>AddWaveMpData</c>, <c>AddWaveMpSettings</c>, <c>AddWaveMpMetadata</c>, <c>AddWaveMpScanning</c>,
+    /// <c>AddWaveMpLibrary</c>, <c>AddWaveMpJobs</c>, <c>AddWaveMpServiceKeys</c> and <c>AddWaveMpOrganizing</c>.
     /// </summary>
     public static IServiceCollection AddWaveMpOnlineMetadata(this IServiceCollection services)
     {
@@ -63,12 +71,28 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWikidataClient, WikidataClient>();
         services.AddSingleton<IWikimediaCommonsClient, WikimediaCommonsClient>();
         services.AddSingleton<IFanartTvClient, FanartTvClient>();
+        services.AddSingleton<IMusicBrainzGenreClient, MusicBrainzGenreClient>();
+        services.AddSingleton<IAcoustIdClient, AcoustIdClient>();
+        services.AddSingleton<ILastFmTagClient, LastFmTagClient>();
+        services.AddSingleton<IDiscogsClient, DiscogsClient>();
 
         services.AddScoped<IOnlineMetadataSearchService, OnlineMetadataSearchService>();
         services.AddScoped<IOnlineCoverWriter, OnlineCoverWriter>();
         services.AddScoped<IOnlineMetadataApplier, OnlineMetadataApplier>();
         services.AddScoped<IReleaseCoverDownloader, ReleaseCoverDownloader>();
         services.AddScoped<IPictureSearchService, PictureSearchService>();
+
+        // The lookup of missing genres: its job, schedule and the tests of the keys of AcoustID and Discogs.
+        services.AddOptions<GenreLookupOptions>().BindConfiguration(GenreLookupOptions.SectionName);
+        services.AddSingleton<IAudioFingerprinter, FpcalcFingerprinter>();
+        services.AddScoped<IGenreFinder, GenreFinder>();
+        services.AddScoped<IGenreProposalService, GenreProposalService>();
+        services.AddScoped<IGenreLookupRunner, GenreLookupRunner>();
+        services.AddWaveMpJob<GenreLookupJob>(JobIds.GenreLookup);
+        services.AddSingleton<IJobScheduleProvider, GenreLookupScheduleProvider>();
+        services.AddScoped<ISettingsChangeHandler<OnlineMetadataSettings>, GenreLookupSettingsHandler>();
+        services.AddSingleton<IServiceKeyTester, AcoustIdKeyTester>();
+        services.AddSingleton<IServiceKeyTester, DiscogsKeyTester>();
 
         return services;
     }

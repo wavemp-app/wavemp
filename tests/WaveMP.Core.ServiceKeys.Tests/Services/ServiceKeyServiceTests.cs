@@ -73,6 +73,8 @@ public class ServiceKeyServiceTests
             .Should().Equal(
                 ExternalService.LastFm,
                 ExternalService.FanartTv,
+                ExternalService.AcoustId,
+                ExternalService.Discogs,
                 ExternalService.AppleMusic,
                 ExternalService.YouTube);
         states.Should().AllSatisfy(state =>

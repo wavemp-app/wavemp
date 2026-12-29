@@ -26,4 +26,11 @@ public enum OnlineGate
     /// <see cref="OnlineStatus.Rejected"/>.
     /// </summary>
     KeyTest,
+
+    /// <summary>
+    /// The lookup of missing genres (<see cref="Settings.Groups.OnlineMetadataSettings.GenreLookupEnabled"/>):
+    /// MusicBrainz, Last.fm, AcoustID and Discogs. It follows the rules of <see cref="ArtistPictures"/>: only https
+    /// addresses of allowed hosts (and the configured MusicBrainz), no redirects on its own.
+    /// </summary>
+    GenreLookup,
 }

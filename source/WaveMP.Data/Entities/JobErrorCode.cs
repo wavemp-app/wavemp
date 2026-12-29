@@ -74,4 +74,15 @@ public enum JobErrorCode
     /// The lyrics service cannot be reached, e.g. without an internet connection, or keeps refusing requests.
     /// </summary>
     LyricsServiceUnavailable,
+
+    /// <summary>
+    /// The lookup of missing genres is switched off in the settings of the online search.
+    /// </summary>
+    GenreLookupDisabled,
+
+    /// <summary>
+    /// MusicBrainz cannot be reached, e.g. without an internet connection, or limits the requests for longer; the next
+    /// run goes on where this one stopped.
+    /// </summary>
+    GenreLookupServiceUnavailable,
 }

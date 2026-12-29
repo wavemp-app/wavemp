@@ -64,6 +64,8 @@ public class ServiceKeysApiTests
     {
         await _admin.DeleteAsync($"{Path}/LastFm");
         await _admin.DeleteAsync($"{Path}/FanartTv");
+        await _admin.DeleteAsync($"{Path}/AcoustId");
+        await _admin.DeleteAsync($"{Path}/Discogs");
         _factory.ArtistLookups.Reset();
         _factory.LastFm.ClearReceivedCalls();
     }
@@ -77,6 +79,8 @@ public class ServiceKeysApiTests
             .Should().Equal(
                 ExternalServiceDto.LastFm,
                 ExternalServiceDto.FanartTv,
+                ExternalServiceDto.AcoustId,
+                ExternalServiceDto.Discogs,
                 ExternalServiceDto.AppleMusic,
                 ExternalServiceDto.YouTube);
         keys.Services.Should().AllSatisfy(service =>
@@ -193,6 +197,34 @@ public class ServiceKeysApiTests
 
         tested.Status.Should().Be(ServiceKeyStatusDto.Failed);
         tested.Failure.Should().Be(ServiceKeyFailureDto.Rejected);
+    }
+
+    [Test]
+    public async Task TestServiceKey_AcoustIdRefusesTheKey_IsFailedAsRejected()
+    {
+        await _admin.PutAsJsonAsync($"{Path}/AcoustId", new { apiKey = "AcoustIdKey1" });
+        _factory.ArtistLookups.OnJson(
+            "https://api.acoustid.org/v2/lookup",
+            """{ "status": "error", "error": { "code": 4, "message": "invalid API key" } }""",
+            HttpStatusCode.BadRequest);
+
+        ServiceKeyDto tested = await PostAsync($"{Path}/AcoustId/tests");
+
+        tested.Status.Should().Be(ServiceKeyStatusDto.Failed);
+        tested.Failure.Should().Be(ServiceKeyFailureDto.Rejected);
+        _factory.ArtistLookups.Requests.Should().ContainSingle().Which.Url.Query.Should().NotContain("AcoustIdKey1");
+    }
+
+    [Test]
+    public async Task TestServiceKey_DiscogsAcceptsTheToken_IsWorking()
+    {
+        await _admin.PutAsJsonAsync($"{Path}/Discogs", new { apiKey = "DiscogsToken1" });
+        _factory.ArtistLookups.OnJson("https://api.discogs.com/oauth/identity", """{ "id": 1, "username": "a" }""");
+
+        ServiceKeyDto tested = await PostAsync($"{Path}/Discogs/tests");
+
+        tested.Status.Should().Be(ServiceKeyStatusDto.Working);
+        SimulatedRequestHeaders().Should().Contain("Authorization", "Discogs token=DiscogsToken1");
     }
 
     [Test]
