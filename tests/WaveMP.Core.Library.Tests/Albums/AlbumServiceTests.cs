@@ -58,6 +58,49 @@ public class AlbumServiceTests
         await _albums.Received(1).FindAsync(albumId, userId, Arg.Any<CancellationToken>());
     }
 
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    public async Task GetAsync_MyMusicWithUser_CountsTheMyMusicOfTheUser(bool myMusic, bool expected)
+    {
+        var userId = Guid.NewGuid();
+        var albumId = Guid.NewGuid();
+
+        await _service.GetAsync(albumId, userId, myMusic);
+
+        await _albums.Received(1).FindAsync(albumId, userId, expected, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetAsync_MyMusicWithoutUser_IgnoresTheMyMusic()
+    {
+        var albumId = Guid.NewGuid();
+
+        await _service.GetAsync(albumId, null, myMusic: true);
+
+        await _albums.Received(1).FindAsync(albumId, null, false, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ListTracksAsync_MyMusicWithUser_ListsOnlyTheTracksOfTheMyMusic()
+    {
+        var userId = Guid.NewGuid();
+        var albumId = Guid.NewGuid();
+        _albums.ExistsAsync(albumId, Arg.Any<CancellationToken>()).Returns(true);
+
+        await _service.ListTracksAsync(albumId, new TrackListRequest(0, 100, UserId: userId, MyMusic: true));
+
+        await _tracks.Received(1).ListAsync(
+            new TrackListQuery(
+                0,
+                100,
+                TrackSortField.Album,
+                SortDirection.Asc,
+                AlbumId: albumId,
+                UserId: userId,
+                MyMusic: true),
+            Arg.Any<CancellationToken>());
+    }
+
     [Test]
     public async Task ListTracksAsync_UnknownAlbum_ReturnsNull()
     {

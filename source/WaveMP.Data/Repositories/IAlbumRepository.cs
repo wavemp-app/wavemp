@@ -47,6 +47,16 @@ public interface IAlbumRepository
     Task<AlbumRow?> FindAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The album with the favorite of <paramref name="userId"/>; with <paramref name="myMusic"/>, its genre, number
+    /// of tracks and duration count only its tracks of the "my music" of the user (needs <paramref name="userId"/>).
+    /// </summary>
+    Task<AlbumRow?> FindAsync(
+        Guid id,
+        Guid? userId,
+        bool myMusic,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The albums with these ids, in no particular order, with the favorites of <paramref name="userId"/>; ids of
     /// missing albums are left out.
     /// </summary>

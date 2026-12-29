@@ -58,7 +58,8 @@ public sealed class TracksController(
     /// <param name="hasAudio">Only tracks with (true) or without (false) an audio file.</param>
     /// <param name="hasVideo">Only tracks with (true) or without (false) a video file.</param>
     /// <param name="myMusic">Only tracks of the "my music" of the current profile: rated, marked as favorite (also
-    /// through their album or artist) or in one of its playlists. Combines with all other filters.</param>
+    /// through their album or artist) or in one of its playlists, but never a track with its thumbs down. Combines
+    /// with all other filters.</param>
     /// <param name="sourceId">Only tracks of this media source.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">One page of tracks.</response>

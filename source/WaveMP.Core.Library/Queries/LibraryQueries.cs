@@ -115,7 +115,7 @@ internal static class LibraryQueries
     /// <summary>
     /// "My music" belongs to a profile; without one, the filter does not apply.
     /// </summary>
-    private static bool IsMyMusic(Guid? userId, bool myMusic)
+    public static bool IsMyMusic(Guid? userId, bool myMusic)
     {
         return myMusic && userId is not null;
     }

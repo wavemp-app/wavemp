@@ -17,7 +17,7 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
     public Task<Page<AlbumRow>> ListAsync(AlbumListQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<Album> albums = Filter(dbContext.Albums.AsNoTracking(), query);
-        return Project(Sort(albums, query).ThenBy(album => album.Id), query.UserId)
+        return Project(Sort(albums, query).ThenBy(album => album.Id), query.UserId, query.MyMusic)
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
     }
 
@@ -110,7 +110,16 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
 
     public Task<AlbumRow?> FindAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default)
     {
-        return Project(dbContext.Albums.AsNoTracking().Where(album => album.Id == id), userId)
+        return FindAsync(id, userId, false, cancellationToken);
+    }
+
+    public Task<AlbumRow?> FindAsync(
+        Guid id,
+        Guid? userId,
+        bool myMusic,
+        CancellationToken cancellationToken = default)
+    {
+        return Project(dbContext.Albums.AsNoTracking().Where(album => album.Id == id), userId, myMusic)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -233,11 +242,16 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
 
     /// <summary>
     /// The genre of an album is the first genre of its tracks in the order of disc and track number, its duration the
-    /// sum of the durations of its tracks. Without a user, no album is a favorite.
+    /// sum of the durations of its tracks. With <paramref name="myMusic"/>, genre, number of tracks and duration count
+    /// only the tracks of the "my music" of the user, so no track with a thumbs down. Without a user, no album is a
+    /// favorite.
     /// </summary>
-    private IQueryable<AlbumRow> Project(IQueryable<Album> albums, Guid? userId)
+    private IQueryable<AlbumRow> Project(IQueryable<Album> albums, Guid? userId, bool myMusic = false)
     {
         Guid user = userId ?? Guid.Empty;
+        Expression<Func<Track, bool>> counted = myMusic
+            ? MyMusicQueries.Contains(dbContext, MyMusicQueries.RequireUser(userId, "My music"))
+            : _ => true;
         return albums.Select(album => new AlbumRow(
             album.Id,
             album.Title,
@@ -246,14 +260,19 @@ internal sealed class AlbumRepository(WaveMpDbContext dbContext) : IAlbumReposit
             album.IsCompilation,
             album.Year,
             album.Tracks
+                .AsQueryable()
+                .Where(counted)
                 .Where(track => track.Genre != null)
                 .OrderBy(track => track.DiscNumber)
                 .ThenBy(track => track.TrackNumber)
                 .ThenBy(track => track.Id)
                 .Select(track => track.Genre!.Name)
                 .FirstOrDefault(),
-            album.Tracks.Count,
-            album.Tracks.Sum(track => track.Duration.HasValue ? track.Duration.Value.TotalMilliseconds : 0),
+            album.Tracks.AsQueryable().Count(counted),
+            album.Tracks
+                .AsQueryable()
+                .Where(counted)
+                .Sum(track => track.Duration.HasValue ? track.Duration.Value.TotalMilliseconds : 0),
             dbContext.Covers.Any(cover => cover.AlbumId == album.Id)
             || dbContext.OnlineCovers.Any(cover => cover.AlbumId == album.Id),
             album.FirstSeenAt,

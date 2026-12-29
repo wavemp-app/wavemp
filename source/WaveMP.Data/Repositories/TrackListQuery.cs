@@ -20,7 +20,8 @@ namespace WaveMP.Data.Repositories;
 /// <param name="UserId">The user whose favorites and ratings the rows carry and to whom <paramref name="MyMusic"/>,
 /// <paramref name="MinRating"/> and <see cref="TrackSortField.Rating"/> refer.</param>
 /// <param name="MyMusic">Only tracks of the "my music" of the user: rated, marked as favorite (also through their album
-/// or artist) or in one of the user's playlists. Needs <paramref name="UserId"/>.</param>
+/// or artist) or in one of the user's playlists, without the tracks with a thumbs down of the user. Needs
+/// <paramref name="UserId"/>.</param>
 /// <param name="MinRating">Only tracks the user rated with at least this many stars. Needs <paramref name="UserId"/>.
 /// </param>
 /// <param name="SourceId">Only tracks of this media source.</param>

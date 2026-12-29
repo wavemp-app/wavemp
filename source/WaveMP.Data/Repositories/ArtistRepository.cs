@@ -13,7 +13,7 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
         CancellationToken cancellationToken = default)
     {
         IQueryable<Artist> artists = Filter(dbContext.Artists.AsNoTracking(), query);
-        return await Project(Sort(artists, query).ThenBy(artist => artist.Id), query.UserId)
+        return await Project(Sort(artists, query).ThenBy(artist => artist.Id), query.UserId, query.MyMusic)
             .ToPageAsync(query.Offset, query.Limit, cancellationToken);
     }
 
@@ -72,12 +72,21 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<ArtistRow?> FindAsync(
+    public Task<ArtistRow?> FindAsync(
         Guid id,
         Guid? userId = null,
         CancellationToken cancellationToken = default)
     {
-        return await Project(dbContext.Artists.AsNoTracking().Where(artist => artist.Id == id), userId)
+        return FindAsync(id, userId, false, cancellationToken);
+    }
+
+    public async Task<ArtistRow?> FindAsync(
+        Guid id,
+        Guid? userId,
+        bool myMusic,
+        CancellationToken cancellationToken = default)
+    {
+        return await Project(dbContext.Artists.AsNoTracking().Where(artist => artist.Id == id), userId, myMusic)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -172,10 +181,24 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
     /// as one of their artists or on albums of the artist, like the artist filters of the album and track lists.
     /// Without a user, no artist is a favorite. Both counts start from the credits of the artist (index on the artist)
     /// and count the union of both ways, so a count reads only the rows of the artist instead of every album or track.
+    /// With <paramref name="myMusic"/>, they count only the albums with tracks of the "my music" of the user and only
+    /// the tracks of the "my music" (so no track with a thumbs down), like the album and track lists of the artist in
+    /// the "my music".
     /// </summary>
-    private IQueryable<ArtistRow> Project(IQueryable<Artist> artists, Guid? userId)
+    private IQueryable<ArtistRow> Project(IQueryable<Artist> artists, Guid? userId, bool myMusic = false)
     {
         Guid user = userId ?? Guid.Empty;
+        Expression<Func<Guid, bool>> countedAlbum = _ => true;
+        Expression<Func<Guid, bool>> countedTrack = _ => true;
+        if (myMusic)
+        {
+            IQueryable<Track> myTracks = MyMusicQueries.Tracks(
+                dbContext,
+                MyMusicQueries.RequireUser(userId, "My music"));
+            countedAlbum = albumId => myTracks.Any(track => track.AlbumId == albumId);
+            countedTrack = trackId => myTracks.Any(track => track.Id == trackId);
+        }
+
         return artists.Select(artist => new ArtistRow(
             artist.Id,
             artist.Name,
@@ -185,7 +208,7 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
                 .Union(dbContext.TrackArtistCredits
                     .Where(credit => credit.ArtistId == artist.Id && credit.Track!.AlbumId != null)
                     .Select(credit => credit.Track!.AlbumId!.Value))
-                .Count(),
+                .Count(countedAlbum),
             dbContext.TrackArtistCredits
                 .Where(credit => credit.ArtistId == artist.Id)
                 .Select(credit => credit.TrackId)
@@ -193,7 +216,7 @@ internal sealed class ArtistRepository(WaveMpDbContext dbContext) : IArtistRepos
                     .Where(credit => credit.ArtistId == artist.Id)
                     .SelectMany(credit => credit.Album!.Tracks)
                     .Select(track => track.Id))
-                .Count(),
+                .Count(countedTrack),
             artist.FirstSeenAt,
             dbContext.Favorites.Any(favorite => favorite.UserId == user && favorite.ArtistId == artist.Id),
             new ArtistPictureRow(

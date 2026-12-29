@@ -345,6 +345,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "myMusic",
+            "in": "query",
+            "description": "Genre, number of tracks and duration count only the tracks of the album that belong to the \"my music\" of the current profile (as on the album page in \"my music\"), so never a track with a thumbs down.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -483,6 +492,15 @@
             "description": "Only tracks with (true) or without (false) a video file.",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "myMusic",
+            "in": "query",
+            "description": "Only the tracks of the album that belong to the \"my music\" of the current profile, so never a track with a thumbs down.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -3126,6 +3144,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "myMusic",
+            "in": "query",
+            "description": "The numbers of albums and tracks count only the albums with tracks of the \"my music\" of the current profile and only the tracks of the \"my music\" (as on the artist page in \"my music\"), so never a track with a thumbs down.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -3269,6 +3296,15 @@
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "myMusic",
+            "in": "query",
+            "description": "Only albums with tracks of the \"my music\" of the current profile; their genre, number of tracks and duration count only these tracks.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -28996,7 +29032,7 @@
           {
             "name": "myMusic",
             "in": "query",
-            "description": "Only tracks of the \"my music\" of the current profile: rated, marked as favorite (also through their album or artist) or in one of its playlists. Combines with all other filters.",
+            "description": "Only tracks of the \"my music\" of the current profile: rated, marked as favorite (also through their album or artist) or in one of its playlists, but never a track with its thumbs down. Combines with all other filters.",
             "schema": {
               "type": "boolean",
               "default": false

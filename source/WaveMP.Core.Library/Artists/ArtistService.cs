@@ -18,6 +18,15 @@ internal sealed class ArtistService(IArtistRepository artists, IAlbumRepository 
         return artists.FindAsync(id, userId, cancellationToken);
     }
 
+    public Task<ArtistRow?> GetAsync(
+        Guid id,
+        Guid? userId,
+        bool myMusic,
+        CancellationToken cancellationToken = default)
+    {
+        return artists.FindAsync(id, userId, LibraryQueries.IsMyMusic(userId, myMusic), cancellationToken);
+    }
+
     public async Task<Page<AlbumRow>?> ListAlbumsAsync(
         Guid artistId,
         AlbumListRequest request,

@@ -409,6 +409,104 @@ public class CollectionApiTests
     }
 
     [Test]
+    public async Task MyMusic_WithThumbsDown_LeavesTheSongOutOfEveryListCountAndPage()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        TrackDto first = Track("First");
+        TrackDto second = Track("Second");
+        // First and Second by the favorite album, Third by its stars, Fourth by the own playlist; all but First get
+        // the thumbs down.
+        await MarkAsync(client, "albums", first.Album!.Id);
+        await RateAsync(client, Track("Third").Id, 4);
+        PlaylistDto playlist = await CreatePlaylistAsync(client, Track("Fourth").Id);
+        await DislikeAsync(client, second.Id);
+        await DislikeAsync(client, Track("Third").Id);
+        await DislikeAsync(client, Track("Fourth").Id);
+
+        PageDto<TrackDto> tracks = await client.GetJsonAsync<PageDto<TrackDto>>("/api/v1/tracks?myMusic=true");
+        PageDto<AlbumDto> albums = await client.GetJsonAsync<PageDto<AlbumDto>>("/api/v1/albums?myMusic=true");
+        PageDto<ArtistDto> artists = await client.GetJsonAsync<PageDto<ArtistDto>>("/api/v1/artists?myMusic=true");
+        PageDto<GenreDto> genres = await client.GetJsonAsync<PageDto<GenreDto>>("/api/v1/genres?myMusic=true");
+        PageDto<YearDto> years = await client.GetJsonAsync<PageDto<YearDto>>("/api/v1/years?myMusic=true");
+        PageDto<TrackDto> random = await client.GetJsonAsync<PageDto<TrackDto>>($"{RandomTracks}?myMusic=true");
+
+        tracks.Items.Select(track => track.Title).Should().Equal("First");
+        albums.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Title = "One",
+            TrackCount = 1,
+            DurationMilliseconds = first.DurationMilliseconds!.Value,
+            IsFavorite = true,
+        });
+        artists.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Name = "Alpha", TrackCount = 1, AlbumCount = 1 });
+        genres.Items.Should().BeEquivalentTo([new { Name = "Rock", TrackCount = 1, AlbumCount = 1 }]);
+        years.Items.Select(year => (year.Year, year.TrackCount)).Should().Equal((2001, 1));
+        random.Items.Select(track => track.Title).Should().Equal("First");
+
+        // The album and artist pages in "my music" leave the song out, the pages of the whole library keep it.
+        AlbumDto album = await client.GetJsonAsync<AlbumDto>($"/api/v1/albums/{first.Album.Id}?myMusic=true");
+        PageDto<TrackDto> albumTracks = await client.GetJsonAsync<PageDto<TrackDto>>(
+            $"/api/v1/albums/{first.Album.Id}/tracks?myMusic=true");
+        ArtistDto artist = await client.GetJsonAsync<ArtistDto>($"/api/v1/artists/{first.Artist!.Id}?myMusic=true");
+        PageDto<AlbumDto> artistAlbums = await client.GetJsonAsync<PageDto<AlbumDto>>(
+            $"/api/v1/artists/{first.Artist.Id}/albums?myMusic=true");
+        PageDto<TrackDto> artistTracks = await client.GetJsonAsync<PageDto<TrackDto>>(
+            $"/api/v1/tracks?myMusic=true&artistId={first.Artist.Id}");
+        AlbumDto wholeAlbum = await client.GetJsonAsync<AlbumDto>($"/api/v1/albums/{first.Album.Id}");
+        PageDto<TrackDto> wholeAlbumTracks = await client.GetJsonAsync<PageDto<TrackDto>>(
+            $"/api/v1/albums/{first.Album.Id}/tracks");
+        ArtistDto wholeArtist = await client.GetJsonAsync<ArtistDto>($"/api/v1/artists/{first.Artist.Id}");
+
+        album.TrackCount.Should().Be(1);
+        albumTracks.Items.Select(track => track.Title).Should().Equal("First");
+        artist.Should().BeEquivalentTo(new { TrackCount = 1, AlbumCount = 1 });
+        artistAlbums.Items.Should().ContainSingle().Which.TrackCount.Should().Be(1);
+        artistTracks.Items.Select(track => track.Title).Should().Equal("First");
+        wholeAlbum.TrackCount.Should().Be(2);
+        wholeAlbumTracks.Items.Select(track => track.Title).Should().Equal("First", "Second");
+        wholeArtist.TrackCount.Should().Be(2);
+
+        // The playlist keeps the song with the thumbs down.
+        PageDto<PlaylistEntryDto> entries = await client.GetJsonAsync<PageDto<PlaylistEntryDto>>(
+            $"/api/v1/me/playlists/{playlist.Id}/tracks");
+        entries.Items.Select(entry => entry.Track!.Title).Should().Equal("Fourth");
+        entries.Items.Single().Track!.IsDisliked.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task MyMusic_FavoriteArtistWithThumbsDownForItsOnlySong_LeavesTheArtistOut()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        TrackDto fourth = Track("Fourth");
+        await MarkAsync(client, "artists", fourth.Artist!.Id);
+        await RateAsync(client, Track("Third").Id, 3);
+        await DislikeAsync(client, fourth.Id);
+
+        PageDto<ArtistDto> artists = await client.GetJsonAsync<PageDto<ArtistDto>>("/api/v1/artists?myMusic=true");
+        PageDto<AlbumDto> albums = await client.GetJsonAsync<PageDto<AlbumDto>>("/api/v1/albums?myMusic=true");
+        ArtistDto artist = await client.GetJsonAsync<ArtistDto>($"/api/v1/artists/{fourth.Artist.Id}?myMusic=true");
+
+        artists.Items.Select(item => item.Name).Should().Equal("Beta");
+        albums.Items.Select(item => item.Title).Should().Equal("Two");
+        artist.Should().BeEquivalentTo(new { IsFavorite = true, TrackCount = 0, AlbumCount = 0 });
+    }
+
+    [Test]
+    public async Task MyMusic_FavoriteSongThenThumbsDown_LeavesTheMyMusic()
+    {
+        using HttpClient client = await CreateProfileAsync();
+        Guid first = Track("First").Id;
+        await MarkAsync(client, "tracks", first);
+        await RateAsync(client, Track("Third").Id, 3);
+        await DislikeAsync(client, first);
+
+        PageDto<TrackDto> tracks = await client.GetJsonAsync<PageDto<TrackDto>>("/api/v1/tracks?myMusic=true");
+
+        tracks.Items.Select(track => track.Title).Should().Equal("Third");
+    }
+
+    [Test]
     public async Task AddMyDislikedTrack_UnknownTrack_ReturnsNotFound()
     {
         using HttpClient client = await CreateProfileAsync();

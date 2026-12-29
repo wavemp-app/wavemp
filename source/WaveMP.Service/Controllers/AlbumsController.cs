@@ -158,15 +158,21 @@ public sealed class AlbumsController(
     /// Returns an album.
     /// </summary>
     /// <param name="id">Id of the album.</param>
+    /// <param name="myMusic">Genre, number of tracks and duration count only the tracks of the album that belong to
+    /// the "my music" of the current profile (as on the album page in "my music"), so never a track with a thumbs
+    /// down.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The album.</response>
     /// <response code="404">The album does not exist (code <c>album.not_found</c>).</response>
     [HttpGet("{id:guid}", Name = "GetAlbum")]
     [ProducesResponseType<AlbumDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    public async Task<ActionResult<AlbumDto>> GetAlbumAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<AlbumDto>> GetAlbumAsync(
+        Guid id,
+        [FromQuery] bool myMusic = false,
+        CancellationToken cancellationToken = default)
     {
-        AlbumRow? album = await albums.GetAsync(id, User.GetUserId(), cancellationToken);
+        AlbumRow? album = await albums.GetAsync(id, User.GetUserId(), myMusic, cancellationToken);
         return album is null
             ? this.Problem(ProblemCodeDto.AlbumNotFound, StatusCodes.Status404NotFound)
             : Ok(album.ToDto());
@@ -185,6 +191,8 @@ public sealed class AlbumsController(
     /// <param name="q">Search text: only tracks whose title, artist or album contains it or is similar to it.</param>
     /// <param name="hasAudio">Only tracks with (true) or without (false) an audio file.</param>
     /// <param name="hasVideo">Only tracks with (true) or without (false) a video file.</param>
+    /// <param name="myMusic">Only the tracks of the album that belong to the "my music" of the current profile, so
+    /// never a track with a thumbs down.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">One page of tracks.</response>
     /// <response code="400">Invalid query parameters (code <c>request.invalid</c>).</response>
@@ -202,6 +210,7 @@ public sealed class AlbumsController(
         [FromQuery, StringLength(LibraryLimits.TextMaxLength)] string? q = null,
         [FromQuery] bool? hasAudio = null,
         [FromQuery] bool? hasVideo = null,
+        [FromQuery] bool myMusic = false,
         CancellationToken cancellationToken = default)
     {
         this.ValidateEnum(sort, nameof(sort));
@@ -219,7 +228,8 @@ public sealed class AlbumsController(
             q,
             HasAudio: hasAudio,
             HasVideo: hasVideo,
-            UserId: User.GetUserId());
+            UserId: User.GetUserId(),
+            MyMusic: myMusic);
         Page<TrackRow>? page = await albums.ListTracksAsync(id, request, cancellationToken);
         return page is null
             ? this.Problem(ProblemCodeDto.AlbumNotFound, StatusCodes.Status404NotFound)

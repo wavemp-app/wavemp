@@ -47,6 +47,17 @@ public interface IArtistRepository
     Task<ArtistRow?> FindAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The artist with the favorite of <paramref name="userId"/>; with <paramref name="myMusic"/>, its numbers of
+    /// albums and tracks count only the albums with tracks of the "my music" of the user and only the tracks of the
+    /// "my music" (needs <paramref name="userId"/>).
+    /// </summary>
+    Task<ArtistRow?> FindAsync(
+        Guid id,
+        Guid? userId,
+        bool myMusic,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The artists with these ids, in no particular order, with the favorites of <paramref name="userId"/>; ids of
     /// missing artists are left out.
     /// </summary>

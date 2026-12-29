@@ -12790,7 +12790,10 @@ export interface operations {
     };
     GetAlbum: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Genre, number of tracks and duration count only the tracks of the album that belong to the "my music" of the current profile (as on the album page in "my music"), so never a track with a thumbs down. */
+                myMusic?: boolean;
+            };
             header?: never;
             path: {
                 /** @description Id of the album. */
@@ -12855,6 +12858,8 @@ export interface operations {
                 hasAudio?: boolean;
                 /** @description Only tracks with (true) or without (false) a video file. */
                 hasVideo?: boolean;
+                /** @description Only the tracks of the album that belong to the "my music" of the current profile, so never a track with a thumbs down. */
+                myMusic?: boolean;
             };
             header?: never;
             path: {
@@ -14523,7 +14528,10 @@ export interface operations {
     };
     GetArtist: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The numbers of albums and tracks count only the albums with tracks of the "my music" of the current profile and only the tracks of the "my music" (as on the artist page in "my music"), so never a track with a thumbs down. */
+                myMusic?: boolean;
+            };
             header?: never;
             path: {
                 /** @description Id of the artist. */
@@ -14588,6 +14596,8 @@ export interface operations {
                 genre?: string;
                 /** @description Only albums of this year. */
                 year?: number;
+                /** @description Only albums with tracks of the "my music" of the current profile; their genre, number of tracks and duration count only these tracks. */
+                myMusic?: boolean;
             };
             header?: never;
             path: {
@@ -31792,7 +31802,7 @@ export interface operations {
                 hasAudio?: boolean;
                 /** @description Only tracks with (true) or without (false) a video file. */
                 hasVideo?: boolean;
-                /** @description Only tracks of the "my music" of the current profile: rated, marked as favorite (also through their album or artist) or in one of its playlists. Combines with all other filters. */
+                /** @description Only tracks of the "my music" of the current profile: rated, marked as favorite (also through their album or artist) or in one of its playlists, but never a track with its thumbs down. Combines with all other filters. */
                 myMusic?: boolean;
                 /** @description Only tracks of this media source. */
                 sourceId?: string;

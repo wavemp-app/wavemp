@@ -17,6 +17,17 @@ public interface IAlbumService
     Task<AlbumRow?> GetAsync(Guid id, Guid? userId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The album with the favorite of the profile <paramref name="userId"/>; with <paramref name="myMusic"/>, its
+    /// genre, number of tracks and duration count only its tracks of the "my music" of the profile (ignored without a
+    /// profile).
+    /// </summary>
+    Task<AlbumRow?> GetAsync(
+        Guid id,
+        Guid? userId,
+        bool myMusic,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The tracks of an album, by default in the order of disc and track number. <c>null</c> if the album does not
     /// exist; an album filter of the request is replaced.
     /// </summary>

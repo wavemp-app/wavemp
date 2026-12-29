@@ -56,6 +56,28 @@ public class ArtistServiceTests
         await _artists.Received(1).FindAsync(artistId, userId, Arg.Any<CancellationToken>());
     }
 
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    public async Task GetAsync_MyMusicWithUser_CountsTheMyMusicOfTheUser(bool myMusic, bool expected)
+    {
+        var userId = Guid.NewGuid();
+        var artistId = Guid.NewGuid();
+
+        await _service.GetAsync(artistId, userId, myMusic);
+
+        await _artists.Received(1).FindAsync(artistId, userId, expected, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetAsync_MyMusicWithoutUser_IgnoresTheMyMusic()
+    {
+        var artistId = Guid.NewGuid();
+
+        await _service.GetAsync(artistId, null, myMusic: true);
+
+        await _artists.Received(1).FindAsync(artistId, null, false, Arg.Any<CancellationToken>());
+    }
+
     [Test]
     public async Task ListAlbumsAsync_UnknownArtist_ReturnsNull()
     {

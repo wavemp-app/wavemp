@@ -132,15 +132,21 @@ public sealed class ArtistsController(IArtistService artists, IListGroupService 
     /// Returns an artist.
     /// </summary>
     /// <param name="id">Id of the artist.</param>
+    /// <param name="myMusic">The numbers of albums and tracks count only the albums with tracks of the "my music" of
+    /// the current profile and only the tracks of the "my music" (as on the artist page in "my music"), so never a
+    /// track with a thumbs down.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">The artist.</response>
     /// <response code="404">The artist does not exist (code <c>artist.not_found</c>).</response>
     [HttpGet("{id:guid}", Name = "GetArtist")]
     [ProducesResponseType<ArtistDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    public async Task<ActionResult<ArtistDto>> GetArtistAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ArtistDto>> GetArtistAsync(
+        Guid id,
+        [FromQuery] bool myMusic = false,
+        CancellationToken cancellationToken = default)
     {
-        ArtistRow? artist = await artists.GetAsync(id, User.GetUserId(), cancellationToken);
+        ArtistRow? artist = await artists.GetAsync(id, User.GetUserId(), myMusic, cancellationToken);
         return artist is null
             ? this.Problem(ProblemCodeDto.ArtistNotFound, StatusCodes.Status404NotFound)
             : Ok(artist.ToDto());
@@ -159,6 +165,8 @@ public sealed class ArtistsController(IArtistService artists, IListGroupService 
     /// <param name="q">Search text: only albums whose title or album artist contains it or is similar to it.</param>
     /// <param name="genre">Only albums with tracks of this genre, without regard to case.</param>
     /// <param name="year">Only albums of this year.</param>
+    /// <param name="myMusic">Only albums with tracks of the "my music" of the current profile; their genre, number of
+    /// tracks and duration count only these tracks.</param>
     /// <param name="cancellationToken">Aborts the request.</param>
     /// <response code="200">One page of albums.</response>
     /// <response code="400">Invalid query parameters (code <c>request.invalid</c>).</response>
@@ -176,6 +184,7 @@ public sealed class ArtistsController(IArtistService artists, IListGroupService 
         [FromQuery, StringLength(LibraryLimits.TextMaxLength)] string? q = null,
         [FromQuery, StringLength(LibraryLimits.GenreMaxLength)] string? genre = null,
         [FromQuery, Range(LibraryLimits.MinYear, LibraryLimits.MaxYear)] int? year = null,
+        [FromQuery] bool myMusic = false,
         CancellationToken cancellationToken = default)
     {
         this.ValidateEnum(sort, nameof(sort));
@@ -195,7 +204,8 @@ public sealed class ArtistsController(IArtistService artists, IListGroupService 
                 q,
                 Genre: genre,
                 Year: year,
-                UserId: User.GetUserId()),
+                UserId: User.GetUserId(),
+                MyMusic: myMusic),
             cancellationToken);
         return page is null
             ? this.Problem(ProblemCodeDto.ArtistNotFound, StatusCodes.Status404NotFound)
