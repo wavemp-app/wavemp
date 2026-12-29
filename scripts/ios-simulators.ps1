@@ -16,7 +16,9 @@ Commands:
                app, each theme of -SwitchTheme (every shipped theme in each of its variants by default) right
                after it was chosen on the settings page (on the iPad the app then starts once more by itself,
                so its status bar follows). With -Player also the full-screen
-               player after each of these changes, open and closed again. With -ProfileSelection also the
+               player after each of these changes, open and closed again. With -Fullscreen also the video and
+               the visualization in full screen on every screen, with their controls hidden and shown. With
+               -ProfileSelection also the
                profile selection in the default theme of the app, after "Switch profile" and after a fresh
                launch on it. Shuts the simulators down afterwards, also after an error, and removes the
                tunnel, the Home Screen app and the profile of the run.
@@ -63,6 +65,10 @@ param(
     # homescreen: after each change of -SwitchTheme also open the full-screen player (the run saves a song in
     # the queue of its profile), photograph it, close it and photograph the app again (phones only).
     [switch] $Player,
+
+    # homescreen: also photograph the video and the visualization in full screen on every screen (the run saves
+    # a song with a video in the queue of its profile), with the controls of the full screen hidden and shown.
+    [switch] $Fullscreen,
 
     # homescreen: also photograph the profile selection, in each variant of the default theme of the app, right
     # after "Switch profile" and after a fresh launch on it, before the changes of -SwitchTheme.
@@ -166,7 +172,7 @@ switch ($Command) {
             -SwitchThemes $switchThemes `
             -OutputFolder $OutputFolder -OutputRoot $outputRoot -EvidenceFolder $EvidenceFolder `
             -EvidenceWidth ($EvidenceFolder ? $EvidenceWidth : 0) -AppName $AppName -ProfileName $ProfileName `
-            -AdminPin $AdminPin -Player:$Player -ProfileSelectionThemes $profileSelectionThemes
+            -AdminPin $AdminPin -Player:$Player -Fullscreen:$Fullscreen -ProfileSelectionThemes $profileSelectionThemes
         Write-Host "Screenshots ($($files.Count)) in $OutputFolder"
     }
     'boot' {

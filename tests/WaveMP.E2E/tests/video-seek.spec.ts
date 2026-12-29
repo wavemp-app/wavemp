@@ -4,6 +4,7 @@ import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from
 import { homeUrl, profileTile } from './helpers/navigation'
 import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
+import { leaveFullscreen } from './helpers/fullscreen'
 
 // Seeking on the video: a double click or double tap on the left half jumps back, on the right
 // half forward, further clicks add up, and the full screen only opens through its button. With the
@@ -154,8 +155,8 @@ test('opens the full screen only through its button', async ({ page, request }, 
     await expect.poll(() => position(page)).toBe(30)
     await expect(stage).toHaveAttribute('data-state', 'fullscreen')
 
-    // Escape leaves it as well, which a test cannot press: the browser keeps that key for itself.
-    await stage.locator("[data-part='btn-fullscreen']").click()
+    // The close button of its controls leaves it.
+    await leaveFullscreen(page, stage)
     await expect(stage).not.toHaveAttribute('data-state', 'fullscreen')
 })
 

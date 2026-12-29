@@ -22,6 +22,7 @@ import {
     recordFlashFrames,
     takeFlashFrames,
 } from './helpers/flashes'
+import { browserFullscreenElement, fullscreenControls, leaveFullscreen } from './helpers/fullscreen'
 import { settledBox } from './helpers/motion'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
@@ -898,6 +899,50 @@ function visualizationTests(): void {
         expect(flashes.red).toBeLessThanOrEqual(3)
     })
 
+    test('shows the visualization in full screen and leaves it again', async ({
+        page,
+        request,
+        isMobile,
+    }) => {
+        await drawSmall(page)
+        await drawAtLowQuality(request, headers)
+        await turnOffAutoChange(request, headers)
+        const visualization = await showVisualization(page, request)
+        const controls = fullscreenControls(visualization)
+
+        // Its button in the controls below the picture: the full screen of the browser.
+        await part(page, 'visualization-controls').locator("[data-part='btn-fullscreen']").click()
+        await expect(visualization).toHaveAttribute('data-fullscreen', 'api')
+        await expect(visualization).toHaveAttribute('data-state', /\bfullscreen\b/)
+        await expect.poll(() => browserFullscreenElement(page)).toBe('visualization')
+        await expect(controls).toHaveAttribute('data-state', 'shown')
+        // The controls hide by themselves; a tap or the mouse shows them again.
+        await expect(controls).toHaveAttribute('data-state', 'hidden')
+        await leaveFullscreen(page, visualization, isMobile)
+        await expect(visualization).not.toHaveAttribute('data-state', /\bfullscreen\b/)
+
+        // A double click, and the key F with Escape on the desktop.
+        await visualization.dblclick()
+        await expect(visualization).toHaveAttribute('data-fullscreen', 'api')
+        await visualization.dblclick()
+        await expect(visualization).not.toHaveAttribute('data-fullscreen')
+        if (!isMobile) {
+            await page.keyboard.press('f')
+            await expect(visualization).toHaveAttribute('data-fullscreen', 'api')
+            await page.keyboard.press('Escape')
+            await expect(visualization).not.toHaveAttribute('data-fullscreen')
+        }
+
+        // The entry of the song menu of Now Playing.
+        await part(page, 'stage-views').click({ button: 'right' })
+        await page
+            .locator("[data-part='context-menu'] [data-part='menu-item'][data-item='fullscreen']")
+            .click()
+        await expect(visualization).toHaveAttribute('data-fullscreen', 'api')
+        await leaveFullscreen(page, visualization, isMobile)
+        await expect.poll(() => browserFullscreenElement(page)).toBeNull()
+    })
+
     test('draws at the reduced intensity while the device asks for reduced motion', async ({
         page,
         request,
@@ -1041,4 +1086,32 @@ test.describe('desktop', () => {
 test.describe('phone', () => {
     test.use(phone)
     visualizationTests()
+
+    test('shows the visualization of the full-screen player in full screen and returns to it', async ({
+        page,
+        request,
+    }) => {
+        await drawSmall(page)
+        await drawAtLowQuality(request, headers)
+        await turnOffAutoChange(request, headers)
+        await showVisualization(page, request)
+        const transport = page.locator("[data-part='app'] > [data-part='transport']")
+        await part(page, 'now-playing-mini').click()
+        await expect(transport).toHaveAttribute('data-state', /\bexpanded\b/)
+        await expect(part(page, 'player-media')).toHaveAttribute('data-state', 'visualization')
+
+        await part(page, 'btn-player-fullscreen').click()
+        const visualization = transport.locator(":scope > [data-part='visualization']")
+        await expect(visualization).toHaveAttribute('data-fullscreen', 'api')
+        await expect.poll(() => browserFullscreenElement(page)).toBe('visualization')
+        const viewport = page.viewportSize()!
+        const box = (await visualization.boundingBox())!
+        expect(box.width).toBeCloseTo(viewport.width, 0)
+        expect(box.height).toBeCloseTo(viewport.height, 0)
+
+        await leaveFullscreen(page, visualization, true)
+        await expect(visualization).toHaveCount(0)
+        await expect(transport).toHaveAttribute('data-state', /\bexpanded\b/)
+        await expect(part(page, 'player-media')).toHaveAttribute('data-state', 'visualization')
+    })
 })

@@ -262,6 +262,27 @@ describe('ConvertTo-WmpThemeSpec and Get-WmpScreenshotName', () => {
         }
     })
 
+    test('names a screenshot of the video and the visualization in full screen', async () => {
+        const name = (view, controls) =>
+            pwsh(
+                "$s = Get-WmpSimulator -Name 'iphone-duo'\n" +
+                    "Get-WmpScreenshotName -Simulator $s -Display $s.Displays[1] -Theme 'midnight' " +
+                    `-Variant 'dark' -Fullscreen '${view}'${controls ? ' -Controls' : ''}`,
+            )
+        assert.equal(await name('video', false), 'iphone-duo-inner-fullscreen-video-midnight-dark.png')
+        assert.equal(
+            await name('visualization', true),
+            'iphone-duo-inner-fullscreen-visualization-controls-midnight-dark.png',
+        )
+        assert.match(
+            await pwshError(
+                "$s = Get-WmpSimulator -Name 'iphone-duo'\n" +
+                    "Get-WmpScreenshotName -Simulator $s -Theme 'midnight' -Variant 'dark' -Fullscreen 'cover'",
+            ),
+            /Fullscreen/,
+        )
+    })
+
     test('names a screenshot of the profile selection after a launch and after a switch of the profile', async () => {
         const name = (switched) =>
             pwsh(

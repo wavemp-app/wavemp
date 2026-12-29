@@ -54,6 +54,10 @@ $script:AppLabels = @{
     OpenPlayer = 'Open player'
     ClosePlayer = 'Close player'
     SwitchProfile = 'Switch profile'
+    Fullscreen = 'Full screen'
+    ExitFullscreen = 'Exit full screen'
+    Play = 'Play'
+    Pause = 'Pause'
 }
 
 $script:SystemIds = @{
@@ -487,7 +491,8 @@ function Get-WmpShippedTheme {
 <#
 .SYNOPSIS
 File name of a screenshot:
-<device>[-<display>][-switch][-profiles]-<theme>-<light|dark>[-player|-closed].png.
+<device>[-<display>][-switch][-profiles]-<theme>-<light|dark>[-player|-closed].png, of the full screen
+<device>[-<display>]-fullscreen-<video|visualization>[-controls]-<theme>-<light|dark>.png.
 #>
 function Get-WmpScreenshotName {
     param(
@@ -500,10 +505,17 @@ function Get-WmpScreenshotName {
         # The full-screen player open ('player') or closed again ('closed') after such a change.
         [ValidateSet('', 'player', 'closed')] [string] $Player = '',
         # The profile selection instead of the app.
-        [switch] $ProfileSelection
+        [switch] $ProfileSelection,
+        # The video or the visualization in full screen, with its controls shown (-Controls) or hidden.
+        [ValidateSet('', 'video', 'visualization')] [string] $Fullscreen = '',
+        [switch] $Controls
     )
 
     $device = $Display -and $Display.Slug ? "$($Simulator.Slug)-$($Display.Slug)" : $Simulator.Slug
+    if ($Fullscreen) {
+        $shown = $Controls ? '-controls' : ''
+        return "$device-fullscreen-$Fullscreen$shown-$Theme-$Variant.png"
+    }
     $kind = $Switched ? '-switch' : ''
     $page = $ProfileSelection ? '-profiles' : ''
     $moment = $Player ? "-$Player" : ''
@@ -1437,17 +1449,19 @@ function Set-WmpProfileTheme {
 
 <#
 .SYNOPSIS
-Saves a song (one with a cover, if there is one) as the queue of the profile of the run, paused at its start:
-the app shows it in the mini player, which opens the full-screen player.
+Saves a song (one with a cover, if there is one; with -Video one with a music video) as the queue of the
+profile of the run, paused at its start: the app shows it in the mini player, which opens the full-screen
+player.
 #>
 function Save-WmpRunQueue {
-    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile)
+    param([Parameter(Mandatory)] [int] $Port, [Parameter(Mandatory)] $RunProfile, [switch] $Video)
 
-    $tracks = @((Invoke-WmpApi -Port $Port -Method Get -Path '/api/v1/tracks?limit=50' `
+    $tracks = @((Invoke-WmpApi -Port $Port -Method Get -Path '/api/v1/tracks?limit=100' `
                 -Token $RunProfile.Token).items)
-    $track = @($tracks | Where-Object hasCover) + $tracks | Select-Object -First 1
+    $track = $Video ? ($tracks | Where-Object hasVideo | Select-Object -First 1) :
+        (@($tracks | Where-Object hasCover) + $tracks | Select-Object -First 1)
     if (-not $track) {
-        throw 'The library has no song for the full-screen player; scan the media first.'
+        throw "The library has no song$($Video ? ' with a video' : '') for the run; scan the media first."
     }
     $state = @{
         items = @(@{ trackId = $track.id })
@@ -1498,6 +1512,95 @@ function Save-WmpFullPlayerScreenshot {
         $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
         Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
         $files.Add($path)
+    }
+    return $files.ToArray()
+}
+
+<#
+.SYNOPSIS
+Photographs the video and the visualization in full screen in the running app; returns the paths.
+.DESCRIPTION
+For each view the profile of the run chooses it (playerViewMode) and the app starts again with it. The mini
+player opens the full-screen player on a phone and Now Playing on the iPad; the music plays, and the full
+screen button of the view opens the full screen: the own full screen of the app on the iPhone, the one of
+the browser on the iPad. Once its controls have hidden by themselves it is photographed, then a tap shows
+the controls and it is photographed again; the close button of the controls leaves it and the music pauses.
+The queue of the profile needs a song with a video (Save-WmpRunQueue -Video).
+#>
+function Save-WmpFullscreenScreenshot {
+    param(
+        [Parameter(Mandatory)] $Simulator,
+        $Display,
+        [Parameter(Mandatory)] $Theme,
+        [Parameter(Mandatory)] [int] $Port,
+        [Parameter(Mandatory)] $RunProfile,
+        [Parameter(Mandatory)] [string] $OutputFolder,
+        [Parameter(Mandatory)] [string] $AppName,
+        [string] $EvidenceFolder,
+        [int] $EvidenceWidth,
+        [double] $SettleSeconds = 5
+    )
+
+    $files = [System.Collections.Generic.List[string]]::new()
+    $hasControl = {
+        param([string] $Label)
+        $rows = @((Get-WmpWebSnapshot -Simulator $Simulator).Rows | Where-Object { $_.Ref -like 'w*' })
+        [bool]($rows | Where-Object { $_.Label -ceq $Label })
+    }
+    $save = {
+        param([string] $View, [bool] $Controls)
+        $name = Get-WmpScreenshotName -Simulator $Simulator -Display $Display -Theme $Theme.Id `
+            -Variant $Theme.Variant -Fullscreen $View -Controls:$Controls
+        $path = Join-Path $OutputFolder $name
+        $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
+        Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
+        $files.Add($path)
+    }
+    foreach ($view in 'Video', 'Visualization') {
+        Invoke-WmpApi -Port $Port -Method Patch -Path '/api/v1/me/settings' -Token $RunProfile.Token `
+            -Body @{ playerViewMode = $view } | Out-Null
+        Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
+        Start-Sleep -Seconds $SettleSeconds
+        if (-not (& $hasControl $script:AppLabels.Fullscreen)) {
+            # The mini player is named after its song and what it does, e.g. "Loose Song ... Open player".
+            $mini = (Get-WmpWebSnapshot -Simulator $Simulator).Rows |
+                Where-Object { $_.Ref -like 'w*' -and $_.Label -clike "*$($script:AppLabels.OpenPlayer)" } |
+                Select-Object -First 1
+            if ($mini) {
+                Invoke-WmpWebTap -Simulator $Simulator -Label $mini.Label
+            }
+        }
+        Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Play
+        Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Fullscreen -TimeoutSeconds 30
+        # The controls show for three seconds after the full screen opened, then hide.
+        Start-Sleep -Seconds ([math]::Max(4, $SettleSeconds))
+        & $save $view.ToLowerInvariant() $false
+
+        $screen = Get-WmpDisplaySize -Simulator $Simulator
+        $left = $false
+        for ($attempt = 0; $attempt -lt 3 -and -not $left; $attempt++) {
+            Invoke-WmpTapPoint -Simulator $Simulator -X ($screen.Width / 2) -Y ($screen.Height / 2)
+            if ($attempt -eq 0) {
+                & $save $view.ToLowerInvariant() $true
+                Invoke-WmpTapPoint -Simulator $Simulator -X ($screen.Width / 2) -Y ($screen.Height / 2)
+            }
+            try {
+                Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.ExitFullscreen -TimeoutSeconds 2
+                $left = $true
+            } catch {
+                Write-Host "$($Simulator.Name): the controls of the full screen hid again, tap once more"
+            }
+        }
+        if (-not $left) {
+            throw "Could not leave the full screen of the $($view.ToLowerInvariant()) on $($Simulator.Name)."
+        }
+        Start-Sleep -Seconds 1
+        if (& $hasControl $script:AppLabels.Pause) {
+            Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.Pause
+        }
+        if (& $hasControl $script:AppLabels.ClosePlayer) {
+            Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.ClosePlayer
+        }
     }
     return $files.ToArray()
 }
@@ -1582,7 +1685,9 @@ of -SwitchThemes is chosen on the settings page one after the other and photogra
 (the iPad starts the app once more by itself after it). With -Player the profile gets a song in its queue, and
 after each change the full-screen player is opened and photographed, then closed and the app photographed again.
 The profile selection is photographed in each theme of -ProfileSelectionThemes (the variants of the default
-theme) before the changes, right after "Switch profile" and after a fresh launch on it.
+theme) before the changes, right after "Switch profile" and after a fresh launch on it. With -Fullscreen the
+profile gets a song with a video in its queue, and the video and the visualization are photographed in full
+screen on every screen, after the screenshots of -Themes (Save-WmpFullscreenScreenshot).
 #>
 function Invoke-WmpHomeScreenRun {
     param(
@@ -1598,6 +1703,7 @@ function Invoke-WmpHomeScreenRun {
         [string] $ProfileName = 'iOS check',
         [string] $AdminPin,
         [switch] $Player,
+        [switch] $Fullscreen,
         [object[]] $ProfileSelectionThemes = @(),
         [double] $SettleSeconds = 5
     )
@@ -1610,8 +1716,8 @@ function Invoke-WmpHomeScreenRun {
     $written = [System.Collections.Generic.List[string]]::new()
     try {
         $runProfile = New-WmpRunProfile -Port $Port -Name $ProfileName -AdminPin $AdminPin
-        if ($Player) {
-            Save-WmpRunQueue -Port $Port -RunProfile $runProfile
+        if ($Player -or $Fullscreen) {
+            Save-WmpRunQueue -Port $Port -RunProfile $runProfile -Video:$Fullscreen
         }
         Start-WmpTunnel -Port $Port -OutputRoot $OutputRoot | Out-Null
         foreach ($simulator in $Simulators) {
@@ -1620,7 +1726,7 @@ function Invoke-WmpHomeScreenRun {
                     -SwitchThemes $SwitchThemes `
                     -RunProfile $runProfile -OutputFolder $OutputFolder -EvidenceFolder $EvidenceFolder `
                     -EvidenceWidth $EvidenceWidth -AppName $AppName -SettleSeconds $SettleSeconds -Player:$Player `
-                    -ProfileSelectionThemes $ProfileSelectionThemes
+                    -Fullscreen:$Fullscreen -ProfileSelectionThemes $ProfileSelectionThemes
                 $written.AddRange([string[]]$files)
             } catch {
                 $failures.Add("$($simulator.Name): $($_.Exception.Message)")
@@ -1661,6 +1767,7 @@ function Invoke-WmpSimulatorRun {
         [string] $AppName,
         [double] $SettleSeconds,
         [switch] $Player,
+        [switch] $Fullscreen,
         [object[]] $ProfileSelectionThemes = @()
     )
 
@@ -1705,6 +1812,13 @@ function Invoke-WmpSimulatorRun {
                 $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
                 Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
                 $files.Add($path)
+            }
+            if ($Fullscreen) {
+                $fullscreenFiles = Save-WmpFullscreenScreenshot -Simulator $Simulator -Display $display `
+                    -Theme $Themes[-1] -Port $Port -RunProfile $RunProfile -AppName $AppName `
+                    -OutputFolder $OutputFolder -EvidenceFolder $EvidenceFolder -EvidenceWidth $EvidenceWidth `
+                    -SettleSeconds $SettleSeconds
+                $files.AddRange([string[]]@($fullscreenFiles))
             }
             if ($ProfileSelectionThemes.Count -gt 0) {
                 $profileFiles = Save-WmpProfileSelectionScreenshot -Simulator $Simulator -Display $display `

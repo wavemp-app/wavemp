@@ -729,7 +729,13 @@ test.describe("on a phone", () => {
         await part(page, "now-playing-actions")
             .locator("[data-part='btn-item-menu']")
             .tap();
-        await expectSongMenu(page, { place: "transport", play: false });
+        // With the full screen, which the cover of the player does not have.
+        const player = await expectSongMenu(page, {
+            place: "transport",
+            play: false,
+            placeEntries: ["fullscreen"],
+        });
+        await expect(player.locator("[data-item='fullscreen']")).toBeDisabled();
         await closeMenu(page);
     });
 

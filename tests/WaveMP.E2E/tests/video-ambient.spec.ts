@@ -3,6 +3,7 @@ import { createUser, deleteUser, findTrackId, uniqueSuffix, type TestUser } from
 import { chooseFromProfileMenu, homeUrl, profileTile } from './helpers/navigation'
 import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
+import { leaveFullscreen } from './helpers/fullscreen'
 
 // The ambient light of videos with the synthetic test media of scripts/generate-media.sh:
 //   Loose Song: MP3 with a landscape VP9/Opus WebM video, which the browser plays as it is
@@ -200,7 +201,7 @@ test('fills the sides of a portrait video and the screen in full screen', async 
     expect(box.height).toBeCloseTo(viewport.height, 0)
     await expect(ambient).not.toHaveAttribute('data-state', /^(off|waiting)$/)
 
-    await part(page, 'video-stage').locator("[data-part='btn-fullscreen']").click()
+    await leaveFullscreen(page, part(page, 'video-stage'))
     await expect(part(page, 'video-stage')).not.toHaveAttribute('data-state', 'fullscreen')
 })
 

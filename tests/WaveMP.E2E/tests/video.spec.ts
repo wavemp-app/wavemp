@@ -10,6 +10,7 @@ import {
 import { adminNavItem, homeUrl, profileTile } from './helpers/navigation'
 import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
+import { leaveFullscreen } from './helpers/fullscreen'
 
 // Videos and transcoding with the synthetic test media of scripts/generate-media.sh:
 //   Loose Song: MP3 with a VP9/Opus WebM video, which the browser plays as it is (60 seconds)
@@ -198,7 +199,7 @@ test('keeps the video whole in full screen', async ({ page, request }, testInfo)
     expect(stage.height).toBeCloseTo(viewport.height, 0)
     await expectVideoInsideStage(page)
 
-    await part(page, 'video-stage').locator("[data-part='btn-fullscreen']").click()
+    await leaveFullscreen(page, part(page, 'video-stage'))
     await expect(part(page, 'video-stage')).not.toHaveAttribute('data-state', 'fullscreen')
 })
 
