@@ -5574,6 +5574,77 @@
         border-radius: 0;
     }
 
+    /*
+     * Full screen of the video or the visualization: the one of the browser (data-fullscreen api)
+     * or, where the browser has none for the element (iPhone), the own one of the app (own). The
+     * own one lies in the top layer of the page and fills the whole screen like the one of the
+     * browser, also below the status bar and beside the notch; its geometry is locked, so neither
+     * the stage nor a theme can move it. Turning the device lays it out anew.
+     */
+    :is([data-part='video-stage'], [data-part='visualization'])[data-fullscreen] {
+        background: var(--wmp-fullscreen-background);
+    }
+
+    [data-fullscreen='own'] {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2147483647 !important;
+        box-sizing: border-box !important;
+        inline-size: auto !important;
+        block-size: auto !important;
+        min-inline-size: 0 !important;
+        min-block-size: 0 !important;
+        max-inline-size: none !important;
+        max-block-size: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        overflow: hidden !important;
+        transform: none !important;
+        translate: none !important;
+        scale: none !important;
+        rotate: none !important;
+        opacity: 1 !important;
+        color: inherit;
+    }
+
+    [data-fullscreen='own']::backdrop {
+        background: var(--wmp-fullscreen-background);
+    }
+
+    /* While the controls of the full screen hide, so does the pointer of the mouse. */
+    [data-fullscreen][data-controls='hidden'] {
+        cursor: none;
+    }
+
+    /*
+     * The controls of the full screen in its top corner, clear of the status bar and the notch.
+     * They show after entering, a tap, a movement of the mouse or a key and hide again after a few
+     * seconds; hidden, taps go through them to the picture, so the first tap only shows them.
+     */
+    [data-part='fullscreen-controls'] {
+        position: absolute;
+        inset-block-start: max(var(--wmp-space-s), var(--wmp-safe-area-top));
+        inset-inline-end: max(var(--wmp-space-s), var(--wmp-safe-area-right));
+        z-index: 3;
+        display: flex;
+        gap: var(--wmp-space-xs);
+        padding: var(--wmp-space-xs);
+        border-radius: var(--wmp-radius-m);
+        color: var(--wmp-fullscreen-controls-color);
+        background: var(--wmp-fullscreen-controls-background);
+        transition:
+            opacity var(--wmp-fullscreen-controls-fade-duration) ease-in-out,
+            visibility var(--wmp-fullscreen-controls-fade-duration);
+    }
+
+    [data-part='fullscreen-controls'][data-state='hidden'] {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
     [data-part='btn-fullscreen'] {
         position: absolute;
         inset-block-end: var(--wmp-space-s);

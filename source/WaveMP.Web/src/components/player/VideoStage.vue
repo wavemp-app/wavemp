@@ -2,9 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
+import FullscreenControls from './FullscreenControls.vue'
 import VideoAmbient from './VideoAmbient.vue'
 import VideoDiagnostics from './VideoDiagnostics.vue'
 import VideoSeekOverlay from './VideoSeekOverlay.vue'
+import { useFullscreen } from '@/composables/useFullscreen'
 import { useShortcut } from '@/composables/useShortcut'
 import { useVideoSeek } from '@/composables/useVideoSeek'
 import { defaultVideoSeekSeconds } from '@/player/videoSettings'
@@ -14,14 +16,15 @@ import {
     type VideoSeekDirection,
 } from '@/player/videoSeek'
 import type { VideoDiagnosticsSnapshot } from '@/player/videoDiagnostics'
-import { canFullscreen, enterFullscreen, exitFullscreen, isFullscreen } from '@/player/fullscreen'
 import { videoAspectRatio, videoOrientation } from '@/player/videoOrientation'
 
 /**
  * The video of the current track on the Now Playing stage, muted: the player plays the audio and
  * the video follows it. The element is handed to the player when it is shown (attach) and taken
  * back before it closes (detach); the song simply goes on. While the video view is active, the
- * button shows the stage in full screen (Escape leaves it), and a double click or double tap on
+ * button shows the stage in full screen (useFullscreen: the one of the browser or the own one of
+ * the app, with fullscreen-controls; Escape, their close button or another view leave it), and a
+ * double click or double tap on
  * the left or right half jumps back or forward by the seconds of the profile (further clicks or
  * taps add up, with one seek at the end); the video-seek notice shows the sum. While the video has
  * the focus, the arrow keys jump 5 seconds and J and L 10 seconds. The video is always shown whole
@@ -61,23 +64,41 @@ const emit = defineEmits<{
     detach: [element: HTMLVideoElement]
     /** A jump back or forward: the music (and the video with it) goes to this position of its file. */
     seek: [position: number]
+    /** The full screen started (true) or ended (false). */
+    fullscreenChange: [fullscreen: boolean]
 }>()
 
 const { t } = useI18n()
 
 const container = ref<HTMLElement | null>(null)
 const video = ref<HTMLVideoElement | null>(null)
-const fullscreen = ref(false)
-const fullscreenAvailable = ref(false)
 const pictureWidth = ref(0)
 const pictureHeight = ref(0)
 
 const orientation = computed(() => videoOrientation(pictureWidth.value, pictureHeight.value))
 const aspectRatio = computed(() => videoAspectRatio(pictureWidth.value, pictureHeight.value))
 
-function update(): void {
-    if (container.value && video.value) {
-        fullscreen.value = isFullscreen(container.value, video.value)
+const {
+    shown: fullscreenShown,
+    fullscreen,
+    available: fullscreenAvailable,
+    controlsShown,
+    systemAvailable,
+    enter: enterFullscreen,
+    exit: exitFullscreen,
+    toggle: toggleFullscreen,
+    enterSystem,
+    revealControls,
+} = useFullscreen(container, {
+    active: () => props.active,
+    video: () => video.value,
+    onChange: (shown) => emit('fullscreenChange', shown),
+})
+
+/** A tap or a movement of the mouse in full screen shows its controls. */
+function onPointer(event: PointerEvent): void {
+    if (event.type === 'pointerdown' || event.pointerType === 'mouse') {
+        revealControls()
     }
 }
 
@@ -85,25 +106,6 @@ function update(): void {
 function updateSize(): void {
     pictureWidth.value = video.value?.videoWidth ?? 0
     pictureHeight.value = video.value?.videoHeight ?? 0
-}
-
-async function toggleFullscreen(): Promise<void> {
-    if (!container.value || !video.value || !fullscreenAvailable.value) {
-        return
-    }
-
-    // A hidden video never enters full screen; one in full screen may always leave it.
-    if (!props.active && !isFullscreen(container.value, video.value)) {
-        return
-    }
-
-    if (isFullscreen(container.value, video.value)) {
-        await exitFullscreen(container.value, video.value)
-    } else {
-        await enterFullscreen(container.value, video.value)
-    }
-
-    update()
 }
 
 const {
@@ -118,8 +120,8 @@ const {
     seek: (position) => emit('seek', position),
 })
 
-/** What keeps its own clicks on the stage: its buttons and the diagnostics. */
-const ownClicks = 'button, [data-part="video-diagnostics"]'
+/** What keeps its own clicks on the stage: its buttons, the diagnostics and the full screen controls. */
+const ownClicks = 'button, [data-part="video-diagnostics"], [data-part="fullscreen-controls"]'
 
 /** A click or tap on the stage, part of a double click or double tap. */
 function onClick(event: MouseEvent): void {
@@ -151,10 +153,6 @@ const sizeEvents = ['loadedmetadata', 'resize', 'emptied'] as const
 
 onMounted(() => {
     const element = video.value!
-    fullscreenAvailable.value = canFullscreen(container.value!, element)
-    document.addEventListener('fullscreenchange', update)
-    element.addEventListener('webkitbeginfullscreen', update)
-    element.addEventListener('webkitendfullscreen', update)
     for (const name of sizeEvents) {
         element.addEventListener(name, updateSize)
     }
@@ -165,22 +163,15 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     const element = video.value!
-    document.removeEventListener('fullscreenchange', update)
-    element.removeEventListener('webkitbeginfullscreen', update)
-    element.removeEventListener('webkitendfullscreen', update)
     for (const name of sizeEvents) {
         element.removeEventListener(name, updateSize)
-    }
-
-    if (fullscreen.value) {
-        void exitFullscreen(container.value!, element)
     }
 
     emit('detach', element)
 })
 
-/** Full screen for the context menu of the stage. */
-defineExpose({ fullscreen, fullscreenAvailable, toggleFullscreen })
+/** Full screen for the context menu of the stage and for the full-screen player. */
+defineExpose({ fullscreen, fullscreenAvailable, toggleFullscreen, enterFullscreen })
 </script>
 
 <template>
@@ -188,9 +179,14 @@ defineExpose({ fullscreen, fullscreenAvailable, toggleFullscreen })
         ref="container"
         data-part="video-stage"
         :data-state="fullscreen ? 'fullscreen' : undefined"
+        :data-fullscreen="fullscreenShown ?? undefined"
+        :data-controls="fullscreen ? (controlsShown ? 'shown' : 'hidden') : undefined"
         :data-orientation="orientation"
         :style="{ '--wmp-video-aspect-ratio': aspectRatio }"
         @click="onClick"
+        @pointerdown="onPointer"
+        @pointermove="onPointer"
+        @focusin="revealControls"
     >
         <span data-part="video-backdrop" aria-hidden="true"></span>
         <VideoAmbient :video="video" :enabled="ambient" :active="active" :fullscreen="fullscreen" />
@@ -212,7 +208,15 @@ defineExpose({ fullscreen, fullscreenAvailable, toggleFullscreen })
             :icon="fullscreen ? 'exit-fullscreen' : 'fullscreen'"
             :label="fullscreen ? t('nowPlaying.exitFullscreen') : t('nowPlaying.fullscreen')"
             :disabled="!fullscreenAvailable || (!active && !fullscreen)"
+            :hidden="fullscreen || undefined"
             @click.stop="toggleFullscreen"
+        />
+        <FullscreenControls
+            v-if="fullscreen && fullscreenShown !== 'system'"
+            :shown="controlsShown"
+            :system="systemAvailable"
+            @close="exitFullscreen"
+            @system="enterSystem"
         />
     </div>
 </template>

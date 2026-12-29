@@ -330,6 +330,8 @@
     "video": "Video of the current song",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
+    "fullscreenControls": "Full screen",
+    "systemFullscreen": "Video player of the system",
     "videoSeekBackward": "−{seconds} s",
     "videoSeekForward": "+{seconds} s",
     "viewLyrics": "Lyrics",

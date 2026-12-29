@@ -445,13 +445,13 @@ describe('VisualizationControls', () => {
         wrapper.unmount()
     })
 
-    it('offers no full screen where the browser has none', async () => {
+    it('offers the own full screen of the app where the browser has none', async () => {
         const wrapper = await loaded()
 
         const button = wrapper.get(
             '[data-part="visualization-controls"] [data-part="btn-fullscreen"]',
         )
-        expect(button.attributes('disabled')).toBeDefined()
+        expect(button.attributes('disabled')).toBeUndefined()
         expect(button.attributes('aria-label') ?? button.text()).toContain('Full screen')
         wrapper.unmount()
     })

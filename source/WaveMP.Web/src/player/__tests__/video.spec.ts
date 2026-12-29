@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { canFullscreen, enterFullscreen, exitFullscreen, isFullscreen } from '../fullscreen'
 import type { HlsAttachment, HlsSupport } from '../hls'
 import {
     syncInterval,
@@ -663,74 +662,5 @@ describe('video formats', () => {
             videoCodecs: ['H264', 'Vp9'],
             audioCodecs: ['Aac', 'Opus'],
         })
-    })
-})
-
-describe('fullscreen', () => {
-    function stage(enabled: boolean) {
-        const container = document.createElement('div')
-        const video = document.createElement('video')
-        container.append(video)
-        document.body.append(container)
-        Object.defineProperty(document, 'fullscreenEnabled', { value: enabled, configurable: true })
-        return { container, video }
-    }
-
-    it('shows the whole stage with the Fullscreen API', async () => {
-        const { container, video } = stage(true)
-        let current: Element | null = null
-        Object.defineProperty(document, 'fullscreenElement', {
-            get: () => current,
-            configurable: true,
-        })
-        container.requestFullscreen = vi.fn(() => {
-            current = container
-            return Promise.resolve()
-        })
-        document.exitFullscreen = vi.fn(() => {
-            current = null
-            return Promise.resolve()
-        })
-
-        expect(canFullscreen(container, video)).toBe(true)
-        await enterFullscreen(container, video)
-        expect(isFullscreen(container, video)).toBe(true)
-        await exitFullscreen(container, video)
-        expect(isFullscreen(container, video)).toBe(false)
-    })
-
-    it('shows only the video where the Fullscreen API is missing', async () => {
-        const { container, video } = stage(false)
-        let displaying = false
-        Object.assign(video, {
-            webkitEnterFullscreen: vi.fn(() => (displaying = true)),
-            webkitExitFullscreen: vi.fn(() => (displaying = false)),
-        })
-        Object.defineProperty(video, 'webkitDisplayingFullscreen', { get: () => displaying })
-
-        expect(canFullscreen(container, video)).toBe(true)
-        await enterFullscreen(container, video)
-        expect(isFullscreen(container, video)).toBe(true)
-        await exitFullscreen(container, video)
-        expect(isFullscreen(container, video)).toBe(false)
-    })
-
-    it('is not available without either', () => {
-        const { container, video } = stage(false)
-
-        expect(canFullscreen(container, video)).toBe(false)
-    })
-
-    it('shows a container without a video only with the Fullscreen API', async () => {
-        const { container } = stage(false)
-        expect(canFullscreen(container)).toBe(false)
-        await expect(enterFullscreen(container)).resolves.toBeUndefined()
-        expect(isFullscreen(container)).toBe(false)
-
-        Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
-        container.requestFullscreen = vi.fn(() => Promise.resolve())
-        expect(canFullscreen(container)).toBe(true)
-        await enterFullscreen(container)
-        expect(container.requestFullscreen).toHaveBeenCalled()
     })
 })

@@ -103,16 +103,21 @@ export interface StageViewChoice {
     readonly available: boolean
 }
 
+/** The full screen of the video or the visualization the current song shows. */
+export interface FullscreenContext {
+    /** Whether the view shown has a full screen (the video or the visualization). */
+    readonly available: boolean
+    /** Whether it is shown in full screen. */
+    readonly active: boolean
+    toggle(): void
+}
+
 /** The stage of Now Playing: its views and the full screen of the view shown. */
 export interface NowPlayingContext {
     readonly views: readonly StageViewChoice[]
     readonly selected: PlayerViewMode
     selectView(mode: PlayerViewMode): void
-    readonly fullscreen: {
-        readonly available: boolean
-        readonly active: boolean
-        toggle(): void
-    }
+    readonly fullscreen: FullscreenContext
 }
 
 /**
@@ -135,6 +140,8 @@ export interface SongTarget {
     readonly reviewEntry?: ReviewEntryContext
     /** The song is the current song on the stage of Now Playing. */
     readonly nowPlaying?: NowPlayingContext
+    /** The song is the current song of the full-screen player (phones), with its full screen. */
+    readonly fullscreen?: FullscreenContext
 }
 
 export interface AlbumTarget {

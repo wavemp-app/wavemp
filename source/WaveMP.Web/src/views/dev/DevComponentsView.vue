@@ -158,6 +158,7 @@ import TrackGroupList from '@/components/library/TrackGroupList.vue'
 import EqualizerPanel from '@/components/player/EqualizerPanel.vue'
 import NowPlayingStage from '@/components/player/NowPlayingStage.vue'
 import VisualizationControls from '@/components/player/VisualizationControls.vue'
+import FullscreenControls from '@/components/player/FullscreenControls.vue'
 import { aforceModes } from '@/visualization/modules/aforce/modes'
 import { aforceColorSchemes } from '@/visualization/modules/aforce/schemes'
 import { defaultVisualizationSettings, type VisualizationSettings } from '@/visualization/settings'
@@ -3932,6 +3933,13 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                                     }
                                 "
                             />
+                        </div>
+                    </div>
+                </div>
+                <div data-part="dev-sample">
+                    <div data-part="view" data-view="now-playing">
+                        <div data-part="stage">
+                            <FullscreenControls system />
                         </div>
                     </div>
                 </div>

@@ -115,6 +115,7 @@ export const iconSlots = {
     'rating-star-off': { file: regular('star'), area: 'content' },
     fullscreen: { file: fill('corners-out'), area: 'content' },
     'exit-fullscreen': { file: fill('corners-in'), area: 'content' },
+    'system-fullscreen': { file: fill('monitor-play'), area: 'content' },
     'video-seek-backward': { file: fill('rewind'), area: 'content' },
     'video-seek-forward': { file: fill('fast-forward'), area: 'content' },
     'preset-previous': { file: fill('caret-left'), area: 'content' },

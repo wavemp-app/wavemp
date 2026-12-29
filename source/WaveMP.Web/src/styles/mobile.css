@@ -605,6 +605,28 @@
             justify-self: start;
         }
 
+        /*
+         * The full screen of the video or the visualization, at the end of the top row, right
+         * above the picture (held sideways above the left half with the picture).
+         */
+        [data-part='transport'][data-state~='expanded'] > [data-part='btn-player-fullscreen'] {
+            grid-area: btn-collapse !important;
+            display: inline-flex !important;
+            justify-self: end;
+            align-self: center;
+        }
+
+        /*
+         * The video or the visualization of the full-screen player in full screen: it covers the
+         * player from the start, also in the moment before the full screen of the browser shows.
+         */
+        [data-part='transport'] > :is([data-part='video-stage'], [data-part='visualization']) {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            border-radius: 0;
+        }
+
         [data-part='transport'][data-state~='expanded'] > [data-part='now-playing-mini'] {
             align-self: stretch !important;
             flex-direction: column;

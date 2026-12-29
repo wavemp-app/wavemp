@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
@@ -14,7 +14,9 @@ import FavoriteButton from '@/components/collection/FavoriteButton.vue'
 import CastButton from '@/components/player/CastButton.vue'
 import DevicesControl from '@/components/player/DevicesControl.vue'
 import PlayerVisualization from '@/components/player/PlayerVisualization.vue'
+import StageVisualization from '@/components/player/StageVisualization.vue'
 import VideoAmbient from '@/components/player/VideoAmbient.vue'
+import VideoStage from '@/components/player/VideoStage.vue'
 import VideoSeekOverlay from '@/components/player/VideoSeekOverlay.vue'
 import RatingStars from '@/components/collection/RatingStars.vue'
 import SleepTimerControl from '@/components/player/SleepTimerControl.vue'
@@ -25,10 +27,12 @@ import { useContextMenuTrigger } from '@/composables/useContextMenuTrigger'
 import { useFormat } from '@/composables/useFormat'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useOverhang } from '@/composables/useOverhang'
+import { useShortcut } from '@/composables/useShortcut'
 import { useSwipeDismiss } from '@/composables/useSwipeDismiss'
 import { useVideoSeek } from '@/composables/useVideoSeek'
 import { defaultVideoSeekSeconds } from '@/player/videoSettings'
 import { type PlayerViewMode } from '@/api/generated/schema'
+import type { FullscreenContext } from '@/menus/targets'
 import type { VisualizationSettings } from '@/visualization/settings'
 import { castStatusText } from '@/casting/presentation'
 import { desktopMediaQuery } from '@/themes/breakpoints'
@@ -66,6 +70,12 @@ import {
  * (BaseMarquee). While it shows the video, a double tap on its left or right half jumps back or
  * forward by the seconds of the profile, like on Now Playing; a single tap opens the view switch
  * as before, once the time for a second tap has passed.
+ *
+ * While it shows the video or the visualization, btn-player-fullscreen, the key F and the entry
+ * of the song menu show it in full screen: a video-stage or a visualization of its own, like on
+ * Now Playing, that goes to full screen at once (the one of the browser or the own one of the app,
+ * see useFullscreen) and closes again when the full screen ends; its video element is handed to
+ * the player meanwhile, the visualization of the player rests.
  *
  * The current song has the context menu of a song (event menu): a right click, a long press or the
  * menu key on the mini player (now-playing-mini) and the button "More options" in its actions.
@@ -140,8 +150,11 @@ const emit = defineEmits<{
     attachVideo: [element: HTMLVideoElement]
     /** The video element of the full-screen player closes. */
     detachVideo: [element: HTMLVideoElement]
-    /** Opens the context menu of the current song at the point. */
-    menu: [x: number, y: number]
+    /**
+     * Opens the context menu of the current song at the point, with the full screen of the
+     * full-screen player while it is open.
+     */
+    menu: [x: number, y: number, fullscreen?: FullscreenContext]
 }>()
 
 const { t } = useI18n()
@@ -151,7 +164,7 @@ const isDesktop = useMediaQuery(desktopMediaQuery)
 /** The context menu of the current song; without one there is nothing to show. */
 const menuTrigger = useContextMenuTrigger((_: null, x: number, y: number) => {
     if (props.state.trackId) {
-        emit('menu', x, y)
+        openMenu(x, y)
     }
 })
 
@@ -198,6 +211,86 @@ const needsVisualization = computed(
     () => fullScreen.value && transportNeedsVisualization(props.stage),
 )
 const shownView = computed(() => (fullScreen.value ? transportView(props.stage) : 'cover'))
+
+/**
+ * The view of the full-screen player shown in full screen; null while none is. It stays while the
+ * view is chosen and the song has it, also while the video of the full screen still loads (the
+ * full-screen player then shows the cover for a moment).
+ */
+const fullscreenView = ref<'video' | 'visualization' | null>(null)
+const fullscreenStage = ref<InstanceType<typeof VideoStage | typeof StageVisualization> | null>(
+    null,
+)
+/** Whether the full-screen player shows a view that has a full screen: the video or the visualization. */
+const fullscreenAvailable = computed(
+    () =>
+        props.expanded &&
+        !isDesktop.value &&
+        (shownView.value === 'video' || shownView.value === 'visualization'),
+)
+
+/** Shows the video or the visualization of the full-screen player in full screen. */
+async function openFullscreen(): Promise<void> {
+    if (!fullscreenAvailable.value || fullscreenView.value !== null) {
+        return
+    }
+
+    fullscreenView.value = shownView.value as 'video' | 'visualization'
+    // Still within the tap or the key, which the full screen of the browser needs.
+    await nextTick()
+    const entered = (await fullscreenStage.value?.enterFullscreen()) ?? false
+    if (!entered) {
+        fullscreenView.value = null
+    }
+}
+
+function closeFullscreen(): void {
+    fullscreenView.value = null
+}
+
+function toggleFullscreen(): void {
+    if (fullscreenView.value) {
+        closeFullscreen()
+    } else {
+        void openFullscreen()
+    }
+}
+
+/** The full screen ended (its close button, Escape, the browser or another view): it closes. */
+function onFullscreenChange(active: boolean): void {
+    if (!active) {
+        closeFullscreen()
+    }
+}
+
+/** The context menu of the current song; in the full-screen player with its full screen. */
+function openMenu(x: number, y: number): void {
+    if (!props.expanded || isDesktop.value) {
+        emit('menu', x, y)
+        return
+    }
+
+    emit('menu', x, y, {
+        available: fullscreenAvailable.value,
+        active: fullscreenView.value !== null,
+        toggle: toggleFullscreen,
+    })
+}
+
+// The key F shows the video or the visualization of the full-screen player in full screen and
+// leaves it again; otherwise it is handed on (to the stage of Now Playing or the whole app).
+useShortcut('fullscreen', () => {
+    if (fullscreenView.value) {
+        closeFullscreen()
+        return
+    }
+
+    if (!fullscreenAvailable.value) {
+        return false
+    }
+
+    void openFullscreen()
+})
 /** data-state of player-media: the shown view, and "loading" while the chosen video loads. */
 const mediaTokens = computed(() =>
     needsVideo.value && shownView.value !== 'video'
@@ -258,12 +351,14 @@ const miniPlayerExpanded = computed(() => {
     return (props.expanded ? viewSwitchOpen.value : false) ? 'true' : 'false'
 })
 
-// The view switch starts closed every time the full-screen player opens.
+// The view switch starts closed every time the full-screen player opens; closing the player
+// leaves its full screen.
 watch(
     () => props.expanded,
     (expanded) => {
         if (!expanded) {
             viewSwitchOpen.value = false
+            closeFullscreen()
         }
     },
 )
@@ -488,7 +583,7 @@ function onMiniPlayer(event: MouseEvent): void {
                 />
                 <PlayerVisualization
                     v-if="needsVisualization"
-                    :active="shownView === 'visualization'"
+                    :active="shownView === 'visualization' && fullscreenView === null"
                     :audio="audio"
                     :settings="visualization"
                 />
@@ -504,6 +599,35 @@ function onMiniPlayer(event: MouseEvent): void {
             </span>
             <span data-part="label">{{ miniPlayerLabel }}</span>
         </button>
+        <BaseButton
+            v-if="fullscreenAvailable"
+            part="btn-player-fullscreen"
+            variant="icon"
+            icon="fullscreen"
+            :label="t('nowPlaying.fullscreen')"
+            @click="openFullscreen"
+        />
+        <VideoStage
+            v-if="fullscreenView === 'video'"
+            ref="fullscreenStage"
+            :active="needsVideo"
+            :ambient="stage?.ambient ?? true"
+            :seek-seconds="stage?.seekSeconds ?? defaultVideoSeekSeconds"
+            :position="state.position"
+            :duration="state.duration"
+            @seek="emit('seek', $event)"
+            @attach="emit('attachVideo', $event)"
+            @detach="emit('detachVideo', $event)"
+            @fullscreen-change="onFullscreenChange"
+        />
+        <StageVisualization
+            v-else-if="fullscreenView === 'visualization'"
+            ref="fullscreenStage"
+            :active="needsVisualization"
+            :audio="audio"
+            :settings="visualization"
+            @fullscreen-change="onFullscreenChange"
+        />
         <div
             v-if="expanded && stage"
             :id="viewSwitchId"
@@ -529,7 +653,7 @@ function onMiniPlayer(event: MouseEvent): void {
                 <FavoriteButton type="Track" :id="state.trackId" :favorite="state.isFavorite" />
                 <DislikeButton :id="state.trackId" :disliked="state.isDisliked" />
                 <RatingStars :track-id="state.trackId" :rating="state.rating" />
-                <ItemMenuButton @open="(x: number, y: number) => emit('menu', x, y)" />
+                <ItemMenuButton @open="openMenu" />
             </template>
         </div>
         <p

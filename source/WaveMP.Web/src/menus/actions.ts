@@ -23,6 +23,7 @@ import { registerMenuActions, type MenuAction } from './registry'
 import type {
     AlbumTarget,
     ArtistTarget,
+    FullscreenContext,
     MenuServices,
     MenuTarget,
     PlaylistTarget,
@@ -584,6 +585,11 @@ const stageViews: readonly {
     },
 ]
 
+/** The full screen of the current song: of the stage of Now Playing or of the full-screen player. */
+function fullscreenOf(target: SongTarget): FullscreenContext | undefined {
+    return target.fullscreen ?? target.nowPlaying?.fullscreen
+}
+
 /** The entries of the current song on the stage of Now Playing: its views, full screen, ... */
 const nowPlayingActions: readonly MenuAction<SongTarget>[] = [
     ...stageViews.map(({ mode, id, label, icon }): MenuAction<SongTarget> => ({
@@ -601,13 +607,11 @@ const nowPlayingActions: readonly MenuAction<SongTarget>[] = [
         id: 'fullscreen',
         group: 'now-playing',
         label: (target) =>
-            target.nowPlaying?.fullscreen.active
-                ? 'contextMenu.exitFullscreen'
-                : 'contextMenu.fullscreen',
-        icon: (target) => (target.nowPlaying?.fullscreen.active ? 'exit-fullscreen' : 'fullscreen'),
-        visible: (target) => !!target.nowPlaying,
-        enabled: (target) => !!target.nowPlaying?.fullscreen.available,
-        run: (target) => target.nowPlaying?.fullscreen.toggle(),
+            fullscreenOf(target)?.active ? 'contextMenu.exitFullscreen' : 'contextMenu.fullscreen',
+        icon: (target) => (fullscreenOf(target)?.active ? 'exit-fullscreen' : 'fullscreen'),
+        visible: (target) => !!fullscreenOf(target),
+        enabled: (target) => !!fullscreenOf(target)?.available,
+        run: (target) => fullscreenOf(target)?.toggle(),
     },
     {
         id: 'edit-song-segments',

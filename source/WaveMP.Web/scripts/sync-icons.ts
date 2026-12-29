@@ -41,6 +41,7 @@ const icons: Record<IconStyle, string[]> = {
         'magic-wand',
         'magnifying-glass',
         'microphone-stage',
+        'monitor-play',
         'moon',
         'music-note',
         'music-notes',

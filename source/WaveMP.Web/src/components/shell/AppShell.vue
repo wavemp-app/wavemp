@@ -23,6 +23,7 @@ import { useLayoutOptions } from '@/composables/useLayoutOptions'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useStatusBarColor } from '@/composables/useStatusBarColor'
 import { deviceEntries } from '@/devices/presentation'
+import type { FullscreenContext } from '@/menus/targets'
 import { miniPlayerShowsVideo } from '@/player/miniPlayer'
 import { useCollectionStore } from '@/stores/collection'
 import { useContextMenuStore } from '@/stores/contextMenu'
@@ -133,11 +134,19 @@ const compactVideo = computed(() =>
 )
 const compactVideoReady = computed(() => player.videoState === 'ready')
 
-/** The context menu of the current song, from the transport bar or the mini player. */
-function openCurrentSongMenu(place: 'transport' | 'compact-player', x: number, y: number): void {
+/**
+ * The context menu of the current song, from the transport bar or the mini player; from the
+ * full-screen player with its full screen.
+ */
+function openCurrentSongMenu(
+    place: 'transport' | 'compact-player',
+    x: number,
+    y: number,
+    fullscreen?: FullscreenContext,
+): void {
     const track = player.current?.track
     if (track) {
-        contextMenu.open({ type: 'song', place, tracks: [track] }, x, y)
+        contextMenu.open({ type: 'song', place, tracks: [track], fullscreen }, x, y)
     }
 }
 
@@ -378,7 +387,10 @@ onUnmounted(() => {
             @select-view="player.selectViewMode"
             @attach-video="player.attachVideo"
             @detach-video="player.detachVideo"
-            @menu="(x: number, y: number) => openCurrentSongMenu('transport', x, y)"
+            @menu="
+                (x: number, y: number, fullscreen?: FullscreenContext) =>
+                    openCurrentSongMenu('transport', x, y, fullscreen)
+            "
         />
         <AppBottomNav />
         <Teleport :to="menuHome ?? 'body'" :disabled="!menuHome">

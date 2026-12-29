@@ -240,7 +240,12 @@ function openMenu(_: unknown, x: number, y: number): void {
         return
     }
 
+    // In full screen the menu would lie behind the picture.
     const shown = fullscreenView()
+    if (shown?.fullscreen) {
+        return
+    }
+
     contextMenu.open(
         {
             type: 'song',
@@ -268,10 +273,11 @@ function openMenu(_: unknown, x: number, y: number): void {
 const trigger = useContextMenuTrigger(openMenu)
 
 // The key F shows the video or the visualization in full screen and leaves it again; with the
-// cover or the lyrics the shell shows the whole app in full screen instead.
+// cover or the lyrics the shell shows the whole app in full screen instead. While the full-screen
+// player covers the stage, it takes the key.
 useShortcut('fullscreen', () => {
     const shown = fullscreenView()
-    if (!props.track || !shown?.fullscreenAvailable) {
+    if (!props.track || !shown?.fullscreenAvailable || (props.covered && !shown.fullscreen)) {
         return false
     }
 

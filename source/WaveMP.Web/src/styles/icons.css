@@ -463,6 +463,10 @@
         --_icon: var(--wmp-icon-exit-fullscreen);
     }
 
+    [data-icon='system-fullscreen'] {
+        --_icon: var(--wmp-icon-system-fullscreen);
+    }
+
     [data-icon='video-seek-backward'] {
         --_icon: var(--wmp-icon-video-seek-backward);
     }

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import { useFullscreen } from '@/composables/useFullscreen'
 import { useVisualization } from '@/composables/useVisualization'
-import { canFullscreen, enterFullscreen, exitFullscreen, isFullscreen } from '@/player/fullscreen'
+import FullscreenControls from './FullscreenControls.vue'
 import type { PresetChoice } from './visualizationControls'
 import {
     defaultVisualizationSettings,
@@ -17,7 +18,9 @@ import {
  * in sync with the music, at the quality of the profile (useVisualization). It holds no controls,
  * so nothing covers the picture: the stage shows VisualizationControls below it, which use the
  * presets, the preset choice and the full screen this component exposes. A double click shows the
- * visualization in full screen and leaves it again. The module loads when the view is shown the
+ * visualization in full screen and leaves it again (useFullscreen: the one of the browser or the
+ * own one of the app, with fullscreen-controls; Escape, their close button or another view leave
+ * it). The module loads when the view is shown the
  * first time; nothing is drawn while the view is hidden, the page is in the background or the stage
  * is out of the viewport. A chosen preset or color scheme is handed to the profile with update. The
  * intensity it draws with (data-intensity) is reduced by the profile or by the wish of the device
@@ -37,14 +40,28 @@ const props = withDefaults(
 
 const emit = defineEmits<{
     update: [change: VisualizationSettingsChange]
+    /** The full screen started (true) or ended (false). */
+    fullscreenChange: [fullscreen: boolean]
 }>()
 
 const { t } = useI18n()
 
 const container = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
-const fullscreen = ref(false)
-const fullscreenAvailable = ref(false)
+
+const {
+    shown: fullscreenShown,
+    fullscreen,
+    available: fullscreenAvailable,
+    controlsShown,
+    enter: enterFullscreen,
+    exit: exitFullscreen,
+    toggle: toggleFullscreen,
+    revealControls,
+} = useFullscreen(container, {
+    active: () => props.active,
+    onChange: (shown) => emit('fullscreenChange', shown),
+})
 
 const visualization = useVisualization(container, canvas, {
     active: () => props.active,
@@ -112,39 +129,19 @@ function selectPreset(value: string): void {
     visualization.selectPreset(value)
 }
 
-function updateFullscreen(): void {
-    if (container.value) {
-        fullscreen.value = isFullscreen(container.value)
+/** A tap or a movement of the mouse in full screen shows its controls. */
+function onPointer(event: PointerEvent): void {
+    if (event.type === 'pointerdown' || event.pointerType === 'mouse') {
+        revealControls()
     }
 }
 
-async function toggleFullscreen(): Promise<void> {
-    const element = container.value
-    if (!element || !fullscreenAvailable.value) {
-        return
+/** A double click enters or leaves the full screen, but not on the buttons of the full screen. */
+function onDoubleClick(event: MouseEvent): void {
+    if (!(event.target as Element | null)?.closest('[data-part="fullscreen-controls"]')) {
+        void toggleFullscreen()
     }
-
-    // A hidden visualization never enters full screen; one in full screen may always leave it.
-    if (isFullscreen(element)) {
-        await exitFullscreen(element)
-    } else if (props.active) {
-        await enterFullscreen(element)
-    }
-
-    updateFullscreen()
 }
-
-onMounted(() => {
-    fullscreenAvailable.value = canFullscreen(container.value!)
-    document.addEventListener('fullscreenchange', updateFullscreen)
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('fullscreenchange', updateFullscreen)
-    if (fullscreen.value && container.value) {
-        void exitFullscreen(container.value)
-    }
-})
 
 /**
  * The presets, the color schemes and the full screen for the controls and the context menu of the
@@ -160,6 +157,7 @@ defineExpose({
     fullscreen,
     fullscreenAvailable,
     toggleFullscreen,
+    enterFullscreen,
 })
 </script>
 
@@ -171,7 +169,12 @@ defineExpose({
         :data-module="settings.module.toLowerCase()"
         :data-quality="state === 'running' || state === 'paused' ? quality : undefined"
         :data-intensity="intensity"
-        @dblclick="toggleFullscreen"
+        :data-fullscreen="fullscreenShown ?? undefined"
+        :data-controls="fullscreen ? (controlsShown ? 'shown' : 'hidden') : undefined"
+        @dblclick="onDoubleClick"
+        @pointerdown="onPointer"
+        @pointermove="onPointer"
+        @focusin="revealControls"
     >
         <canvas
             :key="canvasKey"
@@ -183,5 +186,6 @@ defineExpose({
             <BaseIcon name="view-visualization" />
             <span data-part="label">{{ message }}</span>
         </p>
+        <FullscreenControls v-if="fullscreen" :shown="controlsShown" @close="exitFullscreen" />
     </div>
 </template>

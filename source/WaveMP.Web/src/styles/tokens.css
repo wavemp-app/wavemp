@@ -218,6 +218,7 @@
         --wmp-icon-devices: url('/icons/phosphor/fill/devices-fill.svg');
         --wmp-icon-fullscreen: url('/icons/phosphor/fill/corners-out-fill.svg');
         --wmp-icon-exit-fullscreen: url('/icons/phosphor/fill/corners-in-fill.svg');
+        --wmp-icon-system-fullscreen: url('/icons/phosphor/fill/monitor-play-fill.svg');
         --wmp-icon-video-seek-backward: url('/icons/phosphor/fill/rewind-fill.svg');
         --wmp-icon-video-seek-forward: url('/icons/phosphor/fill/fast-forward-fill.svg');
         --wmp-icon-preset-previous: url('/icons/phosphor/fill/caret-left-fill.svg');
@@ -403,6 +404,10 @@
         --wmp-artist-picture-radius: 50%;
         --wmp-stage-transition-duration: 0.6s;
         --wmp-stage-view-background: #000000;
+        --wmp-fullscreen-background: #000000;
+        --wmp-fullscreen-controls-color: #ffffff;
+        --wmp-fullscreen-controls-background: rgb(0 0 0 / 0.45);
+        --wmp-fullscreen-controls-fade-duration: 0.25s;
         --wmp-video-ambient-intensity: 0.75;
         --wmp-video-ambient-blur: 6cqmax;
         --wmp-video-ambient-saturation: 1.3;
