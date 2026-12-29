@@ -27,3 +27,9 @@ characters long, and the list may hold up to 50 entries.
 
 A smart playlist with a rule on a genre that becomes a placeholder keeps the rule, but finds no songs for it while
 the genre is on the list.
+
+## Looking up missing genres
+
+Songs without a genre, also those with a placeholder genre, can get a genre from MusicBrainz, Last.fm or Discogs:
+switch on **Look up missing genres online** under **Administration > Library** and apply the suggestions in the
+review inbox. See [Looking up missing genres](genre-lookup.md).

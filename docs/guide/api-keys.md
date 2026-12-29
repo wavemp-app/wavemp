@@ -85,3 +85,10 @@ profile deletes its keys.
 **Administration > Profiles** lists the API keys of all profiles with the name of their profile. Revoke a key there to
 lock out a tool, for example when a device was lost. Admins see the same information as the profile (never the key
 itself) and cannot create keys for other profiles.
+
+## Keys of external services
+
+The personal API keys of this page let tools use WaveMP. The keys WaveMP itself uses for external services, for
+example the API account of Last.fm or the keys of AcoustID and Discogs for the
+[lookup of missing genres](genre-lookup.md), are something else: an admin enters them under **Services and keys** (on
+**Administration > Library**, at `/admin/services`).

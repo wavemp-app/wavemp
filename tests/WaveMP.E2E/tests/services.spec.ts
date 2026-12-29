@@ -90,17 +90,22 @@ test('lists the services with their state, an explanation and a guide', async ({
         page.locator("[data-part='admin-nav-item'][data-item='admin-library']"),
     ).toHaveAttribute('aria-current', 'page')
     const items = view.locator("[data-part='service-item']")
-    await expect(items).toHaveCount(4)
+    await expect(items).toHaveCount(6)
     await expect(items.nth(0)).toHaveAttribute('data-item', 'fanart-tv')
     await expect(items.nth(1)).toHaveAttribute('data-item', 'last-fm')
-    // Apple Music is not listed by the simulated server and shows as not set.
-    await expect(items.nth(2)).toHaveAttribute('data-item', 'apple-music')
+    // The keys of the lookup of missing genres, not listed by the simulated server either.
+    await expect(items.nth(2)).toHaveAttribute('data-item', 'acoustid')
     await expect(items.nth(2)).toHaveAttribute('data-state', 'not-set')
-    await expect(items.nth(2).locator("[data-part='service-limit']")).toHaveCount(2)
-    await expect(items.nth(2).locator("[data-field='private-key'] textarea")).toBeVisible()
+    await expect(items.nth(3)).toHaveAttribute('data-item', 'discogs')
+    await expect(items.nth(3).locator("[data-field='api-key'] input")).toBeVisible()
+    // Apple Music is not listed by the simulated server and shows as not set.
+    await expect(items.nth(4)).toHaveAttribute('data-item', 'apple-music')
+    await expect(items.nth(4)).toHaveAttribute('data-state', 'not-set')
+    await expect(items.nth(4).locator("[data-part='service-limit']")).toHaveCount(2)
+    await expect(items.nth(4).locator("[data-field='private-key'] textarea")).toBeVisible()
     // The OAuth client of Google for YouTube Music, with its quota, testing and address limits.
-    await expect(items.nth(3)).toHaveAttribute('data-item', 'youtube')
-    await expect(items.nth(3).locator("[data-part='service-limit']")).toHaveCount(3)
+    await expect(items.nth(5)).toHaveAttribute('data-item', 'youtube')
+    await expect(items.nth(5).locator("[data-part='service-limit']")).toHaveCount(3)
     await expect(items.nth(0).locator("[data-part='badge']")).toHaveText('Not set')
     await expect(items.nth(0).locator("[data-field='without']")).toContainText(
         'only Wikimedia Commons',
@@ -158,7 +163,9 @@ test('never returns a value and refuses a test without a key', async ({ request 
     expect(list.status()).toBe(200)
     const { services }: { services: ServiceKeyEntry[] } = await list.json()
     expect(services.map((service) => service.service).sort()).toEqual([
+        'AcoustId',
         'AppleMusic',
+        'Discogs',
         'FanartTv',
         'LastFm',
         'YouTube',

@@ -33,7 +33,8 @@ A song whose genre tag is empty or a placeholder such as "Music", "Other" or "Un
 the review lists it with the missing tag **Genre**, and the filter **Missing tags** finds it. The editor still shows
 the tag as it is in the file. Type the right genre, or look it up online (below): a genre the match suggests is chosen
 like any missing value. Which genres count as placeholders is set under **Administration > Library** (see
-[Genres](genres.md)).
+[Genres](genres.md)). WaveMP can also look up missing genres online by itself and suggest them here, see
+[Looking up missing genres](genre-lookup.md).
 
 ## Looking up the song online
 
