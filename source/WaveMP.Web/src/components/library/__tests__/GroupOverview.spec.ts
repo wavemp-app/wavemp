@@ -314,6 +314,17 @@ describe('GroupOverview', () => {
         expect(wrapper.emitted('update:open')?.[0]).toEqual([false])
     })
 
+    it('closes as soon as the browser closes the dialog, before its close event', async () => {
+        const wrapper = mountOverview()
+        await flushPromises()
+
+        // Escape: the browser takes the attribute open away at once, its close event comes later.
+        wrapper.find('dialog').element.removeAttribute('open')
+        await Promise.resolve()
+
+        expect(wrapper.emitted('update:open')?.[0]).toEqual([false])
+    })
+
     it('shows that the groups load, and offers to try again after an error', async () => {
         const loading = mountOverview({ status: 'loading' })
         await flushPromises()

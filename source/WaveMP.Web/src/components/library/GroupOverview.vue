@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onDeactivated, onMounted, ref, useId, watch } from 'vue'
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onDeactivated,
+    onMounted,
+    ref,
+    useId,
+    watch,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ArtistReference } from '@/api/generated/schema'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -261,11 +270,35 @@ function sync(): void {
 
 watch(open, sync)
 watch([state, () => props.groups], () => void focusCurrent(), { flush: 'post' })
-onMounted(sync)
 
 function close(): void {
     open.value = false
 }
+
+// The browser closes the dialog on Escape at once but fires its close event only in a later task,
+// after keys pressed in between: an Escape right after the first one would still find the overview
+// open and not open it again. The attribute open is observed instead; its observer runs before the
+// next key.
+let openObserver: MutationObserver | null = null
+
+onMounted(() => {
+    const element = dialog.value
+    if (element && typeof MutationObserver !== 'undefined') {
+        openObserver = new MutationObserver(() => {
+            if (!element.open) {
+                close()
+            }
+        })
+        openObserver.observe(element, { attributes: true, attributeFilter: ['open'] })
+    }
+
+    sync()
+})
+
+onBeforeUnmount(() => {
+    openObserver?.disconnect()
+    openObserver = null
+})
 
 // A page kept alive in the background takes its dialogs out of the document: they close.
 onDeactivated(close)
