@@ -237,6 +237,39 @@ export const milkdropQuality: Readonly<
 }
 
 /**
+ * Most pixels the drawing buffer of Milkdrop has at each quality level: Full HD, HD and a quarter
+ * of Full HD. Every step of butterchurn is drawn into a canvas of its own and copied into a
+ * texture of the visible canvas, which costs time with the number of pixels; in full screen on a
+ * large screen with a high pixel density (e.g. 2064 x 2688 on an iPad) the device would otherwise
+ * draw only a few frames per second, and Auto could not help, because the textures of a level
+ * shrink but the canvases do not. The canvas is shown at its size on the page; the browser scales
+ * the picture up.
+ */
+export const milkdropMaxPixels: Readonly<Record<QualityLevel, number>> = {
+    low: 960 * 540,
+    medium: 1280 * 720,
+    high: 1920 * 1080,
+}
+
+/**
+ * Size of the drawing buffer of Milkdrop for a canvas of the given size in device pixels: that
+ * size, or one with the same aspect ratio and at most milkdropMaxPixels of the level.
+ */
+export function milkdropDrawingSize(
+    width: number,
+    height: number,
+    level: QualityLevel,
+): { width: number; height: number } {
+    const fullWidth = Math.max(1, Math.round(width))
+    const fullHeight = Math.max(1, Math.round(height))
+    const scale = Math.min(1, Math.sqrt(milkdropMaxPixels[level] / (fullWidth * fullHeight)))
+    return {
+        width: Math.max(1, Math.floor(fullWidth * scale)),
+        height: Math.max(1, Math.floor(fullHeight * scale)),
+    }
+}
+
+/**
  * The speed the presets run at in percent: the speed of the profile within the range of the API,
  * at most reducedMilkdropSpeed at the reduced intensity.
  */
@@ -294,6 +327,9 @@ class MilkdropRenderer implements VisualizationRenderer {
     private stepCount = 0
     private readonly stepper = new MilkdropStepper()
     private quality: QualityLevel
+    /** The size of the canvas in device pixels; it draws with milkdropDrawingSize of it. */
+    private width: number
+    private height: number
     private intensity: VisualizationIntensityLevel
     private speed: number
     private lastTime: number | null = null
@@ -311,11 +347,14 @@ class MilkdropRenderer implements VisualizationRenderer {
         this.quality = options.quality
         this.intensity = options.intensity
         this.speed = options.speed
-        this.canvas.width = options.width
-        this.canvas.height = options.height
+        this.width = options.width
+        this.height = options.height
+        const size = milkdropDrawingSize(options.width, options.height, options.quality)
+        this.canvas.width = size.width
+        this.canvas.height = size.height
         this.source = environment.createCanvas()
-        this.source.width = options.width
-        this.source.height = options.height
+        this.source.width = size.width
+        this.source.height = size.height
 
         const gl = this.canvas.getContext('webgl2', {
             alpha: false,
@@ -330,13 +369,13 @@ class MilkdropRenderer implements VisualizationRenderer {
         }
 
         this.gl = gl
-        this.guard = new FlashGuard(gl, options.width, options.height, options.intensity)
+        this.guard = new FlashGuard(gl, size.width, size.height, options.intensity)
         this.steps = [this.createStepTexture(), this.createStepTexture()]
 
         // The size is given in device pixels; butterchurn should not multiply it once more.
         this.visualizer = butterchurn.createVisualizer(options.audio.context, this.source, {
-            width: options.width,
-            height: options.height,
+            width: size.width,
+            height: size.height,
             pixelRatio: 1,
             ...milkdropQuality[options.quality],
         })
@@ -363,22 +402,25 @@ class MilkdropRenderer implements VisualizationRenderer {
     }
 
     resize(width: number, height: number): void {
-        this.canvas.width = width
-        this.canvas.height = height
-        this.source.width = width
-        this.source.height = height
-        this.visualizer.setRendererSize(width, height, {
+        this.width = width
+        this.height = height
+        const size = milkdropDrawingSize(width, height, this.quality)
+        this.canvas.width = size.width
+        this.canvas.height = size.height
+        this.source.width = size.width
+        this.source.height = size.height
+        this.visualizer.setRendererSize(size.width, size.height, {
             pixelRatio: 1,
             ...milkdropQuality[this.quality],
         })
-        this.guard.resize(width, height)
+        this.guard.resize(size.width, size.height)
         this.stepCount = 0
     }
 
     setQuality(level: QualityLevel): void {
         if (level !== this.quality) {
             this.quality = level
-            this.resize(this.canvas.width, this.canvas.height)
+            this.resize(this.width, this.height)
         }
     }
 

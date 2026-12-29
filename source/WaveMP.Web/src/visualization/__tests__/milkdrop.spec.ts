@@ -10,9 +10,11 @@ import {
     milkdropBeatPush,
     milkdropBeatSwell,
     milkdropBlendSeconds,
+    milkdropDrawingSize,
     MilkdropGroove,
     milkdropGrooveSeconds,
     milkdropGrooveStep,
+    milkdropMaxPixels,
     milkdropMusicBrightness,
     milkdropMusicPace,
     milkdropMusicZoom,
@@ -254,6 +256,40 @@ describe('the module Milkdrop', () => {
         expect(milkdropQuality.medium.textureRatio).toBeLessThan(milkdropQuality.high.textureRatio)
     })
 
+    it('draws a large screen with at most the pixels of its quality level', async () => {
+        // The full screen of an iPad: 1032 x 1344 CSS pixels at two device pixels each.
+        const {
+            butterchurn,
+            visualizer,
+            renderer: shown,
+            stage,
+            source,
+        } = await renderer({ width: 2064, height: 2688 })
+        const high = milkdropDrawingSize(2064, 2688, 'high')
+
+        expect(high.width * high.height).toBeLessThanOrEqual(milkdropMaxPixels.high)
+        expect(butterchurn.createVisualizer).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.anything(),
+            expect.objectContaining({ width: high.width, height: high.height }),
+        )
+        expect([stage.canvas.width, stage.canvas.height]).toEqual([high.width, high.height])
+        expect([source.canvas.width, source.canvas.height]).toEqual([high.width, high.height])
+
+        // A lower level of Auto draws fewer pixels, not only smaller textures.
+        shown.setQuality('low')
+        const low = milkdropDrawingSize(2064, 2688, 'low')
+        expect(visualizer.setRendererSize).toHaveBeenLastCalledWith(low.width, low.height, {
+            pixelRatio: 1,
+            ...milkdropQuality.low,
+        })
+        expect([stage.canvas.width, stage.canvas.height]).toEqual([low.width, low.height])
+
+        // Back up, it draws the screen at the size of the level again, not at the lower one.
+        shown.setQuality('high')
+        expect([stage.canvas.width, stage.canvas.height]).toEqual([high.width, high.height])
+    })
+
     it('disconnects from the player and frees both drawing contexts when disposed', async () => {
         const { renderer: shown, visualizer, audio, sound, stage, source } = await renderer()
 
@@ -267,6 +303,33 @@ describe('the module Milkdrop', () => {
         expect(stage.loseContext).toHaveBeenCalledTimes(1)
         expect(source.loseContext).toHaveBeenCalledTimes(1)
         expect(visualizer.render).not.toHaveBeenCalled()
+    })
+})
+
+describe('milkdropDrawingSize', () => {
+    it('keeps a size within the pixels of the level', () => {
+        expect(milkdropDrawingSize(1920, 1080, 'high')).toEqual({ width: 1920, height: 1080 })
+        expect(milkdropDrawingSize(552, 311, 'low')).toEqual({ width: 552, height: 311 })
+    })
+
+    it('shrinks a larger size to the pixels of the level and keeps its aspect ratio', () => {
+        for (const level of ['low', 'medium', 'high'] as const) {
+            const size = milkdropDrawingSize(2064, 2688, level)
+
+            expect(size.width * size.height).toBeLessThanOrEqual(milkdropMaxPixels[level])
+            expect(size.width * size.height).toBeGreaterThan(milkdropMaxPixels[level] * 0.99)
+            expect(size.width / size.height).toBeCloseTo(2064 / 2688, 2)
+        }
+    })
+
+    it('gives each lower level fewer pixels', () => {
+        expect(milkdropMaxPixels.low).toBeLessThan(milkdropMaxPixels.medium)
+        expect(milkdropMaxPixels.medium).toBeLessThan(milkdropMaxPixels.high)
+    })
+
+    it('never gets smaller than one pixel', () => {
+        expect(milkdropDrawingSize(0, 0, 'low')).toEqual({ width: 1, height: 1 })
+        expect(milkdropDrawingSize(100_000, 1, 'low')).toEqual({ width: 100_000, height: 1 })
     })
 })
 
