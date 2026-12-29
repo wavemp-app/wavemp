@@ -33,8 +33,10 @@ const result = ref<SearchResult | null>(null)
 const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 let generation = 0
 
-const artists = computed(() => (result.value?.artists?.items ?? []).map(tiles.artist))
-const albums = computed(() => (result.value?.albums?.items ?? []).map(tiles.album))
+const artists = computed(() =>
+    (result.value?.artists?.items ?? []).map((item) => tiles.artist(item)),
+)
+const albums = computed(() => (result.value?.albums?.items ?? []).map((item) => tiles.album(item)))
 const songs = computed<TrackGroup[]>(() => {
     const tracks = result.value?.tracks?.items ?? []
     return tracks.length === 0

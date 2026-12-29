@@ -145,7 +145,8 @@ describe('artist tiles', () => {
                 return { tiles: useLibraryTiles() }
             },
             components: { TileList },
-            template: '<TileList label="Artists" :tiles="artists.map(tiles.artist)" />',
+            template:
+                '<TileList label="Artists" :tiles="artists.map((item) => tiles.artist(item))" />',
         }
         const wrapper = await mountWith(Host, {
             artists: [

@@ -165,3 +165,39 @@ test('the home page shows the favorites and the top rated songs of the profile',
     await expect(part(page, 'list-row')).toHaveCount(2)
     await expect(part(page, 'list-row').first()).toContainText('Second Song')
 })
+
+test('leaves the songs with the thumbs down out of "my music" and its album pages', async ({
+    page,
+    request,
+}) => {
+    const headers = await userHeaders(request)
+    const album = await findAlbumId(request, 'E2E Album')
+    const secondSong = await findTrackId(request, 'Second Song')
+    const favorite = await request.put(`/api/v1/me/favorites/albums/${album}`, { headers })
+    expect(favorite.status()).toBe(204)
+    const dislike = await request.put(`/api/v1/me/dislikes/tracks/${secondSong}`, { headers })
+    expect(dislike.status()).toBe(204)
+
+    await page.goto('/library/songs?myMusic=true')
+    await expect(part(page, 'list-row')).toHaveCount(1)
+    await expect(row(page, 'First Song')).toBeVisible()
+
+    await page.goto('/library/albums?myMusic=true')
+    await part(page, 'tile').filter({ hasText: 'E2E Album' }).click()
+    await expect(page).toHaveURL(new RegExp(`/library/albums/${album}\\?myMusic=true$`))
+    await expect(part(page, 'list-row')).toHaveCount(1)
+    await expect(row(page, 'First Song')).toBeVisible()
+    await expect(
+        page.locator("[data-part='app'] [data-field='tracks'] [data-part='meta-value']"),
+    ).toHaveText('1')
+    const note = part(page, 'scope-note')
+    await expect(note).toHaveAttribute('data-scope', 'my-music')
+    await expect(note).toContainText('Only your songs of this album from My music.')
+
+    // The whole album still holds and plays the song with the thumbs down.
+    await note.locator("[data-item='show-all']").click()
+    await expect(page).toHaveURL(new RegExp(`/library/albums/${album}$`))
+    await expect(part(page, 'list-row')).toHaveCount(2)
+    await expect(row(page, 'Second Song')).toBeVisible()
+    await expect(part(page, 'scope-note')).toHaveCount(0)
+})

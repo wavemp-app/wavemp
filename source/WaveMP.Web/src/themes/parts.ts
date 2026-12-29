@@ -232,6 +232,7 @@ export const parts = [
     'rating',
     'rating-star',
     'scope-switch',
+    'scope-note',
     'source-filter',
     'library-actions',
     'segmented-control',

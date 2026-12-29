@@ -167,6 +167,38 @@ describe('LibraryView', () => {
         genres.wrapper.unmount()
     })
 
+    it('opens albums and artists of the "my music" in the "my music"', async () => {
+        api.listAlbums.mockResolvedValue({
+            items: [{ id: 'first', title: 'First Album', artist: alpha, hasCover: false }],
+            total: 1,
+        })
+        api.listArtists.mockResolvedValue({
+            items: [{ ...alpha, trackCount: 1, picture: { kind: 'None' } }],
+            total: 1,
+        })
+
+        const albums = await mountView(LibraryView, '/library/albums?myMusic=true', {
+            section: 'albums',
+        })
+        const artists = await mountView(LibraryView, '/library/artists?myMusic=true', {
+            section: 'artists',
+        })
+        const all = await mountView(LibraryView, '/library/albums', { section: 'albums' })
+
+        expect(albums.wrapper.get('[data-part="tile"]').attributes('href')).toBe(
+            '/library/albums/first?myMusic=true',
+        )
+        const artistTile = artists.wrapper.get('[data-part="tile"]')
+        expect(artistTile.attributes('href')).toBe('/library/artists/alpha?myMusic=true')
+        expect(artistTile.get('[data-part="tile-subtitle"]').text()).toBe('Songs: 1')
+        expect(all.wrapper.get('[data-part="tile"]').attributes('href')).toBe(
+            '/library/albums/first',
+        )
+        albums.wrapper.unmount()
+        artists.wrapper.unmount()
+        all.wrapper.unmount()
+    })
+
     it('tells admins how to fill an empty library', async () => {
         api.listTracks.mockResolvedValue({ items: [], total: 0 })
         const session = useSessionStore()
@@ -510,6 +542,49 @@ describe('AlbumView', () => {
         wrapper.unmount()
     })
 
+    it('shows only the songs of the "my music" when opened from the "my music"', async () => {
+        api.getAlbum.mockResolvedValue({
+            id: 'first',
+            title: 'First Album',
+            artist: alpha,
+            trackCount: 1,
+            durationMilliseconds: 60_000,
+        })
+        api.listAlbumTracks.mockResolvedValue({ items: [track('One')], total: 1 })
+
+        const { wrapper } = await mountView(AlbumView, '/library/albums/first?myMusic=true', {
+            id: 'first',
+        })
+
+        expect(api.getAlbum).toHaveBeenCalledWith('first', { myMusic: true })
+        expect(api.listAlbumTracks).toHaveBeenCalledWith('first', {
+            offset: 0,
+            limit: expect.any(Number),
+            myMusic: true,
+        })
+        expect(wrapper.get('[data-field="tracks"] [data-part="meta-value"]').text()).toBe('1')
+        const note = wrapper.get('[data-part="scope-note"]')
+        expect(note.attributes('data-scope')).toBe('my-music')
+        expect(note.get('[data-part="alert"]').text()).toBe(
+            'Only your songs of this album from My music.',
+        )
+        expect(note.get('[data-item="show-all"]').attributes('href')).toBe('/library/albums/first')
+        expect(note.get('[data-item="show-all"]').text()).toBe('Show the whole album')
+        wrapper.unmount()
+    })
+
+    it('shows the whole album without the "my music"', async () => {
+        api.getAlbum.mockResolvedValue({ id: 'first', title: 'First Album', artist: alpha })
+        api.listAlbumTracks.mockResolvedValue({ items: [track('One')], total: 1 })
+
+        const { wrapper } = await mountView(AlbumView, '/library/albums/first', { id: 'first' })
+
+        expect(api.getAlbum).toHaveBeenCalledWith('first', {})
+        expect(api.listAlbumTracks.mock.calls[0]![1]).not.toHaveProperty('myMusic')
+        expect(wrapper.find('[data-part="scope-note"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
     it('tells when the album no longer exists', async () => {
         api.getAlbum.mockRejectedValue({ status: 404, code: 'album.not_found' })
         api.listAlbumTracks.mockRejectedValue({ status: 404 })
@@ -554,6 +629,32 @@ describe('ArtistView', () => {
         api.listTracks.mockResolvedValue({ items: [], total: 0 })
         api.listArtistAlbums.mockResolvedValue({ items: [], total: 0 })
         artistPictureApi.fetchArtistPicture.mockResolvedValue(undefined)
+    })
+
+    it('shows only the albums and songs of the "my music" when opened from the "my music"', async () => {
+        api.getArtist.mockResolvedValue({ ...onlineArtist, albumCount: 1, trackCount: 1 })
+        api.listArtistAlbums.mockResolvedValue({
+            items: [{ id: 'first', title: 'First Album', artist: alpha, hasCover: false }],
+            total: 1,
+        })
+        api.listTracks.mockResolvedValue({ items: [track('One')], total: 1 })
+
+        const { wrapper } = await mountView(ArtistView, '/library/artists/alpha?myMusic=true', {
+            id: 'alpha',
+        })
+
+        expect(api.getArtist).toHaveBeenCalledWith('alpha', { myMusic: true })
+        expect(api.listArtistAlbums.mock.calls[0]![1]).toMatchObject({ myMusic: true })
+        expect(api.listTracks.mock.calls[0]![0]).toMatchObject({ artistId: 'alpha', myMusic: true })
+        const note = wrapper.get('[data-part="scope-note"]')
+        expect(note.get('[data-part="alert"]').text()).toBe(
+            'Only your songs of this artist from My music.',
+        )
+        expect(note.get('[data-item="show-all"]').attributes('href')).toBe('/library/artists/alpha')
+        expect(wrapper.get('[data-item="albums"] [data-part="tile"]').attributes('href')).toBe(
+            '/library/albums/first?myMusic=true',
+        )
+        wrapper.unmount()
     })
 
     it('shows the picture of the artist with the credit of an online picture', async () => {

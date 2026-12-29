@@ -3889,7 +3889,11 @@
     "scope": {
       "label": "Anzeigen",
       "all": "Alle Musik",
-      "myMusic": "Meine Musik"
+      "myMusic": "Meine Musik",
+      "albumNote": "Nur deine Songs dieses Albums aus „Meine Musik“.",
+      "wholeAlbum": "Ganzes Album anzeigen",
+      "artistNote": "Nur deine Songs dieses Interpreten aus „Meine Musik“.",
+      "wholeArtist": "Alles vom Interpreten anzeigen"
     },
     "errors": {
       "favorite": "Der Favorit konnte nicht gespeichert werden.",

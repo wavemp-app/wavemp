@@ -136,6 +136,7 @@ import BaseCover from '@/components/base/BaseCover.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import HomeShelf from '@/components/collection/HomeShelf.vue'
 import LibraryScopeSwitch from '@/components/collection/LibraryScopeSwitch.vue'
+import ScopeNote from '@/components/collection/ScopeNote.vue'
 import ShuffleAllButton from '@/components/library/ShuffleAllButton.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
 import LibraryEmpty from '@/components/library/LibraryEmpty.vue'
@@ -2470,6 +2471,13 @@ const sampleTranscodeJobs = computed<TranscodeJob[]>(() => {
                     />
                 </div>
                 <ShuffleAllButton />
+            </div>
+            <div data-part="view" data-view="library-album">
+                <ScopeNote
+                    :message="t('collection.scope.albumNote')"
+                    :to="{ name: 'library-section', params: { section: 'albums' } }"
+                    :link-label="t('collection.scope.wholeAlbum')"
+                />
             </div>
             <div data-part="view" data-view="home">
                 <HomeRadio :stations="sampleRadioStations" />

@@ -38,6 +38,8 @@ export type GenreQuery = QueryOf<'ListGenres'>
 export type MoodQuery = QueryOf<'ListMoods'>
 export type YearQuery = QueryOf<'ListYears'>
 type AlbumTrackQuery = QueryOf<'ListAlbumTracks'>
+type AlbumGetQuery = QueryOf<'GetAlbum'>
+type ArtistGetQuery = QueryOf<'GetArtist'>
 type ArtistAlbumQuery = QueryOf<'ListArtistAlbums'>
 export type TrackFileQuery = QueryOf<'ListTrackFiles'>
 export type AlbumGroupQuery = QueryOf<'ListAlbumGroups'>
@@ -156,8 +158,9 @@ export async function listAlbumGroups(query: AlbumGroupQuery): Promise<ListGroup
     return (await apiClient.GET('/api/v1/albums/groups', { params: { query } })).data
 }
 
-export async function getAlbum(id: string): Promise<Album | undefined> {
-    return (await apiClient.GET('/api/v1/albums/{id}', { params: { path: { id } } })).data
+/** An album; with myMusic, its numbers count only its songs of the "my music" of the profile. */
+export async function getAlbum(id: string, query: AlbumGetQuery = {}): Promise<Album | undefined> {
+    return (await apiClient.GET('/api/v1/albums/{id}', { params: { path: { id }, query } })).data
 }
 
 export async function listAlbumTracks(
@@ -192,8 +195,12 @@ export async function listArtistGroups(
     return (await apiClient.GET('/api/v1/artists/groups', { params: { query } })).data
 }
 
-export async function getArtist(id: string): Promise<Artist | undefined> {
-    return (await apiClient.GET('/api/v1/artists/{id}', { params: { path: { id } } })).data
+/** An artist; with myMusic, its numbers count only its songs of the "my music" of the profile. */
+export async function getArtist(
+    id: string,
+    query: ArtistGetQuery = {},
+): Promise<Artist | undefined> {
+    return (await apiClient.GET('/api/v1/artists/{id}', { params: { path: { id }, query } })).data
 }
 
 export async function listArtistAlbums(

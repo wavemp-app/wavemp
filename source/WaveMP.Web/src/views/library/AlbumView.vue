@@ -8,6 +8,7 @@ import { statusOf } from '@/api/problems'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import FavoriteButton from '@/components/collection/FavoriteButton.vue'
+import ScopeNote from '@/components/collection/ScopeNote.vue'
 import AlbumMetadataDialog from '@/components/library/AlbumMetadataDialog.vue'
 import ArtistNames from '@/components/library/ArtistNames.vue'
 import DetailHeader from '@/components/library/DetailHeader.vue'
@@ -19,6 +20,8 @@ import TrackGroupList from '@/components/library/TrackGroupList.vue'
 import { useDetailTitle } from '@/composables/useDetailTitle'
 import { useFormat } from '@/composables/useFormat'
 import { useGroupJump } from '@/composables/useGroupJump'
+import { useViewRoute } from '@/composables/useViewRoute'
+import { isMyMusic, withMyMusic } from '@/collection/presentation'
 import { getAlbum, listAlbumTracks } from '@/library/api'
 import { groupTracksByDisc } from '@/library/grouping'
 import { discOverviewGroups } from '@/library/groupOverview'
@@ -32,7 +35,9 @@ import { useSessionStore } from '@/stores/session'
  * heart that marks it as favorite. Admins also edit the album (its exceptions from the cover rules)
  * and search its info online. An album with
  * several discs offers the quick jump between them (a click on the heading of a disc, Ctrl+Minus,
- * Escape or pinching the list).
+ * Escape or pinching the list). Opened from the "my music" (?myMusic=true), the page shows only
+ * the songs of the album that belong to the "my music" of the profile, with their number and
+ * duration from the server, and links to the whole album.
  */
 const props = defineProps<{
     id: string
@@ -43,6 +48,18 @@ const format = useFormat()
 const player = usePlayerStore()
 const session = useSessionStore()
 const router = useRouter()
+const route = useViewRoute()
+const myMusic = computed(() => isMyMusic(route.value.query))
+const wholeAlbum = computed(() => ({
+    name: 'library-album',
+    params: { id: props.id },
+    query: withMyMusic(route.value.query, false),
+}))
+const back = computed(() => ({
+    name: 'library-section',
+    params: { section: 'albums' },
+    query: myMusic.value ? { myMusic: 'true' } : undefined,
+}))
 const searchingOnline = ref(false)
 const editing = ref(false)
 
@@ -82,11 +99,14 @@ function play(shuffle: boolean): void {
 
 async function load(): Promise<void> {
     const current = ++generation
+    const scope = myMusic.value ? { myMusic: true } : {}
     status.value = 'loading'
     try {
         const [loaded, loadedTracks] = await Promise.all([
-            getAlbum(props.id),
-            fetchAllPages((offset, limit) => listAlbumTracks(props.id, { offset, limit })),
+            getAlbum(props.id, scope),
+            fetchAllPages((offset, limit) =>
+                listAlbumTracks(props.id, { offset, limit, ...scope }),
+            ),
         ])
         if (current !== generation) {
             return
@@ -109,13 +129,17 @@ async function load(): Promise<void> {
  */
 function onApplied(result: { albumId: string | null }): void {
     if (result.albumId && result.albumId !== props.id) {
-        void router.replace({ name: 'library-album', params: { id: result.albumId } })
+        void router.replace({
+            name: 'library-album',
+            params: { id: result.albumId },
+            query: route.value.query,
+        })
     } else {
         void load()
     }
 }
 
-watch(() => props.id, load, { immediate: true })
+watch([() => props.id, myMusic], load, { immediate: true })
 useDetailTitle(() => (status.value === 'ready' ? album.value?.title : null))
 </script>
 
@@ -136,10 +160,7 @@ useDetailTitle(() => (status.value === 'ready' ? album.value?.title : null))
             <BaseButton :label="t('library.retry')" @click="load" />
         </div>
         <template v-else-if="album">
-            <DetailHeader
-                :title="album.title ?? ''"
-                :back="{ name: 'library-section', params: { section: 'albums' } }"
-            >
+            <DetailHeader :title="album.title ?? ''" :back="back">
                 <template #media>
                     <LibraryCover
                         kind="album"
@@ -210,6 +231,12 @@ useDetailTitle(() => (status.value === 'ready' ? album.value?.title : null))
                     />
                 </template>
             </DetailHeader>
+            <ScopeNote
+                v-if="myMusic"
+                :message="t('collection.scope.albumNote')"
+                :to="wholeAlbum"
+                :link-label="t('collection.scope.wholeAlbum')"
+            />
             <TrackGroupList
                 ref="trackList"
                 :groups="groups"

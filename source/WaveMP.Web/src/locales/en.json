@@ -3889,7 +3889,11 @@
     "scope": {
       "label": "Show",
       "all": "All music",
-      "myMusic": "My music"
+      "myMusic": "My music",
+      "albumNote": "Only your songs of this album from My music.",
+      "wholeAlbum": "Show the whole album",
+      "artistNote": "Only your songs of this artist from My music.",
+      "wholeArtist": "Show everything of the artist"
     },
     "errors": {
       "favorite": "The favorite could not be saved.",
