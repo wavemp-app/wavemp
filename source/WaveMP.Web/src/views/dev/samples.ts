@@ -478,7 +478,7 @@ export function sampleFileSummaries(t: Translate): TrackFileSummary[] {
     ])
 }
 
-/** Songs of the review inbox: one with missing tags, one with complete tags, one reviewed. */
+/** Songs of the review inbox: one with missing tags and a proposed genre, one with complete tags, one reviewed. */
 export function sampleTrackReviews(t: Translate): TrackReview[] {
     const artist = { id: 'artist-1', name: t('placeholders.artist', { number: 1 }) }
     const album = { id: 'album-1', title: t('placeholders.album', { number: 1 }) }
@@ -495,6 +495,12 @@ export function sampleTrackReviews(t: Translate): TrackReview[] {
             hasCover: false,
             firstSeenAt: new Date(Date.UTC(2026, 10, 16, 18, 30)).toISOString(),
             missingTags: ['Album', 'Year', 'TrackNumber', 'Genre'],
+            genreProposal: {
+                genre: 'Synth-pop',
+                source: 'MusicBrainzReleaseGroup',
+                identification: 'Search',
+                lookedUpAt: new Date(Date.UTC(2026, 10, 16, 19, 0)).toISOString(),
+            },
             status: 'Unreviewed',
         },
         {

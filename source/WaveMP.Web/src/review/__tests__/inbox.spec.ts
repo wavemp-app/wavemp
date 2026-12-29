@@ -24,11 +24,12 @@ describe('review inbox', () => {
         expect(isReviewSort('Duration')).toBe(false)
     })
 
-    it('asks the API for songs with or without missing tags or with duplicates only when filtered', () => {
+    it('asks the API for songs with or without missing tags, duplicates or genres only when filtered', () => {
         expect(reviewFilterQuery('all')).toEqual({})
         expect(reviewFilterQuery('missing')).toEqual({ missingTags: true })
         expect(reviewFilterQuery('complete')).toEqual({ missingTags: false })
         expect(reviewFilterQuery('duplicates')).toEqual({ possibleDuplicates: true })
+        expect(reviewFilterQuery('genres')).toEqual({ genreProposals: true })
     })
 
     it('names the missing tags with the fields of the metadata editor', () => {

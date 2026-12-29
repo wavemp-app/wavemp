@@ -1384,6 +1384,7 @@
     },
     "fields": {
       "apiKey": "API-Schlüssel",
+      "token": "Persönliches Zugriffstoken",
       "sharedSecret": "Shared Secret",
       "saved": "Gespeichert",
       "keepHint": "Leer lassen, um den gespeicherten Wert zu behalten.",
@@ -1440,7 +1441,7 @@
     },
     "lastFm": {
       "name": "Last.fm",
-      "enables": "Damit kann jedes Profil in seinen Einstellungen sein eigenes Last.fm-Konto verbinden und die gehörten Songs senden.",
+      "enables": "Damit kann jedes Profil in seinen Einstellungen sein eigenes Last.fm-Konto verbinden und die gehörten Songs senden, und die Suche nach fehlenden Genres kann die Tags von Last.fm nutzen.",
       "without": "Ohne API-Konto können Profile Last.fm nicht verbinden. ListenBrainz funktioniert auch ohne.",
       "callback": "Callback-URL",
       "steps": {
@@ -1453,6 +1454,32 @@
       "links": {
         "create": "API-Konto bei Last.fm anlegen",
         "accounts": "Deine API-Konten bei Last.fm"
+      }
+    },
+    "acoustId": {
+      "name": "AcoustID",
+      "enables": "Damit erkennt die Suche nach fehlenden Genres Songs an ihrem Klang, wenn ihre Tags nicht reichen, um sie bei MusicBrainz zu finden.",
+      "without": "Ohne Schlüssel werden Songs nur über ihre MusicBrainz-ID und ihre Tags gefunden.",
+      "steps": {
+        "register": "Melde dich bei AcoustID an und registriere eine neue Anwendung. Gib einen Namen wie \"WaveMP zu Hause\" und eine beliebige Version ein.",
+        "copy": "Kopiere den API-Schlüssel der Anwendung und trag ihn unten als API-Schlüssel ein. Wähle Speichern.",
+        "test": "Wähle Testen. Die Suche braucht zusätzlich \"Fehlende Genres online suchen\" in den Einstellungen der Online-Suche."
+      },
+      "links": {
+        "application": "Anwendung bei AcoustID registrieren"
+      }
+    },
+    "discogs": {
+      "name": "Discogs",
+      "enables": "Damit nutzt die Suche nach fehlenden Genres die Stile und Genres von Discogs, wenn MusicBrainz und Last.fm keine kennen.",
+      "without": "Ohne Token wird Discogs nicht gefragt.",
+      "steps": {
+        "token": "Melde dich bei Discogs an und öffne die Entwicklereinstellungen deines Kontos.",
+        "copy": "Wähle \"Generate new token\", kopiere das Token und trag es unten als persönliches Zugriffstoken ein. Wähle Speichern.",
+        "test": "Wähle Testen. Die Suche braucht zusätzlich \"Fehlende Genres online suchen\" in den Einstellungen der Online-Suche."
+      },
+      "links": {
+        "developers": "Entwicklereinstellungen bei Discogs"
       }
     },
     "appleMusic": {
@@ -2401,7 +2428,8 @@
       "all": "Alle",
       "missing": "Fehlende Tags",
       "complete": "Vollständige Tags",
-      "duplicates": "Mögliche Duplikate"
+      "duplicates": "Mögliche Duplikate",
+      "genres": "Genre-Vorschläge"
     },
     "sorts": {
       "firstSeenAt": "Hinzugefügt",
@@ -2421,6 +2449,30 @@
     "songSegmentLowConfidence": "Songbeginn unsicher",
     "songSegmentMismatch": "Video passt nicht zum Titel",
     "possibleMatch": "Möglicher gesuchter Titel",
+    "genres": {
+      "hint": "Songs ohne Genre können einen Genre-Vorschlag von MusicBrainz, Last.fm oder Discogs bekommen, wenn die Suche nach fehlenden Genres in den Einstellungen der Online-Suche eingeschaltet ist.",
+      "lookUp": "Fehlende Genres suchen",
+      "lookupStarted": "Die Suche nach fehlenden Genres läuft im Hintergrund. Lade die Liste später neu, um ihre Vorschläge zu sehen.",
+      "lookupRunning": "Die Suche nach fehlenden Genres läuft bereits.",
+      "lookupFailed": "Die Suche nach fehlenden Genres konnte nicht gestartet werden.",
+      "proposal": "Vorgeschlagenes Genre: {genre}",
+      "apply": "Genre übernehmen",
+      "dismiss": "Verwerfen",
+      "applied": "Genre übernommen: {genre}",
+      "applySelected": "Genre-Vorschläge übernehmen ({count})",
+      "appliedCount": "Genres geschrieben: {applied}. Übersprungen: {skipped}.",
+      "applyFailed": "Die Genres konnten nicht geschrieben werden.",
+      "dismissFailed": "Der Vorschlag konnte nicht verworfen werden.",
+      "sources": {
+        "musicBrainzRecording": "Von MusicBrainz (Song)",
+        "musicBrainzReleaseGroup": "Von MusicBrainz (Album)",
+        "musicBrainzArtist": "Von MusicBrainz (Künstler)",
+        "lastFmTrack": "Von Last.fm (Tags des Songs)",
+        "lastFmArtist": "Von Last.fm (Tags des Künstlers)",
+        "discogs": "Von Discogs",
+        "other": "Andere Quelle"
+      }
+    },
     "select": "{title} auswählen",
     "selectAll": "Alle auswählen",
     "selectedCount": "{count} ausgewählt",
@@ -2576,7 +2628,8 @@
       "libraryCheck": "Bibliothekskontrolle",
       "libraryOrganize": "Dateien ordnen",
       "songAnalysis": "Titel analysieren",
-      "trashCleanup": "Papierkorb aufräumen"
+      "trashCleanup": "Papierkorb aufräumen",
+      "genreLookup": "Fehlende Genres suchen"
     },
     "lastRun": "Zuletzt {date}",
     "duration": "Dauer {duration}",
@@ -2592,6 +2645,7 @@
     "runError": "Der Job konnte nicht gestartet werden.",
     "afterScanWhenLyricsOn": "Läuft nach Scans, solange das Herunterladen von Songtexten eingeschaltet ist",
     "whenOrganizing": "Läuft, wenn Dateien geordnet werden oder eine Neuordnung in der Vorschau geplant wird",
+    "whenGenreLookupOn": "Läuft jeden Tag, solange die Suche nach fehlenden Genres eingeschaltet ist",
     "analyzeAll": "Alle Titel neu analysieren",
     "analyzeAllStarted": "Alle Titel werden im Hintergrund neu analysiert ({count} Dateien).",
     "analyzeAllError": "Die Analyse konnte nicht gestartet werden."
@@ -3275,7 +3329,9 @@
       "pgDumpUnavailable": "pg_dump ist auf dem Server nicht verfügbar.",
       "backupFailed": "Der Export der Datenbank ist fehlgeschlagen. Details stehen im Server-Log.",
       "lyricsDownloadDisabled": "Das Herunterladen von Songtexten ist in den Bibliothekseinstellungen ausgeschaltet.",
-      "lyricsServiceUnavailable": "Der Songtext-Dienst ist nicht erreichbar. Prüfe die Internetverbindung des Servers; der nächste Lauf macht dort weiter, wo dieser aufgehört hat."
+      "lyricsServiceUnavailable": "Der Songtext-Dienst ist nicht erreichbar. Prüfe die Internetverbindung des Servers; der nächste Lauf macht dort weiter, wo dieser aufgehört hat.",
+      "genreLookupDisabled": "Die Suche nach fehlenden Genres ist in den Einstellungen der Online-Suche ausgeschaltet.",
+      "genreLookupServiceUnavailable": "MusicBrainz ist nicht erreichbar oder begrenzt die Anfragen. Prüfe die Internetverbindung des Servers; der nächste Lauf macht dort weiter, wo dieser aufgehört hat."
     }
   },
   "track": {
@@ -3540,6 +3596,10 @@
     "coverArtArchiveUrl": "Adresse des Cover Art Archive",
     "interval": "Pause zwischen Anfragen an MusicBrainz (ms)",
     "intervalHint": "musicbrainz.org bekommt immer mindestens eine Sekunde; ein eigener Mirror kann weniger nutzen.",
+    "genreLookupEnabled": "Fehlende Genres online suchen",
+    "genreLookupEnabledHint": "WaveMP sucht jeden Tag das Genre von Songs ohne Genre bei MusicBrainz und, mit ihren Schlüsseln unter Dienste und Schlüssel, bei Last.fm, AcoustID und Discogs. Die gefundenen Genres warten als Vorschläge im Prüf-Eingang. Solange das aus ist, sendet die Suche keine Anfragen.",
+    "applyGenresAutomatically": "Gefundene Genres automatisch übernehmen",
+    "applyGenresAutomaticallyHint": "Schreibt ein online gefundenes Genre sofort in die Audiodatei, statt im Prüf-Eingang auf dich zu warten. Videos werden nie geändert.",
     "save": "Speichern",
     "saved": "Die Einstellungen der Online-Suche wurden gespeichert.",
     "saveError": "Die Einstellungen konnten nicht gespeichert werden.",

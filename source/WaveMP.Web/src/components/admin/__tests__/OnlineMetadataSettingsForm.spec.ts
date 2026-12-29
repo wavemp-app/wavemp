@@ -17,6 +17,8 @@ const settings: OnlineMetadataSettings = {
     musicBrainzUrl: 'https://musicbrainz.org',
     coverArtArchiveUrl: 'https://coverartarchive.org',
     musicBrainzRequestIntervalMilliseconds: 1000,
+    genreLookupEnabled: false,
+    applyGenresAutomatically: false,
 }
 
 async function mountForm() {
@@ -83,6 +85,30 @@ describe('OnlineMetadataSettingsForm', () => {
         })
         expect(wrapper.get('[data-part="alert"][data-state="success"]').text()).toBe(
             'The settings of the online search were saved.',
+        )
+        wrapper.unmount()
+    })
+
+    it('switches the lookup of missing genres and applying its genres on, both off by default', async () => {
+        api.updateOnlineMetadataSettings.mockImplementation((changes) =>
+            Promise.resolve({ ...settings, ...changes }),
+        )
+        const wrapper = await mountForm()
+        const lookup = input(wrapper, 'genre-lookup-enabled')
+        const apply = input(wrapper, 'apply-genres-automatically')
+        expect((lookup.element as HTMLInputElement).checked).toBe(false)
+        expect((apply.element as HTMLInputElement).checked).toBe(false)
+
+        await lookup.setValue(true)
+        await apply.setValue(true)
+        await submit(wrapper)
+
+        expect(api.updateOnlineMetadataSettings).toHaveBeenCalledWith({
+            genreLookupEnabled: true,
+            applyGenresAutomatically: true,
+        })
+        expect((input(wrapper, 'genre-lookup-enabled').element as HTMLInputElement).checked).toBe(
+            true,
         )
         wrapper.unmount()
     })

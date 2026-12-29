@@ -1384,6 +1384,7 @@
     },
     "fields": {
       "apiKey": "API key",
+      "token": "Personal access token",
       "sharedSecret": "Shared secret",
       "saved": "Saved",
       "keepHint": "Leave empty to keep the saved value.",
@@ -1440,7 +1441,7 @@
     },
     "lastFm": {
       "name": "Last.fm",
-      "enables": "Lets every profile connect its own Last.fm account in its settings and send the songs it listens to.",
+      "enables": "Lets every profile connect its own Last.fm account in its settings and send the songs it listens to, and lets the lookup of missing genres use the tags of Last.fm.",
       "without": "Without an API account, profiles cannot connect Last.fm. ListenBrainz works without it.",
       "callback": "Callback URL",
       "steps": {
@@ -1453,6 +1454,32 @@
       "links": {
         "create": "Create an API account at Last.fm",
         "accounts": "Your API accounts at Last.fm"
+      }
+    },
+    "acoustId": {
+      "name": "AcoustID",
+      "enables": "Lets the lookup of missing genres recognize songs by their sound when their tags are not enough to find them at MusicBrainz.",
+      "without": "Without a key, songs are only found by their MusicBrainz ID and their tags.",
+      "steps": {
+        "register": "Sign in at AcoustID and register a new application. Enter a name such as \"WaveMP at home\" and any version.",
+        "copy": "Copy the API key of the application and enter it below as API key. Select Save.",
+        "test": "Select Test. The lookup also needs \"Look up missing genres online\" in the settings of the online search."
+      },
+      "links": {
+        "application": "Register an application at AcoustID"
+      }
+    },
+    "discogs": {
+      "name": "Discogs",
+      "enables": "Lets the lookup of missing genres use the styles and genres of Discogs when MusicBrainz and Last.fm know none.",
+      "without": "Without a token, Discogs is not asked.",
+      "steps": {
+        "token": "Sign in at Discogs and open the developer settings of your account.",
+        "copy": "Select \"Generate new token\", copy the token and enter it below as personal access token. Select Save.",
+        "test": "Select Test. The lookup also needs \"Look up missing genres online\" in the settings of the online search."
+      },
+      "links": {
+        "developers": "Developer settings at Discogs"
       }
     },
     "appleMusic": {
@@ -2401,7 +2428,8 @@
       "all": "All",
       "missing": "Missing tags",
       "complete": "Complete tags",
-      "duplicates": "Possible duplicates"
+      "duplicates": "Possible duplicates",
+      "genres": "Genre suggestions"
     },
     "sorts": {
       "firstSeenAt": "Date added",
@@ -2421,6 +2449,30 @@
     "songSegmentLowConfidence": "Song start unsure",
     "songSegmentMismatch": "Video does not match the song",
     "possibleMatch": "Possible wanted song",
+    "genres": {
+      "hint": "Songs without genre can get a genre suggestion from MusicBrainz, Last.fm or Discogs when the lookup of missing genres is on in the settings of the online search.",
+      "lookUp": "Look up missing genres",
+      "lookupStarted": "The lookup of missing genres started in the background. Reload the list later to see its suggestions.",
+      "lookupRunning": "The lookup of missing genres is already running.",
+      "lookupFailed": "The lookup of missing genres could not be started.",
+      "proposal": "Suggested genre: {genre}",
+      "apply": "Apply genre",
+      "dismiss": "Dismiss",
+      "applied": "Genre applied: {genre}",
+      "applySelected": "Apply genre suggestions ({count})",
+      "appliedCount": "Genres written: {applied}. Skipped: {skipped}.",
+      "applyFailed": "The genres could not be written.",
+      "dismissFailed": "The suggestion could not be dismissed.",
+      "sources": {
+        "musicBrainzRecording": "From MusicBrainz (song)",
+        "musicBrainzReleaseGroup": "From MusicBrainz (album)",
+        "musicBrainzArtist": "From MusicBrainz (artist)",
+        "lastFmTrack": "From Last.fm (song tags)",
+        "lastFmArtist": "From Last.fm (artist tags)",
+        "discogs": "From Discogs",
+        "other": "Other source"
+      }
+    },
     "select": "Select {title}",
     "selectAll": "Select all",
     "selectedCount": "{count} selected",
@@ -2576,7 +2628,8 @@
       "libraryCheck": "Library check",
       "libraryOrganize": "Organize files",
       "songAnalysis": "Analyze songs",
-      "trashCleanup": "Trash clean-up"
+      "trashCleanup": "Trash clean-up",
+      "genreLookup": "Look up missing genres"
     },
     "lastRun": "Last run {date}",
     "duration": "took {duration}",
@@ -2592,6 +2645,7 @@
     "runError": "The job could not be started.",
     "afterScanWhenLyricsOn": "Runs after scans while the download of lyrics is on",
     "whenOrganizing": "Runs when files are organized or a reorganization is previewed",
+    "whenGenreLookupOn": "Runs every day while the lookup of missing genres is on",
     "analyzeAll": "Analyze all songs again",
     "analyzeAllStarted": "All songs are analyzed again in the background ({count} files).",
     "analyzeAllError": "The analysis could not be started."
@@ -3275,7 +3329,9 @@
       "pgDumpUnavailable": "pg_dump is not available on the server.",
       "backupFailed": "The export of the database failed. Details are in the server log.",
       "lyricsDownloadDisabled": "The download of lyrics is switched off in the library settings.",
-      "lyricsServiceUnavailable": "The lyrics service cannot be reached. Check the internet connection of the server; the next run goes on where this one stopped."
+      "lyricsServiceUnavailable": "The lyrics service cannot be reached. Check the internet connection of the server; the next run goes on where this one stopped.",
+      "genreLookupDisabled": "The lookup of missing genres is switched off in the settings of the online search.",
+      "genreLookupServiceUnavailable": "MusicBrainz cannot be reached or limits the requests. Check the internet connection of the server; the next run goes on where this one stopped."
     }
   },
   "track": {
@@ -3540,6 +3596,10 @@
     "coverArtArchiveUrl": "Cover Art Archive address",
     "interval": "Pause between requests to MusicBrainz (ms)",
     "intervalHint": "musicbrainz.org always gets at least one second; an own mirror can use less.",
+    "genreLookupEnabled": "Look up missing genres online",
+    "genreLookupEnabledHint": "Every day WaveMP looks up the genre of songs without genre at MusicBrainz and, with their keys under Services and keys, at Last.fm, AcoustID and Discogs. The genres found wait as suggestions in the review inbox. While this is off, the lookup sends no requests.",
+    "applyGenresAutomatically": "Apply found genres automatically",
+    "applyGenresAutomaticallyHint": "Writes a genre found online into the audio file at once instead of waiting for you in the review inbox. Videos are never changed.",
     "save": "Save",
     "saved": "The settings of the online search were saved.",
     "saveError": "The settings could not be saved.",

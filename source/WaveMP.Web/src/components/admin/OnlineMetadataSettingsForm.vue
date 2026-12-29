@@ -15,8 +15,9 @@ import { getOnlineMetadataSettings, updateOnlineMetadataSettings } from '@/libra
 /**
  * Settings of the online search for album info: the switch (off by default, then WaveMP sends no
  * request to MusicBrainz or the Cover Art Archive), the addresses of both services (own mirrors
- * allowed) and the pause between two requests to MusicBrainz. Saving sends only the changed values,
- * so settings changed elsewhere since the page was loaded stay as they are.
+ * allowed), the pause between two requests to MusicBrainz and the lookup of missing genres with
+ * its switch "apply automatically" (both off by default). Saving sends only the changed values, so
+ * settings changed elsewhere since the page was loaded stay as they are.
  */
 type Field = 'musicBrainzUrl' | 'coverArtArchiveUrl' | 'interval'
 
@@ -29,6 +30,8 @@ const status = ref<'loading' | 'error' | 'ready'>('loading')
 /** The settings the form shows as the server sent them; the base of the changes to save. */
 const loaded = ref<OnlineMetadataSettings | null>(null)
 const enabled = ref(false)
+const genreLookupEnabled = ref(false)
+const applyGenresAutomatically = ref(false)
 const musicBrainzUrl = ref('')
 const coverArtArchiveUrl = ref('')
 const interval = ref('')
@@ -42,6 +45,8 @@ const locked = useSettingsLock(saving, () => status.value === 'ready')
 function show(settings: OnlineMetadataSettings | undefined): void {
     loaded.value = settings ?? null
     enabled.value = settings?.enabled ?? false
+    genreLookupEnabled.value = settings?.genreLookupEnabled ?? false
+    applyGenresAutomatically.value = settings?.applyGenresAutomatically ?? false
     musicBrainzUrl.value = settings?.musicBrainzUrl ?? ''
     coverArtArchiveUrl.value = settings?.coverArtArchiveUrl ?? ''
     interval.value = String(settings?.musicBrainzRequestIntervalMilliseconds ?? 1000)
@@ -92,6 +97,8 @@ async function save(): Promise<void> {
                     musicBrainzUrl: musicBrainzUrl.value.trim(),
                     coverArtArchiveUrl: coverArtArchiveUrl.value.trim(),
                     musicBrainzRequestIntervalMilliseconds: milliseconds,
+                    genreLookupEnabled: genreLookupEnabled.value,
+                    applyGenresAutomatically: applyGenresAutomatically.value,
                 }),
             ),
         )
@@ -181,6 +188,20 @@ onMounted(load)
             :maxlength="5"
             :disabled="locked"
             autocomplete="off"
+        />
+        <BaseCheckbox
+            v-model="genreLookupEnabled"
+            data-field="genre-lookup-enabled"
+            :label="t('onlineMetadataSettings.genreLookupEnabled')"
+            :hint="t('onlineMetadataSettings.genreLookupEnabledHint')"
+            :disabled="locked"
+        />
+        <BaseCheckbox
+            v-model="applyGenresAutomatically"
+            data-field="apply-genres-automatically"
+            :label="t('onlineMetadataSettings.applyGenresAutomatically')"
+            :hint="t('onlineMetadataSettings.applyGenresAutomaticallyHint')"
+            :disabled="locked"
         />
         <BaseAlert v-if="saved" tone="success" :message="t('onlineMetadataSettings.saved')" />
         <BaseAlert v-if="failed" tone="error" :message="t('onlineMetadataSettings.saveError')" />

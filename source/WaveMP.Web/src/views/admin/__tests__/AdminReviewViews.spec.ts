@@ -12,6 +12,9 @@ const review = vi.hoisted(() => ({
     setTrackReview: vi.fn(),
     setTrackReviews: vi.fn(),
     listProtectedFiles: vi.fn(),
+    applyGenreProposals: vi.fn(),
+    dismissGenreProposal: vi.fn(),
+    startGenreLookup: vi.fn(),
 }))
 const library = vi.hoisted(() => ({
     getTrack: vi.fn(),
@@ -235,6 +238,76 @@ describe('review inbox pages', () => {
             await flushPromises()
             const entry = wrapper.get('[data-part="admin-nav-item"][data-item="admin-review"]')
             expect(entry.attributes('aria-current')).toBe('page')
+            wrapper.unmount()
+        })
+
+        it('applies the genre suggestions of the selected songs and dismisses one', async () => {
+            const proposal = (genre: string) => ({
+                genre,
+                source: 'LastFmTrack' as const,
+                lookedUpAt: '2026-12-29T08:00:00Z',
+            })
+            review.listTrackReviews.mockResolvedValue({
+                items: [
+                    { ...item('a'), genreProposal: proposal('Grunge') },
+                    item('b'),
+                    { ...item('c'), genreProposal: proposal('Rock') },
+                ],
+                total: 3,
+            })
+            review.applyGenreProposals.mockReset().mockResolvedValue({
+                appliedCount: 1,
+                skippedCount: 1,
+                tracks: [
+                    { trackId: 'a', outcome: 'Applied', genre: 'Grunge' },
+                    { trackId: 'c', outcome: 'NotWritable', genre: 'Rock' },
+                ],
+            })
+            review.dismissGenreProposal.mockReset().mockResolvedValue(undefined)
+            const { wrapper } = await mountList()
+
+            await wrapper.get('[data-part="review-bulk"] input[type="checkbox"]').setValue(true)
+            const apply = wrapper.get('[data-item="apply-selected-genres"]')
+            expect(apply.text()).toBe('Apply genre suggestions (2)')
+            await apply.trigger('click')
+            await flushPromises()
+
+            expect(review.applyGenreProposals).toHaveBeenCalledWith(['a', 'c'])
+            expect(wrapper.get('[data-item="genre-notice"]').text()).toBe(
+                'Genres written: 1. Skipped: 1.',
+            )
+            const rows = wrapper.findAll('[data-part="review-item"]')
+            expect(rows[0]!.find('[data-part="genre-proposal"]').exists()).toBe(false)
+            expect(rows[0]!.attributes('data-state')).toContain('genre-applied')
+            await rows[2]!.get('[data-item="dismiss-genre"]').trigger('click')
+            await flushPromises()
+            expect(review.dismissGenreProposal).toHaveBeenCalledWith('c')
+            expect(rows[2]!.find('[data-part="genre-proposal"]').exists()).toBe(false)
+            wrapper.unmount()
+        })
+
+        it('lists only the songs with a genre suggestion and starts the lookup', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
+            review.startGenreLookup.mockReset().mockResolvedValue(undefined)
+            const { wrapper } = await mountList()
+
+            await wrapper
+                .get('[data-item="review-filter"] [data-item="genre-proposals"]')
+                .trigger('click')
+            await flushPromises()
+            await wrapper.get('[data-item="look-up-genres"]').trigger('click')
+            await flushPromises()
+
+            expect(review.listTrackReviews).toHaveBeenLastCalledWith({
+                sort: 'FirstSeenAt',
+                genreProposals: true,
+                offset: 0,
+                limit: 100,
+            })
+            expect(review.startGenreLookup).toHaveBeenCalledOnce()
+            expect(wrapper.get('[data-item="genre-notice"]').text()).toContain(
+                'started in the background',
+            )
             wrapper.unmount()
         })
 

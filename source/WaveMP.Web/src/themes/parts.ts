@@ -665,6 +665,7 @@ export const parts = [
     'review-title',
     'review-meta',
     'review-tags',
+    'genre-proposal',
     'review-actions',
     'review-nav',
     'review-workspace',

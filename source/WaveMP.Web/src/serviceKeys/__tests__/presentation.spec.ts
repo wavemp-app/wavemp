@@ -24,7 +24,14 @@ const i18n = createWaveMpI18n('en').global
 
 describe('presentation of the settings of services', () => {
     it('shows fanart.tv before Last.fm, each with its fields', () => {
-        expect(externalServices).toEqual(['FanartTv', 'LastFm', 'AppleMusic', 'YouTube'])
+        expect(externalServices).toEqual([
+            'FanartTv',
+            'LastFm',
+            'AcoustId',
+            'Discogs',
+            'AppleMusic',
+            'YouTube',
+        ])
         expect(serviceKeyPresentation('FanartTv').fields.map((field) => field.member)).toEqual([
             'apiKey',
         ])
@@ -34,6 +41,21 @@ describe('presentation of the settings of services', () => {
         ])
         expect(serviceKeyPresentation('LastFm').token).toBe('last-fm')
         expect(serviceKeyPresentation('FanartTv').token).toBe('fanart-tv')
+    })
+
+    it('asks for the key of AcoustID and the token of Discogs with the pages that issue them', () => {
+        const acoustId = serviceKeyPresentation('AcoustId')
+        const discogs = serviceKeyPresentation('Discogs')
+
+        expect(acoustId.token).toBe('acoustid')
+        expect(acoustId.fields.map((field) => field.member)).toEqual(['apiKey'])
+        expect(acoustId.steps[0]?.link?.url).toBe('https://acoustid.org/new-application')
+        expect(discogs.token).toBe('discogs')
+        expect(discogs.fields.map((field) => [field.member, field.labelKey])).toEqual([
+            ['apiKey', 'services.fields.token'],
+        ])
+        expect(discogs.steps[0]?.link?.url).toBe('https://www.discogs.com/settings/developers')
+        expect(i18n.t(discogs.nameKey)).toBe('Discogs')
     })
 
     it('keeps the MusicKit key on the server and the Spotify app with each profile', () => {
@@ -140,6 +162,8 @@ describe('presentation of the settings of services', () => {
             'fanart.tv',
             'www.last.fm',
             'www.last.fm',
+            'acoustid.org',
+            'www.discogs.com',
             'developer.apple.com',
             'developer.apple.com',
             'console.cloud.google.com',

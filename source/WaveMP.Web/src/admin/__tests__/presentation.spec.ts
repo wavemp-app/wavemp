@@ -151,6 +151,15 @@ describe('presentation of the administration', () => {
         expect(backupTriggerPresentation(undefined).token).toBe('manual')
     })
 
+    it('names the lookup of missing genres and its errors', () => {
+        expect(jobNameKey('genre-lookup')).toBe('adminJobs.names.genreLookup')
+        expect(jobScheduleKey('genre-lookup')).toBe('adminJobs.whenGenreLookupOn')
+        expect(errorLabelKey('genrelookup.disabled')).toBe('jobRuns.errors.genreLookupDisabled')
+        expect(errorLabelKey('genrelookup.service_unavailable')).toBe(
+            'jobRuns.errors.genreLookupServiceUnavailable',
+        )
+    })
+
     it('names the reasons of the trash and its clean-up', () => {
         expect(jobNameKey('trash-cleanup')).toBe('adminJobs.names.trashCleanup')
         expect(trashReasonPresentation('CleanedUp')).toEqual({

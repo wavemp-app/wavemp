@@ -192,6 +192,43 @@ describe('ReviewList', () => {
         wrapper.unmount()
     })
 
+    it('shows a proposed genre with its source and applies or dismisses it', async () => {
+        const proposal = {
+            genre: 'Grunge',
+            source: 'MusicBrainzReleaseGroup' as const,
+            lookedUpAt: '2026-12-29T08:00:00Z',
+        }
+        const { wrapper } = await mountWithRouter(ReviewList, {
+            items: [
+                { ...items[0]!, genreProposal: proposal },
+                { ...items[1]!, genreProposal: proposal },
+            ],
+            reviewed: new Set(),
+            selected: new Set(),
+            settledGenres: new Map([['b', 'applied']]),
+            label: 'Songs',
+        })
+
+        const rows = wrapper.findAll('[data-part="review-item"]')
+        expect(rows[0]!.attributes('data-state')).toContain('genre-proposal')
+        const shown = rows[0]!.get('[data-part="genre-proposal"]')
+        expect(shown.attributes('data-state')).toBe('music-brainz-release-group')
+        expect(shown.get('[data-field="genre"]').text()).toBe('Suggested genre: Grunge')
+        expect(shown.get('[data-field="genre-source"]').text()).toBe('From MusicBrainz (album)')
+        await shown.get('[data-item="apply-genre"]').trigger('click')
+        await shown.get('[data-item="dismiss-genre"]').trigger('click')
+        expect(wrapper.emitted('applyGenre')).toEqual([['a']])
+        expect(wrapper.emitted('dismissGenre')).toEqual([['a']])
+        expect(wrapper.emitted('choose')).toBeUndefined()
+
+        expect(rows[1]!.attributes('data-state')).toContain('genre-applied')
+        expect(rows[1]!.find('[data-part="genre-proposal"]').exists()).toBe(false)
+        expect(rows[1]!.get('[data-part="badge"][data-state="genre-applied"]').text()).toBe(
+            'Genre applied: Grunge',
+        )
+        wrapper.unmount()
+    })
+
     it('marks songs whose song analysis is unsure or whose video does not match', async () => {
         const { wrapper } = await mountWithRouter(ReviewList, {
             items: [
@@ -365,6 +402,21 @@ describe('ReviewBulkBar', () => {
         expect(wrapper.emitted('edit')).toHaveLength(1)
     })
 
+    it('applies the genre suggestions of the selection while some of them have one', async () => {
+        const wrapper = mount(ReviewBulkBar, {
+            props: { selectedCount: 3, selectableCount: 5, genreCount: 2 },
+            global: { plugins: [createWaveMpI18n('en')] },
+        })
+
+        const apply = wrapper.get('[data-item="apply-selected-genres"]')
+        expect(apply.text()).toBe('Apply genre suggestions (2)')
+        await apply.trigger('click')
+        expect(wrapper.emitted('applyGenres')).toHaveLength(1)
+
+        await wrapper.setProps({ genreCount: 0 })
+        expect(apply.attributes('disabled')).toBeDefined()
+    })
+
     it('offers nothing without a selection', () => {
         const wrapper = mount(ReviewBulkBar, {
             props: { selectedCount: 0, selectableCount: 0 },
@@ -393,6 +445,7 @@ describe('ReviewFilters', () => {
             'Missing tags',
             'Complete tags',
             'Possible duplicates',
+            'Genre suggestions',
         ])
         const sort = wrapper.get('[data-item="review-sort"]')
         expect(sort.findAll('[data-part="segment"]').map((segment) => segment.text())).toEqual([

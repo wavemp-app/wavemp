@@ -83,6 +83,12 @@ export interface ServiceKeyPresentation {
 /** Page of fanart.tv that explains the personal API key and where to find it. */
 export const fanartTvKeyUrl = 'https://fanart.tv/get-an-api-key/'
 
+/** Page of AcoustID where a signed-in user registers an application and gets its API key. */
+export const acoustIdApplicationUrl = 'https://acoustid.org/new-application'
+
+/** Page of Discogs where a signed-in user creates a personal access token. */
+export const discogsDeveloperSettingsUrl = 'https://www.discogs.com/settings/developers'
+
 /** Page of Last.fm that creates an API account. */
 export const lastFmApiAccountUrl = 'https://www.last.fm/api/account/create'
 
@@ -242,6 +248,44 @@ const presentations: Record<ExternalService, ServiceKeyPresentation> = {
         ],
         fields: [apiKeyField],
     },
+    AcoustId: {
+        token: 'acoustid',
+        nameKey: 'services.acoustId.name',
+        enablesKey: 'services.acoustId.enables',
+        withoutKey: 'services.acoustId.without',
+        steps: [
+            {
+                textKey: 'services.acoustId.steps.register',
+                link: {
+                    item: 'acoustid-application',
+                    url: acoustIdApplicationUrl,
+                    labelKey: 'services.acoustId.links.application',
+                },
+            },
+            { textKey: 'services.acoustId.steps.copy' },
+            { textKey: 'services.acoustId.steps.test' },
+        ],
+        fields: [apiKeyField],
+    },
+    Discogs: {
+        token: 'discogs',
+        nameKey: 'services.discogs.name',
+        enablesKey: 'services.discogs.enables',
+        withoutKey: 'services.discogs.without',
+        steps: [
+            {
+                textKey: 'services.discogs.steps.token',
+                link: {
+                    item: 'discogs-developers',
+                    url: discogsDeveloperSettingsUrl,
+                    labelKey: 'services.discogs.links.developers',
+                },
+            },
+            { textKey: 'services.discogs.steps.copy' },
+            { textKey: 'services.discogs.steps.test' },
+        ],
+        fields: [{ ...apiKeyField, labelKey: 'services.fields.token' }],
+    },
     AppleMusic: {
         token: 'apple-music',
         nameKey: 'services.appleMusic.name',
@@ -378,6 +422,8 @@ const presentations: Record<ExternalService, ServiceKeyPresentation> = {
 export const externalServices: readonly ExternalService[] = [
     'FanartTv',
     'LastFm',
+    'AcoustId',
+    'Discogs',
     'AppleMusic',
     'YouTube',
 ]

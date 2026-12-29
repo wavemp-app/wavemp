@@ -68,6 +68,8 @@ describe('AdminServicesView', () => {
         expect(items.map((item) => item.attributes('data-item'))).toEqual([
             'fanart-tv',
             'last-fm',
+            'acoustid',
+            'discogs',
             'apple-music',
             'youtube',
         ])
@@ -76,14 +78,16 @@ describe('AdminServicesView', () => {
             'not-set',
             'not-set',
             'not-set',
+            'not-set',
+            'not-set',
         ])
         // The MusicKit key of Apple Music takes the whole .p8 file in a text area.
-        expect(items[2]!.find('[data-field="private-key"] textarea').exists()).toBe(true)
+        expect(items[4]!.find('[data-field="private-key"] textarea').exists()).toBe(true)
         expect(items[1]!.get('[data-part="guide-value-text"]').text()).toBe(
             `${window.location.origin}/settings/scrobbling/last-fm`,
         )
         // The OAuth client of Google needs the address Google sends a profile back to.
-        expect(items[3]!.get('[data-part="guide-value-text"]').text()).toBe(
+        expect(items[5]!.get('[data-part="guide-value-text"]').text()).toBe(
             `${window.location.origin}/settings/streaming/youtube`,
         )
         wrapper.unmount()
@@ -144,7 +148,7 @@ describe('AdminServicesView', () => {
         await wrapper.get('button[data-item="retry"]').trigger('click')
         await flushPromises()
 
-        expect(wrapper.findAll('[data-part="service-item"]')).toHaveLength(4)
+        expect(wrapper.findAll('[data-part="service-item"]')).toHaveLength(6)
         wrapper.unmount()
     })
 })

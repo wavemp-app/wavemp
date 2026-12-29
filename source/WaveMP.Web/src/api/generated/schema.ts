@@ -699,6 +699,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/genre-proposals/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays. While automatic organizing is on, the changed tracks are queued to follow the layout template. */
+        post: operations["ApplyGenreProposals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{id}/genre-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dismisses the proposed genre of a track: it leaves the review inbox's list of proposals and the track is not looked up again. The genre stays unknown. */
+        delete: operations["DismissGenreProposal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/genres": {
         parameters: {
             query?: never;
@@ -4803,6 +4837,11 @@ export interface components {
              */
             coverReleaseId?: null | string;
         };
+        /** @description Applies the proposed genres of several tracks at once. */
+        ApplyGenreProposals: {
+            /** @description The tracks; duplicates count once, tracks without an open proposal are reported as NoProposal. */
+            trackIds: string[];
+        };
         /** @description Confirms the preview of an organize operation, so its files are moved. */
         ApplyOrganizeOperation: {
             /**
@@ -5815,7 +5854,7 @@ export interface components {
          * @description An external service whose keys are kept in the settings of services.
          * @enum {string}
          */
-        ExternalService: "LastFm" | "FanartTv" | "Spotify" | "AppleMusic" | "YouTube";
+        ExternalService: "LastFm" | "FanartTv" | "Spotify" | "AppleMusic" | "YouTube" | "AcoustId" | "Discogs";
         /** @description A favorite of the current profile: a track, an album or an artist. Exactly the member of its type is set. */
         Favorite: {
             type: components["schemas"]["FavoriteType"];
@@ -5952,6 +5991,8 @@ export interface components {
             albumCount: number;
             group?: null | components["schemas"]["ListItemGroup"];
         };
+        /** @enum {string} */
+        GenreLookupIdentification: "MusicBrainzId" | "Search" | "Fingerprint";
         /** @description One page of a collection. */
         GenrePage: {
             /** @description Items of the page, at most limit. */
@@ -5972,6 +6013,51 @@ export interface components {
              */
             total: number;
         };
+        /** @description A genre the lookup of missing genres found for a track whose genre is unknown; it waits for an admin to apply (ApplyGenreProposals) or dismiss (DismissGenreProposal) it. */
+        GenreProposal: {
+            /** @description The proposed genre, as it would be written into the audio file. */
+            genre: string;
+            /** @description Where the genre comes from. */
+            source: components["schemas"]["GenreProposalSource"];
+            identification?: null | components["schemas"]["GenreLookupIdentification"];
+            /**
+             * Format: date-time
+             * @description When the track was looked up.
+             */
+            lookedUpAt: string;
+        };
+        /** @description Result of applying proposed genres: one entry per track in the order of the request. */
+        GenreProposalApplication: {
+            /**
+             * Format: int32
+             * @description Number of tracks whose genre was written.
+             */
+            appliedCount: number;
+            /**
+             * Format: int32
+             * @description Number of tracks that were skipped: without proposal, without audio file, not writable or gone.
+             */
+            skippedCount: number;
+            tracks: components["schemas"]["GenreProposalApplicationTrack"][];
+        };
+        /** @description What applying the proposed genre did with one track. */
+        GenreProposalApplicationTrack: {
+            /** Format: uuid */
+            trackId: string;
+            outcome: components["schemas"]["GenreProposalApplyOutcome"];
+            /** @description The genre that was proposed; null without a proposal. */
+            genre?: null | string;
+        };
+        /**
+         * @description What applying the proposed genre did with one track.
+         * @enum {string}
+         */
+        GenreProposalApplyOutcome: "Applied" | "NoProposal" | "NoAudio" | "NotWritable" | "NotFound";
+        /**
+         * @description Where a proposed genre comes from. Further sources may be added later (e.g. an estimate of a language model); clients show an unknown source as a generic one.
+         * @enum {string}
+         */
+        GenreProposalSource: "MusicBrainzRecording" | "MusicBrainzReleaseGroup" | "MusicBrainzArtist" | "LastFmTrack" | "LastFmArtist" | "Discogs";
         /** @description A genre referred to by a group of a list. */
         GenreReference: {
             /** Format: uuid */
@@ -6309,12 +6395,12 @@ export interface components {
             lastRun?: null | components["schemas"]["JobRun"];
         };
         /** @enum {string} */
-        JobErrorCode: "job.failed" | "job.interrupted" | "scan.media_folder_not_found" | "scan.media_folder_unreadable" | "scan.media_folder_empty" | "scan.probe_unavailable" | "scan.no_media_sources" | "cache.ffmpeg_unavailable" | "cache.folder_unwritable" | "backup.folder_unwritable" | "backup.pg_dump_unavailable" | "backup.failed" | "lyrics.download_disabled" | "lyrics.service_unavailable";
+        JobErrorCode: "job.failed" | "job.interrupted" | "scan.media_folder_not_found" | "scan.media_folder_unreadable" | "scan.media_folder_empty" | "scan.probe_unavailable" | "scan.no_media_sources" | "cache.ffmpeg_unavailable" | "cache.folder_unwritable" | "backup.folder_unwritable" | "backup.pg_dump_unavailable" | "backup.failed" | "lyrics.download_disabled" | "lyrics.service_unavailable" | "genrelookup.disabled" | "genrelookup.service_unavailable";
         /**
          * @description Id of a background job.
          * @enum {string}
          */
-        JobId: "library-scan" | "cover-cache" | "database-backup" | "lyrics-download" | "library-check" | "song-analysis" | "library-organize" | "trash-cleanup";
+        JobId: "library-scan" | "cover-cache" | "database-backup" | "lyrics-download" | "library-check" | "song-analysis" | "library-organize" | "trash-cleanup" | "genre-lookup";
         /** @description One page of a collection. */
         JobPage: {
             /** @description Items of the page, at most limit. */
@@ -7617,6 +7703,10 @@ export interface components {
              * @description Shortest time between two requests to MusicBrainz in milliseconds (0 to 60,000, default 1,000). Applies to an own mirror; musicbrainz.org always gets at least one second.
              */
             musicBrainzRequestIntervalMilliseconds: number;
+            /** @description Whether WaveMP looks up the missing genres of songs online (job genre-lookup): MusicBrainz, and with their keys in the settings of services Last.fm, AcoustID and Discogs. Off by default; while it is off, the lookup sends no request. Independent of enabled. */
+            genreLookupEnabled: boolean;
+            /** @description Whether a genre the lookup finds at an online service is written into the audio file at once instead of waiting as a proposal in the review inbox. Off by default; never applies to estimates. */
+            applyGenresAutomatically: boolean;
         };
         /** @description A release of MusicBrainz with what tells it apart from other releases of the same album. */
         OnlineRelease: {
@@ -8602,7 +8692,7 @@ export interface components {
          * @description Machine-readable code of a problem, part of every Problem Details response. Clients translate it.
          * @enum {string}
          */
-        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "playlist.import_mapping_invalid" | "playlist.upload_not_found" | "playlist.upload_not_a_table" | "playlist.import_preset_not_found" | "playlist.import_preset_limit_reached" | "libraryimport.unrecognized" | "libraryimport.empty" | "libraryimport.too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "streaming.credentials_rejected" | "streaming.user_not_found" | "streaming.sign_in_unsupported" | "streaming.server_unreachable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached" | "apikey.too_many_failures";
+        ProblemCode: "request.invalid" | "request.not_found" | "request.failed" | "server.error" | "service.unavailable" | "health.unhealthy" | "auth.unauthorized" | "auth.forbidden" | "profile.not_found" | "user.not_found" | "user.name_taken" | "user.built_in_admin" | "profile.pin_required" | "profile.pin_invalid" | "profile.pin_locked" | "pin.managed_by_environment" | "scan.already_running" | "scan.not_running" | "scan.not_found" | "job.not_found" | "job.already_running" | "job.run_not_found" | "backup.not_found" | "artist.not_found" | "album.not_found" | "track.not_found" | "track.no_audio" | "track.not_writable" | "track.file_not_found" | "track.source_unavailable" | "track.not_deletable" | "track.sources_differ" | "track.name_taken" | "track.not_movable" | "track.split_needs_media" | "track.distinction_not_found" | "cover.not_found" | "stream.transcoding_required" | "stream.file_missing" | "track.no_video" | "transcode.unavailable" | "transcode.busy" | "transcode.timeout" | "transcode.failed" | "transcode.variant_outdated" | "transcode.segment_not_found" | "transcode.job_not_found" | "history.not_found" | "playback.state_not_found" | "playback.state_outdated" | "playlist.not_found" | "playlist.entry_not_found" | "playlist.full" | "playlist.smart_not_found" | "cover.unsupported_format" | "cover.too_large" | "cover.unreadable" | "cover.no_embedded" | "picture.backup_failed" | "picture.version_not_found" | "picture.version_damaged" | "image.not_loaded" | "avatar.not_found" | "avatar.unsupported_format" | "avatar.too_large" | "avatar.unreadable" | "artist.picture_not_found" | "artist.picture_too_large" | "artist.picture_unsupported_format" | "artist.picture_unreadable" | "artist.picture_lookup_disabled" | "artist.picture_lookup_unavailable" | "artist.picture_lookup_rate_limited" | "artist.picture_lookup_no_picture" | "artist.picture_candidate_not_found" | "artist.alias_not_found" | "artist.alias_exists" | "artist.musicbrainz_artist_missing" | "lyrics.not_found" | "lyrics.download_disabled" | "lyrics.file_exists" | "lyrics.download_not_found" | "lyrics.instrumental" | "lyrics.service_unavailable" | "lyrics.rate_limited" | "lyrics.lookup_not_found" | "lyrics.lookup_found_lyrics" | "lyrics.file_not_writable" | "lyrics.backup_failed" | "lyrics.version_not_found" | "lyrics.version_damaged" | "lyrics.match_not_found" | "scrobbling.not_configured" | "scrobbling.token_invalid" | "scrobbling.service_unavailable" | "scrobbling.not_connected" | "key.not_set" | "key.set_by_environment" | "theme.not_found" | "theme.file_not_found" | "theme.invalid" | "theme.too_large" | "theme.unsupported_format" | "theme.already_installed" | "source.not_found" | "source.name_taken" | "source.path_not_found" | "source.path_overlaps" | "lookup.disabled" | "lookup.unavailable" | "lookup.rate_limited" | "lookup.cover_not_found" | "recap.share_not_found" | "video.too_large" | "video.unsupported_format" | "video.unreadable" | "organize.own_album_not_found" | "organize.own_album_empty" | "organize.track_in_other_own_album" | "organize.own_album_too_many_tracks" | "organize.operation_not_found" | "organize.media_read_only" | "organize.template_invalid" | "organize.busy" | "organize.not_undoable" | "organize.already_undone" | "organize.not_preview" | "organize.not_previewed" | "organize.preview_expired" | "organize.conflicts" | "organize.preview_outdated" | "organize.not_cancelable" | "device.not_found" | "device.online" | "radio.seed_not_found" | "playlist.import_unrecognized" | "playlist.import_empty" | "playlist.import_too_large" | "playlist.import_mapping_invalid" | "playlist.upload_not_found" | "playlist.upload_not_a_table" | "playlist.import_preset_not_found" | "playlist.import_preset_limit_reached" | "libraryimport.unrecognized" | "libraryimport.empty" | "libraryimport.too_large" | "wanted.not_found" | "wanted.match_not_found" | "streaming.not_configured" | "streaming.not_connected" | "streaming.authorization_failed" | "streaming.authorization_invalid" | "streaming.authorization_rejected" | "streaming.premium_required" | "streaming.no_active_device" | "streaming.item_not_found" | "streaming.restricted" | "streaming.rate_limited" | "streaming.service_unavailable" | "streaming.credentials_rejected" | "streaming.user_not_found" | "streaming.sign_in_unsupported" | "streaming.server_unreachable" | "trash.file_not_found" | "trash.source_unavailable" | "trash.file_missing" | "trash.target_exists" | "trash.not_writable" | "cleanup.busy" | "import.not_found" | "import.unsupported_format" | "import.too_large" | "import.offset_mismatch" | "import.not_uploading" | "import.in_progress" | "cdrip.not_found" | "cdrip.track_not_found" | "cdrip.not_uploading" | "cdrip.in_progress" | "cdrip.track_too_large" | "cdrip.not_wave" | "cdrip.not_cd_audio" | "cdrip.length_mismatch" | "apikey.not_found" | "apikey.limit_reached" | "apikey.too_many_failures" | "genreproposal.not_found";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -10883,6 +10973,7 @@ export interface components {
              * @description Number of wanted songs (songs of imported playlists without file) the track is similar to but not certainly the same as; an admin decides on them in the list of wanted songs. 0 without any.
              */
             possibleMatchCount?: number;
+            genreProposal?: null | components["schemas"]["GenreProposal"];
         };
         /** @description One page of a collection. */
         TrackReviewPage: {
@@ -11422,6 +11513,10 @@ export interface components {
              * @description Shortest time between two requests to MusicBrainz in milliseconds; musicbrainz.org always gets at least one second.
              */
             musicBrainzRequestIntervalMilliseconds?: null | number;
+            /** @description Switches the lookup of missing genres on or off. Switching it on starts a run of the job genre-lookup. */
+            genreLookupEnabled?: null | boolean;
+            /** @description Whether genres found online are written into the audio files at once instead of waiting as proposals. */
+            applyGenresAutomatically?: null | boolean;
         };
         /** @description Changes the settings of the organization of the media files. Missing or null values stay unchanged. */
         UpdateOrganizingSettings: {
@@ -12088,6 +12183,7 @@ export type ApiKeyPermissions = components['schemas']['ApiKeyPermissions'];
 export type AppleMusicDeveloperToken = components['schemas']['AppleMusicDeveloperToken'];
 export type AppleMusicState = components['schemas']['AppleMusicState'];
 export type ApplyAlbumOnlineMetadata = components['schemas']['ApplyAlbumOnlineMetadata'];
+export type ApplyGenreProposals = components['schemas']['ApplyGenreProposals'];
 export type ApplyOrganizeOperation = components['schemas']['ApplyOrganizeOperation'];
 export type ApplyTrackOnlineMetadata = components['schemas']['ApplyTrackOnlineMetadata'];
 export type Artist = components['schemas']['Artist'];
@@ -12188,7 +12284,13 @@ export type FileSelectionSort = components['schemas']['FileSelectionSort'];
 export type FileSelectionState = components['schemas']['FileSelectionState'];
 export type FileSongSegment = components['schemas']['FileSongSegment'];
 export type Genre = components['schemas']['Genre'];
+export type GenreLookupIdentification = components['schemas']['GenreLookupIdentification'];
 export type GenrePage = components['schemas']['GenrePage'];
+export type GenreProposal = components['schemas']['GenreProposal'];
+export type GenreProposalApplication = components['schemas']['GenreProposalApplication'];
+export type GenreProposalApplicationTrack = components['schemas']['GenreProposalApplicationTrack'];
+export type GenreProposalApplyOutcome = components['schemas']['GenreProposalApplyOutcome'];
+export type GenreProposalSource = components['schemas']['GenreProposalSource'];
 export type GenreReference = components['schemas']['GenreReference'];
 export type GenreSort = components['schemas']['GenreSort'];
 export type HardwareAcceleration = components['schemas']['HardwareAcceleration'];
@@ -15929,6 +16031,107 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApplyGenreProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tracks. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyGenreProposals"];
+                "application/*+json": components["schemas"]["ApplyGenreProposals"];
+            };
+        };
+        responses: {
+            /** @description What happened to each track. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenreProposalApplication"];
+                };
+            };
+            /** @description The tracks are missing or there are more than 500 (code `request.invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DismissGenreProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the track. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The proposal was dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The track has no open proposal (code `genreproposal.not_found`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31524,6 +31727,8 @@ export interface operations {
                 q?: string;
                 /** @description Only tracks with a possible duplicate (true, see ListTrackDuplicates); false lists all tracks. */
                 possibleDuplicates?: boolean;
+                /** @description Only tracks without genre that have a proposed genre of the lookup of missing genres (true, see genreProposal); false lists all tracks. */
+                genreProposals?: boolean;
             };
             header?: never;
             path?: never;
@@ -34619,12 +34824,15 @@ export const deviceThemeScopeValues: ReadonlyArray<FlattenedDeepRequired<compone
 export const deviceTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DeviceType"]> = ["Desktop", "Phone", "Tablet", "Tv", "Watch", "Other"];
 export const equalizerFilterTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerFilterType"]> = ["LowShelf", "Peaking", "HighShelf"];
 export const equalizerPresetValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EqualizerPreset"]> = ["Flat", "Rock", "Pop", "Jazz", "Classical", "Dance", "Bass", "Treble", "Vocal", "Custom"];
-export const externalServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ExternalService"]> = ["LastFm", "FanartTv", "Spotify", "AppleMusic", "YouTube"];
+export const externalServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ExternalService"]> = ["LastFm", "FanartTv", "Spotify", "AppleMusic", "YouTube", "AcoustId", "Discogs"];
 export const favoriteTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FavoriteType"]> = ["Track", "Album", "Artist"];
 export const fieldAgreementValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FieldAgreement"]> = ["Unknown", "Same", "Different"];
 export const fileSelectionFilterValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FileSelectionFilter"]> = ["All", "SeveralAudio", "SeveralVideo", "Choices", "Selected", "Missing"];
 export const fileSelectionSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FileSelectionSort"]> = ["Path", "Title", "FileCount"];
 export const fileSelectionStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FileSelectionState"]> = ["Automatic", "Selected", "Missing"];
+export const genreLookupIdentificationValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GenreLookupIdentification"]> = ["MusicBrainzId", "Search", "Fingerprint"];
+export const genreProposalApplyOutcomeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GenreProposalApplyOutcome"]> = ["Applied", "NoProposal", "NoAudio", "NotWritable", "NotFound"];
+export const genreProposalSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GenreProposalSource"]> = ["MusicBrainzRecording", "MusicBrainzReleaseGroup", "MusicBrainzArtist", "LastFmTrack", "LastFmArtist", "Discogs"];
 export const genreSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GenreSort"]> = ["Name", "TrackCount"];
 export const hardwareAccelerationModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HardwareAccelerationMode"]> = ["Auto", "Off"];
 export const hardwareAccelerationStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HardwareAccelerationState"]> = ["Detecting", "Active", "Unavailable", "Disabled", "Failed"];
@@ -34640,8 +34848,8 @@ export const importOriginValues: ReadonlyArray<FlattenedDeepRequired<components>
 export const importSongStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportSongStatus"]> = ["InLibrary", "Wanted", "Missing"];
 export const importStageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStage"]> = ["Checking", "ReadingTags", "DetectingDuplicates", "Moving", "AddingToLibrary", "LookingUpMetadata"];
 export const importStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ImportStatus"]> = ["Uploading", "Queued", "Processing", "Imported", "Rejected", "Failed"];
-export const jobErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobErrorCode"]> = ["job.failed", "job.interrupted", "scan.media_folder_not_found", "scan.media_folder_unreadable", "scan.media_folder_empty", "scan.probe_unavailable", "scan.no_media_sources", "cache.ffmpeg_unavailable", "cache.folder_unwritable", "backup.folder_unwritable", "backup.pg_dump_unavailable", "backup.failed", "lyrics.download_disabled", "lyrics.service_unavailable"];
-export const jobIdValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobId"]> = ["library-scan", "cover-cache", "database-backup", "lyrics-download", "library-check", "song-analysis", "library-organize", "trash-cleanup"];
+export const jobErrorCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobErrorCode"]> = ["job.failed", "job.interrupted", "scan.media_folder_not_found", "scan.media_folder_unreadable", "scan.media_folder_empty", "scan.probe_unavailable", "scan.no_media_sources", "cache.ffmpeg_unavailable", "cache.folder_unwritable", "backup.folder_unwritable", "backup.pg_dump_unavailable", "backup.failed", "lyrics.download_disabled", "lyrics.service_unavailable", "genrelookup.disabled", "genrelookup.service_unavailable"];
+export const jobIdValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobId"]> = ["library-scan", "cover-cache", "database-backup", "lyrics-download", "library-check", "song-analysis", "library-organize", "trash-cleanup", "genre-lookup"];
 export const jobRunStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobRunStatus"]> = ["Queued", "Running", "Succeeded", "Failed", "Canceled", "Interrupted"];
 export const jobStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobState"]> = ["Idle", "Queued", "Running"];
 export const jobTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobTrigger"]> = ["Schedule", "Manual", "FileWatcher", "LibraryScan", "CoverRule", "Settings"];
@@ -34697,7 +34905,7 @@ export const playlistImportPresetKindValues: ReadonlyArray<FlattenedDeepRequired
 export const playlistSortValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSort"]> = ["Name", "CreatedAt", "UpdatedAt"];
 export const playlistSourceServiceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistSourceService"]> = ["Spotify", "AppleMusic", "YouTube", "Plex", "Jellyfin", "Emby", "Subsonic"];
 export const playlistTableKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PlaylistTableKind"]> = ["Delimited", "Json"];
-export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "streaming.credentials_rejected", "streaming.user_not_found", "streaming.sign_in_unsupported", "streaming.server_unreachable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached", "apikey.too_many_failures"];
+export const problemCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProblemCode"]> = ["request.invalid", "request.not_found", "request.failed", "server.error", "service.unavailable", "health.unhealthy", "auth.unauthorized", "auth.forbidden", "profile.not_found", "user.not_found", "user.name_taken", "user.built_in_admin", "profile.pin_required", "profile.pin_invalid", "profile.pin_locked", "pin.managed_by_environment", "scan.already_running", "scan.not_running", "scan.not_found", "job.not_found", "job.already_running", "job.run_not_found", "backup.not_found", "artist.not_found", "album.not_found", "track.not_found", "track.no_audio", "track.not_writable", "track.file_not_found", "track.source_unavailable", "track.not_deletable", "track.sources_differ", "track.name_taken", "track.not_movable", "track.split_needs_media", "track.distinction_not_found", "cover.not_found", "stream.transcoding_required", "stream.file_missing", "track.no_video", "transcode.unavailable", "transcode.busy", "transcode.timeout", "transcode.failed", "transcode.variant_outdated", "transcode.segment_not_found", "transcode.job_not_found", "history.not_found", "playback.state_not_found", "playback.state_outdated", "playlist.not_found", "playlist.entry_not_found", "playlist.full", "playlist.smart_not_found", "cover.unsupported_format", "cover.too_large", "cover.unreadable", "cover.no_embedded", "picture.backup_failed", "picture.version_not_found", "picture.version_damaged", "image.not_loaded", "avatar.not_found", "avatar.unsupported_format", "avatar.too_large", "avatar.unreadable", "artist.picture_not_found", "artist.picture_too_large", "artist.picture_unsupported_format", "artist.picture_unreadable", "artist.picture_lookup_disabled", "artist.picture_lookup_unavailable", "artist.picture_lookup_rate_limited", "artist.picture_lookup_no_picture", "artist.picture_candidate_not_found", "artist.alias_not_found", "artist.alias_exists", "artist.musicbrainz_artist_missing", "lyrics.not_found", "lyrics.download_disabled", "lyrics.file_exists", "lyrics.download_not_found", "lyrics.instrumental", "lyrics.service_unavailable", "lyrics.rate_limited", "lyrics.lookup_not_found", "lyrics.lookup_found_lyrics", "lyrics.file_not_writable", "lyrics.backup_failed", "lyrics.version_not_found", "lyrics.version_damaged", "lyrics.match_not_found", "scrobbling.not_configured", "scrobbling.token_invalid", "scrobbling.service_unavailable", "scrobbling.not_connected", "key.not_set", "key.set_by_environment", "theme.not_found", "theme.file_not_found", "theme.invalid", "theme.too_large", "theme.unsupported_format", "theme.already_installed", "source.not_found", "source.name_taken", "source.path_not_found", "source.path_overlaps", "lookup.disabled", "lookup.unavailable", "lookup.rate_limited", "lookup.cover_not_found", "recap.share_not_found", "video.too_large", "video.unsupported_format", "video.unreadable", "organize.own_album_not_found", "organize.own_album_empty", "organize.track_in_other_own_album", "organize.own_album_too_many_tracks", "organize.operation_not_found", "organize.media_read_only", "organize.template_invalid", "organize.busy", "organize.not_undoable", "organize.already_undone", "organize.not_preview", "organize.not_previewed", "organize.preview_expired", "organize.conflicts", "organize.preview_outdated", "organize.not_cancelable", "device.not_found", "device.online", "radio.seed_not_found", "playlist.import_unrecognized", "playlist.import_empty", "playlist.import_too_large", "playlist.import_mapping_invalid", "playlist.upload_not_found", "playlist.upload_not_a_table", "playlist.import_preset_not_found", "playlist.import_preset_limit_reached", "libraryimport.unrecognized", "libraryimport.empty", "libraryimport.too_large", "wanted.not_found", "wanted.match_not_found", "streaming.not_configured", "streaming.not_connected", "streaming.authorization_failed", "streaming.authorization_invalid", "streaming.authorization_rejected", "streaming.premium_required", "streaming.no_active_device", "streaming.item_not_found", "streaming.restricted", "streaming.rate_limited", "streaming.service_unavailable", "streaming.credentials_rejected", "streaming.user_not_found", "streaming.sign_in_unsupported", "streaming.server_unreachable", "trash.file_not_found", "trash.source_unavailable", "trash.file_missing", "trash.target_exists", "trash.not_writable", "cleanup.busy", "import.not_found", "import.unsupported_format", "import.too_large", "import.offset_mismatch", "import.not_uploading", "import.in_progress", "cdrip.not_found", "cdrip.track_not_found", "cdrip.not_uploading", "cdrip.in_progress", "cdrip.track_too_large", "cdrip.not_wave", "cdrip.not_cd_audio", "cdrip.length_mismatch", "apikey.not_found", "apikey.limit_reached", "apikey.too_many_failures", "genreproposal.not_found"];
 export const radioReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioReason"]> = ["SameArtist", "RelatedArtist", "SameGenre", "CloseGenre", "SameMood", "SamePlaylist", "OftenHeardTogether", "OftenPlayed", "YourTaste", "Similar", "Discovery", "PlayedEarlier", "NoCloserSongs"];
 export const radioStationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RadioStationKind"]> = ["Personal", "Genre", "Mood", "Artist", "Album", "Track"];
 export const recapPeriodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RecapPeriod"]> = ["LastMonth", "LastThreeMonths", "LastYear", "CurrentYear", "AllTime", "Custom"];

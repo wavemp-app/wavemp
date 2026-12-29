@@ -10,8 +10,11 @@ export interface ReviewOption<T extends string> {
     readonly labelKey: string
 }
 
-/** Which songs the list shows: by their tags, or the songs with a possible duplicate. */
-export type ReviewFilter = 'all' | 'missing' | 'complete' | 'duplicates'
+/**
+ * Which songs the list shows: by their tags, the songs with a possible duplicate or the songs
+ * without genre that have a proposed genre.
+ */
+export type ReviewFilter = 'all' | 'missing' | 'complete' | 'duplicates' | 'genres'
 
 export const reviewFilters: readonly ReviewOption<ReviewFilter>[] = [
     { value: 'all', item: 'all', labelKey: 'reviewInbox.filters.all' },
@@ -21,6 +24,11 @@ export const reviewFilters: readonly ReviewOption<ReviewFilter>[] = [
         value: 'duplicates',
         item: 'possible-duplicates',
         labelKey: 'reviewInbox.filters.duplicates',
+    },
+    {
+        value: 'genres',
+        item: 'genre-proposals',
+        labelKey: 'reviewInbox.filters.genres',
     },
 ]
 
@@ -48,6 +56,7 @@ export function isReviewSort(value: unknown): value is TrackReviewSort {
 export function reviewFilterQuery(filter: ReviewFilter): {
     missingTags?: boolean
     possibleDuplicates?: boolean
+    genreProposals?: boolean
 } {
     switch (filter) {
         case 'missing':
@@ -56,6 +65,8 @@ export function reviewFilterQuery(filter: ReviewFilter): {
             return { missingTags: false }
         case 'duplicates':
             return { possibleDuplicates: true }
+        case 'genres':
+            return { genreProposals: true }
         default:
             return {}
     }

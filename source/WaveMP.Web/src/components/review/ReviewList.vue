@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type TrackReview } from '@/api/generated/schema'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import LibraryCover from '@/components/library/LibraryCover.vue'
@@ -10,6 +11,12 @@ import ReviewTagHints from './ReviewTagHints.vue'
 import { selectionMode, type SelectionMode } from '@/components/base/selection'
 import { useFormat } from '@/composables/useFormat'
 import { useSongMenu } from '@/composables/useSongMenu'
+import {
+    genreSourceKey,
+    genreSourceToken,
+    hasOpenProposal,
+    type GenreProposalState,
+} from '@/review/genres'
 import { isReviewed } from '@/review/inbox'
 import { useTrackDeletionsStore } from '@/stores/trackDeletions'
 
@@ -18,7 +25,9 @@ import { useTrackDeletionsStore } from '@/stores/trackDeletions'
  * in the editor of the inbox), artist and album, the folder and base name of the files, when the
  * song was added, which tags its file lacks and whether the analysis is unsure where the song lies
  * in its files (or its video does not match the audio file), and whether it may be a wanted song of
- * a playlist under other tags (a link to the comparison). Songs reviewed since the list was
+ * a playlist under other tags (a link to the comparison), and the genre the lookup of missing
+ * genres proposes for a song without genre, with its source and the buttons that apply or dismiss
+ * it (a genre applied in this tab is marked instead). Songs reviewed since the list was
  * loaded stay in the list, marked as reviewed, so the list keeps its position. A click on a song
  * outside its links and buttons chooses it: alone, with Ctrl or Cmd in addition, with Shift the
  * songs from the last one chosen; in the selection mode (phones) a tap adds or removes it, also on
@@ -38,6 +47,10 @@ const props = defineProps<{
     selecting?: boolean
     /** Songs the editor of several songs wrote since the list was loaded. */
     edited?: ReadonlySet<string>
+    /** What the admin did with the proposed genres in this tab. */
+    settledGenres?: ReadonlyMap<string, GenreProposalState>
+    /** While a proposed genre is applied or dismissed. */
+    genreBusy?: boolean
     /** Accessible name of the list. */
     label: string
     busy?: boolean
@@ -49,12 +62,19 @@ const emit = defineEmits<{
     choose: [trackId: string, mode: SelectionMode]
     /** The menu of several selected songs chose to edit them together. */
     editSelection: []
+    /** The proposed genre of the song is to be written into its audio file. */
+    applyGenre: [trackId: string]
+    /** The proposed genre of the song is to be dismissed. */
+    dismissGenre: [trackId: string]
 }>()
 
 const { t } = useI18n()
 const format = useFormat()
 const deletions = useTrackDeletionsStore()
 const shown = computed(() => props.items.filter((item) => !deletions.isDeleted(item.trackId)))
+const settled = computed<ReadonlyMap<string, GenreProposalState>>(
+    () => props.settledGenres ?? new Map(),
+)
 
 function idOf(item: TrackReview): string {
     return item.trackId ?? ''
@@ -128,6 +148,8 @@ function stateOf(item: TrackReview): string {
         ...((item.missingTags?.length ?? 0) > 0 ? ['missing-tags'] : []),
         ...(item.songSegmentNotice ? ['song-segment'] : []),
         ...((item.possibleMatchCount ?? 0) > 0 ? ['possible-match'] : []),
+        ...(hasOpenProposal(item, settled.value) ? ['genre-proposal'] : []),
+        ...(settled.value.get(idOf(item)) === 'applied' ? ['genre-applied'] : []),
     ].join(' ')
 }
 
@@ -225,6 +247,51 @@ function onChange(item: TrackReview, event: Event): void {
                         <BaseIcon name="possible-match" />
                         <span data-part="label">{{ t('reviewInbox.possibleMatch') }}</span>
                     </BaseLink>
+                    <span
+                        v-if="hasOpenProposal(item, settled)"
+                        data-part="genre-proposal"
+                        :data-state="genreSourceToken(item.genreProposal?.source)"
+                    >
+                        <BaseIcon name="search-online" />
+                        <span data-part="label" data-field="genre">
+                            {{
+                                t('reviewInbox.genres.proposal', {
+                                    genre: item.genreProposal?.genre ?? '',
+                                })
+                            }}
+                        </span>
+                        <span data-part="label" data-field="genre-source">
+                            {{ t(genreSourceKey(item.genreProposal?.source)) }}
+                        </span>
+                        <BaseButton
+                            data-item="apply-genre"
+                            icon="review-done"
+                            :label="t('reviewInbox.genres.apply')"
+                            :disabled="genreBusy"
+                            @click="emit('applyGenre', idOf(item))"
+                        />
+                        <BaseButton
+                            data-item="dismiss-genre"
+                            icon="dismiss-match"
+                            :label="t('reviewInbox.genres.dismiss')"
+                            :disabled="genreBusy"
+                            @click="emit('dismissGenre', idOf(item))"
+                        />
+                    </span>
+                    <span
+                        v-else-if="settled.get(idOf(item)) === 'applied'"
+                        data-part="badge"
+                        data-state="genre-applied"
+                    >
+                        <BaseIcon name="review-done" />
+                        <span data-part="label">
+                            {{
+                                t('reviewInbox.genres.applied', {
+                                    genre: item.genreProposal?.genre ?? '',
+                                })
+                            }}
+                        </span>
+                    </span>
                 </span>
             </div>
             <ItemMenuButton @open="(x: number, y: number) => openMenu(item, x, y)" />

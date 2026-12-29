@@ -8,8 +8,9 @@ import { useFormat } from '@/composables/useFormat'
 /**
  * Bulk actions of the review inbox: a checkbox that selects all loaded songs that are not reviewed
  * yet (or none), the selection mode in which a tap on a song adds or removes it (for phones), the
- * number of selected songs, the button that opens the editor of several songs and the button that
- * marks them as reviewed.
+ * number of selected songs, the button that opens the editor of several songs, the button that
+ * writes the proposed genres of the selected songs (enabled while some of them have one) and the
+ * button that marks them as reviewed.
  */
 const props = defineProps<{
     /** Number of selected songs. */
@@ -20,6 +21,8 @@ const props = defineProps<{
     selecting?: boolean
     /** Whether the editor of several songs is open. */
     editing?: boolean
+    /** Number of selected songs with a proposed genre. */
+    genreCount?: number
     busy?: boolean
 }>()
 
@@ -27,6 +30,7 @@ const emit = defineEmits<{
     selectAll: [selected: boolean]
     selecting: [on: boolean]
     edit: []
+    applyGenres: []
     markReviewed: []
 }>()
 
@@ -69,6 +73,15 @@ const allSelected = computed({
             :pressed="!!editing"
             :disabled="selectedCount === 0 || busy"
             @click="emit('edit')"
+        />
+        <BaseButton
+            data-item="apply-selected-genres"
+            icon="review-done"
+            :label="
+                t('reviewInbox.genres.applySelected', { count: format.number(genreCount ?? 0) })
+            "
+            :disabled="(genreCount ?? 0) === 0 || busy"
+            @click="emit('applyGenres')"
         />
         <BaseButton
             data-item="mark-selected-reviewed"

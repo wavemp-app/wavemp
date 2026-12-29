@@ -19,10 +19,19 @@ import ReviewBulkBar from '@/components/review/ReviewBulkBar.vue'
 import ReviewFilters from '@/components/review/ReviewFilters.vue'
 import ReviewList from '@/components/review/ReviewList.vue'
 import ProtectedFileList from '@/components/review/ProtectedFileList.vue'
+import { problemCodeOf } from '@/api/problems'
+import { useFormat } from '@/composables/useFormat'
 import { usePagedList } from '@/composables/usePagedList'
 import { searchDelay } from '@/composables/useSearchField'
 import { normalizeQuery } from '@/library/search'
-import { listProtectedFiles, listTrackReviews, type TrackReviewQuery } from '@/review/api'
+import {
+    applyGenreProposals,
+    dismissGenreProposal,
+    listProtectedFiles,
+    listTrackReviews,
+    startGenreLookup,
+    type TrackReviewQuery,
+} from '@/review/api'
 import {
     chooseAllInOrder,
     chooseInOrder,
@@ -30,6 +39,7 @@ import {
     pruneOrdered,
     type OrderedSelection,
 } from '@/review/batch'
+import { proposalIds, settleApplied, type GenreProposalState } from '@/review/genres'
 import { openIds, reviewFilterQuery, type ReviewFilter } from '@/review/inbox'
 import { useReviewStore } from '@/stores/review'
 
@@ -42,9 +52,13 @@ import { useReviewStore } from '@/stores/review'
  * more) or, on phones, in the selection mode; the selected songs are marked as reviewed at once or
  * edited together in the editor of several songs (ReviewBatchEditor), which follows the selection
  * in the order it was made. Songs written by it are marked as edited until the list loads again.
- * Copy-protected files, which no song plays, are listed above the inbox while there are any.
+ * Proposed genres of the lookup of missing genres are applied or dismissed per song, or applied for
+ * the selected songs at once; the button "Look up missing genres" starts the lookup in the
+ * background. Copy-protected files, which no song plays, are listed above the inbox while there
+ * are any.
  */
 const { t } = useI18n()
+const format = useFormat()
 const titleId = useId()
 const protectedTitleId = useId()
 const review = useReviewStore()
@@ -62,6 +76,11 @@ const editing = ref(false)
 const edited = shallowRef<ReadonlySet<string>>(new Set())
 const marking = ref(false)
 const error = ref<string | null>(null)
+/** What the admin did with the proposed genres since the list was loaded. */
+const settledGenres = shallowRef<ReadonlyMap<string, GenreProposalState>>(new Map())
+const genreBusy = ref(false)
+const genreNotice = ref<{ tone: 'success' | 'error'; text: string } | null>(null)
+const lookupStarting = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function currentQuery(): TrackReviewQuery {
@@ -102,6 +121,8 @@ function reload(): Promise<void> {
     editing.value = false
     edited.value = new Set()
     error.value = null
+    settledGenres.value = new Map()
+    genreNotice.value = null
     void review.refreshCount()
     return list.reload()
 }
@@ -132,6 +153,8 @@ const selectable = computed(() => openIds(list.items.value, review.reviewed))
 const order = computed(() => pruneOrdered(chosen.value, selectable.value).ids)
 const selection = computed<ReadonlySet<string>>(() => new Set(order.value))
 const filtered = computed(() => filter.value !== 'all' || query.value !== '')
+/** The selected songs that still show a proposed genre, in the order of the selection. */
+const genreIds = computed(() => proposalIds(list.items.value, order.value, settledGenres.value))
 
 // The editor closes when the last selected song leaves the selection.
 watch(order, (ids) => {
@@ -177,6 +200,73 @@ async function onBatchSaved(result: TrackMetadataBatchResult | null, next: boole
 
     if (next) {
         await markSelected()
+    }
+}
+
+/** Writes the proposed genres of the songs; the songs written are marked as applied. */
+async function applyGenres(ids: readonly string[]): Promise<void> {
+    if (ids.length === 0 || genreBusy.value) {
+        return
+    }
+
+    genreBusy.value = true
+    genreNotice.value = null
+    try {
+        const result = await applyGenreProposals(ids)
+        settledGenres.value = settleApplied(settledGenres.value, result)
+        genreNotice.value = {
+            tone: 'success',
+            text: t('reviewInbox.genres.appliedCount', {
+                applied: format.number(result?.appliedCount ?? 0),
+                skipped: format.number(result?.skippedCount ?? 0),
+            }),
+        }
+    } catch {
+        genreNotice.value = { tone: 'error', text: t('reviewInbox.genres.applyFailed') }
+    } finally {
+        genreBusy.value = false
+    }
+}
+
+async function dismissGenre(trackId: string): Promise<void> {
+    if (genreBusy.value) {
+        return
+    }
+
+    genreBusy.value = true
+    genreNotice.value = null
+    try {
+        await dismissGenreProposal(trackId)
+        settledGenres.value = new Map([...settledGenres.value, [trackId, 'dismissed']])
+    } catch (failure) {
+        if (problemCodeOf(failure) === 'genreproposal.not_found') {
+            settledGenres.value = new Map([...settledGenres.value, [trackId, 'dismissed']])
+        } else {
+            genreNotice.value = { tone: 'error', text: t('reviewInbox.genres.dismissFailed') }
+        }
+    } finally {
+        genreBusy.value = false
+    }
+}
+
+/** Starts the lookup of missing genres; its proposals show up when the list loads again. */
+async function lookUpGenres(): Promise<void> {
+    if (lookupStarting.value) {
+        return
+    }
+
+    lookupStarting.value = true
+    genreNotice.value = null
+    try {
+        await startGenreLookup()
+        genreNotice.value = { tone: 'success', text: t('reviewInbox.genres.lookupStarted') }
+    } catch (failure) {
+        genreNotice.value =
+            problemCodeOf(failure) === 'job.already_running'
+                ? { tone: 'success', text: t('reviewInbox.genres.lookupRunning') }
+                : { tone: 'error', text: t('reviewInbox.genres.lookupFailed') }
+    } finally {
+        lookupStarting.value = false
     }
 }
 
@@ -242,8 +332,26 @@ async function markSelected(): Promise<void> {
                     <span data-part="label">{{ t('reviewInbox.openWanted') }}</span>
                 </BaseLink>
             </p>
+            <p data-part="form-note" data-item="genre-lookup">
+                {{ t('reviewInbox.genres.hint') }}
+            </p>
+            <div data-part="view-actions" data-item="genre-lookup">
+                <BaseButton
+                    data-item="look-up-genres"
+                    icon="search-online"
+                    :label="t('reviewInbox.genres.lookUp')"
+                    :disabled="lookupStarting"
+                    @click="lookUpGenres"
+                />
+            </div>
             <ReviewFilters v-model:search="search" v-model:filter="filter" v-model:sort="sort" />
             <BaseAlert v-if="error" tone="error" :message="error" />
+            <BaseAlert
+                v-if="genreNotice"
+                data-item="genre-notice"
+                :tone="genreNotice.tone"
+                :message="genreNotice.text"
+            />
             <div v-if="list.status.value === 'error'" data-part="empty-state">
                 <p data-part="empty-state-title">{{ t('reviewInbox.loadError') }}</p>
                 <BaseButton :label="t('library.retry')" @click="reload" />
@@ -262,10 +370,12 @@ async function markSelected(): Promise<void> {
                     :selectable-count="selectable.length"
                     :selecting="selecting"
                     :editing="editing"
-                    :busy="marking"
+                    :genre-count="genreIds.length"
+                    :busy="marking || genreBusy"
                     @select-all="selectAll"
                     @selecting="selecting = $event"
                     @edit="toggleEditing"
+                    @apply-genres="applyGenres(genreIds)"
                     @mark-reviewed="markSelected"
                 />
                 <div data-part="review-workspace" :data-state="editing ? 'editing' : 'browsing'">
@@ -275,12 +385,16 @@ async function markSelected(): Promise<void> {
                         :selected="selection"
                         :selection-order="order"
                         :edited="edited"
+                        :settled-genres="settledGenres"
+                        :genre-busy="genreBusy"
                         :selecting="selecting"
                         :label="t('reviewInbox.listLabel')"
                         :busy="list.status.value === 'loading' || marking"
                         @select="select"
                         @choose="choose"
                         @edit-selection="editing = true"
+                        @apply-genre="applyGenres([$event])"
+                        @dismiss-genre="dismissGenre"
                     />
                     <ReviewBatchEditor
                         v-if="editing && order.length > 0"

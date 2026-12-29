@@ -3,6 +3,7 @@
 
 import { apiClient, type QueryOf } from '@/api/client'
 import type {
+    GenreProposalApplication,
     PreviewTrackMetadataBatch,
     ProtectedFilePage,
     TrackMetadataBatchPreview,
@@ -84,4 +85,28 @@ export async function listProtectedFiles(
     return (
         await apiClient.GET('/api/v1/protected-files', { params: { query: { offset, limit } } })
     ).data
+}
+
+/**
+ * Writes the proposed genres of up to 500 songs into their audio files; songs without a proposal,
+ * without audio file or with a file that cannot be written are skipped and reported.
+ */
+export async function applyGenreProposals(
+    trackIds: readonly string[],
+): Promise<GenreProposalApplication | undefined> {
+    return (
+        await apiClient.POST('/api/v1/genre-proposals/applications', {
+            body: { trackIds: [...trackIds] },
+        })
+    ).data
+}
+
+/** Dismisses the proposed genre of a song; it is not looked up again. */
+export async function dismissGenreProposal(id: string): Promise<void> {
+    await apiClient.DELETE('/api/v1/tracks/{id}/genre-proposal', { params: { path: { id } } })
+}
+
+/** Starts the lookup of missing genres now; it runs in the background. */
+export async function startGenreLookup(): Promise<void> {
+    await apiClient.POST('/api/v1/jobs/{id}/runs', { params: { path: { id: 'genre-lookup' } } })
 }

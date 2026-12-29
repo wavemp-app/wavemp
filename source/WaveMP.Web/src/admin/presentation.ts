@@ -162,6 +162,10 @@ const errors: Record<string, Labeled> = {
     'backup.failed': { labelKey: 'jobRuns.errors.backupFailed' },
     'lyrics.download_disabled': { labelKey: 'jobRuns.errors.lyricsDownloadDisabled' },
     'lyrics.service_unavailable': { labelKey: 'jobRuns.errors.lyricsServiceUnavailable' },
+    'genrelookup.disabled': { labelKey: 'jobRuns.errors.genreLookupDisabled' },
+    'genrelookup.service_unavailable': {
+        labelKey: 'jobRuns.errors.genreLookupServiceUnavailable',
+    },
 }
 
 /** Message key of the error code of a run; unknown codes are shown as a general failure. */
@@ -245,6 +249,10 @@ const jobNames: Record<string, JobPresentation> = {
     'trash-cleanup': {
         labelKey: 'adminJobs.names.trashCleanup',
         scheduleKey: 'adminJobs.manualOnly',
+    },
+    'genre-lookup': {
+        labelKey: 'adminJobs.names.genreLookup',
+        scheduleKey: 'adminJobs.whenGenreLookupOn',
     },
 }
 
