@@ -45,7 +45,6 @@ $script:SystemLabels = @{
     ConfirmDelete = @('Delete', 'Löschen')
 }
 
-# Identifiers of system controls (the same in every language).
 # Labels of the web app in English (the profile of a run uses the language of the simulator, English).
 $script:AppLabels = @{
     ProfileMenu = 'Profile: {0}'
@@ -61,6 +60,15 @@ $script:AppLabels = @{
     Pause = 'Pause'
 }
 
+# The visualization of the full-screen screenshots (Save-WmpFullscreenScreenshot).
+$script:FullscreenVisualization = @{
+    module = 'Milkdrop'
+    preset = 'Flexi + stahlregen - jelly showoff parade'
+    autoChange = $false
+    quality = 'Auto'
+}
+
+# Identifiers of system controls (the same in every language).
 $script:SystemIds = @{
     ShareButton = 'ShareButton'
     MoreMenuButton = 'MoreMenuButton'
@@ -1182,14 +1190,24 @@ function Save-WmpScreenshot {
         [Parameter(Mandatory)] $Simulator,
         [Parameter(Mandatory)] [string] $Path,
         [string] $ScaledPath,
-        [int] $ScaledWidth = 0
+        [int] $ScaledWidth = 0,
+        # A point (X, Y in points) to tap right before the screenshot.
+        $Tap,
+        [double] $TapDelay = 1
     )
 
     $folder = Split-Path -Parent ([System.IO.Path]::GetFullPath($Path))
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     $remote = "/tmp/wavemp-ios-$([guid]::NewGuid().ToString('N')).png"
+    # With -Tap the point is tapped first, in the same command on the Mac, and the screen is photographed
+    # -TapDelay seconds later: what the tap shows for a moment (e.g. the controls of the full screen) is in
+    # the picture without the delays of SSH and of the accessibility snapshots in between.
+    $tapCommand = $Tap ? ('axe tap -x {0} -y {1} --udid {2} >/dev/null && sleep {3} && ' -f
+        [math]::Round($Tap.X), [math]::Round($Tap.Y), $Simulator.Udid,
+        $TapDelay.ToString([System.Globalization.CultureInfo]::InvariantCulture)) : ''
     try {
-        Invoke-WmpMac -Command "axe screenshot --udid $($Simulator.Udid) --output $remote >/dev/null" | Out-Null
+        Invoke-WmpMac -Command "${tapCommand}axe screenshot --udid $($Simulator.Udid) --output $remote >/dev/null" |
+            Out-Null
         Copy-WmpFromMac -Remote $remote -Local $Path
         if ($ScaledPath -and $ScaledWidth -gt 0) {
             $scaled = $remote -replace '\.png$', '-scaled.png'
@@ -1535,10 +1553,11 @@ Photographs the video and the visualization in full screen in the running app; r
 .DESCRIPTION
 For each view the profile of the run chooses it (playerViewMode) and the app starts again with it. The mini
 player opens the full-screen player on a phone, the navigation Now Playing on the iPad; the music plays, and the full
-screen button of the view opens the full screen: the own full screen of the app on the iPhone, the one of
-the browser on the iPad. Once its controls have hidden by themselves it is photographed, then a tap shows
-the controls and it is photographed again; the close button of the controls leaves it and the music pauses
-(where the controls hid again before the button was tapped, the app starts again instead).
+screen button of the view opens the full screen (the own one of the app in the Home Screen app). Once its controls
+have hidden by themselves it is photographed, then a tap shows the controls and the screen is photographed right
+after it, in the same command on the Mac (Save-WmpScreenshot -Tap), before they hide again; the close button of
+the controls leaves it and the music pauses (where the controls hid again before the button was tapped, the app
+starts again instead).
 The queue of the profile needs a song with a video (Save-WmpRunQueue -Video).
 #>
 function Save-WmpFullscreenScreenshot {
@@ -1562,19 +1581,21 @@ function Save-WmpFullscreenScreenshot {
         [bool]($rows | Where-Object { $_.Label -ceq $Label })
     }
     $save = {
-        param([string] $View, [bool] $Controls)
+        param([string] $View, [bool] $Controls, $Tap)
         $name = Get-WmpScreenshotName -Simulator $Simulator -Display $Display -Theme $Theme.Id `
             -Variant $Theme.Variant -Fullscreen $View -Controls:$Controls
         $path = Join-Path $OutputFolder $name
         $scaled = $EvidenceFolder ? (Join-Path $EvidenceFolder $name) : $null
-        Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth
+        Save-WmpScreenshot -Simulator $Simulator -Path $path -ScaledPath $scaled -ScaledWidth $EvidenceWidth -Tap $Tap
         $files.Add($path)
     }
     foreach ($view in 'Video', 'Visualization') {
         # The song from its start again, so it still plays while this view is photographed.
         Save-WmpRunQueue -Port $Port -RunProfile $RunProfile -Video
+        # One preset that fills the screen with color from its start, with no change in between: a random one
+        # can stay dark for seconds, so its screenshot would not tell a drawing visualization from a blank one.
         Invoke-WmpApi -Port $Port -Method Patch -Path '/api/v1/me/settings' -Token $RunProfile.Token `
-            -Body @{ playerViewMode = $view } | Out-Null
+            -Body @{ playerViewMode = $view; visualization = $script:FullscreenVisualization } | Out-Null
         Start-WmpHomeScreenAppPage -Simulator $Simulator -AppName $AppName
         Start-Sleep -Seconds $SettleSeconds
         if (-not (& $hasControl $script:AppLabels.Fullscreen)) {
@@ -1607,13 +1628,12 @@ function Save-WmpFullscreenScreenshot {
         & $save $view.ToLowerInvariant() $false
 
         $screen = Get-WmpDisplaySize -Simulator $Simulator
+        $center = [pscustomobject]@{ X = $screen.Width / 2; Y = $screen.Height / 2 }
+        # The controls show for three seconds after a tap: the tap and the screenshot run as one command.
+        & $save $view.ToLowerInvariant() $true $center
         $left = $false
         for ($attempt = 0; $attempt -lt 3 -and -not $left; $attempt++) {
-            Invoke-WmpTapPoint -Simulator $Simulator -X ($screen.Width / 2) -Y ($screen.Height / 2)
-            if ($attempt -eq 0) {
-                & $save $view.ToLowerInvariant() $true
-                Invoke-WmpTapPoint -Simulator $Simulator -X ($screen.Width / 2) -Y ($screen.Height / 2)
-            }
+            Invoke-WmpTapPoint -Simulator $Simulator -X $center.X -Y $center.Y
             try {
                 Invoke-WmpWebTap -Simulator $Simulator -Label $script:AppLabels.ExitFullscreen -TimeoutSeconds 2
                 $left = $true
