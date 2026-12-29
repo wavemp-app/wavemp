@@ -60,12 +60,14 @@ $script:AppLabels = @{
     Pause = 'Pause'
 }
 
-# The visualization of the full-screen screenshots (Save-WmpFullscreenScreenshot).
+# The visualization of the full-screen screenshots (Save-WmpFullscreenScreenshot), at the quality Low: the
+# simulators draw Milkdrop slowly at the higher levels until Auto has stepped down, and meanwhile the
+# accessibility snapshots of the page wait so long that the song can end before the run taps the full screen.
 $script:FullscreenVisualization = @{
     module = 'Milkdrop'
     preset = 'Flexi + stahlregen - jelly showoff parade'
     autoChange = $false
-    quality = 'Auto'
+    quality = 'Low'
 }
 
 # Identifiers of system controls (the same in every language).
