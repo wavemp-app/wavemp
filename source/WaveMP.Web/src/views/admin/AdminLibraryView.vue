@@ -181,7 +181,12 @@ onMounted(async () => {
                 }}</BaseLink>
             </p>
         </section>
-        <section data-part="section" data-item="online-metadata" :aria-labelledby="onlineTitleId">
+        <section
+            id="online-metadata"
+            data-part="section"
+            data-item="online-metadata"
+            :aria-labelledby="onlineTitleId"
+        >
             <h2 :id="onlineTitleId" data-part="section-title">
                 {{ t('onlineMetadataSettings.title') }}
             </h2>

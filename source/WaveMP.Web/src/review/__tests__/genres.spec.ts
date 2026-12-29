@@ -7,6 +7,8 @@ import {
     genreSourceToken,
     hasOpenProposal,
     proposalIds,
+    appliedGenres,
+    replaceReviews,
     settleApplied,
     type GenreProposalState,
 } from '../genres'
@@ -64,6 +66,7 @@ describe('proposed genres of the review inbox', () => {
                 { trackId: 'b', outcome: 'Applied', genre: 'Grunge' },
                 { trackId: 'c', outcome: 'NotWritable', genre: 'Rock' },
             ],
+            reviews: [],
         })
 
         expect([...settled]).toEqual([
@@ -71,5 +74,32 @@ describe('proposed genres of the review inbox', () => {
             ['b', 'applied'],
         ])
         expect(settleApplied(new Map(), undefined).size).toBe(0)
+    })
+
+    it('keeps the genres the server wrote per song', () => {
+        const written = appliedGenres(new Map([['a', 'Pop']]), {
+            appliedCount: 1,
+            skippedCount: 1,
+            tracks: [
+                { trackId: 'b', outcome: 'Applied', genre: 'Grunge' },
+                { trackId: 'c', outcome: 'NotWritable', genre: 'Rock' },
+            ],
+            reviews: [],
+        })
+
+        expect([...written]).toEqual([
+            ['a', 'Pop'],
+            ['b', 'Grunge'],
+        ])
+    })
+
+    it('puts the songs the server answered with in place of the ones of the list', () => {
+        const list = [item('a', 'Grunge'), item('b'), item('c', 'Rock')]
+        const written = { ...item('a'), missingTags: [] }
+
+        const next = replaceReviews(list, [written, item('unknown')])
+
+        expect(next).toEqual([written, list[1], list[2]])
+        expect(replaceReviews(list, undefined)).toEqual(list)
     })
 })

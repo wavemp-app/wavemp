@@ -145,6 +145,7 @@ public class GenreProposalsApiTests
             Identification = GenreLookupIdentificationDto.Search,
         });
         _proposed.Select(item => item.Title).Should().BeEquivalentTo(["Lithium", "Polly"]);
+        lithium.MissingTags.Should().Contain(MetadataTagDto.Genre);
     }
 
     [Test]
@@ -170,6 +171,13 @@ public class GenreProposalsApiTests
             GenreProposalApplyOutcomeDto.NoProposal);
         many.AppliedCount.Should().Be(1);
         many.SkippedCount.Should().Be(2);
+        // The written tracks as the review inbox shows them now: the genre is no longer missing, the proposal closed.
+        TrackReviewDto written = one.Reviews.Should().ContainSingle().Which;
+        written.TrackId.Should().Be(polly);
+        written.MissingTags.Should().NotContain(MetadataTagDto.Genre);
+        written.GenreProposal.Should().BeNull();
+        many.Reviews.Select(item => item.TrackId).Should().Equal(lithium);
+        many.Reviews.Single().MissingTags.Should().NotContain(MetadataTagDto.Genre);
         (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{polly}")).Genre.Should().Be("Alternative rock");
         (await _admin.GetJsonAsync<TrackDto>($"/api/v1/tracks/{lithium}")).Genre.Should().Be("Grunge");
         (await ProposalsAsync()).Select(item => item.TrackId).Should().NotContain([polly, lithium]);

@@ -17,6 +17,14 @@ public interface ITrackReviewService
     Task<Page<TrackReviewRow>> ListAsync(TrackReviewListRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The tracks as the review inbox lists them, whatever their review status, sorted by title; unknown tracks are
+    /// left out. For example to show the state of tracks after a change.
+    /// </summary>
+    Task<IReadOnlyList<TrackReviewRow>> FindAsync(
+        IReadOnlyCollection<Guid> trackIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Counts the tracks per review status.
     /// </summary>
     Task<TrackReviewCounts> CountAsync(CancellationToken cancellationToken = default);

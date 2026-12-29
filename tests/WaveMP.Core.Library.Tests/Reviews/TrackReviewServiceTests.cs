@@ -52,6 +52,29 @@ public class TrackReviewServiceTests
             Arg.Any<CancellationToken>());
     }
 
+    [Test]
+    public async Task FindAsync_Tracks_ListsThemWhateverTheirStatus()
+    {
+        var other = Guid.NewGuid();
+
+        await _service.FindAsync([_trackId, other, _trackId]);
+
+        await _reviews.Received(1).ListAsync(
+            Arg.Is<TrackReviewListQuery>(query => query.Offset == 0
+                && query.Limit == 2
+                && query.TrackIds!.SequenceEqual(new[] { _trackId, other })),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task FindAsync_NoTracks_AsksNothing()
+    {
+        IReadOnlyList<TrackReviewRow> rows = await _service.FindAsync([]);
+
+        rows.Should().BeEmpty();
+        await _reviews.DidNotReceiveWithAnyArgs().ListAsync(default!, default);
+    }
+
     [TestCase(TrackReviewSortField.Artist)]
     [TestCase(TrackReviewSortField.Album)]
     [TestCase(TrackReviewSortField.Title)]

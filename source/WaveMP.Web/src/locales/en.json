@@ -2455,6 +2455,8 @@
       "lookupStarted": "The lookup of missing genres started in the background. Reload the list later to see its suggestions.",
       "lookupRunning": "The lookup of missing genres is already running.",
       "lookupFailed": "The lookup of missing genres could not be started.",
+      "lookupOff": "The lookup of missing genres is switched off, so no genres are suggested.",
+      "openSettings": "Switch it on in the online search",
       "proposal": "Suggested genre: {genre}",
       "apply": "Apply genre",
       "dismiss": "Dismiss",

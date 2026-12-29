@@ -7,6 +7,9 @@ import {
     type TrackReview,
 } from '@/api/generated/schema'
 
+/** Whether the lookup of missing genres is on, as the server's setting says; unknown if unread. */
+export type GenreLookupState = 'on' | 'off' | 'unknown'
+
 /** What the admin did with the proposal of a song in this tab. */
 export type GenreProposalState = 'applied' | 'dismissed'
 
@@ -51,6 +54,20 @@ export function proposalIds(
     return order.filter((id) => open.has(id))
 }
 
+/** The genres written by the answer of ApplyGenreProposals per song, added to the others. */
+export function appliedGenres(
+    applied: ReadonlyMap<string, string>,
+    result: GenreProposalApplication | undefined,
+): Map<string, string> {
+    const next = new Map(applied)
+    for (const track of result?.tracks ?? []) {
+        if (track.outcome === 'Applied' && track.trackId && track.genre) {
+            next.set(track.trackId, track.genre)
+        }
+    }
+    return next
+}
+
 /** The proposals marked as applied by the answer of ApplyGenreProposals, added to the others. */
 export function settleApplied(
     settled: ReadonlyMap<string, GenreProposalState>,
@@ -63,4 +80,16 @@ export function settleApplied(
         }
     }
     return next
+}
+
+/**
+ * The list with the songs the server answered after a change in their place, e.g. the written songs
+ * of ApplyGenreProposals with their missing tags now; songs the answer does not hold stay as they are.
+ */
+export function replaceReviews(
+    items: readonly TrackReview[],
+    reviews: readonly TrackReview[] | undefined,
+): TrackReview[] {
+    const fresh = new Map((reviews ?? []).map((review) => [review.trackId, review]))
+    return items.map((item) => fresh.get(item.trackId) ?? item)
 }

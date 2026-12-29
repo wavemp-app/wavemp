@@ -43,7 +43,9 @@ public static class GenreProposalMappingExtensions
         };
     }
 
-    public static GenreProposalApplicationDto ToDto(this GenreProposalApplyResult result)
+    public static GenreProposalApplicationDto ToDto(
+        this GenreProposalApplyResult result,
+        IReadOnlyList<TrackReviewDto> reviews)
     {
         return new GenreProposalApplicationDto
         {
@@ -58,6 +60,7 @@ public static class GenreProposalMappingExtensions
                     Genre = item.Genre,
                 }),
             ],
+            Reviews = reviews,
         };
     }
 

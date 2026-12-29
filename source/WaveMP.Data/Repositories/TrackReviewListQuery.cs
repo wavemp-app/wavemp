@@ -19,6 +19,8 @@ namespace WaveMP.Data.Repositories;
 /// tracks.</param>
 /// <param name="GenreProposals">Only tracks without genre that have a proposed genre (<c>true</c>); <c>null</c> or
 /// <c>false</c> for all tracks.</param>
+/// <param name="TrackIds">Only these tracks, whatever their review status (<paramref name="Status"/> is then not
+/// used); <c>null</c> for all tracks.</param>
 public sealed record TrackReviewListQuery(
     int Offset,
     int Limit,
@@ -28,4 +30,5 @@ public sealed record TrackReviewListQuery(
     bool? MissingTags = null,
     string? Search = null,
     TimeSpan? DuplicateTolerance = null,
-    bool? GenreProposals = null);
+    bool? GenreProposals = null,
+    IReadOnlyCollection<Guid>? TrackIds = null);

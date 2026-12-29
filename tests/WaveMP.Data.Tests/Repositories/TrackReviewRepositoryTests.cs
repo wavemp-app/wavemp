@@ -113,6 +113,25 @@ public class TrackReviewRepositoryTests : LibraryDatabaseTests
     }
 
     [Test]
+    public async Task ListAsync_TrackIds_ListsTheseTracksWhateverTheirStatus()
+    {
+        LibrarySeed seed = new();
+        User admin = seed.User();
+        Track reviewed = seed.Track("Reviewed");
+        Track unreviewed = seed.Track("Unreviewed");
+        seed.Track("Other");
+        await SaveAsync(seed);
+        TrackReviewRepository repository = new(CreateDbContext());
+        await repository.MarkReviewedAsync([reviewed.Id], admin.Id, _reviewedAt);
+
+        Page<TrackReviewRow> page = await repository.ListAsync(
+            Query(TrackReviewSortField.Title) with { TrackIds = [unreviewed.Id, reviewed.Id, Guid.NewGuid()] });
+
+        page.Items.Select(item => item.TrackId).Should().Equal(reviewed.Id, unreviewed.Id);
+        page.Total.Should().Be(2);
+    }
+
+    [Test]
     public async Task ListAsync_Status_ListsOnlyTracksOfTheStatusWithTheirReviewer()
     {
         LibrarySeed seed = new();

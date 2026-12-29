@@ -187,9 +187,16 @@ internal sealed class TrackReviewRepository(WaveMpDbContext dbContext) : ITrackR
 
     private IQueryable<Track> Filter(IQueryable<Track> tracks, TrackReviewListQuery query)
     {
-        tracks = query.Status == TrackReviewStatus.Reviewed
-            ? tracks.Where(track => track.ReviewedAt != null)
-            : tracks.Where(track => track.ReviewedAt == null);
+        if (query.TrackIds is { } trackIds)
+        {
+            tracks = tracks.Where(track => trackIds.Contains(track.Id));
+        }
+        else
+        {
+            tracks = query.Status == TrackReviewStatus.Reviewed
+                ? tracks.Where(track => track.ReviewedAt != null)
+                : tracks.Where(track => track.ReviewedAt == null);
+        }
 
         if (query.Search is { Length: > 0 } search)
         {

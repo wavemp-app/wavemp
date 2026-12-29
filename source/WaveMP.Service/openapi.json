@@ -5270,7 +5270,7 @@
         "tags": [
           "GenreProposals"
         ],
-        "summary": "Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays. While automatic organizing is on, the changed tracks are queued to follow the layout template.",
+        "summary": "Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays. While automatic organizing is on, the changed tracks are queued to follow the layout template. The answer holds the written tracks as the review inbox lists them now (reviews), so a client shows their new state without loading the list again.",
         "operationId": "ApplyGenreProposals",
         "requestBody": {
           "description": "The tracks.",
@@ -36892,7 +36892,8 @@
         "required": [
           "appliedCount",
           "skippedCount",
-          "tracks"
+          "tracks",
+          "reviews"
         ],
         "type": "object",
         "properties": {
@@ -36911,6 +36912,13 @@
             "items": {
               "$ref": "#/components/schemas/GenreProposalApplicationTrack"
             }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackReview"
+            },
+            "description": "The tracks whose genre was written, as the review inbox lists them now (ListTrackReviews), whatever their review status: their missing tags and proposals after the change."
           }
         },
         "description": "Result of applying proposed genres: one entry per track in the order of the request."

@@ -90,19 +90,12 @@ public sealed class TrackReviewsController(
                 possibleDuplicates,
                 genreProposals),
             cancellationToken);
-        IReadOnlyDictionary<Guid, SongSegmentNotice> notices = await segments.FindNoticesAsync(
-            [.. page.Items.Select(row => row.TrackId)],
+        IReadOnlyList<TrackReviewDto> items = await page.Items.ToReviewDtosAsync(
+            segments,
+            wantedTracks,
+            proposalService,
             cancellationToken);
-        IReadOnlyDictionary<Guid, int> matches = await wantedTracks.CountMatchesAsync(
-            [.. page.Items.Select(row => row.TrackId)],
-            cancellationToken);
-        IReadOnlyDictionary<Guid, GenreProposalRow> proposals = await proposalService.FindAsync(
-            [.. page.Items.Select(row => row.TrackId)],
-            cancellationToken);
-        return Ok(page.ToDto(row => row.ToDto(
-            notices.TryGetValue(row.TrackId, out SongSegmentNotice notice) ? notice : null,
-            matches.GetValueOrDefault(row.TrackId),
-            proposals.GetValueOrDefault(row.TrackId))));
+        return Ok(new Page<TrackReviewDto>(items, page.Offset, page.Limit, page.Total).ToDto(item => item));
     }
 
     /// <summary>

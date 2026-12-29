@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import type { ProtectedFile, Track, TrackMetadata, TrackReview } from '@/api/generated/schema'
 import { fixture } from '@/api/__tests__/fixtures'
+import { ApiError } from '@/api/problems'
 
 const review = vi.hoisted(() => ({
     listTrackReviews: vi.fn(),
@@ -33,6 +34,7 @@ const online = vi.hoisted(() => ({
     fetchReleaseCover: vi.fn(),
     searchTrackOnline: vi.fn(),
     applyTrackOnline: vi.fn(),
+    getOnlineMetadataSettings: vi.fn(),
 }))
 const versions = vi.hoisted(() => ({
     listPictureVersions: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
@@ -136,6 +138,14 @@ describe('review inbox pages', () => {
         online.fetchReleaseCover.mockReset().mockResolvedValue(new Uint8Array([1]).buffer)
         online.searchTrackOnline.mockReset()
         online.applyTrackOnline.mockReset()
+        online.getOnlineMetadataSettings.mockReset().mockResolvedValue({
+            enabled: true,
+            musicBrainzUrl: 'https://musicbrainz.org',
+            coverArtArchiveUrl: 'https://coverartarchive.org',
+            musicBrainzRequestIntervalMilliseconds: 1000,
+            genreLookupEnabled: true,
+            applyGenresAutomatically: false,
+        })
     })
 
     describe('AdminReviewView', () => {
@@ -247,14 +257,6 @@ describe('review inbox pages', () => {
                 source: 'LastFmTrack' as const,
                 lookedUpAt: '2026-12-29T08:00:00Z',
             })
-            review.listTrackReviews.mockResolvedValue({
-                items: [
-                    { ...item('a'), genreProposal: proposal('Grunge') },
-                    item('b'),
-                    { ...item('c'), genreProposal: proposal('Rock') },
-                ],
-                total: 3,
-            })
             review.applyGenreProposals.mockReset().mockResolvedValue({
                 appliedCount: 1,
                 skippedCount: 1,
@@ -262,9 +264,21 @@ describe('review inbox pages', () => {
                     { trackId: 'a', outcome: 'Applied', genre: 'Grunge' },
                     { trackId: 'c', outcome: 'NotWritable', genre: 'Rock' },
                 ],
+                // The written song as the server lists it now: its genre is no longer missing.
+                reviews: [{ ...item('a', ['Year']), genreProposal: null }],
             })
             review.dismissGenreProposal.mockReset().mockResolvedValue(undefined)
+            review.listTrackReviews.mockResolvedValue({
+                items: [
+                    { ...item('a', ['Year', 'Genre']), genreProposal: proposal('Grunge') },
+                    item('b'),
+                    { ...item('c', ['Genre']), genreProposal: proposal('Rock') },
+                ],
+                total: 3,
+            })
             const { wrapper } = await mountList()
+            const first = () => wrapper.findAll('[data-part="review-item"]')[0]!
+            expect(first().get('[data-part="review-tags"]').text()).toContain('Genre')
 
             await wrapper.get('[data-part="review-bulk"] input[type="checkbox"]').setValue(true)
             const apply = wrapper.get('[data-item="apply-selected-genres"]')
@@ -279,6 +293,14 @@ describe('review inbox pages', () => {
             const rows = wrapper.findAll('[data-part="review-item"]')
             expect(rows[0]!.find('[data-part="genre-proposal"]').exists()).toBe(false)
             expect(rows[0]!.attributes('data-state')).toContain('genre-applied')
+            expect(rows[0]!.get('[data-part="badge"][data-state="genre-applied"]').text()).toBe(
+                'Genre applied: Grunge',
+            )
+            // The missing tags are the server's: Genre is gone, Year stays.
+            expect(rows[0]!.get('[data-part="review-tags"]').text()).not.toContain('Genre')
+            expect(rows[0]!.get('[data-part="review-tags"]').text()).toContain('Year')
+            // A song that was not written keeps the item of the list.
+            expect(rows[2]!.get('[data-part="review-tags"]').text()).toContain('Genre')
             await rows[2]!.get('[data-item="dismiss-genre"]').trigger('click')
             await flushPromises()
             expect(review.dismissGenreProposal).toHaveBeenCalledWith('c')
@@ -307,6 +329,76 @@ describe('review inbox pages', () => {
             expect(review.startGenreLookup).toHaveBeenCalledOnce()
             expect(wrapper.get('[data-item="genre-notice"]').text()).toContain(
                 'started in the background',
+            )
+            wrapper.unmount()
+        })
+
+        it('points to the setting instead of starting the lookup while it is switched off', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
+            online.getOnlineMetadataSettings.mockResolvedValue({
+                enabled: true,
+                musicBrainzUrl: 'https://musicbrainz.org',
+                coverArtArchiveUrl: 'https://coverartarchive.org',
+                musicBrainzRequestIntervalMilliseconds: 1000,
+                genreLookupEnabled: false,
+                applyGenresAutomatically: false,
+            })
+            const { wrapper } = await mountList()
+
+            expect(wrapper.find('[data-item="look-up-genres"]').exists()).toBe(false)
+            const note = wrapper.get('[data-part="form-note"][data-item="genre-lookup-off"]')
+            expect(note.attributes('data-state')).toBe('off')
+            expect(note.text()).toContain('switched off')
+            const link = note.get('[data-item="open-genre-lookup-settings"]')
+            expect(link.attributes('href')).toBe('/admin/library#online-metadata')
+            expect(link.text()).toBe('Switch it on in the online search')
+            wrapper.unmount()
+        })
+
+        it('says the lookup is off instead of starting it when it was switched off meanwhile', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
+            review.startGenreLookup.mockReset().mockResolvedValue(undefined)
+            const { wrapper } = await mountList()
+            online.getOnlineMetadataSettings.mockResolvedValue({
+                enabled: true,
+                musicBrainzUrl: 'https://musicbrainz.org',
+                coverArtArchiveUrl: 'https://coverartarchive.org',
+                musicBrainzRequestIntervalMilliseconds: 1000,
+                genreLookupEnabled: false,
+                applyGenresAutomatically: false,
+            })
+
+            await wrapper.get('[data-item="look-up-genres"]').trigger('click')
+            await flushPromises()
+
+            expect(review.startGenreLookup).not.toHaveBeenCalled()
+            expect(wrapper.get('[data-item="genre-notice"]').text()).toBe(
+                'The lookup of missing genres is switched off in the settings of the online search.',
+            )
+            expect(wrapper.find('[data-item="genre-lookup-off"]').exists()).toBe(true)
+            wrapper.unmount()
+        })
+
+        it('shows why the lookup could not be started', async () => {
+            review.listTrackReviews.mockResolvedValue({ items: [item('a')], total: 1 })
+            review.startGenreLookup
+                .mockReset()
+                .mockRejectedValue(
+                    new ApiError(409, new Headers(), { code: 'job.already_running' }),
+                )
+            const { wrapper } = await mountList()
+
+            await wrapper.get('[data-item="look-up-genres"]').trigger('click')
+            await flushPromises()
+            expect(wrapper.get('[data-item="genre-notice"]').text()).toBe(
+                'The lookup of missing genres is already running.',
+            )
+
+            review.startGenreLookup.mockRejectedValue(new Error('offline'))
+            await wrapper.get('[data-item="look-up-genres"]').trigger('click')
+            await flushPromises()
+            expect(wrapper.get('[data-item="genre-notice"]').text()).toBe(
+                'The lookup of missing genres could not be started.',
             )
             wrapper.unmount()
         })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
     type TrackMetadataBatchResult,
@@ -23,6 +23,7 @@ import { problemCodeOf } from '@/api/problems'
 import { useFormat } from '@/composables/useFormat'
 import { usePagedList } from '@/composables/usePagedList'
 import { searchDelay } from '@/composables/useSearchField'
+import { getOnlineMetadataSettings } from '@/library/onlineMetadata'
 import { normalizeQuery } from '@/library/search'
 import {
     applyGenreProposals,
@@ -39,7 +40,14 @@ import {
     pruneOrdered,
     type OrderedSelection,
 } from '@/review/batch'
-import { proposalIds, settleApplied, type GenreProposalState } from '@/review/genres'
+import {
+    appliedGenres,
+    proposalIds,
+    replaceReviews,
+    settleApplied,
+    type GenreLookupState,
+    type GenreProposalState,
+} from '@/review/genres'
 import { openIds, reviewFilterQuery, type ReviewFilter } from '@/review/inbox'
 import { useReviewStore } from '@/stores/review'
 
@@ -53,9 +61,10 @@ import { useReviewStore } from '@/stores/review'
  * edited together in the editor of several songs (ReviewBatchEditor), which follows the selection
  * in the order it was made. Songs written by it are marked as edited until the list loads again.
  * Proposed genres of the lookup of missing genres are applied or dismissed per song, or applied for
- * the selected songs at once; the button "Look up missing genres" starts the lookup in the
- * background. Copy-protected files, which no song plays, are listed above the inbox while there
- * are any.
+ * the selected songs at once; the written songs then show the state the server answers with. The
+ * button "Look up missing genres" starts the lookup in the background; while the server's setting
+ * of the lookup is off, a note with a link to that setting takes its place. Copy-protected files,
+ * which no song plays, are listed above the inbox while there are any.
  */
 const { t } = useI18n()
 const format = useFormat()
@@ -78,9 +87,13 @@ const marking = ref(false)
 const error = ref<string | null>(null)
 /** What the admin did with the proposed genres since the list was loaded. */
 const settledGenres = shallowRef<ReadonlyMap<string, GenreProposalState>>(new Map())
+/** The genres written per song since the list was loaded, as the server answered. */
+const writtenGenres = shallowRef<ReadonlyMap<string, string>>(new Map())
 const genreBusy = ref(false)
 const genreNotice = ref<{ tone: 'success' | 'error'; text: string } | null>(null)
 const lookupStarting = ref(false)
+/** Whether the lookup of missing genres is switched on, as the server's setting says. */
+const lookupState = ref<GenreLookupState>('unknown')
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function currentQuery(): TrackReviewQuery {
@@ -122,6 +135,7 @@ function reload(): Promise<void> {
     edited.value = new Set()
     error.value = null
     settledGenres.value = new Map()
+    writtenGenres.value = new Map()
     genreNotice.value = null
     void review.refreshCount()
     return list.reload()
@@ -145,7 +159,27 @@ watch(
     (items) => review.setQueue(items, currentQuery(), list.total.value),
 )
 
+/** Reads the server's setting of the lookup; unknown while it cannot be read. */
+async function loadLookupState(): Promise<GenreLookupState> {
+    try {
+        const settings = await getOnlineMetadataSettings()
+        lookupState.value = settings ? (settings.genreLookupEnabled ? 'on' : 'off') : 'unknown'
+    } catch {
+        lookupState.value = 'unknown'
+    }
+    return lookupState.value
+}
+
 void reload()
+void loadLookupState()
+// Kept alive: the setting may have changed on the library page meanwhile.
+let activated = false
+onActivated(() => {
+    if (activated) {
+        void loadLookupState()
+    }
+    activated = true
+})
 onBeforeUnmount(() => clearTimeout(timer))
 
 const selectable = computed(() => openIds(list.items.value, review.reviewed))
@@ -214,6 +248,9 @@ async function applyGenres(ids: readonly string[]): Promise<void> {
     try {
         const result = await applyGenreProposals(ids)
         settledGenres.value = settleApplied(settledGenres.value, result)
+        writtenGenres.value = appliedGenres(writtenGenres.value, result)
+        // The written songs as the server lists them now, e.g. without the missing genre.
+        list.items.value = replaceReviews(list.items.value, result?.reviews)
         genreNotice.value = {
             tone: 'success',
             text: t('reviewInbox.genres.appliedCount', {
@@ -249,7 +286,10 @@ async function dismissGenre(trackId: string): Promise<void> {
     }
 }
 
-/** Starts the lookup of missing genres; its proposals show up when the list loads again. */
+/**
+ * Starts the lookup of missing genres; its proposals show up when the list loads again. The setting
+ * is read again first, so a lookup switched off meanwhile says so instead of starting a run.
+ */
 async function lookUpGenres(): Promise<void> {
     if (lookupStarting.value) {
         return
@@ -258,6 +298,11 @@ async function lookUpGenres(): Promise<void> {
     lookupStarting.value = true
     genreNotice.value = null
     try {
+        if ((await loadLookupState()) === 'off') {
+            genreNotice.value = { tone: 'error', text: t('jobRuns.errors.genreLookupDisabled') }
+            return
+        }
+
         await startGenreLookup()
         genreNotice.value = { tone: 'success', text: t('reviewInbox.genres.lookupStarted') }
     } catch (failure) {
@@ -335,7 +380,22 @@ async function markSelected(): Promise<void> {
             <p data-part="form-note" data-item="genre-lookup">
                 {{ t('reviewInbox.genres.hint') }}
             </p>
-            <div data-part="view-actions" data-item="genre-lookup">
+            <p
+                v-if="lookupState === 'off'"
+                data-part="form-note"
+                data-item="genre-lookup-off"
+                data-state="off"
+            >
+                {{ t('reviewInbox.genres.lookupOff') }}
+                <BaseLink
+                    :to="{ name: 'admin-library', hash: '#online-metadata' }"
+                    data-item="open-genre-lookup-settings"
+                >
+                    <BaseIcon name="admin-library" />
+                    <span data-part="label">{{ t('reviewInbox.genres.openSettings') }}</span>
+                </BaseLink>
+            </p>
+            <div v-else data-part="view-actions" data-item="genre-lookup" :data-state="lookupState">
                 <BaseButton
                     data-item="look-up-genres"
                     icon="search-online"
@@ -386,6 +446,7 @@ async function markSelected(): Promise<void> {
                         :selection-order="order"
                         :edited="edited"
                         :settled-genres="settledGenres"
+                        :applied-genres="writtenGenres"
                         :genre-busy="genreBusy"
                         :selecting="selecting"
                         :label="t('reviewInbox.listLabel')"

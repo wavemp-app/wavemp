@@ -202,10 +202,15 @@ describe('ReviewList', () => {
             items: [
                 { ...items[0]!, genreProposal: proposal },
                 { ...items[1]!, genreProposal: proposal },
+                { ...items[1]!, trackId: 'c', title: 'Third', genreProposal: null },
             ],
             reviewed: new Set(),
             selected: new Set(),
-            settledGenres: new Map([['b', 'applied']]),
+            settledGenres: new Map([
+                ['b', 'applied'],
+                ['c', 'applied'],
+            ]),
+            appliedGenres: new Map([['c', 'Shoegaze']]),
             label: 'Songs',
         })
 
@@ -225,6 +230,10 @@ describe('ReviewList', () => {
         expect(rows[1]!.find('[data-part="genre-proposal"]').exists()).toBe(false)
         expect(rows[1]!.get('[data-part="badge"][data-state="genre-applied"]').text()).toBe(
             'Genre applied: Grunge',
+        )
+        // The server's item of a written song has no proposal; the genre comes from the answer.
+        expect(rows[2]!.get('[data-part="badge"][data-state="genre-applied"]').text()).toBe(
+            'Genre applied: Shoegaze',
         )
         wrapper.unmount()
     })

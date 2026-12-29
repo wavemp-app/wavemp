@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WaveMP.Core.Analysis.Services;
+using WaveMP.Core.Library.Reviews;
 using WaveMP.Core.OnlineMetadata.Genres;
+using WaveMP.Core.Playlists.WantedTracks;
+using WaveMP.Data.Projections;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
@@ -19,13 +23,19 @@ namespace WaveMP.Service.Controllers;
 [Route("api/v1")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
-public sealed class GenreProposalsController(IGenreProposalService proposals) : ControllerBase
+public sealed class GenreProposalsController(
+    IGenreProposalService proposals,
+    ITrackReviewService reviews,
+    ISongSegmentService segments,
+    IWantedTrackService wantedTracks) : ControllerBase
 {
     /// <summary>
     /// Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open
     /// proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks
     /// are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays.
-    /// While automatic organizing is on, the changed tracks are queued to follow the layout template.
+    /// While automatic organizing is on, the changed tracks are queued to follow the layout template. The answer holds
+    /// the written tracks as the review inbox lists them now (reviews), so a client shows their new state without
+    /// loading the list again.
     /// </summary>
     /// <param name="request">The tracks.</param>
     /// <param name="cancellationToken">Aborts the request between two genres.</param>
@@ -41,7 +51,16 @@ public sealed class GenreProposalsController(IGenreProposalService proposals) : 
         CancellationToken cancellationToken)
     {
         GenreProposalApplyResult result = await proposals.ApplyAsync(request.TrackIds, cancellationToken);
-        return Ok(result.ToDto());
+        IReadOnlyList<TrackReviewRow> written = await reviews.FindAsync(
+            [.. result.Items.Where(item => item.Outcome == GenreProposalApplyOutcome.Applied)
+                .Select(item => item.TrackId)],
+            CancellationToken.None);
+        IReadOnlyList<TrackReviewDto> items = await written.ToReviewDtosAsync(
+            segments,
+            wantedTracks,
+            proposals,
+            CancellationToken.None);
+        return Ok(result.ToDto(items));
     }
 
     /// <summary>

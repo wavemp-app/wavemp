@@ -14,7 +14,8 @@ The lookup is off by default; while it is off, WaveMP sends no request for it to
 WaveMP starts a lookup right away and then once a day. It goes through the songs without genre one after the other,
 the songs it never looked up first. A song for which no service knows a genre is looked up again after 30 days.
 **Administration > Jobs** shows the job **Look up missing genres** with its last run and starts it on demand; the
-button **Look up missing genres** in the review inbox does the same.
+button **Look up missing genres** in the review inbox does the same. While the lookup is off, the review inbox shows
+a note with the link **Switch it on in the online search** in place of that button.
 
 ### Applying genres automatically
 
@@ -70,4 +71,5 @@ with a suggestion. Each song shows the suggested genre and where it comes from, 
 
 Applying works like the [editor of several songs](review-batch-editing.md): only the audio file is written, never a
 video, the previous tags are saved first, and a song without audio file or with a file that cannot be written is
-skipped and named in the message. A song that got a genre in the meantime keeps it.
+skipped and named in the message. A song that got a genre in the meantime keeps it. The songs written show their
+new tags right away: the missing tag **Genre** is gone, and the badge **Genre applied** names the genre.

@@ -49,6 +49,8 @@ const props = defineProps<{
     edited?: ReadonlySet<string>
     /** What the admin did with the proposed genres in this tab. */
     settledGenres?: ReadonlyMap<string, GenreProposalState>
+    /** The genres written per song in this tab, as the server answered. */
+    appliedGenres?: ReadonlyMap<string, string>
     /** While a proposed genre is applied or dismissed. */
     genreBusy?: boolean
     /** Accessible name of the list. */
@@ -287,7 +289,10 @@ function onChange(item: TrackReview, event: Event): void {
                         <span data-part="label">
                             {{
                                 t('reviewInbox.genres.applied', {
-                                    genre: item.genreProposal?.genre ?? '',
+                                    genre:
+                                        appliedGenres?.get(idOf(item)) ??
+                                        item.genreProposal?.genre ??
+                                        '',
                                 })
                             }}
                         </span>

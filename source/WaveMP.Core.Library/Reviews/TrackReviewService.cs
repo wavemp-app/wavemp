@@ -35,6 +35,27 @@ internal sealed class TrackReviewService(
             cancellationToken);
     }
 
+    public async Task<IReadOnlyList<TrackReviewRow>> FindAsync(
+        IReadOnlyCollection<Guid> trackIds,
+        CancellationToken cancellationToken = default)
+    {
+        Guid[] ids = [.. trackIds.Distinct()];
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        Page<TrackReviewRow> page = await reviews.ListAsync(
+            new TrackReviewListQuery(
+                0,
+                ids.Length,
+                TrackReviewSortField.Title,
+                SortDirection.Asc,
+                TrackIds: ids),
+            cancellationToken);
+        return page.Items;
+    }
+
     public Task<TrackReviewCounts> CountAsync(CancellationToken cancellationToken = default)
     {
         return reviews.CountAsync(cancellationToken);

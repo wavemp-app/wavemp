@@ -3,7 +3,9 @@ import { findTrackId } from "./helpers/api";
 
 // The proposed genres of the review inbox. The test never reaches MusicBrainz, Last.fm or Discogs
 // and writes no file: the list of the inbox with its proposals and the answers of applying and
-// dismissing them are simulated in the browser; everything else comes from the instance.
+// dismissing them are simulated in the browser, like the server answers them (applying answers with
+// the written songs as the inbox lists them now), and so is the setting that switches the lookup
+// on; everything else comes from the instance.
 
 interface Proposed {
     readonly id: string;
@@ -20,7 +22,8 @@ function row(page: Page, title: string): Locator {
     return rows(page).filter({ hasText: title });
 }
 
-function reviewItem(song: Proposed): unknown {
+/** A song of the inbox; once its genre was written, the server lists it without the missing genre. */
+function reviewItem(song: Proposed, written = false): unknown {
     return {
         trackId: song.id,
         title: song.title,
@@ -32,19 +35,33 @@ function reviewItem(song: Proposed): unknown {
         hasVideo: false,
         hasCover: false,
         firstSeenAt: "2026-12-29T08:00:00Z",
-        missingTags: ["Genre"],
+        missingTags: written ? ["Year"] : ["Year", "Genre"],
         songSegmentNotice: null,
         status: "Unreviewed",
         reviewedAt: null,
         reviewedBy: null,
         possibleMatchCount: 0,
-        genreProposal: {
-            genre: song.genre,
-            source: song.source,
-            identification: "Search",
-            lookedUpAt: "2026-12-29T08:00:00Z",
-        },
+        genreProposal: written
+            ? null
+            : {
+                  genre: song.genre,
+                  source: song.source,
+                  identification: "Search",
+                  lookedUpAt: "2026-12-29T08:00:00Z",
+              },
     };
+}
+
+/** The settings of the online search of the instance, with the lookup of missing genres on or off. */
+async function simulateLookupSetting(page: Page, enabled: boolean): Promise<void> {
+    await page.route("**/api/v1/settings/online-metadata", async (route: Route) => {
+        if (route.request().method() !== "GET") {
+            return route.fallback();
+        }
+        const response = await route.fetch();
+        const settings = (await response.json()) as Record<string, unknown>;
+        return route.fulfill({ response, json: { ...settings, genreLookupEnabled: enabled } });
+    });
 }
 
 test("shows proposed genres with their source and applies one and many", async ({
@@ -71,11 +88,17 @@ test("shows proposed genres with their source and applies one and many", async (
             source: "Discogs",
         },
     ];
+    await simulateLookupSetting(page, true);
     const listed: URL[] = [];
     await page.route("**/api/v1/track-reviews?*", (route: Route) => {
         listed.push(new URL(route.request().url()));
         return route.fulfill({
-            json: { items: songs.map(reviewItem), total: songs.length, offset: 0, limit: 100 },
+            json: {
+                items: songs.map((song) => reviewItem(song)),
+                total: songs.length,
+                offset: 0,
+                limit: 100,
+            },
         });
     });
     const applied: string[][] = [];
@@ -91,6 +114,9 @@ test("shows proposed genres with their source and applies one and many", async (
                     outcome: "Applied",
                     genre: songs.find((song) => song.id === trackId)?.genre,
                 })),
+                reviews: songs
+                    .filter((song) => ids.includes(song.id))
+                    .map((song) => reviewItem(song, true)),
             },
         });
     });
@@ -100,6 +126,10 @@ test("shows proposed genres with their source and applies one and many", async (
         .locator("[data-item='review-filter'] [data-item='genre-proposals']")
         .click();
     await expect.poll(() => listed.at(-1)?.searchParams.get("genreProposals")).toBe("true");
+
+    // The lookup is on: its button is offered.
+    await expect(page.locator("[data-item='look-up-genres']")).toBeVisible();
+    await expect(page.locator("[data-item='genre-lookup-off']")).toHaveCount(0);
 
     // Each song shows its proposal with the source it comes from.
     const first = row(page, "First Song").locator("[data-part='genre-proposal']");
@@ -133,6 +163,14 @@ test("shows proposed genres with their source and applies one and many", async (
         row(page, "First Song").locator("[data-part='badge'][data-state='genre-applied']"),
     ).toHaveText("Genre applied: Grunge");
     await expect(row(page, "First Song").locator("[data-part='genre-proposal']")).toHaveCount(0);
+    // The row shows the song as the server answered: the genre is no longer missing.
+    const tags = row(page, "First Song").locator("[data-part='review-tags']");
+    await expect(tags).toContainText("Year");
+    await expect(tags).not.toContainText("Genre");
+    await expect(row(page, "Loose Song").locator("[data-part='review-tags']")).toContainText("Genre");
+    await row(page, "First Song").screenshot({
+        path: testInfo.outputPath("genre-applied-row.png"),
+    });
 
     // Many songs at once: the selected songs that still show a proposal.
     await page
@@ -146,6 +184,10 @@ test("shows proposed genres with their source and applies one and many", async (
     );
     expect(applied.at(-1)?.toSorted()).toEqual([songs[1]!.id, songs[2]!.id].toSorted());
     await expect(page.locator("[data-part='app'] [data-part='genre-proposal']")).toHaveCount(0);
+    await expect(rows(page).locator("[data-part='review-tags']")).toHaveCount(3);
+    for (const tagsOfSong of await rows(page).locator("[data-part='review-tags']").all()) {
+        await expect(tagsOfSong).not.toContainText("Genre");
+    }
     await expect(bulk).toBeDisabled();
     await page.screenshot({
         path: testInfo.outputPath("genre-proposals-applied.png"),
@@ -178,4 +220,33 @@ test("dismisses a proposed genre", async ({ page, request }) => {
 
     await expect(proposal).toHaveCount(0);
     expect(dismissed).toEqual([`DELETE /api/v1/tracks/${song.id}/genre-proposal`]);
+});
+
+test("points to the setting instead of the lookup while it is switched off", async ({
+    page,
+}, testInfo) => {
+    await simulateLookupSetting(page, false);
+    let started = false;
+    await page.route("**/api/v1/jobs/genre-lookup/runs", (route: Route) => {
+        started = true;
+        return route.fallback();
+    });
+
+    await page.goto("/admin/review");
+    const note = page.locator("[data-part='form-note'][data-item='genre-lookup-off']");
+    await expect(note).toHaveAttribute("data-state", "off");
+    await expect(note).toContainText("The lookup of missing genres is switched off");
+    await expect(page.locator("[data-item='look-up-genres']")).toHaveCount(0);
+    await note.screenshot({ path: testInfo.outputPath("genre-lookup-off.png") });
+    await page.screenshot({
+        path: testInfo.outputPath("genre-lookup-off-page.png"),
+        fullPage: true,
+    });
+
+    await note.locator("[data-item='open-genre-lookup-settings']").click();
+    await expect(page).toHaveURL(/\/admin\/library#online-metadata$/);
+    await expect(
+        page.locator("[data-field='genre-lookup-enabled'] input"),
+    ).not.toBeChecked();
+    expect(started).toBe(false);
 });

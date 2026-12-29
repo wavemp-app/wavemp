@@ -2455,6 +2455,8 @@
       "lookupStarted": "Die Suche nach fehlenden Genres läuft im Hintergrund. Lade die Liste später neu, um ihre Vorschläge zu sehen.",
       "lookupRunning": "Die Suche nach fehlenden Genres läuft bereits.",
       "lookupFailed": "Die Suche nach fehlenden Genres konnte nicht gestartet werden.",
+      "lookupOff": "Die Suche nach fehlenden Genres ist ausgeschaltet, deshalb werden keine Genres vorgeschlagen.",
+      "openSettings": "In der Online-Suche einschalten",
       "proposal": "Vorgeschlagenes Genre: {genre}",
       "apply": "Genre übernehmen",
       "dismiss": "Verwerfen",

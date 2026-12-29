@@ -708,7 +708,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays. While automatic organizing is on, the changed tracks are queued to follow the layout template. */
+        /** Writes the proposed genres of the tracks into their audio files, one or many at once. Tracks without an open proposal, without audio file or with a file that cannot be written are skipped and reported; the other tracks are written all the same. A proposal that was applied is closed; one of a file that cannot be written stays. While automatic organizing is on, the changed tracks are queued to follow the layout template. The answer holds the written tracks as the review inbox lists them now (reviews), so a client shows their new state without loading the list again. */
         post: operations["ApplyGenreProposals"];
         delete?: never;
         options?: never;
@@ -6039,6 +6039,8 @@ export interface components {
              */
             skippedCount: number;
             tracks: components["schemas"]["GenreProposalApplicationTrack"][];
+            /** @description The tracks whose genre was written, as the review inbox lists them now (ListTrackReviews), whatever their review status: their missing tags and proposals after the change. */
+            reviews: components["schemas"]["TrackReview"][];
         };
         /** @description What applying the proposed genre did with one track. */
         GenreProposalApplicationTrack: {

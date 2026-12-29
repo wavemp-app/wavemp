@@ -16,6 +16,12 @@ public sealed class GenreProposalApplicationDto
     public required int SkippedCount { get; init; }
 
     public required IReadOnlyList<GenreProposalApplicationTrackDto> Tracks { get; init; }
+
+    /// <summary>
+    /// The tracks whose genre was written, as the review inbox lists them now (ListTrackReviews), whatever their review
+    /// status: their missing tags and proposals after the change.
+    /// </summary>
+    public required IReadOnlyList<TrackReviewDto> Reviews { get; init; }
 }
 
 /// <summary>
