@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
@@ -11,7 +12,9 @@ namespace WaveMP.Service.ApiKeys;
 /// Refuses the requests with the header <see cref="ApiKeyDefaults.HeaderName"/> of a client that sent too many wrong
 /// API keys (see <see cref="ApiKeyFailureLimiter"/>) before the authentication, so they cost no lookup in the
 /// database: <c>429</c> with the code <see cref="ProblemCodeDto.ApiKeyTooManyFailures"/> and the rest of the wait in
-/// <c>Retry-After</c>. Requests without the header, e.g. of the web app, are not affected.
+/// <c>Retry-After</c>. Requests without the header, e.g. of the web app, are not affected, and neither are keys that
+/// were valid recently (see <see cref="ApiKeyFailureLimiter.KeyMemory"/>), so a tool behind the same address as the
+/// client that sent the wrong keys keeps working.
 /// </summary>
 public sealed class ApiKeyFailureLimitMiddleware(
     RequestDelegate next,
@@ -20,8 +23,10 @@ public sealed class ApiKeyFailureLimitMiddleware(
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        if (!context.Request.Headers.ContainsKey(ApiKeyDefaults.HeaderName)
-            || limiter.RetryAfter(context.Connection.RemoteIpAddress) is not { } wait)
+        if (!context.Request.Headers.TryGetValue(ApiKeyDefaults.HeaderName, out StringValues values)
+            || limiter.RetryAfter(
+                context.Connection.RemoteIpAddress,
+                ApiKeyAuthenticationHandler.PresentedKey(values)) is not { } wait)
         {
             await next(context);
             return;

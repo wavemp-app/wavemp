@@ -24,6 +24,15 @@ public sealed class ApiKeyAuthenticationHandler(
     IApiKeyService apiKeys,
     ApiKeyFailureLimiter failures) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
+    /// <summary>
+    /// The key a request presents in the header: its single value without surrounding spaces, or <c>null</c> if the
+    /// header has no value or more than one.
+    /// </summary>
+    internal static string? PresentedKey(StringValues values)
+    {
+        return values is [{ Length: > 0 } key] ? key.Trim() : null;
+    }
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Request.Headers.TryGetValue(ApiKeyDefaults.HeaderName, out StringValues values))
@@ -31,7 +40,7 @@ public sealed class ApiKeyAuthenticationHandler(
             return AuthenticateResult.NoResult();
         }
 
-        if (values is not [{ Length: > 0 } key])
+        if (PresentedKey(values) is not { } key)
         {
             failures.RecordFailure(Context.Connection.RemoteIpAddress);
             return AuthenticateResult.Fail("The API key header must have exactly one value.");
@@ -41,7 +50,7 @@ public sealed class ApiKeyAuthenticationHandler(
         ApiKeyIdentity? found;
         try
         {
-            found = await apiKeys.AuthenticateAsync(key.Trim(), requestAborted);
+            found = await apiKeys.AuthenticateAsync(key, requestAborted);
         }
         catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
         {
@@ -51,9 +60,11 @@ public sealed class ApiKeyAuthenticationHandler(
 
         if (found is null)
         {
-            failures.RecordFailure(Context.Connection.RemoteIpAddress);
+            failures.RecordFailure(Context.Connection.RemoteIpAddress, key);
             return AuthenticateResult.Fail("The API key is not valid.");
         }
+
+        failures.RecordSuccess(key);
 
         string keyId = found.KeyId.ToString("D", CultureInfo.InvariantCulture);
         ClaimsIdentity identity = new(

@@ -28,7 +28,8 @@ internal sealed class ApiKeySecuritySchemeTransformer : IOpenApiDocumentTransfor
                 + "issued to a key end when the key is revoked. A wrong or revoked key answers 401 (code "
                 + "auth.unauthorized). After 20 wrong keys from one address (an IPv6 address: its /64 network) "
                 + "within a minute, every request with the header from there answers 429 (code "
-                + "apikey.too_many_failures) with the rest of the minute in Retry-After, also with a valid key.",
+                + "apikey.too_many_failures) with the rest of the minute in Retry-After, also with a valid key, "
+                + "unless that key was used successfully within the last day.",
         };
 
         return Task.CompletedTask;

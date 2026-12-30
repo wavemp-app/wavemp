@@ -314,6 +314,35 @@ public class ApiKeysApiTests
     }
 
     [Test]
+    public async Task Requests_WithTooManyWrongKeysFromOneAddress_StillLetThroughAKeyThatWorkedBefore()
+    {
+        CreatedApiKeyDto neighbour = await CreateKeyAsync(_admin, "Neighbour", "ReadLibrary");
+        CreatedApiKeyDto unused = await CreateKeyAsync(_admin, "Not used yet", "ReadLibrary");
+        var shared = IPAddress.Parse("203.0.113.40");
+        HttpContext before = await SendWithKeyAsync(shared, neighbour.Key);
+
+        for (int attempt = 1; attempt <= 20; attempt++)
+        {
+            HttpContext wrong = await SendWithKeyAsync(shared, $"wmp_{attempt:D40}");
+            wrong.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized, "attempt {0}", attempt);
+        }
+
+        HttpContext neighbourDuring = await SendWithKeyAsync(shared, neighbour.Key);
+        HttpContext unusedDuring = await SendWithKeyAsync(shared, unused.Key);
+        (await _admin.DeleteAsync($"{MyPath}/{neighbour.ApiKey.Id}")).StatusCode
+            .Should().Be(HttpStatusCode.NoContent);
+        HttpContext revoked = await SendWithKeyAsync(shared, neighbour.Key);
+        HttpContext revokedAgain = await SendWithKeyAsync(shared, neighbour.Key);
+
+        before.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        neighbourDuring.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        unusedDuring.Response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+        // A revoked key costs one lookup in the database and is then refused like any other.
+        revoked.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
+        revokedAgain.Response.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+    }
+
+    [Test]
     public async Task Requests_WithTooManyWrongKeysBehindATrustedProxy_LimitOnlyTheClientThatSentThem()
     {
         CreatedApiKeyDto valid = await CreateKeyAsync(_admin, "Behind the proxy", "ReadLibrary");

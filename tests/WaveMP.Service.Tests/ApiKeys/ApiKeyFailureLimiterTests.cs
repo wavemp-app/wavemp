@@ -14,6 +14,9 @@ namespace WaveMP.Service.Tests.ApiKeys;
 [TestFixture]
 public class ApiKeyFailureLimiterTests
 {
+    private const string ValidKey = "wmp_validvalidvalidvalidvalidvalidvalid1";
+    private const string OtherKey = "wmp_othervalidothervalidothervalidother2";
+
     private static readonly IPAddress _client = IPAddress.Parse("203.0.113.7");
 
     private ManualTimeProvider _time = null!;
@@ -112,6 +115,83 @@ public class ApiKeyFailureLimiterTests
         Fail(IPAddress.Parse("198.51.100.1"), ApiKeyFailureLimiter.MaxFailures);
 
         _limiter.RetryAfter(counted).Should().NotBeNull();
+    }
+
+    [Test]
+    public void RetryAfter_LimitedWithAKeyThatWasValid_IsNullAndNotCountedAsRefused()
+    {
+        _limiter.RecordSuccess(ValidKey);
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, ValidKey).Should().BeNull();
+        _limiter.RetryAfter(_client, OtherKey).Should().NotBeNull();
+        _limiter.RetryAfter(_client).Should().NotBeNull();
+        _limiter.WriteSummary();
+
+        _log.Entries.Last().Should().Contain("2 refused requests");
+    }
+
+    [Test]
+    public void RetryAfter_KeyValidLongerAgoThanRemembered_IsTheWait()
+    {
+        _limiter.RecordSuccess(ValidKey);
+        _time.Advance(ApiKeyFailureLimiter.KeyMemory);
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, ValidKey).Should().Be(ApiKeyFailureLimiter.Window);
+    }
+
+    [Test]
+    public void RetryAfter_KeyValidAgain_IsRememberedFromItsLastUse()
+    {
+        _limiter.RecordSuccess(ValidKey);
+        _time.Advance(ApiKeyFailureLimiter.KeyMemory - TimeSpan.FromMinutes(1));
+        _limiter.RecordSuccess(ValidKey);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, ValidKey).Should().BeNull();
+    }
+
+    [Test]
+    public void RetryAfter_KeyThatFailedSinceItWasValid_IsTheWait()
+    {
+        _limiter.RecordSuccess(ValidKey);
+        _limiter.RecordFailure(IPAddress.Parse("198.51.100.1"), ValidKey);
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, ValidKey).Should().NotBeNull();
+    }
+
+    [Test]
+    public void RetryAfter_KeyThatWasValidInAnotherProcess_IsTheWait()
+    {
+        ApiKeyFailureLimiter other = new(_time, _loggers.CreateLogger<ApiKeyFailureLimiter>());
+        other.RecordSuccess(ValidKey);
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, ValidKey).Should().NotBeNull();
+    }
+
+    [Test]
+    public void RecordSuccess_MoreKeysThanRemembered_KeepsTheFirstUntilTheyAreForgotten()
+    {
+        for (int key = 0; key < ApiKeyFailureLimiter.MaxRememberedKeys; key++)
+        {
+            _limiter.RecordSuccess($"wmp_{key:D40}");
+        }
+
+        _limiter.RecordSuccess(ValidKey);
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, $"wmp_{0:D40}").Should().BeNull();
+        _limiter.RetryAfter(_client, ValidKey).Should().NotBeNull();
+
+        _time.Advance(ApiKeyFailureLimiter.KeyMemory);
+        _limiter.RecordSuccess(ValidKey);
+        Fail(_client, ApiKeyFailureLimiter.MaxFailures);
+
+        _limiter.RetryAfter(_client, ValidKey).Should().BeNull();
     }
 
     [Test]

@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace WaveMP.Service.ApiKeys;
 
@@ -12,6 +14,13 @@ namespace WaveMP.Service.ApiKeys;
 /// whole network. Logs a warning when a client is limited and, at most once per window, a summary of the wrong keys
 /// (see <see cref="WriteSummary"/>), so the admin sees attempts to guess keys although single wrong keys are not
 /// logged.
+/// <para>
+/// Clients that share an address (behind NAT or a reverse proxy that is not trusted) share the limit as well. So that
+/// the wrong keys of one of them do not lock out the tools of the others, a key that was valid within
+/// <see cref="KeyMemory"/> is still let through while its address is limited (see <see cref="RecordSuccess"/>). Only
+/// the keys themselves are remembered, as a keyed hash with a secret of this process, never which address used them;
+/// a guessed key is not among them, so guessing still costs no lookup in the database.
+/// </para>
 /// </summary>
 public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiKeyFailureLimiter> logger)
 {
@@ -27,9 +36,17 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
     /// </summary>
     internal const int MaxClients = 10_000;
 
+    /// <summary>
+    /// Most valid keys that are remembered, so the memory stays small; a valid key beyond them is refused like any
+    /// other while its address is limited.
+    /// </summary>
+    internal const int MaxRememberedKeys = 10_000;
+
     private readonly Lock _lock = new();
     private readonly Dictionary<IPAddress, Attempts> _clients = [];
     private readonly HashSet<IPAddress> _failedClients = [];
+    private readonly Dictionary<UInt128, DateTimeOffset> _validKeys = [];
+    private readonly byte[] _keySecret = RandomNumberGenerator.GetBytes(32);
     private int _failures;
     private int _refused;
 
@@ -40,10 +57,19 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
     public static TimeSpan Window { get; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
-    /// How long the requests of the client with a key are still refused, or <c>null</c> if they are not. A refused
-    /// request is counted for the summary.
+    /// How long after its last successful use a key is still let through while its address is limited, long enough
+    /// for tools that run once a day.
     /// </summary>
-    public TimeSpan? RetryAfter(IPAddress? client)
+    public static TimeSpan KeyMemory { get; } = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// How long the requests of the client with the key are still refused, or <c>null</c> if they are not: also
+    /// <c>null</c> while the client is limited if the key was valid within <see cref="KeyMemory"/>. A refused request
+    /// is counted for the summary.
+    /// </summary>
+    /// <param name="client">The address of the client.</param>
+    /// <param name="presentedKey">The key the request presents, or <c>null</c> if it has no single key.</param>
+    public TimeSpan? RetryAfter(IPAddress? client, string? presentedKey = null)
     {
         IPAddress key = Partition(client);
         DateTimeOffset now = timeProvider.GetUtcNow();
@@ -61,21 +87,59 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
                 return null;
             }
 
+            if (presentedKey is not null
+                && _validKeys.TryGetValue(Digest(presentedKey), out DateTimeOffset validUntil)
+                && validUntil > now)
+            {
+                return null;
+            }
+
             _refused++;
             return wait;
         }
     }
 
     /// <summary>
-    /// Counts a wrong key of the client.
+    /// Remembers a key that was valid, so it is let through for <see cref="KeyMemory"/> after this use while its
+    /// address is limited.
     /// </summary>
-    public void RecordFailure(IPAddress? client)
+    public void RecordSuccess(string presentedKey)
+    {
+        UInt128 digest = Digest(presentedKey);
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        lock (_lock)
+        {
+            if (!_validKeys.ContainsKey(digest) && _validKeys.Count >= MaxRememberedKeys)
+            {
+                RemoveForgottenKeys(now);
+                if (_validKeys.Count >= MaxRememberedKeys)
+                {
+                    return;
+                }
+            }
+
+            _validKeys[digest] = now + KeyMemory;
+        }
+    }
+
+    /// <summary>
+    /// Counts a wrong key of the client and forgets the key if it was valid before (e.g. it was revoked since).
+    /// </summary>
+    /// <param name="client">The address of the client.</param>
+    /// <param name="presentedKey">The key the request presented, or <c>null</c> if it had no single key.</param>
+    public void RecordFailure(IPAddress? client, string? presentedKey = null)
     {
         IPAddress key = Partition(client);
+        UInt128? digest = presentedKey is null ? null : Digest(presentedKey);
         DateTimeOffset now = timeProvider.GetUtcNow();
         DateTimeOffset? limitedUntil = null;
         lock (_lock)
         {
+            if (digest is { } forgotten)
+            {
+                _validKeys.Remove(forgotten);
+            }
+
             _failures++;
             if (_failedClients.Count < MaxClients)
             {
@@ -135,7 +199,9 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
             _failures = 0;
             _refused = 0;
             _failedClients.Clear();
-            RemoveEnded(timeProvider.GetUtcNow());
+            DateTimeOffset now = timeProvider.GetUtcNow();
+            RemoveEnded(now);
+            RemoveForgottenKeys(now);
         }
 
         if (failures > 0 || refused > 0)
@@ -197,6 +263,28 @@ public sealed class ApiKeyFailureLimiter(TimeProvider timeProvider, ILogger<ApiK
                 _clients.Remove(key);
             }
         }
+    }
+
+    private void RemoveForgottenKeys(DateTimeOffset now)
+    {
+        foreach ((UInt128 digest, DateTimeOffset validUntil) in _validKeys)
+        {
+            if (validUntil <= now)
+            {
+                _validKeys.Remove(digest);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The first 128 bits of the HMAC-SHA256 of the key with the secret of this process: enough to tell keys apart,
+    /// and useless outside of it.
+    /// </summary>
+    private UInt128 Digest(string presentedKey)
+    {
+        Span<byte> hash = stackalloc byte[HMACSHA256.HashSizeInBytes];
+        HMACSHA256.HashData(_keySecret, Encoding.UTF8.GetBytes(presentedKey), hash);
+        return BitConverter.ToUInt128(hash[..16]);
     }
 
     private sealed class Attempts(DateTimeOffset start)

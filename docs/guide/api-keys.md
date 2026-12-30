@@ -60,17 +60,18 @@ accept the header as well. For live updates of the devices, a tool with **Contro
 A key that is wrong or revoked is answered with `401`. After 20 wrong keys from the same address within a minute,
 WaveMP refuses every request with the header `X-API-Key` from that address with `429` (code
 `apikey.too_many_failures`) until the minute is over; the header `Retry-After` says how many seconds are left.
-This also applies to valid keys from there, so a tool with a wrong key does not lock out other tools on the same
-device for longer than that minute. Requests of the web app and the apps are not affected. Each limited address
-and, once a minute, the number of wrong keys appear as warnings in the log of the container, so you notice when
-someone tries to guess keys.
+Keys that worked from anywhere within the last day still get through, so tools that share the address, for example
+behind the same router, keep working while someone there sends wrong keys. Any other key from that address, also a
+valid one that was not used for a day or since WaveMP was started, has to wait for the end of the minute. Requests
+of the web app and the apps are not affected. Each limited address and, once a minute, the number of wrong keys
+appear as warnings in the log of the container, so you notice when someone tries to guess keys.
 
 Behind a reverse proxy, every request comes from the address of the proxy. Name the proxy in the setting
 `ReverseProxy__TrustedProxies` (see [Reverse proxy](../../README.md#reverse-proxy)), so WaveMP takes the address of
 each client from the header `X-Forwarded-For` of the proxy and the limit applies to that client only. Without it,
-all tools behind the proxy share one limit, so wrong keys from anyone lock out every tool for the minute; the log
-then warns once that a request with `X-Forwarded-For` came from an address that is not trusted, and names that
-address.
+all tools behind the proxy share one limit, so wrong keys from anyone lock out every tool whose key was not used
+within the last day for the minute; the log then warns once that a request with `X-Forwarded-For` came from an
+address that is not trusted, and names that address.
 
 Anyone who has a key can use it, so keep it secret, and use HTTPS when a tool reaches WaveMP over the internet.
 
