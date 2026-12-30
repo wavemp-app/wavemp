@@ -74,6 +74,7 @@ describe('presentation of the media servers', () => {
             'streaming.server_unreachable',
             'streaming.not_connected',
             'streaming.rate_limited',
+            'request.too_many_requests',
             'request.invalid',
         ]
         const keys = new Set(codes.map((code) => mediaServerErrorKey({ code })))

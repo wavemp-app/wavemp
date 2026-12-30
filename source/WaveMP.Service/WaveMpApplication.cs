@@ -107,6 +107,7 @@ public static class WaveMpApplication
         builder.Services.AddWaveMpDataProtection();
         builder.Services.AddWaveMpReverseProxy();
         builder.Services.AddWaveMpAuthentication();
+        builder.Services.AddWaveMpRateLimits();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<WaveMpDbContext>("database");
 
@@ -130,6 +131,8 @@ public static class WaveMpApplication
         app.UseMiddleware<ApiKeyFailureLimitMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
+        // After the authorization, so the limits count signed-in profiles (see RateLimitPolicies).
+        app.UseRateLimiter();
 
         app.MapStaticAssets();
         app.MapOpenApi();

@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -33,6 +35,7 @@ using WaveMP.Service.Logs;
 using WaveMP.Service.OpenApiTransformers;
 using WaveMP.Service.Problems;
 using WaveMP.Service.Proxies;
+using WaveMP.Service.RateLimits;
 using WaveMP.Service.Signatures;
 using WaveMP.Service.Tokens;
 using WaveMP.Service.Validators;
@@ -115,6 +118,31 @@ public static class ServiceCollectionExtensions
                 int statusCode = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
                 extensions[ProblemCodes.ExtensionName] = ProblemCodes.ForStatusCode(statusCode);
             }
+        });
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the rate limits per profile (see <see cref="RateLimitPolicies"/>): each profile, told apart by the
+    /// subject of its session or API key, has its own count per policy, and a request over the limit is answered by
+    /// <see cref="RateLimitRejection"/>. The limiter runs after the authorization, so only signed-in profiles are
+    /// counted.
+    /// </summary>
+    public static IServiceCollection AddWaveMpRateLimits(this IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.AddPolicy(RateLimitPolicies.MediaServerConnections, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirstValue(WaveMpClaimTypes.Subject) ?? string.Empty,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = RateLimitPolicies.MediaServerConnectionsPerWindow,
+                        Window = RateLimitPolicies.Window,
+                        QueueLimit = 0,
+                    }));
+            options.OnRejected = RateLimitRejection.WriteAsync;
         });
 
         return services;

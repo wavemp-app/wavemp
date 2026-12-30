@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.StreamingServices.MediaServers;
 using WaveMP.Core.StreamingServices.PlaylistImports;
@@ -11,6 +12,7 @@ using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.OpenApiTransformers;
+using WaveMP.Service.RateLimits;
 
 namespace WaveMP.Service.Controllers;
 
@@ -38,6 +40,9 @@ public sealed partial class MediaServersController(
 
     private const string RetryAfterDescription = "Only with code `streaming.rate_limited`: whole seconds (rounded up) "
         + "until the media server may be asked again. Missing if the server names no wait.";
+
+    private const string TooManyRequestsDescription = "Whole seconds (rounded up) until the profile may connect or "
+        + "test a media server again.";
 
     /// <summary>
     /// Returns the connection of the current profile to every kind of media server.
@@ -76,14 +81,19 @@ public sealed partial class MediaServersController(
     /// <c>streaming.sign_in_unsupported</c>).</response>
     /// <response code="503">The server cannot be reached at the address or is no server of this kind (code
     /// <c>streaming.server_unreachable</c>).</response>
+    /// <response code="429">The profile connected or tested media servers more than 10 times within a minute (code
+    /// <c>request.too_many_requests</c>).</response>
     [NoApiKey]
     [HttpPut("{kind}", Name = "ConnectMyMediaServer")]
+    [EnableRateLimiting(RateLimitPolicies.MediaServerConnections)]
+    [RetryAfterHeader(StatusCodes.Status429TooManyRequests, TooManyRequestsDescription)]
     [Consumes("application/json")]
     [ProducesResponseType<MediaServerDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<MediaServerDto>> ConnectMyMediaServerAsync(
         MediaServerKindDto kind,
@@ -153,11 +163,16 @@ public sealed partial class MediaServersController(
     /// <response code="404">No server of this kind is connected (code <c>streaming.not_connected</c>).</response>
     /// <response code="503">The server cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
+    /// <response code="429">The profile connected or tested media servers more than 10 times within a minute (code
+    /// <c>request.too_many_requests</c>).</response>
     [HttpPost("{kind}/tests", Name = "TestMyMediaServer")]
+    [EnableRateLimiting(RateLimitPolicies.MediaServerConnections)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
+    [RetryAfterHeader(StatusCodes.Status429TooManyRequests, TooManyRequestsDescription)]
     [ProducesResponseType<MediaServerDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<MediaServerDto>> TestMyMediaServerAsync(
         MediaServerKindDto kind,

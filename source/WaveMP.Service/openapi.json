@@ -10538,6 +10538,26 @@
               }
             }
           },
+          "429": {
+            "description": "The profile connected or tested media servers more than 10 times within a minute (code `request.too_many_requests`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds (rounded up) until the profile may connect or test a media server again.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "503": {
             "description": "The server cannot be reached at the address or is no server of this kind (code `streaming.server_unreachable`).",
             "content": {
@@ -10675,6 +10695,26 @@
           },
           "404": {
             "description": "No server of this kind is connected (code `streaming.not_connected`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The profile connected or tested media servers more than 10 times within a minute (code `request.too_many_requests`).",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds (rounded up) until the profile may connect or test a media server again.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -43418,7 +43458,8 @@
           "apikey.not_found",
           "apikey.limit_reached",
           "apikey.too_many_failures",
-          "genreproposal.not_found"
+          "genreproposal.not_found",
+          "request.too_many_requests"
         ],
         "type": "string",
         "description": "Machine-readable code of a problem, part of every Problem Details response. Clients translate it."

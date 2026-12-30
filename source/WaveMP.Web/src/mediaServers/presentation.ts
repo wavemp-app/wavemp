@@ -96,6 +96,8 @@ export function mediaServerErrorKey(error: unknown): string {
             return 'mediaServers.errors.notConnected'
         case 'streaming.rate_limited':
             return 'mediaServers.errors.rateLimited'
+        case 'request.too_many_requests':
+            return 'mediaServers.errors.tooManyAttempts'
         case 'request.invalid':
             return 'mediaServers.errors.invalid'
         default:

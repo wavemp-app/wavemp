@@ -61,6 +61,9 @@ or the password changed, the settings show **Connection lost**; choose **Change 
 **Disconnect** removes the connection and its stored data; playlists you imported stay. To withdraw the access on the
 server as well, delete the API key in Jellyfin or Emby, or sign out the device in Plex.
 
+Every profile can connect or test media servers up to 10 times a minute, so the WaveMP server does not knock on
+addresses in your network over and over. After that, wait until the minute is over.
+
 ## Importing
 
 1. Open **Playlists** and choose **From Plex**, **From Jellyfin**, **From Emby** or **From Navidrome (Subsonic)**. The
@@ -111,4 +114,5 @@ import creates it again.
 | The server does not allow this user to sign in with a token | The Subsonic server only accepts the password itself, for example for LDAP accounts. Use a local user of the server. |
 | There is no server of this kind at this address | Check the address and the port, and that the WaveMP server can reach the media server, for example from its container. Redirects are not followed; enter the final address, for example with `https://`. The address must not be one WaveMP refuses (see [Addresses WaveMP does not connect to](#addresses-wavemp-does-not-connect-to)). |
 | The server no longer accepts the connection | The token, the key or the password changed, or another server answers at the address. Choose **Change connection**. |
+| Too many attempts in a short time | You connected or tested media servers more than 10 times within a minute. Wait a minute and try again. |
 | These playlists have more songs than an import takes | One import takes up to 100,000 songs, and WaveMP reads at most 100,000 entries of one playlist. Import fewer playlists at a time. |

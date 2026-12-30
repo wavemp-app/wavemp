@@ -1184,4 +1184,11 @@ public enum ProblemCodeDto
     /// </summary>
     [JsonStringEnumMemberName("genreproposal.not_found")]
     GenreProposalNotFound,
+
+    /// <summary>
+    /// The profile made too many requests of this kind within a minute, e.g. connecting and testing media servers;
+    /// try again after Retry-After seconds (429).
+    /// </summary>
+    [JsonStringEnumMemberName("request.too_many_requests")]
+    RequestTooManyRequests,
 }

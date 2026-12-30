@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
@@ -340,6 +341,48 @@ public class MediaServersApiTests
         listed.StatusCode.Should().Be(HttpStatusCode.OK, await listed.Content.ReadAsStringAsync());
         await connect.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
         _plex.Requests.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task ConnectAndTest_MoreThanTenTimesInAMinute_AreRefusedForTheProfile()
+    {
+        using HttpClient user = await CreateListenerAsync();
+        using HttpClient other = await CreateListenerAsync();
+        await ConnectAsync(user, "Plex", new { address = PlexUrl, secret = PlexToken });
+
+        for (int attempt = 2; attempt <= 5; attempt++)
+        {
+            HttpResponseMessage wrong = await user.PutAsJsonAsync(
+                Path + "/Jellyfin",
+                new { address = JellyfinUrl, userName = "Anna", secret = "wrong" });
+            wrong.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "attempt {0}", attempt);
+        }
+
+        for (int attempt = 6; attempt <= 10; attempt++)
+        {
+            HttpResponseMessage tested = await user.PostAsync(Path + "/Plex/tests", null);
+            tested.StatusCode.Should().Be(HttpStatusCode.OK, "attempt {0}", attempt);
+        }
+
+        int requestsBefore = _plex.Requests.Count;
+        HttpResponseMessage connect = await user.PutAsJsonAsync(
+            Path + "/Plex",
+            new { address = PlexUrl, secret = PlexToken });
+        HttpResponseMessage test = await user.PostAsync(Path + "/Plex/tests", null);
+        int requestsAfter = _plex.Requests.Count;
+        HttpResponseMessage listed = await user.GetAsync(Path);
+        HttpResponseMessage otherProfile = await other.PutAsJsonAsync(
+            Path + "/Plex",
+            new { address = PlexUrl, secret = PlexToken });
+
+        await connect.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "request.too_many_requests");
+        await test.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "request.too_many_requests");
+        int.Parse(connect.Headers.GetValues("Retry-After").Single(), CultureInfo.InvariantCulture)
+            .Should().BeInRange(1, 60);
+        // The refused requests did not reach the media server.
+        requestsAfter.Should().Be(requestsBefore);
+        listed.StatusCode.Should().Be(HttpStatusCode.OK);
+        otherProfile.StatusCode.Should().Be(HttpStatusCode.OK, await otherProfile.Content.ReadAsStringAsync());
     }
 
     private async Task<HttpClient> CreateListenerAsync()

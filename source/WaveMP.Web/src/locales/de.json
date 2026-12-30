@@ -4512,6 +4512,7 @@
       "unreachable": "Unter dieser Adresse gibt es keinen {server}-Server, oder der WaveMP-Server erreicht ihn nicht. Prüfe die Adresse.",
       "notConnected": "Der Server ist nicht mehr verbunden. Verbinde ihn erneut.",
       "rateLimited": "Der Server bittet um eine kurze Pause. Versuche es gleich noch einmal.",
+      "tooManyAttempts": "Zu viele Versuche in kurzer Zeit. Warte eine Minute und versuche es dann erneut.",
       "invalid": "Prüfe deine Eingaben.",
       "unavailable": "{server} ist gerade nicht erreichbar. Versuche es später erneut.",
       "loadFailed": "Die Medienserver konnten nicht geladen werden."
