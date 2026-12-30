@@ -127,7 +127,11 @@ test("shows proposed genres with their source and applies one and many", async (
         .click();
     await expect.poll(() => listed.at(-1)?.searchParams.get("genreProposals")).toBe("true");
 
-    // The lookup is on: its button is offered.
+    // The lookup is on: its button is offered. The button shows as well while the setting is not
+    // read yet, so the state says that the answer arrived.
+    await expect(
+        page.locator("[data-part='view-actions'][data-item='genre-lookup']"),
+    ).toHaveAttribute("data-state", "on");
     await expect(page.locator("[data-item='look-up-genres']")).toBeVisible();
     await expect(page.locator("[data-item='genre-lookup-off']")).toHaveCount(0);
 
@@ -245,8 +249,9 @@ test("points to the setting instead of the lookup while it is switched off", asy
 
     await note.locator("[data-item='open-genre-lookup-settings']").click();
     await expect(page).toHaveURL(/\/admin\/library#online-metadata$/);
-    await expect(
-        page.locator("[data-field='genre-lookup-enabled'] input"),
-    ).not.toBeChecked();
+    // Unchecked and locked while the settings load: enabled, the box shows the answer.
+    const lookupSetting = page.locator("[data-field='genre-lookup-enabled'] input");
+    await expect(lookupSetting).toBeEnabled();
+    await expect(lookupSetting).not.toBeChecked();
     expect(started).toBe(false);
 });
