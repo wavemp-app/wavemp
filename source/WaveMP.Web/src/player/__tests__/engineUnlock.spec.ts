@@ -62,7 +62,7 @@ class FakeContext extends EventTarget {
     createGain = () => new FakeNode()
     createBiquadFilter = () => new FakeNode()
     createAnalyser = () => new FakeNode()
-    createMediaElementSource = () => new FakeNode()
+    createMediaElementSource = (_element: unknown) => new FakeNode()
 }
 
 /** HLS support whose streams attach only when the test lets them. */
@@ -173,6 +173,49 @@ describe('AudioEngine.unlockElements', () => {
         expect(next.load.mock.calls.length).toBeGreaterThan(loads)
         expect(hls.attached).toEqual(['/b.m3u8', '/b.m3u8'])
         expect(engine.elementsLocked).toBe(false)
+    })
+
+    it('loads a track again that still loads when the first play builds the graph', async () => {
+        const { engine, decks, context } = setup(true)
+        engine.load({ url: '/a', gain: 1, start: 3 })
+        engine.prepare({ url: '/b', gain: 1 })
+        const [current, next] = [decks[0]!, decks[1]!]
+        // The first tap: the gesture loads the elements again (they have no data yet), then play
+        // builds the graph and attaches their sources.
+        for (const deck of decks) {
+            deck.load.mockImplementation(() => {
+                deck.readyState = 0
+            })
+        }
+        const before = decks.map((deck) => deck.load.mock.calls.length)
+        engine.unlockElements()
+        const loads = decks.map((deck) => deck.load.mock.calls.length)
+        // As many loads again as the gesture made.
+        const again = loads.map((count, index) => 2 * count - before[index]!)
+        const sources = vi.spyOn(context!, 'createMediaElementSource')
+
+        await engine.play()
+
+        expect(sources.mock.calls.map(([element]) => element)).toEqual([current, next])
+        expect(decks.map((deck) => deck.load.mock.calls.length)).toEqual(again)
+        expect(again[0]).toBeGreaterThan(loads[0]!)
+        expect([current.src, next.src]).toEqual(['/a', '/b'])
+        expect(current.play).toHaveBeenCalledOnce()
+        current.duration = 10
+        current.dispatchEvent(new Event('loadedmetadata'))
+        expect(current.currentTime).toBe(3)
+    })
+
+    it('keeps the data of loaded tracks when the first play builds the graph', async () => {
+        const { engine, decks } = setup(true)
+        engine.load({ url: '/a', gain: 1 })
+        engine.prepare({ url: '/b', gain: 1 })
+        const loads = decks.map((deck) => deck.load.mock.calls.length)
+
+        await engine.play()
+
+        expect(decks.map((deck) => deck.load.mock.calls.length)).toEqual(loads)
+        expect(decks[0]?.play).toHaveBeenCalledOnce()
     })
 
     it('reports a refused start of the next track, which waits paused', async () => {

@@ -1086,6 +1086,25 @@ export class AudioEngine {
         }
 
         this.decks.forEach((deck) => this.applyGain(deck))
+        if (!this.graphFailed) {
+            this.reloadLoadingDecks()
+        }
+    }
+
+    /**
+     * Loads the track of a paused deck again whose element was still loading when its source joined
+     * the graph, as at the first tap of a session, which loads the elements again (unlockElements)
+     * right before play builds the graph: the element then loads with its source in the graph, as
+     * every later track does. The WebKit of Linux (GStreamer) sometimes lost the source in that
+     * moment: the graph ran and the element played, but nothing reached the graph. Decks that
+     * already have data keep it.
+     */
+    private reloadLoadingDecks(): void {
+        for (const deck of this.decks) {
+            if (deck.source && deck.audio.paused && deck.audio.readyState < haveMetadata) {
+                this.reloadWithinGesture(deck, deck.source)
+            }
+        }
     }
 
     /**
