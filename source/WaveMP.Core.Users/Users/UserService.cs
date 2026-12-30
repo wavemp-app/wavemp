@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using WaveMP.Core.Users.Avatars;
 using WaveMP.Core.Users.Profiles;
 using WaveMP.Core.Users.Settings;
@@ -7,7 +8,12 @@ using WaveMP.Data.Repositories;
 
 namespace WaveMP.Core.Users.Users;
 
-internal sealed class UserService(IUserRepository users, IAvatarStore avatars, TimeProvider timeProvider)
+internal sealed class UserService(
+    IUserRepository users,
+    IAvatarStore avatars,
+    TimeProvider timeProvider,
+    IEnumerable<IProfileDeletionStep> deletionSteps,
+    ILogger<UserService> logger)
     : IUserService
 {
     public Task<Page<User>> ListAsync(UserListQuery query, CancellationToken cancellationToken = default)
@@ -186,6 +192,18 @@ internal sealed class UserService(IUserRepository users, IAvatarStore avatars, T
         if (user.IsBuiltIn)
         {
             return UserError.BuiltInAdmin;
+        }
+
+        foreach (IProfileDeletionStep step in deletionSteps)
+        {
+            try
+            {
+                await step.BeforeDeleteAsync(id, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "A step before the deletion of profile {UserId} failed", id);
+            }
         }
 
         await users.DeleteAsync(user, cancellationToken);

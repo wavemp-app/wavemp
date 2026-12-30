@@ -8,6 +8,7 @@ using WaveMP.Core.ServiceKeys.Values;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Tests.Fakes;
 using WaveMP.Core.StreamingServices.YouTube;
+using WaveMP.Core.Users.Users;
 using WaveMP.Data.Entities;
 using WaveMP.Testing.Http;
 
@@ -187,6 +188,23 @@ public class YouTubeConnectionServiceTests
         again.Should().BeFalse();
         _harness.YouTube.Revoked.Should().Equal("google-refresh-1");
         (await Service().GetStateAsync(_profile)).Status.Should().Be(YouTubeConnectionStatus.NotConnected);
+    }
+
+    [Test]
+    public async Task ProfileDeletion_Connected_RevokesTheAccessAtGoogleBeforeTheProfileGoes()
+    {
+        _harness.SetYouTubeClient();
+        await _harness.ConnectYouTubeAsync(_profile);
+        await _harness.ConnectYouTubeAsync(_other);
+
+        foreach (IProfileDeletionStep step in _harness.Get<IEnumerable<IProfileDeletionStep>>())
+        {
+            await step.BeforeDeleteAsync(_profile);
+        }
+
+        _harness.YouTube.Revoked.Should().ContainSingle();
+        (await Service().GetStateAsync(_profile)).Status.Should().Be(YouTubeConnectionStatus.NotConnected);
+        (await Service().GetStateAsync(_other)).Status.Should().Be(YouTubeConnectionStatus.Connected);
     }
 
     [Test]

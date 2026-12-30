@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using WaveMP.Core.Users.Avatars;
@@ -22,6 +23,7 @@ public class UserServiceTests
 
     private IUserRepository _users = null!;
     private IAvatarStore _avatars = null!;
+    private IProfileDeletionStep _step = null!;
     private UserService _service = null!;
 
     [SetUp]
@@ -32,7 +34,8 @@ public class UserServiceTests
         TimeProvider timeProvider = Substitute.For<TimeProvider>();
         timeProvider.GetUtcNow().Returns(_now);
         _avatars = Substitute.For<IAvatarStore>();
-        _service = new UserService(_users, _avatars, timeProvider);
+        _step = Substitute.For<IProfileDeletionStep>();
+        _service = new UserService(_users, _avatars, timeProvider, [_step], NullLogger<UserService>.Instance);
     }
 
     [Test]
@@ -360,6 +363,44 @@ public class UserServiceTests
         result.Should().BeNull();
         await _users.Received(1).DeleteAsync(user, Arg.Any<CancellationToken>());
         _avatars.Received(1).Delete(user.Id);
+    }
+
+    [Test]
+    public async Task DeleteAsync_WithUser_RunsTheStepsBeforeTheProfileIsDeleted()
+    {
+        User user = Given(CreateUser("Anna"));
+
+        await _service.DeleteAsync(user.Id);
+
+        Received.InOrder(() =>
+        {
+            _step.BeforeDeleteAsync(user.Id, Arg.Any<CancellationToken>());
+            _users.DeleteAsync(user, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
+    public async Task DeleteAsync_StepFails_StillDeletesTheProfile()
+    {
+        User user = Given(CreateUser("Anna"));
+        _step.BeforeDeleteAsync(user.Id, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("Google cannot be reached."));
+
+        UserError? result = await _service.DeleteAsync(user.Id);
+
+        result.Should().BeNull();
+        await _users.Received(1).DeleteAsync(user, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task DeleteAsync_WithBuiltInAdminOrUnknownUser_RunsNoStep()
+    {
+        User admin = Given(CreateUser("Admin", isBuiltIn: true, role: UserRole.Admin));
+
+        await _service.DeleteAsync(admin.Id);
+        await _service.DeleteAsync(Guid.NewGuid());
+
+        await _step.DidNotReceiveWithAnyArgs().BeforeDeleteAsync(default, default);
     }
 
     [Test]

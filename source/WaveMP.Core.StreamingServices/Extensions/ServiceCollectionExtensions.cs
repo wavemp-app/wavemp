@@ -10,6 +10,7 @@ using WaveMP.Core.StreamingServices.MediaServers;
 using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Core.StreamingServices.YouTube;
+using WaveMP.Core.Users.Users;
 using WaveMP.Data.Options;
 
 namespace WaveMP.Core.StreamingServices.Extensions;
@@ -88,6 +89,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<YouTubeAccess>();
         services.AddScoped<IYouTubeLibrary, YouTubeLibrary>();
         services.AddScoped<IYouTubeConnectionService, YouTubeConnectionService>();
+        services.AddScoped<IProfileDeletionStep, YouTubeProfileDeletionStep>();
         services.AddSingleton<IServiceKeyTester, YouTubeAppTester>();
 
         // The media servers of each profile. Their addresses are those the user entered, often in the home network;

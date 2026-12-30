@@ -258,6 +258,22 @@ public class ServicePlaylistImportsApiTests
             .Should().Be(YouTubeConnectionStatusDto.NotConnected);
     }
 
+    [Test]
+    public async Task DeleteUser_ConnectedToYouTube_RevokesTheAccessAtGoogle()
+    {
+        FakeYouTubeDataApi youTube = new(_factory.StreamingServices, GoogleClientId, GoogleClientSecret);
+        await SaveYouTubeClientAsync();
+        UserDto leaving = await _admin.CreateUserAsync(new { name = $"Leaving {HttpClientExtensions.Unique()}" });
+        CreatedSessionDto session = await _anonymous.CreateSessionAsync(leaving.Id);
+        using HttpClient client = _factory.CreateAuthorizedClient(session.Token);
+        await ConnectYouTubeAsync(youTube, client);
+
+        HttpResponseMessage deleted = await _admin.DeleteAsync($"/api/v1/users/{leaving.Id}");
+
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        youTube.Revoked.Should().ContainSingle();
+    }
+
     [TestCase(".")]
     [TestCase("..")]
     [TestCase("...")]
@@ -365,11 +381,12 @@ public class ServicePlaylistImportsApiTests
         saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
     }
 
-    private async Task ConnectYouTubeAsync(FakeYouTubeDataApi youTube)
+    private async Task ConnectYouTubeAsync(FakeYouTubeDataApi youTube, HttpClient? client = null)
     {
-        YouTubeAuthorizationDto authorization = await _user.GetJsonAsync<YouTubeAuthorizationDto>(
+        client ??= _user;
+        YouTubeAuthorizationDto authorization = await client.GetJsonAsync<YouTubeAuthorizationDto>(
             "/api/v1/me/youtube/authorization?redirectUri=" + Uri.EscapeDataString(YouTubeRedirectUri));
-        HttpResponseMessage response = await _user.PutAsJsonAsync(
+        HttpResponseMessage response = await client.PutAsJsonAsync(
             "/api/v1/me/youtube/connection",
             new { code = FakeYouTubeDataApi.ValidCode, state = youTube.Authorize(authorization.Url) });
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());

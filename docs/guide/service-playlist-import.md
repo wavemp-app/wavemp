@@ -103,7 +103,9 @@ the server changed in the meantime, WaveMP also withdraws the access of the earl
 Google account it does not, as that would end the new connection too.
 
 **Test connection** checks the connection. **Disconnect** removes it from WaveMP and also withdraws the access at
-Google; the apps with access are listed under [your Google account](https://myaccount.google.com/connections).
+Google; the apps with access are listed under [your Google account](https://myaccount.google.com/connections). When an
+admin deletes a profile, WaveMP withdraws the access of its Google account at Google the same way. If Google cannot be
+reached then, the profile is deleted anyway; remove WaveMP under your Google account in that case.
 
 ### How songs are recognized
 
