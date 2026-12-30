@@ -393,6 +393,24 @@ public class UserServiceTests
     }
 
     [Test]
+    public async Task DeleteAsync_CancelledDuringAStep_KeepsTheProfile()
+    {
+        User user = Given(CreateUser("Anna"));
+        using CancellationTokenSource cancellation = new();
+        _step.BeforeDeleteAsync(user.Id, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                cancellation.Cancel();
+                return Task.FromCanceled(cancellation.Token);
+            });
+
+        Func<Task> delete = () => _service.DeleteAsync(user.Id, cancellation.Token);
+
+        await delete.Should().ThrowAsync<OperationCanceledException>();
+        await _users.DidNotReceive().DeleteAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task DeleteAsync_WithBuiltInAdminOrUnknownUser_RunsNoStep()
     {
         User admin = Given(CreateUser("Admin", isBuiltIn: true, role: UserRole.Admin));
