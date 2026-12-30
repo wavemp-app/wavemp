@@ -1,7 +1,7 @@
 images:
   image:
     repository: wavemp/wavemp
-    tag: "1.0.284@sha256:7b7b22b013fddcfe6bd9ad18bfbf782be243ebe8c6b0d1fdd65e2de761d62cfb"
+    tag: "1.0.286@sha256:625380f9f5346d4f840bda1330c13f2dcf4ae88b7c1bd93cb06bc8ee9b446dba"
   container_utils_image:
     repository: ghcr.io/truenas/containers/container-utils
     tag: "1.1.2@sha256:6ddfdc314af9d18cfacb836ad266ef0ed91fecaa3686b20be72e464972860c08"
