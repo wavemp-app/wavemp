@@ -2859,12 +2859,16 @@ a[data-part='breadcrumb-link']:hover {
         border-radius: 0 999px 999px 0;
     }
 
+    /*
+     * The orb rises above the capsule more than below it: centered, its box (with the glow around
+     * the orb) reached 2px below the band and the app.
+     */
     [data-part='transport'] [data-part='btn-play'] {
         --wmp-play-button-size: 3.875rem;
         --wmp-icon-size: 1.5rem;
 
         z-index: 1;
-        margin-block: -0.875rem;
+        margin-block: -1.0625rem -0.6875rem;
     }
 
     [data-part='volume'] {

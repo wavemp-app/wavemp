@@ -13,11 +13,14 @@ import {
     type ThemeProfile,
 } from '../../screenshots/themes'
 import { cutStatLabels, formatCutLabels } from '../helpers/labels'
+import { appOverflow, formatAppOverflow } from '../helpers/overflow'
 
 // Screenshot and contrast regression of the shipped themes: every theme and variant shows the
 // views of screenshots/themes.ts on the desktop and on a phone, with a profile of its own that
 // uses the theme. Each view must reach the contrast of WCAG 2.2 AA (screenshots/contrast.ts), show
-// the labels of its status tiles in full and match its baseline in tests/themes/baselines. Areas
+// the labels of its status tiles in full, keep every part inside the app (helpers/overflow.ts;
+// the indicator of the bottom navigation of Accent and Meadow reached a pixel below the screen,
+// the play button of Daylight two) and match its baseline in tests/themes/baselines. Areas
 // a view names in `details` (e.g. the bottom navigation on the phone) have baselines of their own.
 //
 // The baselines are taken in the Playwright image of the CI (fonts and rendering of Linux), so
@@ -70,6 +73,15 @@ for (const target of shippedThemeTargets()) {
                         `Cut off labels of ${targetKey(target)} on ${view.name}:\n${formatCutLabels(cut)}`,
                     )
                     .toEqual([])
+
+                const overflow = await appOverflow(page)
+                expect
+                    .soft(
+                        Math.max(overflow.below, overflow.right, 0),
+                        `Parts of ${targetKey(target)} beyond the app on ${view.name}:\n` +
+                            formatAppOverflow(overflow),
+                    )
+                    .toBe(0)
 
                 // The view, and the areas of it photographed on their own.
                 const shots = [

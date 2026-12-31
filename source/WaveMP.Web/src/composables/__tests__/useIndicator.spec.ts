@@ -46,6 +46,20 @@ describe('indicatorBox', () => {
         })
     })
 
+    it('measures from the inner edge of the border of the container', () => {
+        // An absolutely placed indicator counts from there: from the outer edge it sat a border
+        // width too far down and to the right, e.g. below a bottom navigation with a top line.
+        const container = element(100, 300, 783, 56)
+        Object.defineProperty(container, 'clientLeft', { value: 2 })
+        Object.defineProperty(container, 'clientTop', { value: 1 })
+        expect(indicatorBox(container, element(203, 103, 784, 55))).toEqual({
+            x: 101,
+            y: 0,
+            width: 103,
+            height: 55,
+        })
+    })
+
     it('is empty without an active element', () => {
         expect(indicatorBox(element(100, 300), null)).toEqual({ x: 0, y: 0, width: 0, height: 0 })
     })

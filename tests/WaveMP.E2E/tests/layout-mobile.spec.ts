@@ -164,10 +164,10 @@ test('never scrolls the app when a part of a theme reaches beyond it', async ({ 
     await expect(rows.first()).toBeVisible()
 
     // A part of a theme that sticks out below the screen, like the indicator of the bottom
-    // navigation of Accent, which reached one pixel below it. A row near the end of the content,
-    // scrolled to its start, needs more than the content can scroll; the rest moved the whole app
-    // up (header, mini player and bottom navigation), as a click that Playwright retries scrolls
-    // its element (block "center" or "start").
+    // navigation of Accent, which once reached one pixel below it. A row near the end of the
+    // content, scrolled to its start, needs more than the content can scroll; the rest moved the
+    // whole app up (header, mini player and bottom navigation), as a click that Playwright retries
+    // scrolls its element (block "center" or "start").
     await page.addStyleTag({
         content: `[data-part=bottom-nav] { position: relative !important; }
             [data-part=bottom-nav] > [data-part=indicator] {

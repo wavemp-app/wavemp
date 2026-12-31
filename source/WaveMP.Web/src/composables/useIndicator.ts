@@ -23,9 +23,12 @@ function round(value: number): number {
 }
 
 /**
- * The box of the active element relative to its container (including the scrolled distance of the
- * container); empty without an active element or while the active element is not rendered, e.g.
- * inside a collapsed group of a tree.
+ * The box of the active element relative to its container, from the inner edge of the border of
+ * the container (the edge from which an absolutely placed child counts, as the indicator is) and
+ * including the scrolled distance of the container; empty without an active element or while the
+ * active element is not rendered, e.g. inside a collapsed group of a tree. Measured from the outer
+ * edge, the indicator sat one border width too far down and to the right in a group with a border,
+ * e.g. below the bottom navigation of a theme with a line along its top.
  */
 export function indicatorBox(container: Element, active: Element | null): IndicatorBox {
     if (!active) {
@@ -39,8 +42,8 @@ export function indicatorBox(container: Element, active: Element | null): Indica
     }
 
     return {
-        x: round(inner.left - outer.left + container.scrollLeft),
-        y: round(inner.top - outer.top + container.scrollTop),
+        x: round(inner.left - outer.left - container.clientLeft + container.scrollLeft),
+        y: round(inner.top - outer.top - container.clientTop + container.scrollTop),
         width: round(inner.width),
         height: round(inner.height),
     }

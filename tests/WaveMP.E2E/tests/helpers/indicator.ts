@@ -63,7 +63,11 @@ export async function indicatorState(
     )
 }
 
-/** Expects the indicator of the group to lie exactly on its active entry. */
+/**
+ * Expects the indicator of the group to lie exactly on its active entry: at most half a pixel
+ * apart, as the box is rounded to a hundredth of a pixel. With a pixel allowed, an indicator one
+ * border width off (measured from the outer edge of a group with a border) passed.
+ */
 export async function expectIndicatorOnActive(
     group: Locator,
     entrySelector: string,
@@ -78,7 +82,7 @@ export async function expectIndicatorOnActive(
                 index: state.index === state.expectedIndex && state.index >= 0,
                 box:
                     offset !== null &&
-                    Math.max(offset.x, offset.y, offset.width, offset.height) <= 1,
+                    Math.max(offset.x, offset.y, offset.width, offset.height) <= 0.5,
             }
         })
         .toEqual({ count: true, index: true, box: true })
