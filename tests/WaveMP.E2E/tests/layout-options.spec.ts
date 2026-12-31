@@ -7,6 +7,7 @@ import {
     findTrackId,
     uniqueSuffix,
 } from "./helpers/api";
+import { testDataName } from "./helpers/leftovers";
 import { longListExpect, longListTestTimeout } from "./helpers/longList";
 import { homeUrl, profileTile } from "./helpers/navigation";
 import { withoutSavedPlayback } from "./helpers/player";
@@ -511,7 +512,7 @@ test.describe("in the theme Daylight", () => {
     let profile: { id: string; name: string } | undefined;
 
     test.beforeEach(async ({ page, request }) => {
-        const name = `Daylight Layout ${uniqueSuffix()}`;
+        const name = testDataName(`Daylight Layout ${uniqueSuffix()}`);
         const created = await request.post("/api/v1/users", {
             data: { name, role: "Admin" },
             headers: { Authorization: `Bearer ${await adminToken(request)}` },

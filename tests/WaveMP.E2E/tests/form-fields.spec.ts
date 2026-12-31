@@ -2,6 +2,7 @@ import { expect, test, type Page } from './helpers/test'
 import { sessionHeaders, send } from '../screenshots/helpers'
 import { shippedThemeTargets, themeProfileName } from '../screenshots/themes'
 import { adminToken, deleteUser, findAlbumId, findTrackId, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
@@ -56,7 +57,7 @@ async function signInWithTheme(
     name: string,
 ): Promise<string> {
     const created = await request.post('/api/v1/users', {
-        data: { name: `${name} Fields ${uniqueSuffix()}`, role: 'Admin' },
+        data: { name: testDataName(`${name} Fields ${uniqueSuffix()}`), role: 'Admin' },
         headers: { Authorization: `Bearer ${await adminToken(request)}` },
     })
     expect(created.status(), await created.text()).toBe(201)

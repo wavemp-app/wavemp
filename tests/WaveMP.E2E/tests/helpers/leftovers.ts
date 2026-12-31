@@ -27,7 +27,10 @@ interface Page<T> {
     readonly total: number
 }
 
-/** An organize run of the media files (GET /api/v1/organize/operations). */
+/**
+ * An organize run of the media files (GET /api/v1/organize/operations): the run of an own album
+ * (OwnAlbum), its undo (Undo, with the title of the album) or a run of the whole library (Library).
+ */
 export interface OrganizeOperation {
     readonly id: string
     readonly kind: string
@@ -131,8 +134,11 @@ export async function removeOwnAlbums(
     owns: (title: string | null | undefined) => boolean = isTestData,
 ): Promise<void> {
     const headers = await adminHeaders(request)
-    const operations = () =>
-        allItems<OrganizeOperation>(request, '/api/v1/organize/operations', headers)
+    // The runs of the own albums and their undos, never one of the whole library.
+    const operations = async () =>
+        (await allItems<OrganizeOperation>(request, '/api/v1/organize/operations', headers)).filter(
+            (operation) => operation.kind !== 'Library',
+        )
 
     for (const operation of await operations()) {
         if (owns(operation.displayTitle) && /^(Planning|Queued|Running)$/.test(operation.status)) {
