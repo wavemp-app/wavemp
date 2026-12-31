@@ -378,7 +378,8 @@ function unsettledPage({
         }
 
         // The indicator of a group with one active entry lies on it (THEMING.md, "Active element
-        // of a group"): the box in its runtime variables is the box of the active entry now.
+        // of a group"): the box in its runtime variables is the box of the active entry now, from
+        // the inner edge of the border of the group (where the indicator is placed from).
         for (const group of inView) {
             const style = (group as HTMLElement).style
             if (!style?.getPropertyValue('--wmp-indicator-x')) {
@@ -393,8 +394,8 @@ function unsettledPage({
             const expected =
                 inner && (inner.width > 0 || inner.height > 0)
                     ? [
-                          round(inner.left - outer.left + group.scrollLeft),
-                          round(inner.top - outer.top + group.scrollTop),
+                          round(inner.left - outer.left - group.clientLeft + group.scrollLeft),
+                          round(inner.top - outer.top - group.clientTop + group.scrollTop),
                           round(inner.width),
                           round(inner.height),
                       ]
