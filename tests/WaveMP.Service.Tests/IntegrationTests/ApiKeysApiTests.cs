@@ -92,6 +92,29 @@ public class ApiKeysApiTests
         await playback.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
     }
 
+    /// <summary>
+    /// The playlists of the connected streaming accounts come from another account of the user: a key lists them for
+    /// an import only with ManageCollection, like it previews and imports them, not with ReadLibrary alone.
+    /// </summary>
+    [TestCase("/api/v1/me/spotify/import-playlists")]
+    [TestCase("/api/v1/me/apple-music/import-playlists")]
+    [TestCase("/api/v1/me/youtube/import-playlists")]
+    public async Task ServicePlaylistLists_WithKey_NeedManageCollection(string path)
+    {
+        CreatedApiKeyDto reader = await CreateKeyAsync(_admin, "Reader", "ReadLibrary");
+        CreatedApiKeyDto collector = await CreateKeyAsync(_admin, "Collector", "ManageCollection");
+        using HttpClient readerClient = CreateKeyClient(reader.Key);
+        using HttpClient collectorClient = CreateKeyClient(collector.Key);
+
+        HttpResponseMessage denied = await readerClient.GetAsync(path);
+        HttpResponseMessage allowed = await collectorClient.GetAsync(path);
+
+        await denied.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "auth.forbidden");
+        // The profile has no account of the service: the answer comes from the endpoint, not from the key check.
+        allowed.StatusCode.Should().NotBe(HttpStatusCode.Forbidden, await allowed.Content.ReadAsStringAsync());
+        allowed.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
+    }
+
     [Test]
     public async Task MediaRequests_WithKey_NeedReadLibrary()
     {

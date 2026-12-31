@@ -8,6 +8,7 @@ using WaveMP.Core.StreamingServices.PlaylistImports;
 using WaveMP.Core.StreamingServices.Results;
 using WaveMP.Core.StreamingServices.Spotify;
 using WaveMP.Core.StreamingServices.YouTube;
+using WaveMP.Data.Entities;
 using WaveMP.Service.ApiKeys;
 using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
@@ -24,7 +25,8 @@ namespace WaveMP.Service.Controllers;
 /// the chosen ones (title, artists, album, duration, ISRC if the service names it) for the same preview as a file;
 /// the client imports the playlists the user picked with ImportMyPlaylists, with their source, so a later import of
 /// the same playlist updates the playlist instead of creating a second one. Only metadata is read through the
-/// official APIs; no audio or video is downloaded or cached.
+/// official APIs; no audio or video is downloaded or cached. With a personal API key, listing and previewing the
+/// playlists needs the permission ManageCollection: the playlists come from another account of the user.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -64,6 +66,7 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     /// <response code="503">Spotify cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("spotify/import-playlists", Name = "ListSpotifyImportPlaylists")]
+    [ApiKeyPermission(ApiKeyPermission.ManageCollection)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
     [ProducesResponseType<ServicePlaylistPageDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -147,6 +150,7 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     /// <response code="503">Apple Music cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("apple-music/import-playlists", Name = "ListAppleMusicImportPlaylists")]
+    [ApiKeyPermission(ApiKeyPermission.ManageCollection)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
     [ProducesResponseType<ServicePlaylistPageDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -237,6 +241,7 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     /// <response code="503">YouTube cannot be reached or limits the requests, e.g. the daily quota of the project is
     /// used up (codes <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpGet("youtube/import-playlists", Name = "ListYouTubeImportPlaylists")]
+    [ApiKeyPermission(ApiKeyPermission.ManageCollection)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
     [ProducesResponseType<ServicePlaylistPageDto>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDto>(StatusCodes.Status400BadRequest, "application/problem+json")]

@@ -21346,7 +21346,7 @@
           },
           {
             "ApiKey": [
-              "ReadLibrary"
+              "ManageCollection"
             ]
           }
         ]
@@ -21610,7 +21610,7 @@
           },
           {
             "ApiKey": [
-              "ReadLibrary"
+              "ManageCollection"
             ]
           }
         ]
@@ -21875,7 +21875,7 @@
           },
           {
             "ApiKey": [
-              "ReadLibrary"
+              "ManageCollection"
             ]
           }
         ]

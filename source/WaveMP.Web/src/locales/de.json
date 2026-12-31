@@ -1609,7 +1609,7 @@
       "controlPlayback": "Wiedergabe steuern",
       "controlPlaybackHint": "Geräte und Fernsteuerung, Wiedergabestand, gespielte Songs, Radio und Autoplay.",
       "manageCollection": "Eigene Sammlung ändern",
-      "manageCollectionHint": "Playlists, Favoriten, Bewertungen, Importe und die Einstellungen des Profils.",
+      "manageCollectionHint": "Playlists, Favoriten, Bewertungen, Importe (auch aus verbundenen Streamingdiensten) und die Einstellungen des Profils.",
       "upload": "Dateien hochladen",
       "uploadHint": "Dateien in den Import-Ordner legen; nur für Profile, die Dateien importieren dürfen.",
       "admin": "Verwaltung",

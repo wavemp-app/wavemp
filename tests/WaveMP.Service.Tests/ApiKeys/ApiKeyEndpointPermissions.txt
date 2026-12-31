@@ -112,7 +112,7 @@ GET api/v1/me/api-keys None
 GET api/v1/me/api-keys/permissions None
 GET api/v1/me/api-keys/{id:guid} None
 GET api/v1/me/apple-music/developer-token None
-GET api/v1/me/apple-music/import-playlists ReadLibrary
+GET api/v1/me/apple-music/import-playlists ManageCollection
 GET api/v1/me/devices ControlPlayback
 GET api/v1/me/devices/{deviceId:regex(^[[A-Za-z0-9._:-]]{{1,64}}$)}/theme ControlPlayback
 GET api/v1/me/favorites ReadLibrary
@@ -144,7 +144,7 @@ GET api/v1/me/spotify/albums ReadLibrary
 GET api/v1/me/spotify/albums/{id}/tracks ReadLibrary
 GET api/v1/me/spotify/authorization None
 GET api/v1/me/spotify/devices ReadLibrary
-GET api/v1/me/spotify/import-playlists ReadLibrary
+GET api/v1/me/spotify/import-playlists ManageCollection
 GET api/v1/me/spotify/player ReadLibrary
 GET api/v1/me/spotify/playlists ReadLibrary
 GET api/v1/me/spotify/playlists/{id}/tracks ReadLibrary
@@ -154,7 +154,7 @@ GET api/v1/me/streaming-services ReadLibrary
 GET api/v1/me/subsonic None
 GET api/v1/me/youtube/authorization None
 GET api/v1/me/youtube/connection ReadLibrary
-GET api/v1/me/youtube/import-playlists ReadLibrary
+GET api/v1/me/youtube/import-playlists ManageCollection
 GET api/v1/moods ReadLibrary
 GET api/v1/moods/groups ReadLibrary
 GET api/v1/organize/availability Admin

@@ -1609,7 +1609,7 @@
       "controlPlayback": "Control playback",
       "controlPlaybackHint": "Devices and remote control, playback state, played songs, radio and autoplay.",
       "manageCollection": "Change the own collection",
-      "manageCollectionHint": "Playlists, favorites, ratings, imports and the settings of the profile.",
+      "manageCollectionHint": "Playlists, favorites, ratings, imports (also from connected streaming services) and the settings of the profile.",
       "upload": "Upload files",
       "uploadHint": "Add files to the import folder; only for profiles that may import files.",
       "admin": "Administration",

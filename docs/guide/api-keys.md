@@ -22,9 +22,9 @@ to 50 keys.
 
 | Permission | What the key may do |
 |---|---|
-| **Read the library** | Read songs, albums, artists, playlists, covers, statistics and the other data of the profile, and stream songs and videos. |
+| **Read the library** | Read songs, albums, artists, playlists, covers, statistics and the other data of the profile, and stream songs and videos. Not the playlists of connected Spotify, Apple Music and YouTube accounts for an import. |
 | **Control playback** | Devices and remote control, the playback state, played songs, skips, the radio and autoplay. |
-| **Change the own collection** | Playlists and smart playlists, favorites, thumbs down, ratings, imports of playlists and the settings of the profile. |
+| **Change the own collection** | Playlists and smart playlists, favorites, thumbs down, ratings, imports of playlists (including listing the playlists of connected Spotify, Apple Music and YouTube accounts) and the settings of the profile. |
 | **Upload files** | Add files to the import folder. Offered only to profiles that may import files. |
 | **Administration** | What the profile may do as admin, for example scans, editing songs and the settings of the server, except managing profiles (see below). Offered only to admins. |
 
