@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext } from '@playwright/test'
+import { testDataName } from './leftovers'
 
 // Test data through the API, independent of the browser state of the tests.
 
@@ -30,8 +31,24 @@ function authorization(token: string) {
     return { Authorization: `Bearer ${token}` }
 }
 
-/** Creates a profile; role User unless the test needs an admin (e.g. to change its avatar). */
+/**
+ * Creates a profile; role User unless the test needs an admin (e.g. to change its avatar). Its name
+ * starts with the prefix of the test data (testDataName), so the next run removes it if a killed
+ * run left it behind (helpers/leftovers.ts); the returned name is the one of the profile.
+ */
 export async function createUser(
+    request: APIRequestContext,
+    name: string,
+    role: 'User' | 'Admin' = 'User',
+): Promise<TestUser> {
+    return createProfile(request, testDataName(name), role)
+}
+
+/**
+ * Creates a profile with exactly this name, without the prefix of the test data: for the
+ * screenshots, which show the names (screenshots/helpers.ts). Tests use createUser.
+ */
+export async function createProfile(
     request: APIRequestContext,
     name: string,
     role: 'User' | 'Admin' = 'User',

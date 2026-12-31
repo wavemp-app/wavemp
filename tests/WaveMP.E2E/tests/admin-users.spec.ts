@@ -1,5 +1,6 @@
 import { expect, test } from './helpers/test'
 import { deleteUser, findUserByName, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { adminNavItem, chooseFromProfileMenu } from './helpers/navigation'
 
 // Profile administration with the session of the built-in admin.
@@ -7,7 +8,7 @@ import { adminNavItem, chooseFromProfileMenu } from './helpers/navigation'
 let name: string
 
 test.beforeEach(() => {
-    name = `Erika ${uniqueSuffix()} Muster`
+    name = testDataName(`Erika ${uniqueSuffix()} Muster`)
 })
 
 test.afterEach(async ({ request }) => {

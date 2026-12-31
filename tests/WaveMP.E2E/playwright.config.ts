@@ -218,7 +218,7 @@ function webkitDevice(name: string, descriptor: string) {
 export default defineConfig({
     testDir: './tests',
     // Before any project: waits until the instance answers, so the setup never meets one that is
-    // still starting (see tests/helpers/instance.ts).
+    // still starting, and removes what a killed run left on it (see tests/helpers/instance.ts).
     globalSetup: './tests/helpers/instance.ts',
     fullyParallel: true,
     forbidOnly: !!process.env.CI,

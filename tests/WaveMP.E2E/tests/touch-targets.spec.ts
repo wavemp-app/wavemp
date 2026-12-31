@@ -2,6 +2,7 @@ import { expect, test, type Page } from './helpers/test'
 import { sessionHeaders, send } from '../screenshots/helpers'
 import { shippedThemeTargets, themeProfileName } from '../screenshots/themes'
 import { adminToken, deleteUser, findAlbumId, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { settledAnimations } from './helpers/motion'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
@@ -95,7 +96,10 @@ for (const target of shippedThemeTargets()) {
     }) => {
         // An admin, so the header shows the review inbox and the administration can be opened.
         const created = await request.post('/api/v1/users', {
-            data: { name: `${themeProfileName(target)} Touch ${uniqueSuffix()}`, role: 'Admin' },
+            data: {
+                name: testDataName(`${themeProfileName(target)} Touch ${uniqueSuffix()}`),
+                role: 'Admin',
+            },
             headers: { Authorization: `Bearer ${await adminToken(request)}` },
         })
         expect(created.status(), await created.text()).toBe(201)

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './helpers/test'
 import { adminHeaders, findTrackId, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 
 // Column headers and cells of the song lists share the columns of the list (desktop layout, from
 // 64rem on): on the desktop, on an iPad in landscape, after a change of the width and while the
@@ -94,7 +95,7 @@ for (const viewport of [
 }
 
 test('lines the column headers up with the cells of a playlist', async ({ page, request, cleanup }) => {
-    const name = `Columns ${uniqueSuffix()}`
+    const name = testDataName(`Columns ${uniqueSuffix()}`)
     const trackIds = [
         await findTrackId(request, 'First Song'),
         await findTrackId(request, 'Second Song'),

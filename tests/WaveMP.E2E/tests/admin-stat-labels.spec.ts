@@ -1,5 +1,6 @@
 import { expect, test } from './helpers/test'
 import { adminToken, deleteUser, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { cutStatLabels, formatCutLabels } from './helpers/labels'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
@@ -24,7 +25,7 @@ for (const language of ['en', 'de'] as const) {
         let profile: { id: string; name: string } | undefined
 
         test.beforeEach(async ({ request }) => {
-            const name = `Stat Labels ${language} ${uniqueSuffix()}`
+            const name = testDataName(`Stat Labels ${language} ${uniqueSuffix()}`)
             const created = await request.post('/api/v1/users', {
                 data: { name, role: 'Admin' },
                 headers: { Authorization: `Bearer ${await adminToken(request)}` },

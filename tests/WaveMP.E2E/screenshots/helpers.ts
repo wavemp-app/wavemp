@@ -7,7 +7,7 @@ import {
     type Page,
 } from '@playwright/test'
 import {
-    createUser,
+    createProfile,
     deleteUser,
     findAlbumId,
     findTrackId,
@@ -67,7 +67,7 @@ export async function createProfiles(
         if (left) {
             await deleteUser(request, left.id)
         }
-        users.push(await createUser(request, name))
+        users.push(await createProfile(request, name))
     }
     return users
 }

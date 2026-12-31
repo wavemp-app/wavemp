@@ -1,5 +1,6 @@
 import { expect, test } from './helpers/test'
 import { adminToken, createUser, deleteUser, uniqueSuffix, type TestUser } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 
 // Runs against the Docker image: profile names are normalized to Unicode NFC with ICU, so a name
 // with a combining accent and the same name with a precomposed letter are one name.
@@ -18,7 +19,7 @@ test('stores names with combining accents in the precomposed form', async ({ req
     const user = await createUser(request, `Renée Müller ${suffix}`)
     created.push(user)
 
-    expect(user.name).toBe(`Renée Müller ${suffix}`)
+    expect(user.name).toBe(testDataName(`Renée Müller ${suffix}`))
 })
 
 test('treats combining and precomposed accents as the same name', async ({ request }) => {
@@ -26,7 +27,7 @@ test('treats combining and precomposed accents as the same name', async ({ reque
     created.push(await createUser(request, `José ${suffix}`))
 
     const response = await request.post('/api/v1/users', {
-        data: { name: `josé ${suffix}` },
+        data: { name: testDataName(`josé ${suffix}`) },
         headers: { Authorization: `Bearer ${await adminToken(request)}` },
     })
     if (response.status() === 201) {

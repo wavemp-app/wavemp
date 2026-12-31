@@ -1,4 +1,5 @@
-import type { FullConfig } from '@playwright/test'
+import { request, type FullConfig } from '@playwright/test'
+import { removeLeftovers } from './leftovers'
 
 /**
  * How long the instance may take to answer that it is ready. A container that was just started
@@ -42,8 +43,8 @@ function rejectDockerHost(address: URL): void {
  * setup within milliseconds. The same holds for the port forwarding of the Playwright container on
  * Windows and macOS (scripts/forward-port.mjs), which starts together with the tests.
  */
-export default async function waitForInstance(config: FullConfig): Promise<void> {
-    const health = new URL('/api/v1/health', baseUrlOf(config))
+async function waitForInstance(baseUrl: string): Promise<void> {
+    const health = new URL('/api/v1/health', baseUrl)
     rejectDockerHost(health)
     const deadline = Date.now() + readyTimeout
     let last = 'no answer'
@@ -69,5 +70,21 @@ export default async function waitForInstance(config: FullConfig): Promise<void>
         }
 
         await new Promise((resolve) => setTimeout(resolve, interval))
+    }
+}
+
+/**
+ * Before any test: waits until the instance is ready (waitForInstance) and removes what an earlier
+ * run left on it when it was killed before its cleanup ran (helpers/leftovers.ts).
+ */
+export default async function prepareInstance(config: FullConfig): Promise<void> {
+    const baseUrl = baseUrlOf(config)
+    await waitForInstance(baseUrl)
+
+    const context = await request.newContext({ baseURL: baseUrl })
+    try {
+        await removeLeftovers(context)
+    } finally {
+        await context.dispose()
     }
 }

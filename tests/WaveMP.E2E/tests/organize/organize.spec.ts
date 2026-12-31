@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '../helpers/test'
 import { adminToken, createUser, deleteUser, findTrackId, type TestUser } from '../helpers/api'
+import { removeOwnAlbums } from '../helpers/leftovers'
 
 // Own albums and the organization of the media files with the synthetic test media of
 // scripts/generate-media.sh. The test moves real files of the shared media: First Song, Second
@@ -118,49 +119,11 @@ async function newest(request: APIRequestContext, kind: string): Promise<Operati
 
 /**
  * Puts the media back after an interrupted run: undoes every run of the own album of this spec
- * that moved files and was not undone (newest first), discards its open previews and deletes
- * the own album.
+ * that moved files and was not undone, discards its open previews and deletes the own album
+ * (removeOwnAlbums, which also runs before every run of the tests for all own albums of the tests).
  */
 async function restoreMedia(request: APIRequestContext): Promise<void> {
-    const headers = await admin(request)
-    for (const operation of await operations(request)) {
-        if (operation.displayTitle !== albumTitle) {
-            continue
-        }
-        if (/^(Planning|Queued|Running)$/.test(operation.status)) {
-            await settled(request, operation.id)
-        }
-    }
-    for (const operation of await operations(request)) {
-        if (operation.displayTitle !== albumTitle) {
-            continue
-        }
-        if (operation.status === 'Previewed') {
-            await request.delete(`/api/v1/organize/operations/${operation.id}`, { headers })
-            continue
-        }
-        if (operation.kind !== 'OwnAlbum' || operation.undoneById || !operation.canUndo) {
-            continue
-        }
-        const preview = await request.post(`/api/v1/organize/undo/${operation.id}`, { headers })
-        expect(preview.status(), await preview.text()).toBe(201)
-        const undo = (await preview.json()) as Operation
-        const applied = await request.post('/api/v1/organize/apply', {
-            data: { operationId: undo.id, skipConflicts: true },
-            headers,
-        })
-        expect(applied.status(), await applied.text()).toBe(202)
-        expect((await settled(request, undo.id)).status).toBe('Completed')
-    }
-    const albums = await getJson<{ items: { id: string; title: string }[] }>(
-        request,
-        '/api/v1/own-albums?limit=100',
-        headers,
-    )
-    for (const album of albums.items.filter((item) => item.title === albumTitle)) {
-        const deleted = await request.delete(`/api/v1/own-albums/${album.id}`, { headers })
-        expect([204, 404]).toContain(deleted.status())
-    }
+    await removeOwnAlbums(request, (title) => title === albumTitle)
 }
 
 function app(page: Page, name: string): Locator {

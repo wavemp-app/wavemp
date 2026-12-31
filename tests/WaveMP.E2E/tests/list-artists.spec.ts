@@ -11,6 +11,7 @@ import {
     findTrackId,
     uniqueSuffix,
 } from "./helpers/api";
+import { testDataName } from "./helpers/leftovers";
 
 // Phones leave out the column artist of the song lists; the artist of a song stands below its
 // title (list-subtitle) wherever the list does not name it otherwise: in compilations, for songs
@@ -130,7 +131,7 @@ test("names the artist below the title of every entry of a playlist", async ({
 }) => {
     const created = await request.post("/api/v1/me/playlists", {
         data: {
-            name: `Artists ${uniqueSuffix()}`,
+            name: testDataName(`Artists ${uniqueSuffix()}`),
             trackIds: [
                 await findTrackId(request, "First Song"),
                 await findTrackId(request, "Loose Song"),

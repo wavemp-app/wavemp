@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from './helpers/test'
 import { adminHeaders, findTrackId, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { withoutSavedPlayback } from './helpers/player'
 
 // "Search on ..." (WMP-290) with the synthetic test media of scripts/generate-media.sh: the
@@ -117,7 +118,7 @@ test('searches a wanted song from the menu of the wanted songs', async ({
 }) => {
     const suffix = uniqueSuffix()
     const headers = await adminHeaders(request)
-    const name = `Search Wanted ${suffix}`
+    const name = testDataName(`Search Wanted ${suffix}`)
     const imported = await request.post('/api/v1/me/playlist-imports', {
         headers,
         data: { playlists: [{ name, songs: [{ title: `Wish ${suffix}`, artists: ['AC/DC'] }] }] },

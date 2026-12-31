@@ -14,6 +14,7 @@ import {
     uniqueSuffix,
     type TestUser,
 } from "./helpers/api";
+import { testDataName } from "./helpers/leftovers";
 import { homeUrl, profileTile } from "./helpers/navigation";
 import { savePausedQueue, withoutSavedPlayback } from "./helpers/player";
 import { emptyStorageState } from "./helpers/storage";
@@ -567,7 +568,7 @@ test.describe("in the lists of the administration", () => {
         cleanup,
     }) => {
         const headers = await adminHeaders(request);
-        const title = `Menu Album ${uniqueSuffix()}`;
+        const title = testDataName(`Menu Album ${uniqueSuffix()}`);
         const album = await createdId(request, headers, "/api/v1/own-albums", {
             title,
             albumArtist: "Menu Artist",
@@ -609,7 +610,7 @@ test.describe("in the lists of the administration", () => {
     }) => {
         const suffix = uniqueSuffix();
         const headers = await adminHeaders(request);
-        const name = `Menu Wanted ${suffix}`;
+        const name = testDataName(`Menu Wanted ${suffix}`);
         const imported = await request.post("/api/v1/me/playlist-imports", {
             headers,
             data: {

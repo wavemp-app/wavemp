@@ -59,7 +59,8 @@ async function selectProfile(page: Page): Promise<void> {
 
 test('uploads a cropped picture, chooses a built-in one and removes it', async ({ page }) => {
     await selectProfile(page)
-    await expect(profileButton(page).locator("[data-part='avatar-initials']")).toHaveText('AP')
+    // The first letters of the first and the last word of "E2E Ava ... Picture".
+    await expect(profileButton(page).locator("[data-part='avatar-initials']")).toHaveText('EP')
 
     // Upload: choose a file, move it in the frame and save.
     let dialog = await openAvatarDialog(page)
@@ -108,7 +109,7 @@ test('uploads a cropped picture, chooses a built-in one and removes it', async (
     // Removing it shows the initials again.
     await dialog.locator("[data-item='remove-avatar']").click()
     await expect(dialog).toBeHidden()
-    await expect(profileButton(page).locator("[data-part='avatar-initials']")).toHaveText('AP')
+    await expect(profileButton(page).locator("[data-part='avatar-initials']")).toHaveText('EP')
     await expect(page.locator("[data-field='avatar-status']")).toHaveText(
         'This profile shows its initials.',
     )

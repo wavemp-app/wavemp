@@ -2,6 +2,7 @@ import { expect, test, type Locator } from './helpers/test'
 import { send, sessionHeaders } from '../screenshots/helpers'
 import { shippedThemeTargets, themeProfileName } from '../screenshots/themes'
 import { adminToken, deleteUser, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { homeUrl, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
@@ -29,7 +30,7 @@ for (const target of shippedThemeTargets()) {
         request,
         cleanup,
     }) => {
-        const name = `${themeProfileName(target)} Admin Nav ${uniqueSuffix()}`
+        const name = testDataName(`${themeProfileName(target)} Admin Nav ${uniqueSuffix()}`)
         const created = await request.post('/api/v1/users', {
             data: { name, role: 'Admin' },
             headers: { Authorization: `Bearer ${await adminToken(request)}` },

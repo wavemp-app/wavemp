@@ -52,7 +52,8 @@ test('signs in with the PIN on the digit pad', async ({ page }) => {
     await enterOnPad(page, pin)
 
     await expect(page).toHaveURL(homeUrl)
-    await expect(profileButton(page).locator("[data-part='avatar-initials']")).toHaveText('PL')
+    // The first letters of the first and the last word of "E2E Pia ... Locked".
+    await expect(profileButton(page).locator("[data-part='avatar-initials']")).toHaveText('EL')
 })
 
 test('takes the PIN from the keyboard', async ({ page }) => {

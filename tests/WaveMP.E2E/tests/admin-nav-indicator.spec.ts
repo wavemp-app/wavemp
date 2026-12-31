@@ -7,6 +7,7 @@ import {
     type ThemeDevice,
 } from '../screenshots/themes'
 import { adminToken, deleteUser, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { homeUrl, profileTile } from './helpers/navigation'
 
 // The indicator of the administration navigation lies on the current page in every shipped theme
@@ -67,7 +68,7 @@ for (const target of shippedThemeTargets()) {
     test(title, async ({ browser, request, cleanup }) => {
         test.setTimeout(120_000)
         // Not the name of the theme profile at the start, which the theme regression looks for.
-        const name = `Nav Indicator ${targetKey(target)} ${uniqueSuffix()}`
+        const name = testDataName(`Nav Indicator ${targetKey(target)} ${uniqueSuffix()}`)
         const created = await request.post('/api/v1/users', {
             data: { name, role: 'Admin' },
             headers: { Authorization: `Bearer ${await adminToken(request)}` },

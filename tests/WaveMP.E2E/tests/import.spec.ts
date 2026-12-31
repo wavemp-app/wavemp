@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page, type Route } from './helpers/test'
 import { adminHeaders, deleteUser, uniqueSuffix } from './helpers/api'
+import { testDataName } from './helpers/leftovers'
 import { chooseFromProfileMenu, homeUrl, profileButton, profileTile } from './helpers/navigation'
 import { emptyStorageState } from './helpers/storage'
 
@@ -238,7 +239,11 @@ test.describe('as another profile', () => {
         canImportFiles: boolean,
     ): Promise<{ id: string; name: string }> {
         const response = await request.post('/api/v1/users', {
-            data: { name: `Importer ${uniqueSuffix()}`, role: 'User', canImportFiles },
+            data: {
+                name: testDataName(`Importer ${uniqueSuffix()}`),
+                role: 'User',
+                canImportFiles,
+            },
             headers: await adminHeaders(request),
         })
         expect(response.status()).toBe(201)
