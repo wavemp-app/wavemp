@@ -42,7 +42,13 @@ import { emptyStorageState } from '../helpers/storage'
 // playing.
 //
 // Each test saves a queue that waits paused at Loose Song (60 seconds) on the device of the page,
-// followed by First Song and Second Song (two seconds each, see scripts/generate-media.sh).
+// followed by First Song and Second Song (two seconds each, see scripts/generate-media.sh). The
+// profile shows the cover, so the songs play their audio files directly; only the variant
+// "transcoded (HLS)" plays a stream. With the video shown, Loose Song played the sound of its video,
+// which the server sends as HLS, through Media Source Extensions: in the WebKit of Linux such a
+// stream sometimes never reached the audio graph although the element played inside it and the
+// graph ran (the time of the element leapt a second ahead at the start, the analyser read silence
+// for 15 seconds; CI runs 285 and 296), and every variant then played a stream.
 
 test.describe.configure({ mode: 'serial' })
 test.use({ storageState: emptyStorageState, locale: 'en-US' })
@@ -99,6 +105,7 @@ async function startWith(
     const headers = await sessionHeaders(request, profile.id)
     await send(request, headers, 'patch', '/api/v1/me/settings', {
         language: 'en',
+        playerViewMode: 'Cover',
         autoplay: { enabled: false },
         crossfade: { enabled: crossfade, seconds: crossfadeSeconds, albumsGapless: false },
     })
