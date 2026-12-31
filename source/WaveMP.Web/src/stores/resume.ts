@@ -45,8 +45,9 @@ export interface ResumeNotice {
  * after a reload or on another device (see src/player/resume.ts), a running radio included: it
  * goes on choosing the songs after the queue.
  *
- * On start (and after a change of profile) the saved state loads into the player, which waits
- * paused at the saved position: browsers block playback without an action of the user, so play
+ * On start (and after a change of profile) the saved state loads into the player once the settings
+ * of the profile are known, so it loads the source for the view of the profile right away. The
+ * player waits paused at the saved position: browsers block playback without an action of the user, so play
  * goes on there. A state of another device shows the notice "Continue listening from <device>".
  * A restored song that cannot be loaded waits paused and saves nothing; play requests it again.
  *
@@ -140,6 +141,23 @@ export const useResumeStore = defineStore('resume', () => {
 
     devices.onResumeFromRemote(adoptFromRemote)
 
+    /** Resolves once the settings of the session with this token are known or the session changed. */
+    function settingsKnown(token: string): Promise<void> {
+        const known = () => session.settingsLoaded || session.token !== token
+        if (known()) {
+            return Promise.resolve()
+        }
+
+        return new Promise((resolve) => {
+            const stop = watch(known, (value) => {
+                if (value) {
+                    stop()
+                    resolve()
+                }
+            })
+        })
+    }
+
     /** Loads the saved state of a new session into the empty player. */
     async function load(): Promise<void> {
         const own = ++generation
@@ -150,16 +168,17 @@ export const useResumeStore = defineStore('resume', () => {
         notice.value = null
         sender.reset()
         cancelDelayed()
-        if (!session.token) {
+        const token = session.token
+        if (!token) {
             return
         }
 
-        let state: PlaybackState | undefined
-        try {
-            state = await getPlaybackState()
-        } catch {
-            state = undefined
-        }
+        // The restore loads the source for the view of the profile (e.g. the sound of the video
+        // only for the video view), so it waits for the settings; the state is read meanwhile.
+        const [state] = await Promise.all([
+            getPlaybackState().catch(() => undefined),
+            settingsKnown(token),
+        ])
 
         if (own !== generation) {
             return

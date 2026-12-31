@@ -307,6 +307,76 @@ describe('session store', () => {
         expect(session.playerViewMode).toBe('Video')
     })
 
+    it('knows the settings only once they were read for the session', async () => {
+        saveStoredSession(stored('a'))
+        api.getCurrentSession.mockResolvedValue(created('a').session)
+        let answerRefresh: (settings: object) => void = () => {}
+        api.getSettings.mockReturnValue(new Promise((resolve) => (answerRefresh = resolve)))
+        const session = useSessionStore()
+        session.restore()
+        expect(session.settingsLoaded).toBe(false)
+
+        const refreshed = session.refresh()
+        await settle()
+        expect(session.settingsLoaded).toBe(false)
+        answerRefresh({ language: 'en', playerViewMode: 'Cover' })
+        await refreshed
+        expect(session.settingsLoaded).toBe(true)
+
+        api.createSession.mockResolvedValue(created('b'))
+        let answerSelect: (settings: object) => void = () => {}
+        api.getSettings.mockReturnValue(new Promise((resolve) => (answerSelect = resolve)))
+        const selected = session.select('b')
+        await settle()
+        expect(session.token).toBe('token-b')
+        expect(session.settingsLoaded).toBe(false)
+        answerSelect({ language: 'en', playerViewMode: 'Visualization' })
+        await selected
+        expect(session.settingsLoaded).toBe(true)
+        expect(session.playerViewMode).toBe('Visualization')
+
+        session.clear()
+        expect(session.settingsLoaded).toBe(false)
+    })
+
+    it('takes settings that cannot be read as known, so the app also starts offline', async () => {
+        saveStoredSession(stored('a'))
+        api.getCurrentSession.mockRejectedValue(new TypeError('Failed to fetch'))
+        api.getSettings.mockRejectedValue(new TypeError('Failed to fetch'))
+        const session = useSessionStore()
+        session.restore()
+
+        await session.refresh()
+        expect(session.settingsLoaded).toBe(true)
+        expect(session.playerViewMode).toBe('Video')
+
+        api.createSession.mockResolvedValue(created('b'))
+        api.deleteCurrentSession.mockResolvedValue(undefined)
+        await session.select('b')
+        expect(session.token).toBe('token-b')
+        expect(session.settingsLoaded).toBe(true)
+    })
+
+    it('does not take the settings of the previous session as those of the next one', async () => {
+        saveStoredSession(stored('a'))
+        api.getCurrentSession.mockResolvedValue(created('a').session)
+        let answer: (settings: object) => void = () => {}
+        api.getSettings.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+        const session = useSessionStore()
+        session.restore()
+        const refreshed = session.refresh()
+        await settle()
+
+        session.clear()
+        saveStoredSession(stored('b'))
+        session.restore()
+        answer({ language: 'en', playerViewMode: 'Cover' })
+        await refreshed
+
+        expect(session.token).toBe('token-b')
+        expect(session.settingsLoaded).toBe(false)
+    })
+
     it('shows a new view mode at once and saves it on the server', async () => {
         saveStoredSession(stored('a'))
         let answer: (value: unknown) => void = () => {}

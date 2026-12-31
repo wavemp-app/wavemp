@@ -152,6 +152,7 @@ describe('resume store', () => {
 
         const session = useSessionStore()
         session.token = 'token'
+        session.settingsLoaded = true
         session.autoplay = { enabled: false, includeVideoOnly: false }
         const player = usePlayerStore()
         const resume = useResumeStore()
@@ -259,6 +260,7 @@ describe('resume store', () => {
             )
             const session = useSessionStore()
             session.token = 'token'
+            session.settingsLoaded = true
             session.autoplay = { enabled: false, includeVideoOnly: false }
             const player = usePlayerStore()
             useResumeStore()
@@ -320,6 +322,61 @@ describe('resume store', () => {
 
             expect(player.queue.items.map((item) => item.track.id)).toEqual(['z'])
             expect(savePlaybackState).not.toHaveBeenCalled()
+        })
+    })
+
+    describe('start before the settings of the profile are known', () => {
+        const videos = abc.map((value) => ({ ...value, hasVideo: true }))
+
+        function waiting(state: PlaybackState) {
+            vi.mocked(getPlaybackState).mockResolvedValue(state)
+            const session = useSessionStore()
+            session.token = 'token'
+            session.autoplay = { enabled: false, includeVideoOnly: false }
+            const player = usePlayerStore()
+            useResumeStore()
+            return { session, player }
+        }
+
+        it('restores the saved queue once they are known, with the source for the view', async () => {
+            const { session, player } = waiting(
+                saved({ items: videos.map((value) => ({ track: value, autoplay: false })) }),
+            )
+            await flushPromises()
+
+            // The saved state is read meanwhile, but nothing loads with the default view.
+            expect(getPlaybackState).toHaveBeenCalledOnce()
+            expect(player.queue.items).toHaveLength(0)
+            expect(getPlayback).not.toHaveBeenCalled()
+
+            session.playerViewMode = 'Visualization'
+            session.settingsLoaded = true
+            await flushPromises()
+
+            expect(player.queue.items.map((item) => item.track.id)).toEqual(['a', 'b', 'c'])
+            expect(player.playback).toBe('paused')
+            expect(vi.mocked(getPlayback).mock.calls.map(([id, , sound]) => [id, sound])).toEqual([
+                ['b', 'Audio'],
+            ])
+            expect(engine.loaded).toEqual([{ url: '/stream/b', position: 42 }])
+        })
+
+        it('restores the state of the next profile only, after its settings', async () => {
+            const { session, player } = waiting(saved())
+            await flushPromises()
+
+            vi.mocked(getPlaybackState).mockResolvedValue(
+                saved({ items: [{ track: track('z'), autoplay: false }], currentIndex: 0 }),
+            )
+            session.token = 'other'
+            await flushPromises()
+            expect(player.queue.items).toHaveLength(0)
+
+            session.settingsLoaded = true
+            await flushPromises()
+
+            expect(player.queue.items.map((item) => item.track.id)).toEqual(['z'])
+            expect(vi.mocked(getPlayback).mock.calls.map(([id]) => id)).toEqual(['z'])
         })
     })
 
@@ -426,6 +483,7 @@ describe('resume store', () => {
             vi.mocked(getPlaybackState).mockReturnValue(new Promise(() => undefined))
             const session = useSessionStore()
             session.token = 'token'
+            session.settingsLoaded = true
             const player = usePlayerStore()
             useResumeStore()
 

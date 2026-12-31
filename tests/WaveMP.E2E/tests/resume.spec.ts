@@ -282,6 +282,53 @@ test.describe('resume playback', () => {
             .not.toBe('e2e-other-device')
     })
 
+    test('restores a song with a video with the source of the view of the profile', async ({
+        page,
+        request,
+    }) => {
+        const authorization = await profileAuthorization(request, user)
+        const view = await request.patch('/api/v1/me/settings', {
+            headers: authorization,
+            data: { playerViewMode: 'Cover' },
+        })
+        expect(view.status()).toBe(200)
+        const song = await findTrackId(request, 'Loose Song')
+        const saved = await request.put('/api/v1/me/playback-state', {
+            headers: authorization,
+            data: {
+                items: [{ trackId: song }],
+                currentIndex: 0,
+                positionMilliseconds: 500,
+                device: { id: 'e2e-other-device', name: 'E2E Device' },
+            },
+        })
+        expect(saved.status()).toBe(204)
+
+        // The settings of the profile answer after the saved state, so a restore that does not
+        // wait for them still has the default view, the video.
+        await page.route('**/api/v1/me/settings', async (route) => {
+            if (route.request().method() === 'GET') {
+                await new Promise((resolve) => setTimeout(resolve, 1500))
+            }
+
+            await route.continue()
+        })
+        const sounds: string[] = []
+        page.on('request', (sent) => {
+            if (sent.url().includes(`/api/v1/tracks/${song}/playback`)) {
+                sounds.push(new URL(sent.url()).searchParams.get('sound') ?? '')
+            }
+        })
+
+        await page.reload()
+
+        await expect(part(page, 'now-playing-title')).toHaveText('Loose Song')
+        await expect(part(page, 'btn-play')).toHaveAttribute('data-state', 'paused')
+        await expect(part(page, 'transport')).not.toHaveAttribute('data-state', /\bloading\b/)
+        // Only the sound for the cover was requested, once.
+        expect(sounds).toEqual(['Audio'])
+    })
+
     test('makes room at the end of the page for the notice on phones', async ({
         page,
         request,

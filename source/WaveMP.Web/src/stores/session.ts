@@ -124,6 +124,11 @@ export const useSessionStore = defineStore('session', () => {
     const replayGain = ref<ReplayGainMode>('Off')
     /** What Now Playing shows for the profile; the video until the settings are loaded. */
     const playerViewMode = ref<PlayerViewMode>('Video')
+    /**
+     * Whether the settings of the profile of the session were read since the session started (or
+     * reading them failed, e.g. offline): until then the settings above show their defaults.
+     */
+    const settingsLoaded = ref(false)
     /** Whether the desktop sidebar of the profile shows only its icons; expanded until loaded. */
     const sidebarCollapsed = ref(false)
     /** Equalizer of the profile; off until the settings are loaded. */
@@ -293,6 +298,7 @@ export const useSessionStore = defineStore('session', () => {
         resetProfileSettings()
         theme.value = session?.theme ?? defaultThemeChoice
         resetPlaybackSettings()
+        settingsLoaded.value = false
         sessionTokens.current = token.value
     }
 
@@ -409,6 +415,7 @@ export const useSessionStore = defineStore('session', () => {
         language.value = null
         resetProfileSettings()
         resetPlaybackSettings()
+        settingsLoaded.value = false
         if (!applySession(created.session)) {
             clear()
             throw new Error('The server returned an incomplete session.')
@@ -424,6 +431,10 @@ export const useSessionStore = defineStore('session', () => {
             applyPlaybackSettings(settings)
         } catch {
             // The language follows with the next refresh; until then the browser language applies.
+        }
+
+        if (token.value === created.token) {
+            settingsLoaded.value = true
         }
 
         persist()
@@ -495,6 +506,11 @@ export const useSessionStore = defineStore('session', () => {
         } catch (error) {
             if (isUnauthorized(error) && token.value === requestToken) {
                 clear()
+            }
+        } finally {
+            // Also when reading failed (e.g. offline): the defaults stay until the next refresh.
+            if (token.value === requestToken) {
+                settingsLoaded.value = true
             }
         }
     }
@@ -669,6 +685,7 @@ export const useSessionStore = defineStore('session', () => {
         theme,
         replayGain,
         playerViewMode,
+        settingsLoaded,
         sidebarCollapsed,
         equalizer,
         crossfade,
