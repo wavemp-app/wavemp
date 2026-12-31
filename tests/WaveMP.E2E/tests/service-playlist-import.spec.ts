@@ -619,3 +619,36 @@ test("connects the Google account in the settings and shows its channel", async 
         path: testInfo.outputPath("youtube-connected.png"),
     });
 });
+
+test("explains that another preview of the profile is still running", async ({
+    page,
+}, testInfo) => {
+    const suffix = uniqueSuffix();
+    const name = `E2E Spotify ${suffix}`;
+    await simulateSpotify(page, `e2e${suffix}`, name, { id: null }, () => []);
+    // The server reads one preview of a profile at a time; the one of another tab is still running.
+    await page.route(
+        "**/api/v1/me/spotify/playlist-import-previews",
+        (route) =>
+            route.fulfill({
+                status: 429,
+                contentType: "application/problem+json",
+                json: { status: 429, code: "request.too_many_requests" },
+            }),
+    );
+
+    const dialog = await importFromSpotify(page, name);
+    await footerButton(dialog, "continue-import").click();
+
+    const flow = dialog.locator("[data-part='playlist-import']");
+    await expect(flow).toHaveAttribute("data-state", "choose");
+    await expect(dialog.locator("[data-part='alert'][data-state='error']")).toHaveText(
+        "Another preview of your playlists is still being prepared. Wait until it is done, then try again.",
+    );
+    await expect(
+        dialog.locator("[data-part='service-playlist']", { hasText: name }),
+    ).toHaveAttribute("data-state", "chosen");
+    await dialog.screenshot({
+        path: testInfo.outputPath("service-preview-running.png"),
+    });
+});
