@@ -115,6 +115,123 @@ describe('imports store', () => {
         expect(store.total).toBe(3)
     })
 
+    describe('with states that arrive out of order', () => {
+        // Times as the server writes them, with seven digits of a second.
+        const earlier = '2026-12-17T10:00:01.1234561+00:00'
+        const later = '2026-12-17T10:00:01.1234567+00:00'
+
+        it('keeps the change of the hub that arrived before the older answer of the upload', async () => {
+            const store = useImportsStore()
+            api.upload.mockImplementation(
+                async (file: File, options: ImportUploadOptions): Promise<ImportUploadResult> => {
+                    const started = item(file.name, { status: 'Uploading', receivedBytes: 0 })
+                    options.started?.(started)
+                    // The server checked the file and rejected it before its answer arrived.
+                    store.applyChange(
+                        item(file.name, {
+                            status: 'Rejected',
+                            errorCode: 'unsupported_format',
+                            updatedAt: later,
+                        }),
+                    )
+                    return {
+                        kind: 'uploaded',
+                        item: { ...started, status: 'Queued', updatedAt: earlier },
+                    }
+                },
+            )
+
+            await store.upload([new File(['a'], 'one.flac')])
+
+            expect(store.items.map((entry) => [entry.id, entry.status])).toEqual([
+                ['one.flac', 'Rejected'],
+            ])
+            expect(store.total).toBe(1)
+        })
+
+        it('keeps the changes that arrived while the list loaded', async () => {
+            let answer: (page: object) => void = () => {}
+            api.list.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+            const store = useImportsStore()
+            const loaded = store.load()
+
+            store.applyChange(item('a', { status: 'Rejected', updatedAt: later }))
+            store.applyChange(item('new', { status: 'Queued', updatedAt: later }))
+            answer({
+                items: [item('a', { status: 'Processing', updatedAt: earlier }), item('b')],
+                total: 2,
+                offset: 0,
+                limit: 50,
+            })
+            await loaded
+
+            expect(store.items.map((entry) => [entry.id, entry.status])).toEqual([
+                ['new', 'Queued'],
+                ['a', 'Rejected'],
+                ['b', 'Imported'],
+            ])
+            expect(store.total).toBe(3)
+        })
+
+        it('takes the newer state of the page over an older change that arrived while it loaded', async () => {
+            let answer: (page: object) => void = () => {}
+            api.list.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+            const store = useImportsStore()
+            const loaded = store.load()
+
+            store.applyChange(item('a', { status: 'Processing', updatedAt: earlier }))
+            answer({
+                items: [item('a', { status: 'Imported', updatedAt: later })],
+                total: 1,
+                offset: 0,
+                limit: 50,
+            })
+            await loaded
+
+            expect(store.items.map((entry) => [entry.id, entry.status])).toEqual([
+                ['a', 'Imported'],
+            ])
+            expect(store.total).toBe(1)
+        })
+
+        it('leaves a change of an import of a later page to that page', async () => {
+            let answer: (page: object) => void = () => {}
+            api.list.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+            const store = useImportsStore()
+            const loaded = store.load()
+
+            store.applyChange(
+                item('older', {
+                    createdAt: '2026-12-16T10:00:00Z',
+                    status: 'Failed',
+                    updatedAt: later,
+                }),
+            )
+            answer({ items: [item('a'), item('b')], total: 3, offset: 0, limit: 50 })
+            await loaded
+
+            expect(store.items.map((entry) => entry.id)).toEqual(['a', 'b'])
+            expect(store.total).toBe(3)
+        })
+
+        it('keeps only the changes of the last load', async () => {
+            const answers: ((page: object) => void)[] = []
+            api.list.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+            const store = useImportsStore()
+            const first = store.load()
+            store.applyChange(item('old', { status: 'Queued' }))
+            const second = store.load()
+            answers[1]!({ items: [item('b')], total: 1, offset: 0, limit: 50 })
+            await second
+            answers[0]!({ items: [], total: 0, offset: 0, limit: 50 })
+            await first
+
+            // The change before the second load is in its page or older than it.
+            expect(store.items.map((entry) => entry.id)).toEqual(['b'])
+            expect(store.total).toBe(1)
+        })
+    })
+
     it('leaves the imports of other profiles out while an admin shows only the own ones', async () => {
         signIn('Admin')
         api.list.mockResolvedValue({ items: [], total: 0, offset: 0, limit: 50 })

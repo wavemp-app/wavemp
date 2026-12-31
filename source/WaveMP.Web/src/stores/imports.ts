@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { Import } from '@/api/generated/schema'
 import { deleteImport, listImports, uploadImport, type ImportRefusal } from '@/imports/api'
+import { compareTimes, isOlderImport } from '@/imports/order'
 import { useSessionStore } from './session'
 
 export type ImportsStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -21,6 +22,10 @@ export interface RefusedImport {
  * every profile unless only their own are chosen) and the uploads of this page. Files are sent one
  * after the other; the server processes them in the background and tells the changes through the
  * device hub (applyChange). The list belongs to the session; another profile starts anew.
+ *
+ * The answers of the uploads, the changes of the hub and the pages of the list arrive in any order:
+ * an import never goes back to an older state of it (by its time of change), and a change that
+ * arrives while the list loads stays over the page.
  */
 export const useImportsStore = defineStore('imports', () => {
     const session = useSessionStore()
@@ -41,6 +46,8 @@ export const useImportsStore = defineStore('imports', () => {
     const sending = ref<string | null>(null)
 
     let generation = 0
+    /** The newest changes per import that arrived while the first page loads. */
+    let changesWhileLoading: Map<string, Import> | null = null
     let refusedKey = 0
     let queue: File[] = []
     let running: Promise<void> | null = null
@@ -53,10 +60,21 @@ export const useImportsStore = defineStore('imports', () => {
         return !mine.value || !session.isAdmin || item.userId === session.profile?.id
     }
 
-    /** Puts the import at its place: replaced where it is, otherwise at the top. */
+    /** Puts the import at its place: replaced where it is, otherwise at the top; never an older state. */
     function applyChange(item: Import): void {
+        if (changesWhileLoading) {
+            const known = changesWhileLoading.get(item.id)
+            if (!known || !isOlderImport(item, known)) {
+                changesWhileLoading.set(item.id, item)
+            }
+        }
+
         const index = items.value.findIndex((entry) => entry.id === item.id)
         if (index >= 0) {
+            if (isOlderImport(item, items.value[index]!)) {
+                return
+            }
+
             const next = [...items.value]
             next[index] = item
             items.value = next
@@ -68,6 +86,8 @@ export const useImportsStore = defineStore('imports', () => {
 
     async function load(): Promise<void> {
         const current = ++generation
+        const changes = new Map<string, Import>()
+        changesWhileLoading = changes
         status.value = 'loading'
         loadingMore.value = false
         try {
@@ -76,12 +96,31 @@ export const useImportsStore = defineStore('imports', () => {
                 return
             }
 
+            changesWhileLoading = null
             items.value = page?.items ?? []
             total.value = page?.total ?? items.value.length
+            // The page was read on the server before these changes arrived, or at the same time. The
+            // list is newest first: a change of an import of a later page waits for its page.
+            const complete = items.value.length >= total.value
+            const oldest = items.value.at(-1)?.createdAt ?? ''
+            for (const change of changes.values()) {
+                if (
+                    complete ||
+                    compareTimes(change.createdAt, oldest) >= 0 ||
+                    items.value.some((entry) => entry.id === change.id)
+                ) {
+                    applyChange(change)
+                }
+            }
+
             status.value = 'ready'
         } catch {
             if (current === generation) {
                 status.value = 'error'
+            }
+        } finally {
+            if (changesWhileLoading === changes) {
+                changesWhileLoading = null
             }
         }
     }
@@ -211,6 +250,7 @@ export const useImportsStore = defineStore('imports', () => {
 
     function reset(): void {
         generation += 1
+        changesWhileLoading = null
         abort.abort()
         abort = new AbortController()
         queue = []

@@ -96,6 +96,43 @@ test('takes files from the profile menu and shows the result of each file live',
     expect(overflow).toBeLessThanOrEqual(0)
 })
 
+test('keeps the result of the server when the answer of the upload arrives after it', async ({
+    page,
+    request,
+    cleanup,
+}) => {
+    const broken = `late-${uniqueSuffix()}.mp3`
+    cleanup(() => removeImports(request, [broken]))
+    await page.goto('/import')
+    const view = page.locator("[data-view='media-import']")
+    await expect(view).toBeVisible()
+
+    // The answer to the last part (the file waits for its check) reaches the page only after the
+    // live change of the check (rejected), like on a busy machine.
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/v1/imports/*/content**', async (route: Route) => {
+        const response = await route.fetch()
+        await held
+        await route.fulfill({ response })
+    })
+    await view.locator("[data-part='media-import-drop'] input[type='file']").setInputFiles([
+        { name: broken, mimeType: 'audio/mpeg', buffer: damagedFile(64 * 1024) },
+    ])
+    const item = importItem(page, broken)
+    await expect(item).toHaveAttribute('data-state', 'rejected', { timeout: 30_000 })
+
+    release()
+    await expect(view.locator("[data-part='media-import-drop']")).toHaveAttribute(
+        'data-state',
+        'idle',
+    )
+    await expect(item).toHaveAttribute('data-state', 'rejected')
+    await expect(item.locator("[data-item='error']")).toHaveText(
+        'The file is damaged or cannot be read.',
+    )
+})
+
 /**
  * Keeps the page without its real-time connection: live changes of real imports (the uploads of
  * other tests the same admin runs in parallel, files of the import folder) would add entries to a
