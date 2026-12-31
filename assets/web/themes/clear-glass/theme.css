@@ -56,8 +56,8 @@
     --cg-caustics: url('/themes/clear-glass/images/caustics-light.svg');
     --cg-glass: rgb(255 255 255 / 34%);
     --cg-glass-strong: rgb(255 255 255 / 42%);
-    --cg-glass-drawer: rgb(248 251 252 / 80%);
-    --cg-glass-menu: rgb(250 252 253 / 86%);
+    --cg-glass-drawer: rgb(248 251 252 / 92%);
+    --cg-glass-menu: rgb(250 252 253 / 92%);
     --cg-blur: blur(18px) saturate(180%) brightness(1.06);
     /*
      * The rim of thick glass: a bright edge on top and left, a darker teal band where the light
@@ -243,8 +243,8 @@
     --cg-caustics: url('/themes/clear-glass/images/caustics-dark.svg');
     --cg-glass: rgb(22 30 42 / 34%);
     --cg-glass-strong: rgb(13 19 29 / 44%);
-    --cg-glass-drawer: rgb(13 19 29 / 84%);
-    --cg-glass-menu: rgb(24 32 44 / 88%);
+    --cg-glass-drawer: rgb(13 19 29 / 94%);
+    --cg-glass-menu: rgb(24 32 44 / 94%);
     --cg-blur: blur(18px) saturate(180%) brightness(1.06);
     --cg-rim:
         inset 0 1px 0 rgb(255 255 255 / 26%),

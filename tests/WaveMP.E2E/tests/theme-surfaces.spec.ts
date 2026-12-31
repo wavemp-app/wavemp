@@ -6,8 +6,8 @@ import { homeUrl, profileTile } from './helpers/navigation'
 import { savePausedQueue } from './helpers/player'
 import { emptyStorageState } from './helpers/storage'
 
-// In the themes whose surfaces over the page are glass (glassThemes), the drawer, the player, the
-// tab bar and the menus stay readable without a blur behind them, in each variant. Glass is a tint
+// In the themes whose surfaces over the page are glass (glassThemes), these surfaces (the drawer,
+// the player, the tab bar, the menus) stay readable without a blur behind them, in each variant. Glass is a tint
 // with a backdrop blur, but the blur is not always there: browsers without backdrop-filter draw
 // none, and an element that gets no backdrop for it (an ancestor with a filter, an opacity or a
 // mask) blurs nothing; in the WebKit of the Playwright image the page under the player of Petal
@@ -19,13 +19,21 @@ import { emptyStorageState } from './helpers/storage'
 // the blur of the browser.
 //
 // Other themes draw their player and tab bar in rows of their own or paint them with the areas
-// around them, so the colors of the surface alone do not tell what lies behind it; they join the
-// list once their surfaces are glass over the page as well.
+// around them, so the colors of the surface alone do not tell what lies behind it; such a theme
+// lists only its surfaces that are glass over the page (Accent and Clear Glass: the menus and the
+// drawer), and the others join once they are glass over the page as well.
 
 test.use({ storageState: emptyStorageState })
 
-// The themes whose drawer, player, tab bar and menus are glass over the page.
-const glassThemes: readonly string[] = ['petal']
+/** A surface over the page: the player, the tab bar of phones, a menu, the drawer of phones. */
+type SurfaceName = 'transport' | 'bottom-nav' | 'context-menu' | 'drawer'
+
+// The themes with surfaces that are glass over the page, and those surfaces.
+const glassThemes: Readonly<Record<string, readonly SurfaceName[]>> = {
+    accent: ['context-menu', 'drawer'],
+    'clear-glass': ['context-menu', 'drawer'],
+    petal: ['transport', 'bottom-nav', 'context-menu', 'drawer'],
+}
 
 // A test for every variant of these themes, one after another in one worker (see "Tests under
 // load" in the README).
@@ -190,7 +198,8 @@ function part(page: Page, name: string): Locator {
     return page.locator(`[data-part='app'] > [data-part='${name}']`)
 }
 
-for (const target of shippedThemeTargets().filter((item) => glassThemes.includes(item.theme))) {
+for (const target of shippedThemeTargets().filter((item) => item.theme in glassThemes)) {
+    const glass = new Set(glassThemes[target.theme])
     test(`keeps the surfaces over the page readable without blur in ${targetKey(target)}`, async ({
         page,
         request,
@@ -232,8 +241,11 @@ for (const target of shippedThemeTargets().filter((item) => glassThemes.includes
             'First Song',
         )
 
-        const surfaces: [string, Locator][] = [['transport', part(page, 'transport')]]
-        if (isMobile) {
+        const surfaces: [string, Locator][] = []
+        if (glass.has('transport')) {
+            surfaces.push(['transport', part(page, 'transport')])
+        }
+        if (isMobile && glass.has('bottom-nav')) {
             surfaces.push(['bottom-nav', part(page, 'bottom-nav')])
         }
         const menu = page.locator("[data-part='context-menu'][data-state='open']")
@@ -243,7 +255,9 @@ for (const target of shippedThemeTargets().filter((item) => glassThemes.includes
             await row.first().click({ button: 'right' })
         }
         await expect(menu).toBeVisible()
-        surfaces.push(['context-menu', menu])
+        if (glass.has('context-menu')) {
+            surfaces.push(['context-menu', menu])
+        }
 
         // The colors follow the theme with its transitions.
         const check = async (name: string, surface: Locator) =>
@@ -258,7 +272,7 @@ for (const target of shippedThemeTargets().filter((item) => glassThemes.includes
         await page.keyboard.press('Escape')
         await expect(menu).toHaveCount(0)
 
-        if (isMobile) {
+        if (isMobile && glass.has('drawer')) {
             await page.locator("[data-part='header'] > [data-part='btn-menu']").click()
             const drawer = part(page, 'sidebar')
             await expect(drawer).toHaveAttribute('data-state', /\bopen\b/)

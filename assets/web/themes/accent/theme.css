@@ -91,7 +91,7 @@
     --wmp-dialog-color: #161b20;
     --wmp-dialog-background: rgb(248 250 251 / 90%);
     --wmp-menu-color: #161b20;
-    --wmp-menu-background: rgb(248 250 251 / 86%);
+    --wmp-menu-background: rgb(248 250 251 / 92%);
     --wmp-profile-select-color: #161b20;
     --wmp-profile-select-background: var(--acc-field-image), var(--acc-field);
     --wmp-avatar-color: #ffffff;
@@ -151,7 +151,7 @@
     --acc-field-tall: url('/themes/accent/images/field-phone-dark.svg') center / cover no-repeat;
     --acc-pane: rgb(27 31 36 / 76%);
     --acc-pane-thin: rgb(27 31 36 / 72%);
-    --acc-pane-strong: rgb(27 31 36 / 90%);
+    --acc-pane-strong: rgb(27 31 36 / 94%);
     --acc-bar: rgb(20 24 30 / 62%);
     --acc-card: rgb(255 255 255 / 4.5%);
     --acc-chip: rgb(255 255 255 / 9%);
@@ -193,7 +193,7 @@
     --wmp-dialog-color: #f1f3f5;
     --wmp-dialog-background: rgb(30 34 39 / 92%);
     --wmp-menu-color: #f1f3f5;
-    --wmp-menu-background: rgb(30 34 39 / 88%);
+    --wmp-menu-background: rgb(30 34 39 / 94%);
     --wmp-profile-select-color: #f1f3f5;
 
     --wmp-image-cover-placeholder: url('/themes/accent/images/cover-placeholder-dark.svg') center / 100% 100%
