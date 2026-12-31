@@ -49,16 +49,18 @@ const appProjects = [
 ]
 
 /**
- * The parts of the tests (E2E_GROUP) and their projects. The CI runs the three parts in parallel
+ * The parts of the tests (E2E_GROUP) and their projects. The CI runs the five parts in parallel
  * jobs, each against an instance of its own, because one after another they take longer than a
  * job may run: "desktop" runs the desktop, the visualization and the organize spec, "mobile" the
- * phone, the iPhone and the iPad in Chromium and in WebKit, "themes" the theme regression. Each
- * part also runs the project "setup", which scans the media. Unset, all projects run, the theme
- * regression last.
+ * phone, the iPhone and the iPad in Chromium, "webkit-iphone" and "webkit-ipad" the iPhone and the
+ * iPad in WebKit, which take longest, and "themes" the theme regression. Each part also runs the
+ * project "setup", which scans the media. Unset, all projects run, the theme regression last.
  */
 const groups = {
     desktop: ['setup', 'chromium', 'visualization', 'organize'],
-    mobile: ['setup', ...appProjects.filter((name) => name !== 'chromium')],
+    mobile: ['setup', 'mobile', 'iphone', 'ipad', 'ipad-landscape'],
+    'webkit-iphone': ['setup', 'webkit-iphone'],
+    'webkit-ipad': ['setup', 'webkit-ipad'],
     themes: ['setup', 'themes'],
 } as const satisfies Record<string, readonly string[]>
 

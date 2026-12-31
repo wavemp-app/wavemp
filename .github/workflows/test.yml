@@ -409,14 +409,16 @@ jobs:
       - name: Test the text of the releases
         run: node --test .github/scripts/release-notes.test.mjs
 
-  # The E2E tests in three parts (E2E_GROUP in tests/WaveMP.E2E/playwright.config.ts), each in a job
+  # The E2E tests in five parts (E2E_GROUP in tests/WaveMP.E2E/playwright.config.ts), each in a job
   # of its own with its own image and instance: "desktop" runs the desktop, the visualization and
-  # the organize spec, "mobile" the phone, the iPhone and the iPad in Chromium and in WebKit,
-  # "themes" the theme regression. A runner gives the tests two workers, and the runners differ in
-  # speed by about 40 percent. In two parts, the part with all projects but the theme regression
-  # ran 36 to 50 minutes of tests, 20 to 28 minutes on its two workers, and with the build and the
-  # start of the instance its job ran into the limit of 30 minutes on a slow runner, without a
-  # test that hung. In three parts, each job needs at most about 19 minutes on such a runner.
+  # the organize spec, "mobile" the phone, the iPhone and the iPad in Chromium, "webkit-iphone"
+  # and "webkit-ipad" the iPhone and the iPad in WebKit, "themes" the theme regression. A runner
+  # gives the tests two workers, and the runners differ in speed by about 40 percent. In two parts,
+  # the part with all projects but the theme regression ran 36 to 50 minutes of tests, 20 to 28
+  # minutes on its two workers, and with the build and the start of the instance its job ran into
+  # the limit of 30 minutes on a slow runner, without a test that hung. In three parts, "mobile"
+  # did the same once its WebKit tests took 16 of its 25 minutes of tests. In five parts, each job
+  # needs at most about 20 minutes on such a runner.
   e2e:
     name: Docker image and E2E tests (${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -424,7 +426,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [desktop, mobile, themes]
+        group: [desktop, mobile, webkit-iphone, webkit-ipad, themes]
     steps:
       - name: Check out
         uses: actions/checkout@v7
