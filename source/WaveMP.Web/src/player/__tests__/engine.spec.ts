@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     AudioEngine,
     crossfadeUnloadDelay,
@@ -12,9 +12,16 @@ import {
     type EngineEvents,
 } from '../engine'
 import type { HlsAttachment, HlsSupport } from '../hls'
+import { keepPlaybackState } from '../mediaSession'
 
 /** An audio element without a browser: the tests drive time and events. */
 class FakeAudio extends EventTarget {
+    /**
+     * The media session whose playback state the elements write like WebKit: on each play and
+     * pause, also of an element that is paused already.
+     */
+    static webKitSession: { playbackState: MediaSessionPlaybackState } | null = null
+
     src = ''
     currentTime = 0
     duration = Number.NaN
@@ -28,11 +35,19 @@ class FakeAudio extends EventTarget {
     preload = ''
     error: MediaError | null = null
     readonly play = vi.fn(() => {
+        if (FakeAudio.webKitSession) {
+            FakeAudio.webKitSession.playbackState = 'playing'
+        }
+
         this.paused = false
         this.dispatchEvent(new Event('playing'))
         return Promise.resolve()
     })
     readonly pause = vi.fn(() => {
+        if (FakeAudio.webKitSession) {
+            FakeAudio.webKitSession.playbackState = 'paused'
+        }
+
         if (!this.paused) {
             this.paused = true
             this.dispatchEvent(new Event('pause'))
@@ -798,6 +813,55 @@ describe('AudioEngine', () => {
     it('reports the equalizer as unavailable without Web Audio', () => {
         expect(s.engine.equalizerAvailable).toBe(false)
         expect(setup(true).engine.equalizerAvailable).toBe(true)
+    })
+
+    describe('with WebKit, which writes the playback state of the media session', () => {
+        const session = { playbackState: 'none' as MediaSessionPlaybackState }
+        let stop = (): void => undefined
+
+        beforeEach(() => {
+            FakeAudio.webKitSession = session
+            // The player plays all along.
+            stop = keepPlaybackState(() => 'playing', session as unknown as MediaSession)
+        })
+
+        afterEach(() => {
+            stop()
+            FakeAudio.webKitSession = null
+        })
+
+        it('shows playing after the old track of a takeover is unloaded', async () => {
+            s.engine.load({ url: '/a', gain: 1 })
+            await s.engine.play()
+            s.engine.prepare({ url: '/b', gain: 1 })
+            s.decks[0]!.advance(9.7, 10)
+            s.timers[0]!()
+            s.decks[0]!.end()
+
+            // The old deck is unloaded: its element, paused at its end, is paused once more.
+            s.timers[1]!()
+
+            expect(s.decks[0]!.src).toBe('')
+            expect(s.decks[0]!.pause).toHaveBeenCalled()
+            expect(session.playbackState).toBe('playing')
+        })
+
+        it('shows playing after a crossfade', async () => {
+            s = setup(true)
+            s.engine.load({ url: '/a', gain: 1 })
+            await s.engine.play()
+            s.timers.length = 0
+            s.engine.prepare({ url: '/b', gain: 1, crossfade: 5 })
+            s.decks[0]!.advance(25, 30)
+            s.timers[0]!()
+
+            // The end of the crossfade pauses the old track.
+            s.timers.at(-1)!()
+
+            expect(s.engine.crossfading).toBe(false)
+            expect(s.decks[0]!.paused).toBe(true)
+            expect(session.playbackState).toBe('playing')
+        })
     })
 
     describe('crossfade', () => {

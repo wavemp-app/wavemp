@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     connectMediaSession,
+    keepPlaybackState,
+    pauseMediaElement,
+    playMediaElement,
     refreshMediaSession,
     updateMediaSession,
+    watchMediaElement,
     type MediaSessionHandlers,
+    type MediaSessionState,
 } from '../mediaSession'
 
 class FakeMetadata {
@@ -38,6 +43,46 @@ function fakeSession() {
             handlers.set(action, handler)
         }),
         setPositionState: vi.fn(),
+    }
+}
+
+/**
+ * A media element as WebKit treats it: a pause writes the playback state of the session at once,
+ * even on an element that is paused already (then without a pause event), a play once the element
+ * starts. The system may start or pause it by itself.
+ */
+class WebKitElement extends EventTarget {
+    paused = true
+
+    constructor(private readonly session: { playbackState: MediaSessionPlaybackState }) {
+        super()
+    }
+
+    play(): Promise<void> {
+        return Promise.resolve().then(() => this.start())
+    }
+
+    pause(): void {
+        this.session.playbackState = 'paused'
+        if (!this.paused) {
+            this.paused = true
+            this.dispatchEvent(new Event('pause'))
+        }
+    }
+
+    /** The element starts, on a play or by the system (e.g. at the end of an interruption). */
+    start(): void {
+        this.session.playbackState = 'playing'
+        this.paused = false
+        this.dispatchEvent(new Event('play'))
+        this.dispatchEvent(new Event('playing'))
+    }
+
+    /** The system pauses the element (e.g. the headphones are taken out). */
+    pauseBySystem(): void {
+        this.session.playbackState = 'paused'
+        this.paused = true
+        this.dispatchEvent(new Event('pause'))
     }
 }
 
@@ -197,5 +242,89 @@ describe('media session', () => {
         expect(session.metadata).not.toBe(first)
         expect(session.metadata.title).toBe('Song')
         expect(session.playbackState).toBe('playing')
+    })
+
+    describe('with WebKit, which writes the playback state on each play and pause', () => {
+        let stop = (): void => undefined
+
+        afterEach(() => {
+            stop()
+        })
+
+        function keep(playback: () => MediaSessionState['playback']) {
+            const session = fakeSession()
+            stop = keepPlaybackState(playback, session as unknown as MediaSession)
+            const element = new WebKitElement(session)
+            return { session, element, media: element as unknown as HTMLMediaElement }
+        }
+
+        it('shows playing after the player pauses an element that is paused already', () => {
+            const { session, media } = keep(() => 'playing')
+            session.playbackState = 'playing'
+
+            pauseMediaElement(media)
+
+            expect(session.playbackState).toBe('playing')
+        })
+
+        it('shows paused after an element the player started while it was paused', async () => {
+            let playback: MediaSessionState['playback'] = 'playing'
+            const { session, media } = keep(() => playback)
+            const played = playMediaElement(media)
+            // Paused before the element started, e.g. a start within a tap that ends at once.
+            playback = 'paused'
+            session.playbackState = 'paused'
+
+            await played
+
+            expect(media.paused).toBe(false)
+            expect(session.playbackState).toBe('paused')
+        })
+
+        it('shows paused after a failed play', async () => {
+            const { session, element, media } = keep(() => 'paused')
+            element.play = () => {
+                session.playbackState = 'playing'
+                return Promise.reject(new DOMException('aborted', 'AbortError'))
+            }
+
+            await expect(playMediaElement(media)).rejects.toThrow('aborted')
+
+            expect(session.playbackState).toBe('paused')
+        })
+
+        it('shows the player after the system starts or pauses a watched element', () => {
+            let playback: MediaSessionState['playback'] = 'paused'
+            const { session, element } = keep(() => playback)
+            watchMediaElement(element)
+
+            element.start()
+            expect(session.playbackState).toBe('paused')
+
+            playback = 'playing'
+            element.pauseBySystem()
+            expect(session.playbackState).toBe('playing')
+
+            playback = 'idle'
+            element.start()
+            expect(session.playbackState).toBe('none')
+        })
+
+        it('stops writing once it is stopped, and for an element once its listeners go', () => {
+            const { session, element, media } = keep(() => 'playing')
+            const listeners = new AbortController()
+            watchMediaElement(element, listeners.signal)
+
+            listeners.abort()
+            element.start()
+            element.pauseBySystem()
+            expect(session.playbackState).toBe('paused')
+
+            stop()
+            session.playbackState = 'playing'
+            pauseMediaElement(media)
+            expect(session.playbackState).toBe('paused')
+            expect(keepPlaybackState(() => 'playing', null)).not.toThrow()
+        })
     })
 })

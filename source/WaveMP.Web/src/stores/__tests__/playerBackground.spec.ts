@@ -10,6 +10,7 @@ import type { FollowerClock, VideoFollowerEvents } from '@/player/videoFollower'
 import { castDependencies } from '../cast'
 import { useCoversStore } from '../covers'
 import { playerDependencies, usePlayerStore, type PlayerVideoFollower } from '../player'
+import { useSessionStore } from '../session'
 import { fixture } from '@/api/__tests__/fixtures'
 
 vi.mock('@/lyrics/api', () => ({
@@ -28,6 +29,12 @@ vi.mock('@/player/api', () => ({
 
 /** An audio element without a browser: the tests drive time, data and events. */
 class FakeAudio extends EventTarget {
+    /**
+     * The media session whose playback state the elements write like WebKit: on each play and
+     * pause, also of an element that is paused already.
+     */
+    static webKitSession: { playbackState: string } | null = null
+
     src = ''
     currentTime = 0
     duration = Number.NaN
@@ -40,11 +47,19 @@ class FakeAudio extends EventTarget {
     preload = ''
     error: MediaError | null = null
     readonly play = vi.fn(() => {
+        if (FakeAudio.webKitSession) {
+            FakeAudio.webKitSession.playbackState = 'playing'
+        }
+
         this.paused = false
         this.dispatchEvent(new Event('playing'))
         return Promise.resolve()
     })
     readonly pause = vi.fn(() => {
+        if (FakeAudio.webKitSession) {
+            FakeAudio.webKitSession.playbackState = 'paused'
+        }
+
         if (!this.paused) {
             this.paused = true
             this.dispatchEvent(new Event('pause'))
@@ -60,6 +75,17 @@ class FakeAudio extends EventTarget {
         if (name === 'src') {
             this.src = ''
         }
+    }
+
+    /** The system starts the element by itself; WebKit writes the playback state then too. */
+    startBySystem(): void {
+        if (FakeAudio.webKitSession) {
+            FakeAudio.webKitSession.playbackState = 'playing'
+        }
+
+        this.paused = false
+        this.dispatchEvent(new Event('play'))
+        this.dispatchEvent(new Event('playing'))
     }
 
     advance(time: number, duration = 200): void {
@@ -219,6 +245,7 @@ describe('player store in the background', () => {
         Reflect.deleteProperty(document, 'visibilityState')
         Reflect.deleteProperty(navigator, 'audioSession')
         Reflect.deleteProperty(navigator, 'mediaSession')
+        FakeAudio.webKitSession = null
         vi.unstubAllGlobals()
     })
 
@@ -769,6 +796,93 @@ describe('player store in the background', () => {
             ])
             expect(session.metadata?.init.title).toBe('B')
             expect(session.metadata?.init.artwork).toHaveLength(4)
+        })
+
+        describe('with WebKit, which writes the playback state on each play and pause', () => {
+            function webKitSession() {
+                vi.stubGlobal('MediaMetadata', FakeMetadata)
+                const session = fakeSession()
+                Object.defineProperty(navigator, 'mediaSession', {
+                    value: session,
+                    configurable: true,
+                })
+                playerDependencies.mediaSession = true
+                FakeAudio.webKitSession = session
+                return session
+            }
+
+            it('shows playing after a crossfade into the next track', async () => {
+                const session = webKitSession()
+                useSessionStore().crossfade = { enabled: true, seconds: 6, albumsGapless: false }
+                const player = await playing(42)
+                const [first, second] = paths().effects as [FakeAudio, FakeAudio]
+
+                // The clock of the graph goes on with the track, so the graph is heard.
+                context.currentTime = 148
+                first.advance(190)
+                await settle()
+                context.currentTime = 154
+                first.advance(196)
+                await settle()
+                expect(player.audioPath).toBe('effects')
+                expect(second.paused).toBe(false)
+                // The end of the crossfade pauses the first track after its timer, while the second
+                // one plays on without a change of the player.
+                await settle()
+                expect(first.paused).toBe(true)
+
+                expect(player.current?.track.id).toBe('b')
+                expect(player.state.playback).toBe('playing')
+                expect(session.playbackState).toBe('playing')
+            })
+
+            it('shows paused when the system starts an element of the paused player', async () => {
+                const session = webKitSession()
+                const player = await playing(42)
+                player.pause()
+                await settle()
+                expect(session.playbackState).toBe('paused')
+
+                // E.g. WebKit at the end of an interruption: the element of the next track, which
+                // the engine does not follow while the player waits paused.
+                const [, next] = paths().effects as [FakeAudio, FakeAudio]
+                next.startBySystem()
+                await settle()
+
+                expect(player.state.playback).toBe('paused')
+                expect(session.playbackState).toBe('paused')
+            })
+
+            it('shows paused when the browser stopped the playback in the background', async () => {
+                const session = webKitSession()
+                const player = await playing(42)
+                await hide()
+                loadedOn('plain')!.paused = true
+
+                await show()
+
+                expect(player.state.playback).toBe('paused')
+                expect(session.playbackState).toBe('paused')
+            })
+
+            it('shows paused after a pause and after the next track while paused', async () => {
+                const session = webKitSession()
+                const player = await playing(42)
+
+                player.pause()
+                await settle()
+                expect(session.playbackState).toBe('paused')
+
+                player.next()
+                await settle()
+                expect(player.state.playback).toBe('paused')
+                expect(session.playbackState).toBe('paused')
+
+                await hide()
+                await show()
+                expect(player.state.playback).toBe('paused')
+                expect(session.playbackState).toBe('paused')
+            })
         })
     })
 })

@@ -33,10 +33,78 @@ export interface MediaSessionState {
 /** The metadata last shown per session, to set it only when it changes. */
 const shown = new WeakMap<MediaSession, string>()
 
+/** What keepPlaybackState writes after a command or a play or pause of a media element. */
+const elementListeners = new Set<() => void>()
+
+/** The events after which WebKit may have written the playback state of the media session. */
+const elementEvents = ['play', 'playing', 'pause', 'ended'] as const
+
 function defaultSession(): MediaSession | null {
     return typeof navigator !== 'undefined' && 'mediaSession' in navigator
         ? navigator.mediaSession
         : null
+}
+
+function sessionPlayback(playback: MediaSessionState['playback']): MediaSessionPlaybackState {
+    return playback === 'idle' ? 'none' : playback
+}
+
+function elementChanged(): void {
+    for (const listener of elementListeners) {
+        listener()
+    }
+}
+
+/**
+ * Keeps the playback state of the media session at the state of the player. WebKit (Safari, and
+ * every browser on iPhone and iPad) writes it itself whenever a media element of the page starts
+ * or pauses, a pause even on an element that is paused already (without a pause event), so the lock
+ * screen could show playing while the player is paused, or the other way round. The state of the
+ * player is written again after each command of playMediaElement and pauseMediaElement and after
+ * each play and pause of an element watchMediaElement watches. Returns the function that stops it.
+ */
+export function keepPlaybackState(
+    playback: () => MediaSessionState['playback'],
+    session: MediaSession | null = defaultSession(),
+): () => void {
+    if (!session) {
+        return () => undefined
+    }
+
+    const write = (): void => {
+        session.playbackState = sessionPlayback(playback())
+    }
+    elementListeners.add(write)
+    return () => {
+        elementListeners.delete(write)
+    }
+}
+
+/**
+ * Plays a media element of the player; see keepPlaybackState. WebKit writes the state once the
+ * element starts, so it is written again then, or once the play failed.
+ */
+export function playMediaElement(element: HTMLMediaElement): Promise<void> {
+    const played = element.play()
+    elementChanged()
+    void Promise.resolve(played).then(elementChanged, elementChanged)
+    return played
+}
+
+/** Pauses a media element of the player; see keepPlaybackState. */
+export function pauseMediaElement(element: HTMLMediaElement): void {
+    element.pause()
+    elementChanged()
+}
+
+/**
+ * Lets keepPlaybackState write the state again after each play and pause of the element, also one
+ * of the browser or the system; the listeners go with the signal.
+ */
+export function watchMediaElement(element: EventTarget, signal?: AbortSignal): void {
+    for (const name of elementEvents) {
+        element.addEventListener(name, elementChanged, signal ? { signal } : undefined)
+    }
 }
 
 /**
@@ -112,7 +180,7 @@ export function updateMediaSession(
         return
     }
 
-    session.playbackState = state.playback === 'idle' ? 'none' : state.playback
+    session.playbackState = sessionPlayback(state.playback)
     if (state.playback === 'idle' || !state.title) {
         session.metadata = null
         shown.delete(session)

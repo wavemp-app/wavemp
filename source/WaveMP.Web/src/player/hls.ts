@@ -3,6 +3,8 @@
 // Extensions, browsers without them but with native HLS (Safari on older iPhones) play the playlist
 // directly. hls.js is loaded on first use, so it is not part of the start of the app.
 
+import { pauseMediaElement } from './mediaSession'
+
 /** Content type of HLS playlists. */
 export const hlsContentType = 'application/vnd.apple.mpegurl'
 
@@ -189,7 +191,7 @@ export class MediaSourceSlot {
     clear(): void {
         this.detach()
         if (this.media.getAttribute('src') !== null) {
-            this.media.pause()
+            pauseMediaElement(this.media)
             this.media.removeAttribute('src')
             this.media.load()
         }

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HlsAttachment, HlsSupport } from '../hls'
+import { keepPlaybackState } from '../mediaSession'
 import {
     syncInterval,
     VideoFollower,
@@ -244,6 +245,27 @@ describe('VideoFollower', () => {
         follower.allowPlayback()
         expect(video.play).toHaveBeenCalledTimes(3)
         expect(video.paused).toBe(false)
+    })
+
+    it('shows the state of the player in the media session after a pause of the video', () => {
+        const session = { playbackState: 'playing' as MediaSessionPlaybackState }
+        const stop = keepPlaybackState(() => 'playing', session as unknown as MediaSession)
+        // WebKit writes the state on each pause, also of a video that is paused already.
+        video.pause.mockImplementation(() => {
+            session.playbackState = 'paused'
+        })
+        follower.load({ url: '/video' })
+
+        follower.setActive(false)
+        expect(session.playbackState).toBe('playing')
+
+        // The system pauses the video that played (an event of the element).
+        video.paused = false
+        session.playbackState = 'paused'
+        video.dispatchEvent(new Event('pause'))
+        stop()
+
+        expect(session.playbackState).toBe('playing')
     })
 
     it('shows a video that needs no seek once its first picture arrived', () => {

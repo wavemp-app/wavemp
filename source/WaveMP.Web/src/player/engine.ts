@@ -15,6 +15,7 @@ import { crossfadeCurveSteps, equalPowerCurve } from './crossfade'
 import { fallbackEqualizerBands, type EqualizerBandLayout, type EqualizerState } from './equalizer'
 import { EqualizerChain } from './equalizerChain'
 import { browserHlsSupport, MediaSourceSlot, type HlsSupport } from './hls'
+import { pauseMediaElement, playMediaElement, watchMediaElement } from './mediaSession'
 import type { CastMedia } from '@/casting/types'
 
 export interface DeckSource {
@@ -498,7 +499,7 @@ export class AudioEngine {
         }
 
         try {
-            await deck.audio.play()
+            await playMediaElement(deck.audio)
         } catch (error) {
             this.playFailed(error)
         }
@@ -624,7 +625,7 @@ export class AudioEngine {
         }
 
         try {
-            await target.audio.play()
+            await playMediaElement(target.audio)
         } catch (error) {
             this.playFailed(error)
         }
@@ -843,7 +844,9 @@ export class AudioEngine {
      */
     private playCurrentDeck(deck: Deck): void {
         const play = (): void => {
-            void deck.audio.play().catch((error: unknown) => this.playFailed(error, true))
+            void playMediaElement(deck.audio).catch((error: unknown) =>
+                this.playFailed(error, true),
+            )
         }
         if (!deck.slot.pending) {
             play()
@@ -1027,6 +1030,8 @@ export class AudioEngine {
                 this.events.error?.(audio.error ?? new Error(`Deck ${index} failed to play.`))
             }
         })
+        // After the listeners of the engine, so the player already has its new state.
+        watchMediaElement(audio)
         return deck
     }
 
@@ -1417,7 +1422,7 @@ export class AudioEngine {
             deck.pausing = true
         }
 
-        deck.audio.pause()
+        pauseMediaElement(deck.audio)
     }
 
     /**

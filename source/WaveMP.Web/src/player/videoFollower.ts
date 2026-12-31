@@ -16,6 +16,7 @@
 
 import { finiteOrZero } from './engine'
 import { browserHlsSupport, MediaSourceSlot, type HlsSupport } from './hls'
+import { pauseMediaElement, playMediaElement, watchMediaElement } from './mediaSession'
 import {
     VideoDiagnosticsRecorder,
     type VideoDiagnosticsEventKind,
@@ -247,6 +248,8 @@ export class VideoFollower {
             },
             { signal },
         )
+        // After the listeners of the follower, so the player already has its new state.
+        watchMediaElement(element, signal)
     }
 
     /** State of the video. */
@@ -312,7 +315,7 @@ export class VideoFollower {
             this.active = false
             this.stopTimer()
             this.wantsPlaying = false
-            this.element.pause()
+            pauseMediaElement(this.element)
             this.setRate(1)
             return
         }
@@ -338,11 +341,11 @@ export class VideoFollower {
             return
         }
 
-        element.play().catch(() => {
+        playMediaElement(element).catch(() => {
             // Stopped at once or refused: the next check starts the video when it should play.
         })
         if (!this.wantsPlaying) {
-            element.pause()
+            pauseMediaElement(element)
         }
     }
 
@@ -538,7 +541,7 @@ export class VideoFollower {
     private play(): void {
         this.wantsPlaying = true
         if (this.element.paused) {
-            this.element.play().catch(() => {
+            playMediaElement(this.element).catch(() => {
                 // An interrupted start is no error; the next check starts the video again.
             })
         }
@@ -547,7 +550,7 @@ export class VideoFollower {
     private pause(): void {
         this.wantsPlaying = false
         if (!this.element.paused) {
-            this.element.pause()
+            pauseMediaElement(this.element)
         }
     }
 

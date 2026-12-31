@@ -73,6 +73,7 @@ import { browserAudioFormats } from '@/player/formats'
 import { PlayHistoryTracker } from '@/player/history'
 import {
     connectMediaSession,
+    keepPlaybackState,
     refreshMediaSession,
     updateMediaSession,
     type MediaSessionArtwork,
@@ -3053,6 +3054,8 @@ export const usePlayerStore = defineStore('player', () => {
             seekTo: seek,
         })
         watch(mediaSessionState, (value) => updateMediaSession(value))
+        // WebKit writes the playback state itself on each play and pause of an element.
+        onScopeDispose(keepPlaybackState(() => state.value.playback))
     }
 
     /** What the media session shows: the state of the transport bar with the cover. */
