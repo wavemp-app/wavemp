@@ -211,6 +211,57 @@ public class ServicePlaylistImportsApiTests
     }
 
     [Test]
+    public async Task Preview_WhileAnotherOfTheProfileRuns_IsRefusedForThatProfileOnly()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        HttpResponseMessage saved = await _admin.PutAsJsonAsync(
+            "/api/v1/service-keys/AppleMusic",
+            new { teamId = "TEAM123456", keyId = "KEY1234567", privateKey = key.ExportPkcs8PrivateKeyPem() });
+        saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+        using ManualResetEventSlim reading = new();
+        using ManualResetEventSlim answer = new();
+        _factory.StreamingServices.On(
+            url => url.AbsoluteUri.StartsWith(AppleApiUrl + "me/library/playlists", StringComparison.Ordinal),
+            request =>
+            {
+                if (request.RequestUri!.AbsolutePath == "/v1/me/library/playlists/p.1")
+                {
+                    return Json("""{"data": [{"id": "p.1", "attributes": {"name": "Calm"}}]}""");
+                }
+
+                // The songs of the playlist: the preview waits here until the test lets it go on.
+                reading.Set();
+                answer.Wait(TimeSpan.FromSeconds(30));
+                return Json("""
+                    {"data": [{"id": "i.1", "attributes": {"name": "Quiet", "artistName": "Band",
+                     "durationInMillis": 180000}}]}
+                    """);
+            });
+
+        Task<HttpResponseMessage> running = PreviewAppleMusicAsync();
+        reading.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue("the first preview reads the songs of the playlist");
+        HttpResponseMessage second = await PreviewAppleMusicAsync();
+        HttpResponseMessage otherService = await _user.PostAsJsonAsync(
+            "/api/v1/me/spotify/playlist-import-previews",
+            new { playlistIds = new[] { "liked-songs" } });
+        HttpResponseMessage otherProfile = await _admin.PostAsJsonAsync(
+            "/api/v1/me/spotify/playlist-import-previews",
+            new { playlistIds = new[] { "liked-songs" } });
+        answer.Set();
+        HttpResponseMessage first = await running;
+        HttpResponseMessage afterwards = await PreviewAppleMusicAsync();
+
+        await second.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "request.too_many_requests");
+        await otherService.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "request.too_many_requests");
+        await otherProfile.ShouldBeProblemAsync(HttpStatusCode.Conflict, "streaming.not_configured");
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+        afterwards.StatusCode.Should().Be(HttpStatusCode.OK, await afterwards.Content.ReadAsStringAsync());
+        // The refused previews asked Apple nothing: two previews with two requests each.
+        _factory.StreamingServices.Requests.Count(request => request.Url.Host == "api.music.apple.com")
+            .Should().Be(4);
+    }
+
+    [Test]
     public async Task YouTubeImport_ConnectedAccount_ImportsAndUpdatesThePlaylistAndDisconnects()
     {
         FakeYouTubeDataApi youTube = new(_factory.StreamingServices, GoogleClientId, GoogleClientSecret);
@@ -420,6 +471,16 @@ public class ServicePlaylistImportsApiTests
         _factory.StreamingServices.OnJson(
             ApiUrl + "playlists/list1/items",
             $$"""{"offset": 0, "limit": 50, "total": {{titles.Length}}, "items": [{{items}}]}""");
+    }
+
+    private async Task<HttpResponseMessage> PreviewAppleMusicAsync()
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, "/api/v1/me/apple-music/playlist-import-previews")
+        {
+            Content = JsonContent.Create(new { playlistIds = new[] { "p.1" } }),
+        };
+        request.Headers.Add("Music-User-Token", MusicUserToken);
+        return await _user.SendAsync(request);
     }
 
     private async Task<PlaylistImportPreviewDto> PreviewSpotifyAsync(string id)

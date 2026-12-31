@@ -649,6 +649,7 @@
       "restricted": "{service} gibt die Titel einer dieser Playlists nicht heraus. Wähle eigene Playlists oder solche, an denen du mitarbeitest.",
       "notFound": "{service} hat eine dieser Playlists nicht mehr.",
       "rateLimited": "{service} bittet um eine kurze Pause. Versuche es gleich noch einmal.",
+      "previewRunning": "Eine andere Vorschau deiner Playlists wird noch erstellt. Warte, bis sie fertig ist, und versuche es dann erneut.",
       "empty": "Diese Playlists haben keine Titel.",
       "tooLarge": "Diese Playlists haben mehr Titel, als ein Import aufnimmt.",
       "unavailable": "{service} ist gerade nicht erreichbar. Versuche es später noch einmal."

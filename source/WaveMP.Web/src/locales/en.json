@@ -649,6 +649,7 @@
       "restricted": "{service} does not share the songs of one of these playlists. Choose your own playlists or those you collaborate on.",
       "notFound": "{service} no longer has one of these playlists.",
       "rateLimited": "{service} asked for a short break. Try again in a moment.",
+      "previewRunning": "Another preview of your playlists is still being prepared. Wait until it is done, then try again.",
       "empty": "These playlists have no songs.",
       "tooLarge": "These playlists have more songs than an import takes.",
       "unavailable": "{service} cannot be reached right now. Try again later."

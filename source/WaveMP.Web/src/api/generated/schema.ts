@@ -26840,6 +26840,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Another preview of the profile is still running (code `request.too_many_requests`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
             503: {
                 headers: {
@@ -27016,6 +27025,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Another preview of the profile is still running (code `request.too_many_requests`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Apple Music cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`). */
             503: {
                 headers: {
@@ -27181,6 +27199,15 @@ export interface operations {
             };
             /** @description The playlists have no song (code `playlist.import_empty`). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Another preview of the profile is still running (code `request.too_many_requests`). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

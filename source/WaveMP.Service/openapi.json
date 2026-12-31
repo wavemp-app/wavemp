@@ -21446,6 +21446,16 @@
               }
             }
           },
+          "429": {
+            "description": "Another preview of the profile is still running (code `request.too_many_requests`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Spotify cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
             "headers": {
@@ -21722,6 +21732,16 @@
               }
             }
           },
+          "429": {
+            "description": "Another preview of the profile is still running (code `request.too_many_requests`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Apple Music cannot be reached or limits the requests (codes `streaming.service_unavailable`, `streaming.rate_limited`).",
             "headers": {
@@ -21967,6 +21987,16 @@
           },
           "422": {
             "description": "The playlists have no song (code `playlist.import_empty`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Another preview of the profile is still running (code `request.too_many_requests`).",
             "content": {
               "application/problem+json": {
                 "schema": {

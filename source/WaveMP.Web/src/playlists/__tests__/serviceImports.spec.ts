@@ -125,6 +125,7 @@ describe('import from streaming services', () => {
             'streaming.restricted',
             'streaming.item_not_found',
             'streaming.rate_limited',
+            'request.too_many_requests',
             'playlist.import_empty',
             'playlist.import_too_large',
             'server.error',

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WaveMP.Core.Playlists.Imports;
 using WaveMP.Core.StreamingServices.AppleMusic;
 using WaveMP.Core.StreamingServices.PlaylistImports;
@@ -14,6 +15,7 @@ using WaveMP.Service.Dtos;
 using WaveMP.Service.Extensions;
 using WaveMP.Service.Mappings;
 using WaveMP.Service.OpenApiTransformers;
+using WaveMP.Service.RateLimits;
 
 namespace WaveMP.Service.Controllers;
 
@@ -105,9 +107,12 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     /// <response code="413">More playlists or songs than an import takes (code
     /// <c>playlist.import_too_large</c>).</response>
     /// <response code="422">The playlists have no song (code <c>playlist.import_empty</c>).</response>
+    /// <response code="429">Another preview of the profile is still running (code
+    /// <c>request.too_many_requests</c>).</response>
     /// <response code="503">Spotify cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpPost("spotify/playlist-import-previews", Name = "PreviewSpotifyPlaylistImport")]
+    [EnableRateLimiting(RateLimitPolicies.ServicePlaylistPreviews)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
     [Consumes("application/json")]
     [ProducesResponseType<PlaylistImportPreviewDto>(StatusCodes.Status200OK, "application/json")]
@@ -116,6 +121,7 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<PlaylistImportPreviewDto>> PreviewSpotifyPlaylistImportAsync(
         PreviewServicePlaylistsDto request,
@@ -192,9 +198,12 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     /// <response code="413">More playlists or songs than an import takes (code
     /// <c>playlist.import_too_large</c>).</response>
     /// <response code="422">The playlists have no song (code <c>playlist.import_empty</c>).</response>
+    /// <response code="429">Another preview of the profile is still running (code
+    /// <c>request.too_many_requests</c>).</response>
     /// <response code="503">Apple Music cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpPost("apple-music/playlist-import-previews", Name = "PreviewAppleMusicPlaylistImport")]
+    [EnableRateLimiting(RateLimitPolicies.ServicePlaylistPreviews)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
     [Consumes("application/json")]
     [ProducesResponseType<PlaylistImportPreviewDto>(StatusCodes.Status200OK, "application/json")]
@@ -203,6 +212,7 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<PlaylistImportPreviewDto>> PreviewAppleMusicPlaylistImportAsync(
         [FromHeader(Name = MusicUserTokenHeader), Required, StringLength(4096)] string musicUserToken,
@@ -285,9 +295,12 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     /// <response code="413">More playlists or songs than an import takes (code
     /// <c>playlist.import_too_large</c>).</response>
     /// <response code="422">The playlists have no song (code <c>playlist.import_empty</c>).</response>
+    /// <response code="429">Another preview of the profile is still running (code
+    /// <c>request.too_many_requests</c>).</response>
     /// <response code="503">YouTube cannot be reached or limits the requests (codes
     /// <c>streaming.service_unavailable</c>, <c>streaming.rate_limited</c>).</response>
     [HttpPost("youtube/playlist-import-previews", Name = "PreviewYouTubePlaylistImport")]
+    [EnableRateLimiting(RateLimitPolicies.ServicePlaylistPreviews)]
     [RetryAfterHeader(StatusCodes.Status503ServiceUnavailable, RetryAfterDescription)]
     [Consumes("application/json")]
     [ProducesResponseType<PlaylistImportPreviewDto>(StatusCodes.Status200OK, "application/json")]
@@ -296,6 +309,7 @@ public sealed partial class ServicePlaylistImportsController(IServicePlaylistImp
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
     public async Task<ActionResult<PlaylistImportPreviewDto>> PreviewYouTubePlaylistImportAsync(
         PreviewServicePlaylistsDto request,

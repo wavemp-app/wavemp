@@ -142,6 +142,10 @@ public static class ServiceCollectionExtensions
                         Window = RateLimitPolicies.Window,
                         QueueLimit = 0,
                     }));
+            options.AddPolicy(RateLimitPolicies.ServicePlaylistPreviews, context =>
+                RateLimitPartition.GetConcurrencyLimiter(
+                    context.User.FindFirstValue(WaveMpClaimTypes.Subject) ?? string.Empty,
+                    _ => new ConcurrencyLimiterOptions { PermitLimit = 1, QueueLimit = 0 }));
             options.OnRejected = RateLimitRejection.WriteAsync;
         });
 

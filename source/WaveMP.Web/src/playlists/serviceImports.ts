@@ -153,6 +153,8 @@ export function serviceImportFailureKey(code: string | null | undefined): string
             return 'playlistImport.serviceErrors.notFound'
         case 'streaming.rate_limited':
             return 'playlistImport.serviceErrors.rateLimited'
+        case 'request.too_many_requests':
+            return 'playlistImport.serviceErrors.previewRunning'
         case 'playlist.import_empty':
             return 'playlistImport.serviceErrors.empty'
         case 'playlist.import_too_large':

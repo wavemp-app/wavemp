@@ -31,6 +31,10 @@ way, see [Importing playlists from media servers](media-server-playlist-import.m
 
 Nothing is stored before **Import**.
 
+WaveMP reads the songs of one comparison at a time per profile, from any of the three services: a large playlist
+takes many requests to the service, and on Apple Music all profiles share the requests of the server. Start the next
+comparison when the current one is done.
+
 Spotify shares the songs only of your own playlists and of the playlists you collaborate on. Playlists of other
 accounts, including those Spotify makes for you, are shown greyed out and cannot be picked. Podcast episodes in a
 playlist are left out.
@@ -145,5 +149,6 @@ A playlist imported from a file is not updated by a later import; it creates a n
 | The service no longer has one of these playlists | The playlist was deleted at the service. Open the list again. |
 | These playlists have more songs than an import takes | One import takes up to 100,000 songs. Import fewer playlists at a time. |
 | These playlists have no songs | Add songs at the service first. |
+| Another preview of your playlists is still being prepared | A comparison of your profile is still running, perhaps in another tab or on another device. Wait until it is done, then try again. |
 | The service asked for a short break | On YouTube Music the daily quota of the Google Cloud project may be used up. Try again the next day. |
 | Google did not accept the connection | Check the OAuth client and its redirect URI under **Services and keys**, and whether your Google account is a test user of the app. |
