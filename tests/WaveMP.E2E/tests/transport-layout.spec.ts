@@ -12,7 +12,12 @@ import {
 // width between a phone and a wide desktop: heart, thumbs down and stars of the current song
 // (now-playing-actions) used to share the cell of the mode switch and ran under its buttons in
 // narrow desktop windows. The test loads a song, so the actions show, and measures the parts at
-// widths around the desktop breakpoint (64rem) and up to a wide screen.
+// widths around the desktop breakpoint (64rem) and up to a wide screen, once with a mouse and once
+// as on an iPad: a touch screen, which shows the button "More options" of the song, and AirPlay,
+// which shows the cast button. With all of its buttons the bar of Petal on the iPad held upright
+// (1032px) needed more room than there was and ran off the left edge of the screen; the bar must
+// stay inside the app, inside its padding, unless it reaches from edge to edge of the window by
+// design.
 
 // The spec opens a desktop context of its own per theme, so it runs in one project only.
 test.skip(({ isMobile }) => isMobile, 'Opens its own desktop context')
@@ -52,6 +57,10 @@ interface PartBox {
 
 interface TransportLayout {
     readonly transport: { left: number; right: number }
+    /** The content box of the app (inside its padding). */
+    readonly app: { left: number; right: number }
+    /** The width of the window without its scroll bar. */
+    readonly window: number
     readonly boxes: PartBox[]
 }
 
@@ -101,7 +110,18 @@ async function measure(page: Page): Promise<TransportLayout> {
                 })
             }
             const bar = transport.getBoundingClientRect()
-            return { transport: { left: bar.left, right: bar.right }, boxes }
+            const app = transport.parentElement!
+            const appBox = app.getBoundingClientRect()
+            const appStyle = getComputedStyle(app)
+            return {
+                transport: { left: bar.left, right: bar.right },
+                app: {
+                    left: appBox.left + parseFloat(appStyle.paddingLeft),
+                    right: appBox.right - parseFloat(appStyle.paddingRight),
+                },
+                window: document.documentElement.clientWidth,
+                boxes,
+            }
         }, measuredParts)
 }
 
@@ -125,10 +145,21 @@ function overlaps(a: PartBox, b: PartBox): boolean {
     return width > 4 && height > 4
 }
 
-/** The problems of a layout: overlapping parts, content spilling out and parts outside the bar. */
+/**
+ * The problems of a layout: overlapping parts, content spilling out, parts outside the bar and the
+ * bar outside the app (unless it reaches from edge to edge of the window).
+ */
 function problemsOf(layout: TransportLayout, width: number): string[] {
     const problems: string[] = []
-    const { boxes, transport } = layout
+    const { app, boxes, transport } = layout
+    const edgeToEdge = Math.abs(transport.left) <= 1 && Math.abs(layout.window - transport.right) <= 1
+    if (!edgeToEdge && (transport.left < app.left - 1 || transport.right > app.right + 1)) {
+        problems.push(
+            `${width}px: the transport bar (${Math.round(transport.left)} to ` +
+                `${Math.round(transport.right)}px) leaves the app (${Math.round(app.left)} to ` +
+                `${Math.round(app.right)}px)`,
+        )
+    }
     for (const [index, a] of boxes.entries()) {
         if (groups.includes(a.part) && a.spill > 1) {
             problems.push(`${width}px: the content of ${a.part} spills out by ${a.spill}px`)
@@ -148,48 +179,82 @@ function problemsOf(layout: TransportLayout, width: number): string[] {
     return problems
 }
 
-const transportView: ThemeView = {
-    name: 'transport-layout',
-    device: 'desktop',
-    stable: true,
-    async open(page) {
-        await page.goto('/library/songs')
-        await expect(page.locator("[data-part='list-row']").first()).toBeVisible()
-    },
+/** How the page is used: with a mouse, or as on an iPad, with all the buttons of the bar. */
+const pointings = [
+    { name: 'a mouse', touch: false },
+    { name: 'a touch screen and AirPlay', touch: true },
+] as const
+
+function transportView(touch: boolean): ThemeView {
+    return {
+        name: 'transport-layout',
+        device: 'desktop',
+        stable: true,
+        async open(page) {
+            if (touch) {
+                // No hover and a coarse pointer, and what Safari offers for AirPlay.
+                const session = await page.context().newCDPSession(page)
+                await session.send('Emulation.setTouchEmulationEnabled', {
+                    enabled: true,
+                    maxTouchPoints: 5,
+                })
+                await page.addInitScript(() => {
+                    Object.defineProperty(window, 'WebKitPlaybackTargetAvailabilityEvent', {
+                        value: class extends Event {},
+                    })
+                })
+            }
+            await page.goto('/library/songs')
+            await expect(page.locator("[data-part='list-row']").first()).toBeVisible()
+            if (touch) {
+                const transport = page.locator("[data-part='app'] > [data-part='transport']")
+                await expect(transport.locator("[data-part='btn-cast']")).toBeVisible()
+                await expect(transport.locator("[data-part='btn-item-menu']")).toBeVisible()
+            }
+        },
+    }
 }
 
 for (const target of shippedThemeTargets()) {
-    test(`keeps the parts of the transport bar apart in ${target.name} (${target.variant})`, async ({
-        browser,
-        request,
-        cleanup,
-    }) => {
-        test.setTimeout(180_000)
-        let profile: ThemeProfile | undefined
-        cleanup(() => deleteThemeProfile(request, profile))
-        profile = await createThemeProfile(request, target, 'transport')
-        await visitThemeViews(browser, request, target, profile, [transportView], async (page) => {
-            const actions = page.locator(
-                "[data-part='app'] > [data-part='transport'] > [data-part='now-playing-actions']",
+    for (const pointing of pointings) {
+        const title = `${target.name} (${target.variant}) with ${pointing.name}`
+        test(`keeps the parts of the transport bar apart in ${title}`, async ({ browser, request, cleanup }) => {
+            test.fixme(
+                pointing.touch && target.theme === 'backstage',
+                'The modes of Backstage run out of the bar at 1024 to 1080px with all buttons (#419)',
             )
-            await expect(actions).not.toHaveAttribute('data-state', /\bempty\b/)
+            test.setTimeout(180_000)
+            let profile: ThemeProfile | undefined
+            cleanup(() => deleteThemeProfile(request, profile))
+            profile = await createThemeProfile(
+                request,
+                target,
+                pointing.touch ? 'transport-touch' : 'transport',
+            )
+            const views = [transportView(pointing.touch)]
+            await visitThemeViews(browser, request, target, profile, views, async (page) => {
+                const actions = page.locator(
+                    "[data-part='app'] > [data-part='transport'] > [data-part='now-playing-actions']",
+                )
+                await expect(actions).not.toHaveAttribute('data-state', /\bempty\b/)
 
-            const problems: string[] = []
-            for (const width of widths) {
-                await page.setViewportSize({ width, height: 800 })
-                // Measured until the layout of the new width settled (fonts, the marquee).
-                let found: string[] = []
-                await expect
-                    .poll(async () => {
-                        found = problemsOf(await measure(page), width)
-                        return found
-                    }, `${target.theme} ${target.variant} at ${width}px`)
-                    .toEqual([])
-                    .catch(() => problems.push(...found))
-            }
-            expect(problems, `${target.theme} ${target.variant}`).toEqual([])
+                const problems: string[] = []
+                for (const width of widths) {
+                    await page.setViewportSize({ width, height: 800 })
+                    // Measured until the layout of the new width settled (fonts, the marquee).
+                    let found: string[] = []
+                    await expect
+                        .poll(async () => {
+                            found = problemsOf(await measure(page), width)
+                            return found
+                        }, `${target.theme} ${target.variant} at ${width}px`)
+                        .toEqual([])
+                        .catch(() => problems.push(...found))
+                }
+                expect(problems, `${target.theme} ${target.variant}`).toEqual([])
+            })
         })
-    })
+    }
 }
 
 /** Desktop widths at which the bar shows "Nothing playing" in full while nothing plays. */
