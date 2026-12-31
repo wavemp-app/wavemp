@@ -214,6 +214,22 @@ describe('imports store', () => {
             expect(store.total).toBe(3)
         })
 
+        it('does not bring back an import removed while the list loaded', async () => {
+            let answer: (page: object) => void = () => {}
+            api.list.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+            api.remove.mockResolvedValue('deleted')
+            const store = useImportsStore()
+            const loaded = store.load()
+
+            store.applyChange(item('gone', { status: 'Rejected', updatedAt: later }))
+            expect(await store.remove('gone')).toBe('deleted')
+            answer({ items: [item('b')], total: 1, offset: 0, limit: 50 })
+            await loaded
+
+            expect(store.items.map((entry) => entry.id)).toEqual(['b'])
+            expect(store.total).toBe(1)
+        })
+
         it('keeps only the changes of the last load', async () => {
             const answers: ((page: object) => void)[] = []
             api.list.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))

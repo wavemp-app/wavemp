@@ -235,6 +235,8 @@ export const useImportsStore = defineStore('imports', () => {
 
         const result = await deleteImport(id)
         if (result === 'deleted' || result === 'notFound') {
+            // A change of it that arrived while the list loads does not bring it back.
+            changesWhileLoading?.delete(id)
             const before = items.value.length
             items.value = items.value.filter((item) => item.id !== id)
             total.value = Math.max(0, total.value - (before - items.value.length))
