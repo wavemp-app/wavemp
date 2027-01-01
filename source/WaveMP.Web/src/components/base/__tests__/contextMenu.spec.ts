@@ -53,6 +53,19 @@ function entry(id: string): HTMLButtonElement {
     return document.querySelector(`[data-item="${id}"]`) as HTMLButtonElement
 }
 
+function pointer(type: string, pointerType: string): Event {
+    const event = new Event(type, { bubbles: true })
+    Object.defineProperty(event, 'pointerType', { value: pointerType })
+    return event
+}
+
+/** Presses an entry with a pointer and lets go: pointerdown, then a click that counts one press. */
+async function press(id: string, pointerType: string): Promise<void> {
+    entry(id).dispatchEvent(pointer('pointerdown', pointerType))
+    entry(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    await flushPromises()
+}
+
 describe('BaseContextMenu', () => {
     it('marks an entry with a submenu and leaves its entries out of the menu itself', async () => {
         const wrapper = await open()
@@ -100,6 +113,34 @@ describe('BaseContextMenu', () => {
         await flushPromises()
         expect(entry('rate').getAttribute('aria-expanded')).toBe('false')
         expect(document.activeElement).toBe(entry('rate'))
+        wrapper.unmount()
+    })
+
+    it('keeps the submenu open when a mouse clicks the entry it opened on the way', async () => {
+        const wrapper = await open()
+
+        entry('rate').dispatchEvent(pointer('pointerenter', 'mouse'))
+        await flushPromises()
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('true')
+
+        await press('rate', 'mouse')
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('true')
+        await press('rate', 'mouse')
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('true')
+        wrapper.unmount()
+    })
+
+    it('opens the submenu with a tap and closes it with the next one', async () => {
+        const wrapper = await open()
+
+        await press('rate', 'touch')
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('true')
+        await press('rate', 'touch')
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('false')
+        await press('rate', 'pen')
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('true')
+        await press('rate', 'pen')
+        expect(entry('rate').getAttribute('aria-expanded')).toBe('false')
         wrapper.unmount()
     })
 

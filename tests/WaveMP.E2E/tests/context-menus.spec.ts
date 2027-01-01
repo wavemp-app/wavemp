@@ -109,6 +109,29 @@ test.describe('on the desktop', () => {
         await expect(openMenu(page)).toHaveCount(0)
     })
 
+    test('keeps the submenu open when the mouse clicks the entry that opened it', async ({ page }) => {
+        await page.goto('/library/songs')
+        await playableRows(page).first().click({ button: 'right' })
+        await expect(openMenu(page)).toHaveAttribute('aria-label', 'Song actions')
+
+        // The mouse opens the submenu on its way to the entry; the clicks that follow keep it open.
+        const rate = menuEntry(page, 'rate')
+        const submenu = page.locator("[data-part='context-menu'][data-kind='submenu']")
+        await rate.hover()
+        await expect(rate).toHaveAttribute('aria-expanded', 'true')
+        for (let click = 1; click <= 2; click++) {
+            await rate.click()
+            await expect(rate, `submenu after click ${click}`).toHaveAttribute('aria-expanded', 'true')
+            // Moving on into the submenu needs it to stay open after the click as well.
+            await submenu.locator("[role='menuitemradio']").first().hover()
+            await expect(submenu).toBeVisible()
+        }
+
+        await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
+        await expect(openMenu(page)).toHaveCount(0)
+    })
+
     test('selects several songs with Ctrl and Shift and queues them all from the menu', async ({
         page,
     }) => {
@@ -173,6 +196,21 @@ test.describe('on a phone', () => {
         await expect(menuEntry(page, 'play')).toBeEnabled()
         await page.keyboard.press('Escape')
         await expect(openMenu(page)).toHaveCount(0)
+    })
+
+    test('opens a submenu with a tap and closes it with the next one', async ({ page }) => {
+        await page.goto('/library/songs')
+        await playableRows(page).first().locator("[data-part='btn-item-menu']").tap()
+        await expect(openMenu(page)).toHaveAttribute('aria-label', 'Song actions')
+
+        const rate = menuEntry(page, 'rate')
+        const submenu = page.locator("[data-part='context-menu'][data-kind='submenu']")
+        await rate.tap()
+        await expect(rate).toHaveAttribute('aria-expanded', 'true')
+        await expect(submenu).toBeVisible()
+        await rate.tap()
+        await expect(rate).toHaveAttribute('aria-expanded', 'false')
+        await expect(submenu).toBeHidden()
     })
 
     test('opens the menu of an album tile with the button "More options"', async ({ page }) => {

@@ -63,6 +63,8 @@ const isOpen = ref(false)
 const x = ref(0)
 const y = ref(0)
 const submenuId = ref<string | null>(null)
+/** Kind of pointer that pressed an entry last (mouse, touch, pen), read by the click that follows. */
+let pressedWith: string | null = null
 const submenuX = ref(0)
 const submenuY = ref(0)
 const submenuElementId = useId()
@@ -327,8 +329,11 @@ function choose(item: MenuItem, event: MouseEvent): void {
     }
 
     if (item.children) {
-        // A click with the keyboard (detail 0) moves into the submenu; a tap or click opens it.
-        if (submenuId.value === item.id && event.detail > 0) {
+        // A click with the keyboard (detail 0) moves into the submenu. A mouse has opened it on the
+        // way to the entry already, so its click keeps it open; a tap or a pen opens and closes it.
+        const byMouse = pressedWith === 'mouse'
+        pressedWith = null
+        if (submenuId.value === item.id && event.detail > 0 && !byMouse) {
             closeSubmenu()
         } else {
             void openSubmenu(item, event.detail === 0 ? 'first' : 'none')
@@ -360,6 +365,10 @@ function onLinkKeydown(event: KeyboardEvent): void {
         event.preventDefault()
         ;(event.currentTarget as HTMLElement).click()
     }
+}
+
+function onPointerdown(event: PointerEvent): void {
+    pressedWith = event.pointerType
 }
 
 /** A mouse over an entry opens its submenu, or closes the submenu of another entry. */
@@ -516,6 +525,7 @@ defineExpose({ openAt, openAnchored, close, isOpen })
                 :data-group="item.group"
                 :disabled="item.disabled"
                 @click="choose(item, $event)"
+                @pointerdown="onPointerdown"
                 @pointerenter="onPointerenter(item, $event)"
             >
                 <BaseIcon v-if="item.icon" :name="item.icon" />

@@ -14,6 +14,8 @@ library check, the review inbox, the possible matches of wanted songs, the file 
 
 The menu works with the keyboard: the arrow keys move between the entries, Enter chooses one, the right arrow opens
 a submenu such as **Rate**, Escape closes the menu, and typing letters jumps to the next entry that starts with them.
+With the mouse, pointing at an entry with a submenu opens the submenu, and clicking the entry keeps it open. On a touch
+screen, a tap on the entry opens its submenu and the next tap closes it again.
 
 Albums, artists, playlists and smart playlists have menus of their own with the actions that fit them. The menu of an
 album also has **Search on**; a wanted song (in the administration) has a menu with **Search on** alone.
