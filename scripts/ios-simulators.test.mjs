@@ -628,16 +628,59 @@ describe('screens', () => {
             'Error: The hinge did not reach 180° before the timeout. The request may\n' +
             `have reached the simulator; it was not repeated. Check the simulator, then delete\n${file}\n` +
             'to allow input again.'
-        assert.equal(await pwsh(`Get-WmpHingeQuarantine -Output ${literal(output)}`), file)
-        assert.equal(await pwsh(`Get-WmpHingeQuarantine -Output ${literal('Hinge 180°, open')}`), null)
-        assert.equal(await pwsh("Get-WmpHingeQuarantine -Output ''"), null)
+        assert.equal(await pwsh(`Get-WmpQuarantineFile -Output ${literal(output)}`), file)
+        assert.equal(await pwsh(`Get-WmpQuarantineFile -Output ${literal('Hinge 180°, open')}`), null)
+        assert.equal(await pwsh("Get-WmpQuarantineFile -Output ''"), null)
         for (const other of [
             '/var/folders/m6/abc/T/axe-hid-502/../../important.json',
             '/Users/claudius/Library/settings.json',
             '/var/folders/m6/abc/T/axe-hid-502/9b4ab56ca01812fe-c8f1808a8cb74f3d-v3.sock.lock',
         ]) {
-            const named = await pwsh(`Get-WmpHingeQuarantine -Output ${literal(`then delete\n${other}\n`)}`)
+            const named = await pwsh(`Get-WmpQuarantineFile -Output ${literal(`then delete\n${other}\n`)}`)
             assert.equal(named, null, other)
         }
+    })
+
+    test('tells a completed touch from one AXe stopped or quarantined', async () => {
+        const file = '/var/folders/m6/abc/T/axe-hid-502/9b4ab56ca01812fe-c8f1808a8cb74f3d-v3.sock.quarantine.json'
+        const result = (error, quarantine) =>
+            JSON.stringify({
+                command: 'tap',
+                data: { result: { outcome: 'failedNoReplay', ...(quarantine ? { quarantine } : {}) } },
+                didError: true,
+                error,
+                schema: 'axe.output.command-result',
+            })
+        const touch = (output) => pwsh(`ConvertFrom-WmpTouchResult -Output ${literal(output)}`)
+
+        assert.deepEqual(await touch(JSON.stringify({ command: 'tap', data: {}, didError: false })), {
+            Outcome: 'Completed',
+            Code: null,
+            Quarantine: null,
+        })
+        assert.deepEqual(await touch(result({ code: 'inputFailed', message: 'Input stopped.' })), {
+            Outcome: 'Failed',
+            Code: 'inputFailed',
+            Quarantine: null,
+        })
+        // AXe escapes the slashes of the path in its JSON.
+        const quarantined = result(
+            { code: 'quarantined', message: 'Device input is quarantined; nothing was sent.' },
+            { persisted: true, recordPath: file },
+        ).replaceAll('/', '\\/')
+        assert.deepEqual(await touch(`Warning: slow\n${quarantined}`), {
+            Outcome: 'Quarantined',
+            Code: 'quarantined',
+            Quarantine: file,
+        })
+        const elsewhere = result({ code: 'quarantined' }, { recordPath: '/Users/claudius/settings.json' })
+        assert.equal((await touch(elsewhere)).Outcome, 'Unknown')
+        assert.deepEqual(await touch(result({ code: 'notBooted' })), {
+            Outcome: 'Unknown',
+            Code: 'notBooted',
+            Quarantine: null,
+        })
+        assert.equal((await touch('Error: The input was refused. No input was sent.')).Outcome, 'Unknown')
+        assert.equal((await touch('')).Outcome, 'Unknown')
     })
 })

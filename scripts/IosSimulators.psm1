@@ -585,10 +585,11 @@ function Get-WmpPageSwipe {
 
 <#
 .SYNOPSIS
-    The file AXe names when it blocks the input of a simulator after a hinge move timed out, or $null. Only a
-    lock file in the folder of AXe is returned, so the script never deletes anything else.
+    The file AXe names when it blocks the input of a simulator (after a hinge move timed out, or a touch it could
+    not confirm as released), or $null. Only a lock file in the folder of AXe is returned, so the script never
+    deletes anything else.
 #>
-function Get-WmpHingeQuarantine {
+function Get-WmpQuarantineFile {
     param([AllowEmptyString()] [string] $Output)
 
     $pattern = '(?<path>/[\w./-]*/axe-hid-\d+/[0-9a-f]+-[0-9a-f]+-v\d+\.sock\.quarantine\.json)'
@@ -598,6 +599,52 @@ function Get-WmpHingeQuarantine {
     }
     return $match.Groups['path'].Value
 }
+<#
+.SYNOPSIS
+    The outcome of a touch of AXe from its result (`axe --output json`): Completed; Failed when AXe stopped it
+    before its end (part of it may have been sent, AXe did not repeat it) or refused it; Quarantined with the
+    lock file AXe names, when it could not confirm the touch was released and blocks all input of the simulator.
+    Any other answer is Unknown, with its error code if it has one.
+#>
+function ConvertFrom-WmpTouchResult {
+    param([AllowEmptyString()] [string] $Output)
+
+    $line = @($Output -split "\r?\n" | Where-Object { $_.TrimStart().StartsWith('{') }) | Select-Object -First 1
+    $result = $null
+    if ($line) {
+        try {
+            $result = $line | ConvertFrom-Json -AsHashtable
+        } catch {
+            $result = $null
+        }
+    }
+    # A member of the result, or $null where one on the way is missing.
+    $member = {
+        param($value, [string[]] $path)
+        foreach ($key in $path) {
+            $value = $value -is [System.Collections.IDictionary] ? $value[$key] : $null
+        }
+        return $value
+    }
+    $didError = & $member $result 'didError'
+    if ($didError -isnot [bool]) {
+        return [pscustomobject]@{ Outcome = 'Unknown'; Code = $null; Quarantine = $null }
+    }
+    if (-not $didError) {
+        return [pscustomobject]@{ Outcome = 'Completed'; Code = $null; Quarantine = $null }
+    }
+    $code = & $member $result 'error', 'code'
+    $code = $code ? [string]$code : $null
+    $record = [string](& $member $result 'data', 'result', 'quarantine', 'recordPath')
+    $quarantine = $record ? (Get-WmpQuarantineFile -Output $record) : $null
+    $outcome = switch ($code) {
+        'quarantined' { $quarantine ? 'Quarantined' : 'Unknown' }
+        { $_ -in 'inputFailed', 'rejectedBeforeInput', 'busy' } { 'Failed' }
+        default { 'Unknown' }
+    }
+    return [pscustomobject]@{ Outcome = $outcome; Code = $code; Quarantine = $quarantine }
+}
+
 <#
 .SYNOPSIS
     The name and size in points of the active screen from the output of `axe displays`, or $null.
@@ -656,11 +703,17 @@ function Invoke-WmpMac {
     return [pscustomobject]@{ ExitCode = $code; Output = $text }
 }
 
-<# .SYNOPSIS Standard output of a command on the Mac (stderr dropped), for JSON. #>
+<#
+.SYNOPSIS
+    Standard output of a command on the Mac, for JSON. Its error output is left out, and only shown in the error
+    when the command fails.
+#>
 function Invoke-WmpMacJson {
     param([Parameter(Mandatory)] [string] $Command)
 
-    return (Invoke-WmpMac -Command "$Command 2>/dev/null").Output
+    $wrapped = 'e=$(mktemp); o=$(' + $Command + ' 2>"$e"); c=$?; [ $c -ne 0 ] && cat "$e" >&2; rm -f "$e"; ' +
+        'printf ''%s\n'' "$o"; exit $c'
+    return (Invoke-WmpMac -Command $wrapped).Output
 }
 
 <# .SYNOPSIS Retries a script block until it returns a value or the time runs out. #>
@@ -1390,7 +1443,7 @@ function Set-WmpFold {
         # A hinge that moves slower than the timeout makes AXe block the input of the simulator until the
         # file it names is deleted. That one file is deleted, as AXe asks, and the hinge read: a hinge short of
         # the state is set again.
-        $quarantine = Get-WmpHingeQuarantine -Output $result.Output
+        $quarantine = Get-WmpQuarantineFile -Output $result.Output
         if ($quarantine) {
             Invoke-WmpMac -Command "rm -f '$quarantine'" | Out-Null
             $read = Invoke-WmpMac -Command "axe hinge read --udid $($Simulator.Udid)" -AllowFailure
@@ -1401,16 +1454,58 @@ function Set-WmpFold {
         }
         return $false
     } | Out-Null
-    for ($turn = 0; $turn -lt 4; $turn++) {
+    $upright = $false
+    for ($turn = 0; $turn -lt 4 -and -not $upright; $turn++) {
         # `axe displays` waits for the fold or rotation to finish; the accessibility tree keeps the old frame.
         $screen = Get-WmpDisplaySize -Simulator $Simulator
-        if (Test-WmpPortrait -Width $screen.Width -Height $screen.Height) {
-            return
+        $upright = Test-WmpPortrait -Width $screen.Width -Height $screen.Height
+        if (-not $upright) {
+            Invoke-WmpMac -Command "axe rotate left --udid $($Simulator.Udid)" | Out-Null
+            Start-Sleep -Seconds 2
         }
-        Invoke-WmpMac -Command "axe rotate left --udid $($Simulator.Udid)" | Out-Null
-        Start-Sleep -Seconds 2
     }
-    throw "Could not turn the $State screen of $($Simulator.Name) upright."
+    if (-not $upright) {
+        throw "Could not turn the $State screen of $($Simulator.Name) upright."
+    }
+    Initialize-WmpTouchInput -Simulator $Simulator
+}
+
+<#
+.SYNOPSIS
+    Makes the first touch on a screen of the iPhone Duo after the boot or a change of the hinge: a tap on the
+    status bar, which at most scrolls a list to its top. Right after the boot the observation feed that AXe checks
+    during a touch on the Duo may not be steady yet; AXe then stops the touch (part of it may have been sent, and
+    it is not repeated) or, when it cannot confirm that the finger was lifted, blocks all input of the simulator
+    until the file it names is deleted. That happens to the first touch only, so it is made here, where a partial
+    tap does no harm, and not in the steps of the run.
+#>
+function Initialize-WmpTouchInput {
+    param([Parameter(Mandatory)] $Simulator, [int] $Attempts = 5)
+
+    $screen = Get-WmpDisplaySize -Simulator $Simulator
+    $command = "axe --output json tap -x $([math]::Round($screen.Width / 2)) -y 8 --udid $($Simulator.Udid)"
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        $touch = ConvertFrom-WmpTouchResult -Output (Invoke-WmpMac -Command $command -AllowFailure).Output
+        switch ($touch.Outcome) {
+            'Completed' {
+                return
+            }
+            'Quarantined' {
+                # AXe asks to check the simulator first: it still shows the screen (read without any input).
+                Get-WmpDisplaySize -Simulator $Simulator | Out-Null
+                Write-Host "$($Simulator.Name): AXe blocked the input after the first touch; allowed it again"
+                Invoke-WmpMac -Command "rm -f '$($touch.Quarantine)'" | Out-Null
+            }
+            'Failed' {
+                Write-Host "$($Simulator.Name): AXe stopped the first touch ($($touch.Code))"
+            }
+            default {
+                throw "The first touch on $($Simulator.Name) failed ($($touch.Code))."
+            }
+        }
+        Start-Sleep -Seconds 1
+    }
+    throw "The touch input of $($Simulator.Name) did not start after $Attempts taps."
 }
 
 # ---------------------------------------------------------------------------------------------------------
