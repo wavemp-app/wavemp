@@ -358,6 +358,28 @@ describe('Find-WmpWebRow', () => {
         assert.equal(await pwsh(`(Find-WmpWebRow -Rows ${rows} -Prefix 'Midnight ').Ref`), 'w5')
         assert.equal(await pwsh(`Find-WmpWebRow -Rows ${rows} -Label 'Dark'`), null)
     })
+
+    test('guesses from the order of the snapshot whether a control lies near the top or the bottom', async () => {
+        const side = (prefix) =>
+            pwsh(`Get-WmpWebRowSide -Rows ${rows} -Row (Find-WmpWebRow -Rows ${rows} -Prefix ${literal(prefix)})`)
+        assert.equal(await side('Midnight '), 1)
+        assert.equal(await side('Accent '), -1)
+        assert.equal(await side('Light'), -1)
+    })
+
+    test('moves a control no probe finds half a step, then a quarter of the screen to each side', async () => {
+        const moves = (side) =>
+            pwsh(
+                `@(0..7 | ForEach-Object { Get-WmpMissedSwipe -Missed $_ -Side ${side} -Step 30 -Height 800 })`,
+            )
+        // From the place of the first miss: +15, +200, -15, -200, then the same again.
+        assert.deepEqual(await moves(1), [15, 185, -215, -185, 215, 185, -215, -185])
+        assert.deepEqual(await moves(-1), [15, -215, 185, 215, -185, -215, 185, 215])
+        // No move is longer than the swipe of the search allows (a third of the screen).
+        for (const move of [...(await moves(1)), ...(await moves(-1))]) {
+            assert.ok(Math.abs(move) <= 800 / 3, `move ${move}`)
+        }
+    })
 })
 
 // A description of AXe (describe-ui) in its JSON form: a window with a share sheet as remote view.
@@ -673,6 +695,13 @@ describe('screens', () => {
             Code: 'quarantined',
             Quarantine: file,
         })
+        // A touch AXe could not confirm as released: the same lock, the same steps to lift it.
+        assert.deepEqual(await touch(result({ code: 'cleanupUncertain' }, { persisted: true, recordPath: file })), {
+            Outcome: 'Quarantined',
+            Code: 'cleanupUncertain',
+            Quarantine: file,
+        })
+        assert.equal((await touch(result({ code: 'cleanupUncertain' }))).Outcome, 'Unknown')
         const elsewhere = result({ code: 'quarantined' }, { recordPath: '/Users/claudius/settings.json' })
         assert.equal((await touch(elsewhere)).Outcome, 'Unknown')
         assert.deepEqual(await touch(result({ code: 'notBooted' })), {

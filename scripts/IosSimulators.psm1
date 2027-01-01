@@ -567,6 +567,46 @@ function Find-WmpWebRow {
 
 <#
 .SYNOPSIS
+Where a control of a web snapshot likely lies: 1 near the top of the screen, -1 near the bottom. The snapshot
+lists the controls on screen in the order of the page, so one in its first half lies nearer the top.
+#>
+function Get-WmpWebRowSide {
+    param([Parameter(Mandatory)] [object[]] $Rows, [Parameter(Mandatory)] $Row)
+
+    $index = 0
+    while ($index -lt $Rows.Count -and $Rows[$index].Ref -ne $Row.Ref) {
+        $index++
+    }
+    return $index -lt $Rows.Count / 2 ? 1 : -1
+}
+
+<#
+.SYNOPSIS
+How far to move the web page (in points, a positive distance moves it down) the -Missed-th time in a row that
+the snapshot lists a control no point of the probe finds.
+.DESCRIPTION
+Such a control lies between two points of the probe, or under a bar of the app (header, mini player, tab bar),
+which the snapshot lists as well. So the page goes half a step of the probe off the place where the control was
+first missed, then a quarter of the screen towards -Side (1 if the control likely lies near the top, where the
+page moving down brings it into view), then half a step and a quarter of the screen the other way, and again.
+No move is longer than a third of the screen.
+#>
+function Get-WmpMissedSwipe {
+    param(
+        [Parameter(Mandatory)] [int] $Missed,
+        [Parameter(Mandatory)] [ValidateSet(1, -1)] [int] $Side,
+        [Parameter(Mandatory)] [double] $Step,
+        [Parameter(Mandatory)] [double] $Height
+    )
+
+    # In parentheses: the comma binds more closely than * and /.
+    $offsets = @(($Step / 2), ($Side * $Height / 4), (-$Step / 2), (-$Side * $Height / 4))
+    $previous = $Missed -eq 0 ? 0 : $offsets[($Missed - 1) % 4]
+    return $offsets[$Missed % 4] - $previous
+}
+
+<#
+.SYNOPSIS
 Which way to swipe the Home Screen so that an icon on another page comes into view: 'left' if it lies to
 the right of the screen, 'right' if to the left, $null if it is on the screen.
 #>
@@ -599,11 +639,13 @@ function Get-WmpQuarantineFile {
     }
     return $match.Groups['path'].Value
 }
+
 <#
 .SYNOPSIS
     The outcome of a touch of AXe from its result (`axe --output json`): Completed; Failed when AXe stopped it
     before its end (part of it may have been sent, AXe did not repeat it) or refused it; Quarantined with the
-    lock file AXe names, when it could not confirm the touch was released and blocks all input of the simulator.
+    lock file AXe names, when it could not confirm the touch was released and blocks all input of the simulator
+    (codes quarantined and cleanupUncertain).
     Any other answer is Unknown, with its error code if it has one.
 #>
 function ConvertFrom-WmpTouchResult {
@@ -638,7 +680,7 @@ function ConvertFrom-WmpTouchResult {
     $record = [string](& $member $result 'data', 'result', 'quarantine', 'recordPath')
     $quarantine = $record ? (Get-WmpQuarantineFile -Output $record) : $null
     $outcome = switch ($code) {
-        'quarantined' { $quarantine ? 'Quarantined' : 'Unknown' }
+        { $_ -in 'quarantined', 'cleanupUncertain' } { $quarantine ? 'Quarantined' : 'Unknown' }
         { $_ -in 'inputFailed', 'rejectedBeforeInput', 'busy' } { 'Failed' }
         default { 'Unknown' }
     }
@@ -1036,7 +1078,9 @@ The snapshot of the web page lists every control on screen, also one a bar of th
 tab bar) covers, and tells no positions; describe-ui --point does not tell a covered control from a free one
 either, but it tells the frame. So the screen is probed point by point for the control, and it is tapped
 where its frame meets the middle band (25 to 65 % of the height), where no bar lies; otherwise the page is
-moved to bring it there. A control the page cannot move any further is tapped in the centre.
+moved to bring it there. A control the page cannot move any further is tapped in the centre. A control the
+snapshot lists but no point of the probe finds, e.g. one under the header, is brought out by
+Get-WmpMissedSwipe.
 .PARAMETER Done
 Tells whether the tap took effect; otherwise the control is tapped again (three times at most).
 #>
@@ -1060,6 +1104,7 @@ function Invoke-WmpWebTapScrolled {
     $step = [math]::Max(30, [math]::Round($screen.Width / 14))
     $whole = Get-WmpProbeGrid -X 0 -Y 0 -Width $screen.Width -Height $screen.Height -Step $step
     $missed = 0
+    $side = 1
     $bandTop = $screen.Height * 0.25
     $bandBottom = $screen.Height * 0.65
     $searched = 0
@@ -1079,14 +1124,16 @@ function Invoke-WmpWebTapScrolled {
             $probe = Get-WmpProbeCommand -Udid $Simulator.Udid -Grid $whole -Label $row.Label
             $found = ConvertFrom-WmpProbeOutput -Output (Invoke-WmpMac -Command $probe -AllowFailure).Output
             if (-not $found) {
-                # Between the points of the probe: move the page by half a step of the probe, three times
-                # up, then three times down, and so on; at an end of the page one direction does not move it
-                # (a control low on a page that does not scroll further up, e.g. with many rows below it).
-                $towards = [math]::Floor($missed / 3) % 2 -eq 0 ? -1 : 1
+                # Between the points of the probe or under a bar of the app (a tile under the header and
+                # the search field): half a step of the probe, then a quarter of the screen to each side.
+                if ($missed -eq 0) {
+                    $side = Get-WmpWebRowSide -Rows $rows -Row $row
+                }
+                & $swipe (Get-WmpMissedSwipe -Missed $missed -Side $side -Step $step -Height $screen.Height)
                 $missed++
-                & $swipe ($towards * $step / 2)
                 continue
             }
+            $missed = 0
             $frame = ($found.Json | ConvertFrom-Json).frame
             $top = [double]$frame.y
             $bottom = $top + [double]$frame.height
@@ -1478,6 +1525,10 @@ function Set-WmpFold {
     it is not repeated) or, when it cannot confirm that the finger was lifted, blocks all input of the simulator
     until the file it names is deleted. That happens to the first touch only, so it is made here, where a partial
     tap does no harm, and not in the steps of the run.
+    AXe advises never to repeat a touch that may have been sent in part (inputFailed). This tap is repeated on
+    purpose, at most -Attempts times: it only warms up the input of the simulator, and a second tap on the status
+    bar has no other effect than the first. A quarantine is lifted as AXe asks: the simulator is checked (its
+    screen read without any input), then the lock file is deleted.
 #>
 function Initialize-WmpTouchInput {
     param([Parameter(Mandatory)] $Simulator, [int] $Attempts = 5)
