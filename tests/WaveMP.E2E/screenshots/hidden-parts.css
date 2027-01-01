@@ -1,0 +1,9 @@
+/*
+ * The parts of `dynamicParts` (screenshots/themes.ts), hidden while a view with `hideDynamicParts`
+ * is photographed: a mask would be drawn over a menu that lies over them as well.
+ */
+[data-part='seek'],
+[data-part='time-elapsed'],
+[data-part='btn-review-inbox'] > [data-part='badge'] {
+    opacity: 0 !important;
+}

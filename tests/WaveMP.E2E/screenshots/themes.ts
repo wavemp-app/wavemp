@@ -9,6 +9,7 @@ import {
     type BrowserContextOptions,
     type Locator,
     type Page,
+    type PageAssertionsToHaveScreenshotOptions,
 } from '@playwright/test'
 import {
     adminToken,
@@ -282,6 +283,12 @@ export interface ThemeView {
      * the regression like `dynamicParts`.
      */
     mask?(page: Page): Locator[]
+    /**
+     * Whether the regression hides the parts of `dynamicParts` instead of masking them. A mask is
+     * drawn over everything, also over a menu that lies over the parts, so the end of the menu
+     * would not be compared; hidden parts leave what lies over them in the picture.
+     */
+    readonly hideDynamicParts?: boolean
     /** Opens the view; the page has the session of the theme profile. */
     open(page: Page, request: APIRequestContext): Promise<void>
 }
@@ -296,6 +303,45 @@ export function dynamicParts(page: Page, view?: ThemeView): Locator[] {
         page.locator("[data-part='btn-review-inbox'] > [data-part='badge']"),
         ...(view?.mask?.(page) ?? []),
     ]
+}
+
+/** Style sheet that hides the parts of `dynamicParts`; it lists the same parts. */
+const hiddenPartsStyle = fileURLToPath(new URL('./hidden-parts.css', import.meta.url))
+
+/**
+ * How the regression keeps the parts that change out of the picture of a view: masked (see
+ * `dynamicParts`), or hidden by a style sheet while the picture is taken (`hideDynamicParts`).
+ */
+export function screenshotMasking(
+    page: Page,
+    view: ThemeView,
+): Pick<PageAssertionsToHaveScreenshotOptions, 'mask' | 'stylePath'> {
+    if (!view.hideDynamicParts) {
+        return { mask: dynamicParts(page, view) }
+    }
+
+    return { mask: view.mask?.(page) ?? [], stylePath: hiddenPartsStyle }
+}
+
+/** The box of an open menu lies inside the window, once it has finished opening. */
+async function expectMenuInsideWindow(menu: Locator): Promise<void> {
+    const box = await menu.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished))
+        const rect = element.getBoundingClientRect()
+        const view = element.ownerDocument.defaultView ?? window
+        return {
+            top: rect.top,
+            left: rect.left,
+            bottom: rect.bottom,
+            right: rect.right,
+            width: view.innerWidth,
+            height: view.innerHeight,
+        }
+    })
+    expect(box.top, 'top of the menu').toBeGreaterThanOrEqual(0)
+    expect(box.left, 'left edge of the menu').toBeGreaterThanOrEqual(0)
+    expect(box.bottom, 'bottom of the menu').toBeLessThanOrEqual(box.height)
+    expect(box.right, 'right edge of the menu').toBeLessThanOrEqual(box.width)
 }
 
 async function openAlbum(page: Page, request: APIRequestContext): Promise<void> {
@@ -785,9 +831,12 @@ export const themeViews: readonly ThemeView[] = [
     {
         // With the song of the saved state in the player: the open menu reaches over the
         // transport and casts its shadow on the time of the song, which keeps its contrast too.
+        // The menu lies over the seek bar, so the seek bar is hidden rather than masked: a mask
+        // covered the last entry (Classic 9x, Meadow, Midnight) and looked like a cut-off menu.
         name: 'songs-menu',
         device: 'desktop',
         stable: true,
+        hideDynamicParts: true,
         async open(page) {
             await page.goto('/library/songs')
             const row = part(page, 'list-row').filter({ hasText: 'Second Song' }).first()
@@ -796,9 +845,9 @@ export const themeViews: readonly ThemeView[] = [
             // instead when the row lies lower for a moment (Classic 9x once 2 pixels).
             await waitForSettledLayout(row)
             await row.click({ button: 'right' })
-            await expect(
-                page.locator("[data-part='context-menu'][data-state='open']"),
-            ).toBeVisible()
+            const menu = page.locator("[data-part='context-menu'][data-state='open']")
+            await expect(menu).toBeVisible()
+            await expectMenuInsideWindow(menu)
         },
     },
     {

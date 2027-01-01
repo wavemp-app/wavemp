@@ -5,7 +5,7 @@ import {
     createThemeProfile,
     deleteThemeProfile,
     detailLocator,
-    dynamicParts,
+    screenshotMasking,
     shippedThemeTargets,
     targetKey,
     themeViews,
@@ -104,7 +104,7 @@ for (const target of shippedThemeTargets()) {
                         await expect.soft(subject).toHaveScreenshot(name, {
                             animations: 'disabled',
                             caret: 'hide',
-                            mask: dynamicParts(page, view),
+                            ...screenshotMasking(page, view),
                             maxDiffPixelRatio: 0.005,
                         })
                     }
