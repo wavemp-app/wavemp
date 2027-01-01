@@ -2972,9 +2972,15 @@ a[data-part='breadcrumb-link']:hover {
         margin: 0;
     }
 
+    /*
+     * "Continue listening from" waits at the bottom of the window, over the end of the page, which
+     * makes room for it there: below the header it would cover the start of the page.
+     */
     [data-part='transport'] > [data-part='resume-notice'] {
-        inset-block: calc(100% + 4.5rem) auto;
-        inset-inline: auto 1rem;
+        position: fixed;
+        inset-block: auto 0.625rem;
+        inset-inline: auto 0.625rem;
+        max-inline-size: 36rem;
         margin: 0;
     }
 

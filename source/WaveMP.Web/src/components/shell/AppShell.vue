@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppBottomNav from './AppBottomNav.vue'
@@ -21,6 +21,7 @@ import { useCoverColor } from '@/composables/useCoverColor'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useLayoutOptions } from '@/composables/useLayoutOptions'
 import { useMediaQuery } from '@/composables/useMediaQuery'
+import { overlapAtEnd, useOverhang } from '@/composables/useOverhang'
 import { useStatusBarColor } from '@/composables/useStatusBarColor'
 import { deviceEntries } from '@/devices/presentation'
 import type { FullscreenContext } from '@/menus/targets'
@@ -83,6 +84,14 @@ const resume = useResumeStore()
  * scrolled clear of it.
  */
 const resumeSpace = ref(0)
+/**
+ * How far the resume notice reaches over the end of the content, above its bottom edge, in pixels
+ * (0 while it lies over the upper half): the room of data-part="resume-notice-space" is at least as
+ * high, also where the transport bar is not below the content (e.g. at the top of the window).
+ */
+const resumeNotice = shallowRef<HTMLElement | null>(null)
+const contentArea = ref<HTMLElement | null>(null)
+const resumeOverlap = useOverhang(resumeNotice, contentArea, overlapAtEnd)
 // The devices of the profile: this instance registers and plays or controls the active device.
 const devices = useDevicesStore()
 devices.start()
@@ -309,7 +318,10 @@ onUnmounted(() => {
         data-part="app"
         :data-state="sidebarCollapsed ? 'sidebar-collapsed' : undefined"
         :hidden="compactInline || undefined"
-        :style="{ '--wmp-resume-notice-space': `${resumeSpace}px` }"
+        :style="{
+            '--wmp-resume-notice-space': `${resumeSpace}px`,
+            '--wmp-resume-notice-overlap': `${resumeOverlap}px`,
+        }"
         @scroll="onShellScroll"
     >
         <AppHeader :sidebar-open="sidebarOpen" @toggle-sidebar="toggleSidebar" />
@@ -320,7 +332,7 @@ onUnmounted(() => {
             @close="closeSidebar"
             @toggle-collapsed="toggleSidebarCollapsed"
         />
-        <main :id="contentAreaId" data-part="content">
+        <main :id="contentAreaId" ref="contentArea" data-part="content">
             <h1 data-part="content-title">{{ title }}</h1>
             <BaseAlert
                 v-if="collection.error"
@@ -384,6 +396,7 @@ onUnmounted(() => {
             @resume="resume.resume"
             @dismiss-resume="resume.dismiss"
             @resume-space="resumeSpace = $event"
+            @resume-notice="resumeNotice = $event"
             @select-view="player.selectViewMode"
             @attach-video="player.attachVideo"
             @detach-video="player.detachVideo"

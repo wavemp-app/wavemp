@@ -2561,9 +2561,15 @@ a[data-part='breadcrumb-link']:hover {
         max-inline-size: 28rem;
     }
 
+    /*
+     * "Continue listening from" waits at the bottom of the window, over the end of the page, which
+     * makes room for it there: below the plate it would cover the toolbar.
+     */
     [data-part='transport'] > [data-part='resume-notice'] {
-        inset-block: calc(100% + 2.75rem) auto;
+        position: fixed;
+        inset-block: auto 1rem;
         inset-inline: auto 1rem;
+        max-inline-size: 36rem;
         margin: 0;
     }
 

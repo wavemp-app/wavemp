@@ -157,13 +157,14 @@
     }
 
     /*
-     * Room at the end of the content while the resume notice floats over it (above the transport
-     * bar): as high as the notice reaches above the transport, so the last rows can be scrolled
-     * clear of it. Layouts that do not show the notice over the content hide it.
+     * Room at the end of the content while the resume notice floats over it: as high as the notice
+     * reaches above the transport bar below the content or over the end of the content, wherever
+     * the transport bar is, so the last rows can be scrolled clear of it. Layouts that do not show
+     * the notice over the content hide it.
      */
     [data-part='content'] > [data-part='resume-notice-space'] {
         display: block;
-        block-size: var(--wmp-resume-notice-space, 0px);
+        block-size: max(var(--wmp-resume-notice-space, 0px), var(--wmp-resume-notice-overlap, 0px));
     }
 
     /* The docked play queue (layout option), a scrolling area like the sidebar. */

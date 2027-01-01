@@ -152,7 +152,10 @@
          */
         [data-part='content'] > [data-part='resume-notice-space'] {
             display: block !important;
-            block-size: var(--wmp-resume-notice-space, 0px) !important;
+            block-size: max(
+                var(--wmp-resume-notice-space, 0px),
+                var(--wmp-resume-notice-overlap, 0px)
+            ) !important;
         }
 
         /*

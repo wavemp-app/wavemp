@@ -50,6 +50,7 @@ const runtimeVariables = [
     '--wmp-swipe-progress',
     '--wmp-swipe-duration',
     '--wmp-resume-notice-space',
+    '--wmp-resume-notice-overlap',
     '--wmp-piece-start',
     '--wmp-piece-length',
     '--wmp-playhead',

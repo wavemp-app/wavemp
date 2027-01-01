@@ -144,6 +144,11 @@ const emit = defineEmits<{
      * area above can make room for it.
      */
     resumeSpace: [pixels: number]
+    /**
+     * The resume notice appeared (its element) or went (null), so the area it floats over can
+     * measure how far it reaches over it.
+     */
+    resumeNotice: [element: HTMLElement | null]
     /** The view switch of the full-screen player chose a view (the same choice as on Now Playing). */
     selectView: [mode: PlayerViewMode]
     /** The video element of the full-screen player is shown; the player shows videos there. */
@@ -177,6 +182,7 @@ const root = ref<HTMLElement | null>(null)
 const resumeNotice = ref<HTMLElement | null>(null)
 const resumeOverhang = useOverhang(resumeNotice, root)
 watch(resumeOverhang, (pixels) => emit('resumeSpace', pixels), { immediate: true })
+watch(resumeNotice, (element) => emit('resumeNotice', element), { immediate: true, flush: 'post' })
 const videoElement = ref<HTMLVideoElement | null>(null)
 const viewSwitchOpen = ref(false)
 const viewSwitchId = useId()

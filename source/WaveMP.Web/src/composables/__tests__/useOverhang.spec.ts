@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import { overhang, useOverhang } from '../useOverhang'
+import { overhang, overlapAtEnd, useOverhang } from '../useOverhang'
 
 function rect(top: number, height: number): DOMRect {
     return { left: 0, width: 100, top, height, right: 100, bottom: top + height } as DOMRect
@@ -29,6 +29,31 @@ describe('overhang', () => {
     it('is 0 when the element starts at or below the top edge, e.g. below a bar at the top', () => {
         expect(overhang({ top: 120, height: 56 }, { top: 60, height: 60 })).toBe(0)
         expect(overhang({ top: 60, height: 56 }, { top: 60, height: 60 })).toBe(0)
+    })
+})
+
+describe('overlapAtEnd', () => {
+    it('is how far the element reaches above the bottom edge of the other one', () => {
+        // A notice of 40 pixels, 16 pixels above the bottom of content from 120 to 800.
+        expect(overlapAtEnd({ top: 744, height: 40 }, { top: 120, height: 680 })).toBe(56)
+    })
+
+    it('rounds up to whole pixels, so the room is never too small', () => {
+        expect(overlapAtEnd({ top: 743.5, height: 40 }, { top: 120, height: 680 })).toBe(57)
+    })
+
+    it('is 0 while the element lies over the upper half, e.g. below a bar at the top', () => {
+        expect(overlapAtEnd({ top: 173, height: 34 }, { top: 167, height: 633 })).toBe(0)
+    })
+
+    it('is 0 when the element lies below the bottom edge, e.g. over the transport bar', () => {
+        expect(overlapAtEnd({ top: 812, height: 40 }, { top: 120, height: 680 })).toBe(0)
+    })
+
+    it('is 0 without the element or the other one and while the element is not rendered', () => {
+        expect(overlapAtEnd(null, { top: 120, height: 680 })).toBe(0)
+        expect(overlapAtEnd({ top: 744, height: 40 }, null)).toBe(0)
+        expect(overlapAtEnd({ top: 0, height: 0 }, { top: 0, height: 680 })).toBe(0)
     })
 })
 
@@ -116,5 +141,34 @@ describe('useOverhang', () => {
 
         wrapper.unmount()
         expect(disconnect).toHaveBeenCalled()
+    })
+
+    it('measures what the reach of the caller says', async () => {
+        vi.stubGlobal('ResizeObserver', undefined)
+        const Probe = defineComponent({
+            setup() {
+                const notice = ref<HTMLElement | null>(null)
+                const content = ref<HTMLElement | null>(null)
+                const room = useOverhang(notice, content, overlapAtEnd)
+                const measured = (box: DOMRect) => (el: unknown) => {
+                    const node = el as HTMLElement | null
+                    if (node) {
+                        node.getBoundingClientRect = () => box
+                    }
+                    return node
+                }
+                return () =>
+                    h('section', { 'data-room': room.value }, [
+                        h('main', { ref: (el) => (content.value = measured(rect(120, 680))(el)) }),
+                        h('div', { ref: (el) => (notice.value = measured(rect(744, 40))(el)) }),
+                    ])
+            },
+        })
+
+        const wrapper = mount(Probe)
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.attributes('data-room')).toBe('56')
+        wrapper.unmount()
     })
 })
