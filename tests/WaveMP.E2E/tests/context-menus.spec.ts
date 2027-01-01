@@ -109,6 +109,32 @@ test.describe('on the desktop', () => {
         await expect(openMenu(page)).toHaveCount(0)
     })
 
+    test('keeps a menu taller than the window inside it and scrolls to its last entry', async ({ page }) => {
+        // The menu of a song is about 470 pixels high in the default theme: it does not fit here.
+        await page.setViewportSize({ width: 1024, height: 400 })
+        await page.goto('/library/songs')
+        const row = playableRows(page).first()
+        await row.click()
+        await row.press('Shift+F10')
+        const menu = openMenu(page)
+        await expect(menu).toHaveAttribute('aria-label', 'Song actions')
+
+        const box = await menu.evaluate(async (element) => {
+            await Promise.all(element.getAnimations().map((animation) => animation.finished))
+            const rect = element.getBoundingClientRect()
+            return { top: rect.top, bottom: rect.bottom, height: window.innerHeight }
+        })
+        expect(box.top, 'top of the menu').toBeGreaterThanOrEqual(0)
+        expect(box.bottom, 'bottom of the menu').toBeLessThanOrEqual(box.height)
+
+        await page.keyboard.press('End')
+        const last = menuEntry(page, 'delete-song')
+        await expect(last).toBeFocused()
+        await expect(last).toBeInViewport({ ratio: 1 })
+        await page.keyboard.press('Escape')
+        await expect(menu).toHaveCount(0)
+    })
+
     test('keeps the submenu open when the mouse clicks the entry that opened it', async ({ page }) => {
         await page.goto('/library/songs')
         await playableRows(page).first().click({ button: 'right' })

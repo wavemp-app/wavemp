@@ -6526,14 +6526,21 @@
 
     /* --- Context menu (popover; never set display here, the closed popover must stay hidden) */
 
+    /*
+     * A menu taller than the window keeps its margin of 4 pixels above and below (clampMenuPosition)
+     * and scrolls inside it, so none of its entries ends beyond the window.
+     */
     [data-part='context-menu'] {
         position: fixed;
         inset: auto;
         inset-block-start: var(--wmp-menu-y, 0px);
         inset-inline-start: var(--wmp-menu-x, 0px);
         min-inline-size: 12rem;
+        max-block-size: calc(var(--wmp-app-height) - 8px);
         margin: 0;
         padding: var(--wmp-space-xs);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         border: 1px solid var(--wmp-color-border);
         border-radius: var(--wmp-radius-s);
         background: var(--wmp-menu-background);
